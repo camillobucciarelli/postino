@@ -41,7 +41,8 @@ jobs:
           fi
           echo "native=$native" | tee -a "$GITHUB_OUTPUT"
 
-  # Al massimo 5 job macOS hosted insieme (limite di GitHub): static, 3 x test, apple. Android gira su Linux.
+  # Al massimo 5 job macOS hosted insieme (limite di GitHub). Qui sono 4: static, golden, apple-macos, apple-ios.
+  # I test e Android girano su Linux.
   static:
     # macOS: alcuni test di tool/release usano strumenti Apple (security, PlistBuddy).
     runs-on: macos-26
@@ -109,17 +110,17 @@ jobs:
       - run: tool/release/play_key_export_test.sh
       - run: tool/release/windows_runtime_check_test.sh
 
-  # `flutter test` intero su un runner hosted macOS (3 core) dura 29 minuti (#389): diviso in parti parallele.
-  # Il codice generato è nel repository (`static` lo verifica), quindi qui il codegen non serve.
-  # I golden e il contrasto del testo (#55) si confrontano qui: girano solo su macOS, e `runs-on` deve restare
-  # l'immagine che registra i golden (update-goldens.yml).
+  # `flutter test` su Linux, in 4 parti: i runner Linux hosted hanno 4 core e non occupano i 5 posti macOS. Su
+  # macOS (3 core) il comando intero durava 29 minuti e tre parti 19/16/11 (#389, #398). Ogni parte riceve un file
+  # su quattro e compila solo quelli. Il codice generato è nel repository (`static` lo verifica): niente codegen.
+  # Golden e contrasto del testo qui si saltano da soli (Platform.isMacOS): li confronta `golden`.
   test:
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
@@ -132,26 +133,53 @@ jobs:
           flutter-version-file: .fvmrc
           cache: true
           pub-cache: true
+      # `flutter test` compila i native assets dei pacchetti per l'host: su Linux quello di cnativeapi cerca GTK 3,
+      # X11 e Xi con pkg-config, e la libreria di litehtml vuole clang. Stessi pacchetti del job `linux`.
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev liblzma-dev \
+            libsecret-1-dev libjsoncpp-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libnotify-dev
       - run: flutter pub get
       # I test `imap` avviano da soli GreenMail (jar fissato e verificato, scaricato in .dart_tool/greenmail): con
       # POSTINO_REQUIRE_IMAP_SERVER=1 un Java mancante fa fallire il job invece di saltare i test.
       - name: flutter test
         env:
           POSTINO_REQUIRE_IMAP_SERVER: '1'
-        run: flutter test --total-shards 3 --shard-index ${{ matrix.shard }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          files=$(git ls-files -- 'test/*_test.dart' | sort | awk -v s="$SHARD" 'NR % 4 == s')
+          echo "$(wc -l <<< "$files") file di test in questa parte"
+          xargs flutter test <<< "$files"
 
-  # Il check richiesto dal ruleset: verde solo se `changes`, `static` e tutte le parti di `test` sono verdi.
+  # Le due cose che `test` salta su Linux: i golden del design system e il contrasto del testo (#55), che leggono i
+  # pixel disegnati. `runs-on` deve restare l'immagine che registra i golden (update-goldens.yml).
+  golden:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Versione da .fvmrc, unica fonte; la action rifiuta anche flutter-version.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+          pub-cache: true
+      - run: flutter pub get
+      - run: flutter test test/design_system test/features/posta/screen_reader_test.dart
+
+  # Il check richiesto dal ruleset: verde solo se `changes`, `static`, `golden` e tutte le parti di `test` sono verdi.
   # `changes` è qui perché, se fallisce, `android` e `apple` vengono saltati e un job saltato vale come verde.
   check:
     if: always()
-    needs: [changes, static, test]
+    needs: [changes, static, test, golden]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "changes, static, test: $RESULTS"
+          echo "changes, static, test, golden: $RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done
 
   android:
@@ -255,12 +283,25 @@ jobs:
       # Il runtime Visual C++ sta accanto all'exe: sul runner è installato, su un PC qualsiasi no.
       - run: tool/release/windows_runtime_check.sh build/windows/x64/runner/Release
 
+  # `apple` è il check richiesto dal ruleset: riassume le due build, che girano in parallelo. Saltate (PR senza
+  # codice nativo) valgono come verdi; se `changes` fallisce lo segnala `check`.
   apple:
+    if: always()
+    needs: [apple-macos, apple-ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "apple-macos, apple-ios: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || [ "$r" = skipped ] || exit 1; done
+
+  apple-macos:
     needs: changes
     if: needs.changes.outputs.native == 'true'
     runs-on: macos-26
-    # Misurato su hosted (#389): 15 minuti per le tre build.
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       # Versione da .fvmrc, unica fonte; la action rifiuta anche flutter-version.
@@ -276,4 +317,19 @@ jobs:
       # Sparkle slipping back in, fails here and not at release time.
       - run: flutter build macos --release --flavor store
       - run: tool/release/store_bundle_check.sh build/macos/Build/Products/Release-store/Postino.app
+
+  apple-ios:
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # Versione da .fvmrc, unica fonte; la action rifiuta anche flutter-version.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+          pub-cache: true
+      - run: flutter pub get
       - run: flutter build ios --no-codesign

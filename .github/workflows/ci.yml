@@ -133,6 +133,13 @@ jobs:
           flutter-version-file: .fvmrc
           cache: true
           pub-cache: true
+      # `flutter test` compila i native assets dei pacchetti per l'host: su Linux quello di cnativeapi cerca GTK 3,
+      # X11 e Xi con pkg-config, e la libreria di litehtml vuole clang. Stessi pacchetti del job `linux`.
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev liblzma-dev \
+            libsecret-1-dev libjsoncpp-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libnotify-dev
       - run: flutter pub get
       # I test `imap` avviano da soli GreenMail (jar fissato e verificato, scaricato in .dart_tool/greenmail): con
       # POSTINO_REQUIRE_IMAP_SERVER=1 un Java mancante fa fallire il job invece di saltare i test.

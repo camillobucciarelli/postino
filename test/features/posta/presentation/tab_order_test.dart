@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/design_system/tokens/postino_metrics.dart';
+import 'package:postino/features/posta/presentation/conversation_view.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
 import 'package:routefly/routefly.dart';
@@ -50,9 +52,19 @@ String _stop(FocusNode n, double width) {
   final r = n.rect;
   if (r.left < 0 || r.right > width || r.top < 0 || r.bottom > 900) return 'offscreen';
   if (_text(n) == t.composizione.write) return 'fab';
-  if (width >= 900 && r.left < 280 && r.top >= 60) return 'drawer';
+  if (width >= PostinoSize.breakpointListDetail && r.right <= PostinoSize.drawerWidth && r.top >= 60) return 'drawer';
   if (r.top < 60) return 'bar';
   return 'row';
+}
+
+/// Whether the node lives inside the open Conversazione (and not in the list it covers).
+bool _inConversation(FocusNode n) {
+  var inside = false;
+  n.context?.visitAncestorElements((e) {
+    if (e.widget is ConversationView) inside = true;
+    return !inside;
+  });
+  return inside;
 }
 
 /// The Tab stops of one full cycle, collapsed so consecutive repeats read as one (many rows or drawer entries).
@@ -103,6 +115,7 @@ void main() {
       final f = FocusManager.instance.primaryFocus!;
       expect(_stop(f, 390), isNot('offscreen'), reason: 'stop $i at ${f.rect}');
       expect(_text(f), isNot(t.composizione.write), reason: 'the list FAB at stop $i');
+      expect(_inConversation(f), isTrue, reason: 'stop $i at ${f.rect} is outside the Conversazione');
       seen.add(f.rect);
     }
     expect(seen.skip(1).contains(seen.first), isTrue, reason: 'the cycle restarts inside the Conversazione');

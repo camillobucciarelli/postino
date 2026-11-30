@@ -303,6 +303,7 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
                 child: IgnorePointer(
                   ignoring: detail != null,
                   // Offstage hides the list from painting, not from Tab: without this the focus walks under the detail.
+                  // widget.detail, not the local detail (which includes _closing): while closing, the list takes focus back at once.
                   child: ExcludeFocus(
                     excluding: widget.detail != null,
                     child: Transform.translate(

@@ -821,15 +821,18 @@ void main() {
       expect(_headings(tester), ['Da leggere 4', 'Letti 1'], reason: 'the focus left it: still unread');
     });
 
-    testWidgets('«Mostra tutti» is reached with Tab from the cursor row and opens with Invio or Spazio', (
+    testWidgets('«Mostra tutti» is reached with Shift+Tab from the first row and opens with Invio or Spazio', (
       tester,
     ) async {
       await _startSections(tester, starred: 1, unread: 4);
       for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
-        final row = find.descendant(of: _rowOf('s1'), matching: find.byType(PostinoFocusRing));
+        // The heading comes before its rows in Tab order (#401): the list is one traversal group, bar first.
+        final row = find.descendant(of: _rowOf('u1'), matching: find.byType(PostinoFocusRing));
         Focus.of(tester.element(row)).requestFocus();
         await tester.pumpAndSettle();
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
         await tester.pumpAndSettle();
         final focused = FocusManager.instance.primaryFocus!.context!;
         expect(focused.findAncestorWidgetOfExactType<PostinoSectionHeader>()?.title, 'Da leggere');

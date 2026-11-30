@@ -256,7 +256,10 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(width: shown, child: list),
+          SizedBox(
+            width: shown,
+            child: FocusTraversalGroup(child: list),
+          ),
           PostinoResizeHandle(
             value: shown,
             min: PostinoSize.listWidthMin,
@@ -299,9 +302,13 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
                 enabled: detail == null || t < 1,
                 child: IgnorePointer(
                   ignoring: detail != null,
-                  child: Transform.translate(
-                    offset: Offset(-_slide * move, 0),
-                    child: Opacity(opacity: 1 - listOut, child: list),
+                  // Offstage hides the list from painting, not from Tab: without this the focus walks under the detail.
+                  child: ExcludeFocus(
+                    excluding: widget.detail != null,
+                    child: Transform.translate(
+                      offset: Offset(-_slide * move, 0),
+                      child: Opacity(opacity: 1 - listOut, child: list),
+                    ),
                   ),
                 ),
               ),

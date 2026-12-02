@@ -784,7 +784,7 @@ jobs:
       - name: No tag release of this version yet
         if: github.event_name == 'push'
         run: tool/release/r2_unreleased.sh "$KEY"
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.platform }}
           path: build/release

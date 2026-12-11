@@ -26,6 +26,8 @@ const _renewIdle = Duration(minutes: 25);
 
 /// Reconnects for as long as it is listened to; never throws, a failure is [ChangeSignal.down]. A server without
 /// IDLE stays [ChangeSignal.down] for good: the sync engine's 60 s poll covers it.
+/// Every command answers within [within], or the connection is closed and opened again (#395): one that hangs
+/// (a socket dead without a FIN) must not stay open towards the server, whose connections per Account are counted.
 // ponytail: fixed 30 s between reconnections; backoff if servers start refusing.
 Stream<ChangeSignal> imapIdle({
   required String host,
@@ -36,6 +38,8 @@ Stream<ChangeSignal> imapIdle({
   Future<String> Function()? password,
   bool Function(X509Certificate)? onBadCertificate,
   ImapConnector connect = connectImap,
+  Duration within = ImapSession.timeout,
+  Duration renew = _renewIdle,
 }) {
   assert((accessToken == null) != (password == null), 'either an access token or a password');
   var stopped = false;
@@ -51,23 +55,26 @@ Stream<ChangeSignal> imapIdle({
     return w.future;
   }
 
+  /// Closes [c], waiting for it at most [within]: never a socket left behind.
+  Future<void> close(ImapClient c) => c.disconnect().timeout(within).catchError((_) {});
+
   Future<void> run() async {
     while (!stopped) {
       final c = client = ImapClient(onBadCertificate: onBadCertificate);
       StreamSubscription<ImapEvent>? events;
       try {
-        await connect(c, MailServer(host: host, port: port, security: security));
+        await connect(c, MailServer(host: host, port: port, security: security)).timeout(within);
         if (accessToken != null) {
-          await c.authenticateWithOAuth2(user, await accessToken());
+          await c.authenticateWithOAuth2(user, await accessToken()).timeout(within);
         } else {
-          await c.login(user, await password!());
-          if (!(await c.capability()).any((x) => x.name.toUpperCase() == 'IDLE')) {
+          await c.login(user, await password!()).timeout(within);
+          if (!(await c.capability().timeout(within)).any((x) => x.name.toUpperCase() == 'IDLE')) {
             debugPrint('[idle] $user: no IDLE, polling');
             out.add(ChangeSignal.down);
             return;
           }
         }
-        await c.selectInbox();
+        await c.selectInbox().timeout(within);
         final lost = Completer<void>();
         events = c.eventStream.listen((e) {
           if (e is ImapConnectionLostEvent) {
@@ -81,18 +88,18 @@ Stream<ChangeSignal> imapIdle({
         });
         out.add(ChangeSignal.up);
         while (!stopped && !lost.isCompleted) {
-          await c.idleStart();
-          await Future.any([sleep(_renewIdle), lost.future]);
+          await c.idleStart().timeout(within);
+          await Future.any([sleep(renew), lost.future]);
           timer?.cancel();
           if (stopped || lost.isCompleted) break;
-          await c.idleDone();
+          await c.idleDone().timeout(within);
         }
       } on Object catch (e) {
         // Down below, and retried.
         debugPrint('[idle] $user: $e');
       } finally {
         await events?.cancel();
-        unawaited(c.disconnect().catchError((_) {}));
+        await close(c);
       }
       if (stopped) break;
       out.add(ChangeSignal.down);
@@ -106,7 +113,7 @@ Stream<ChangeSignal> imapIdle({
       stopped = true;
       timer?.cancel();
       if (wake case final w? when !w.isCompleted) w.complete();
-      unawaited(client?.disconnect().catchError((_) {}));
+      return client == null ? null : close(client!);
     },
   );
   return out.stream;

@@ -178,9 +178,10 @@ void main() {
   test('a rate limit stops the chunks left: they are deferred, not requested (#394)', () async {
     final g = _Mailbox([for (var i = 0; i < 10; i++) 'm$i'])..broken['m3'] = '429';
     final batch = okValue(await g.provider.incrementalSync('100'));
-    expect(g.fetched.where((id) => id.compareTo('m5') >= 0), isEmpty);
-    expect(_ids(batch), ['m0', 'm1', 'm2', 'm4']);
-    expect(batch.deferredMessageIds..sort(), ['m3', 'm5', 'm6', 'm7', 'm8', 'm9']);
+    // m3 is in the chunk m3..m5.
+    expect(g.fetched.where((id) => id.compareTo('m6') >= 0), isEmpty);
+    expect(_ids(batch), ['m0', 'm1', 'm2', 'm4', 'm5']);
+    expect(batch.deferredMessageIds..sort(), ['m3', 'm6', 'm7', 'm8', 'm9']);
   });
 
   test('initial sync: a rate limit fails it with the pages stored, and the resumed one skips them (#394)', () async {
@@ -192,12 +193,13 @@ void main() {
     }
 
     expect(await g.provider.initialSync(onPage: store), isErr<RateLimitFailure>());
-    expect(g.stored, hasLength(9), reason: 'what came is stored');
+    // m7 is in the chunk m6..m8: m9, after it, is not asked.
+    expect(g.stored, hasLength(8), reason: 'what came is stored');
     g
       ..broken.clear()
       ..fetched.clear();
     final again = okValue(await g.provider.initialSync(onPage: store, resume: true));
-    expect(g.fetched, ['m7'], reason: 'the stored ones are not downloaded again');
+    expect(g.fetched, ['m7', 'm9'], reason: 'the stored ones are not downloaded again');
     expect(again.messages, hasLength(10), reason: 'the stored ones stay in the snapshot');
   });
 

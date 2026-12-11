@@ -15,7 +15,11 @@ import '../../../support/fake_platform.dart';
 import '../../../support/gmail_recorded.dart';
 
 /// A OAuthAuth on [keychain], the token endpoint answering the recorded `token_refresh` or [token].
-({OAuthAuth auth, List<http.Request> requests}) _auth(FakeSecureStore keychain, {String token = 'token_refresh'}) {
+({OAuthAuth auth, List<http.Request> requests}) _auth(
+  FakeSecureStore keychain, {
+  String token = 'token_refresh',
+  FakeClock? clock,
+}) {
   final requests = <http.Request>[];
   final auth = OAuthAuth(
     gmailAccount,
@@ -24,7 +28,7 @@ import '../../../support/gmail_recorded.dart';
       requests.add(r);
       return gmailFixture(token);
     }),
-    FakeClock(gmailNow),
+    clock ?? FakeClock(gmailNow),
     client: gmailTestClient,
   );
   return (auth: auth, requests: requests);
@@ -259,6 +263,91 @@ void main() {
     expect(r.statusCode, 401);
     expect(sent, ['ya29.initial', 'ya29.refreshed']);
   });
+
+  Future<http.Response> ok(String access) async => http.Response('{}', 200);
+
+  test('requests with a valid token read the keychain once, in parallel too (#395)', () async {
+    final keychain = gmailKeychain();
+    final t = _auth(keychain);
+    await Future.wait([for (var i = 0; i < 5; i++) t.auth.authorized(ok)]);
+    for (var i = 0; i < 5; i++) {
+      await t.auth.authorized(ok);
+    }
+    expect(keychain.reads, 1);
+    expect(t.requests, isEmpty);
+  });
+
+  test('an expired token is read again and refreshed once for requests in parallel (#395)', () async {
+    final keychain = gmailKeychain();
+    final clock = FakeClock(gmailNow);
+    final t = _auth(keychain, clock: clock);
+    await t.auth.authorized(ok);
+    clock.current = gmailNow.add(const Duration(hours: 1));
+
+    final sent = <String>[];
+    await Future.wait([
+      for (var i = 0; i < 5; i++)
+        t.auth.authorized((access) async {
+          sent.add(access);
+          return http.Response('{}', 200);
+        }),
+    ]);
+
+    expect(sent, List.filled(5, 'ya29.refreshed'));
+    expect(t.requests, hasLength(1));
+    // The read of the expired token, and the one before writing the refreshed one back.
+    expect(keychain.reads, 3);
+  });
+
+  test('after a 401 the refreshed token is kept for the next requests (#395)', () async {
+    final keychain = gmailKeychain();
+    final t = _auth(keychain);
+    final sent = <String>[];
+    await t.auth.authorized((access) async {
+      sent.add(access);
+      return http.Response('{}', access == 'ya29.initial' ? 401 : 200);
+    });
+    final reads = keychain.reads;
+    await t.auth.authorized((access) async {
+      sent.add(access);
+      return http.Response('{}', 200);
+    });
+
+    expect(sent, ['ya29.initial', 'ya29.refreshed', 'ya29.refreshed']);
+    expect(reads, greaterThan(1));
+    expect(keychain.reads, reads);
+  });
+
+  test('after a 403 the keychain is read again: a consent may have saved a token with more scopes (#395)', () async {
+    final keychain = gmailKeychain();
+    final t = _auth(keychain);
+    await t.auth.authorized((_) async => http.Response('{}', 403));
+    await OAuthTokens(
+      access: 'ya29.drive',
+      refresh: '1//refresh',
+      expiresAt: gmailNow.add(const Duration(hours: 1)),
+    ).write(keychain, gmailAccount);
+
+    final sent = <String>[];
+    await t.auth.authorized((access) async {
+      sent.add(access);
+      return http.Response('{}', 200);
+    });
+    expect(sent, ['ya29.drive']);
+  });
+
+  test(
+    'a refreshed token is not kept when the Account was removed meanwhile: the next one reads again (#395)',
+    () async {
+      final keychain = gmailKeychain(validFor: Duration.zero);
+      final t = _auth(keychain);
+      final old = await t.auth.tokens();
+      await OAuthTokens.delete(keychain, gmailAccount);
+      await t.auth.refresh(old);
+
+      await expectLater(t.auth.validTokens(), _throwsFailure<AuthFailure>());
+    },
+  );
 
   test('a token endpoint that never answers is offline, not a refresh that hangs nor a stalled request', () async {
     final auth = OAuthAuth(

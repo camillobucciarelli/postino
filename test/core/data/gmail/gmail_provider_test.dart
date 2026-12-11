@@ -1,6 +1,7 @@
 // Gmail adapter on recorded HTTP responses (test/fixtures/gmail): no network.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max;
 
 import 'package:enough_mail/enough_mail.dart' show MimeMessage;
 import 'package:flutter_test/flutter_test.dart';
@@ -1290,7 +1291,46 @@ void main() {
       expect(batch.messages, hasLength(12));
       expect(stored, [12]);
       expect(sleeps.where((d) => d >= const Duration(seconds: 1)), hasLength(1));
-      expect(sleeps.where((d) => d == const Duration(milliseconds: 125)), hasLength(2));
+      expect(sleeps.where((d) => d == const Duration(milliseconds: 125)), hasLength(3));
+    });
+
+    test('at most three message GETs at a time: two devices on one Account stay under the quota (#395)', () async {
+      final ids = [for (var i = 0; i < 10; i++) 'm$i'];
+      var inFlight = 0;
+      var most = 0;
+      final p = GmailProvider(
+        gmailAccount,
+        gmailKeychain(),
+        MockClient((r) async {
+          final path = r.url.path.substring(gmailApi.length);
+          if (path == 'messages') {
+            return gmailJson({
+              'messages': [
+                for (final id in ids) {'id': id, 'threadId': 't$id'},
+              ],
+            });
+          }
+          if (path.startsWith('messages/')) {
+            most = max(most, ++inFlight);
+            await Future<void>.delayed(Duration.zero);
+            inFlight--;
+            return gmailJson({
+              'id': path.substring(9),
+              'threadId': 't',
+              'labelIds': <String>[],
+              'snippet': '',
+              'internalDate': '1000',
+              'payload': {'headers': <Object?>[]},
+            });
+          }
+          return path == 'profile' ? gmailJson({'historyId': '1'}) : gmailJson({'labels': <Object?>[]});
+        }),
+        FakeClock(gmailNow),
+        client: gmailTestClient,
+        sleep: (d) async {},
+      );
+      expect(okValue(await p.initialSync()).messages, hasLength(10));
+      expect(most, 3);
     });
 
     test('persistent 429s on page two fail the initial sync, with what came stored (#394)', () async {
@@ -1323,8 +1363,9 @@ void main() {
         sleep: (_) async {},
       );
       expect(await p.initialSync(onPage: (m, _) async => stored.add(m.length)), isErr<RateLimitFailure>());
-      // m120 is in the chunk m120..m124: those four come and are stored, the chunks after it are not asked.
-      expect(stored, [100, 24]);
+      // Page two is chunked from m100: m120 is in the chunk m118..m120, whose other two come and are stored; the
+      // chunks after it are not asked.
+      expect(stored, [100, 20]);
     });
 
     test('a 429 that clears on retry is not a failure', () async {

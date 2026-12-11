@@ -58,6 +58,11 @@ class RecordedImapServer._(final ServerSocket _socket, final ImapScript _script)
             commands.add(command);
             final answer = [..._script(command)];
             if (answer.length == 1 && answer.first == hang.first) return;
+            // A continuation (`+ idling`) waits for the client: no tagged status, and DONE is never answered.
+            if (answer.length == 1 && answer.first.startsWith('+')) {
+              client.write('${answer.first}\r\n');
+              return;
+            }
             final status = answer.isNotEmpty && RegExp('^(OK|NO|BAD)( |\$)').hasMatch(answer.last)
                 ? answer.removeLast()
                 : 'OK done';

@@ -7,13 +7,20 @@ import 'package:postino/core/domain/mail_provider.dart';
 import '../../../support/recorded_imap_server.dart';
 
 void main() {
-  // enough_mail waits for LOGIN and SELECT with no timeout of its own, and for the end of IDLE after DONE 4 s.
-  for (final silent in ['LOGIN', 'SELECT', 'IDLE']) {
+  // enough_mail waits for LOGIN, SELECT and the go-ahead of IDLE with no timeout of its own, for the end of IDLE
+  // after DONE 4 s. IDLE renewed only after 25 minutes: its go-ahead is what times out.
+  for (final (silent, renew) in [
+    ('LOGIN', null),
+    ('SELECT', null),
+    ('IDLE', null),
+    ('DONE', const Duration(milliseconds: 100)),
+  ]) {
     test('a server that never answers $silent: down within the timeout, the connection closed', () async {
       final server = await RecordedImapServer.start(
         (c) => switch (c.split(' ').first.toUpperCase()) {
           final verb when verb == silent => hang,
           'SELECT' => ['* 0 EXISTS', 'OK [READ-WRITE] SELECT completed'],
+          // The go-ahead, then DONE is never answered.
           'IDLE' => ['+ idling'],
           _ => basics(c, capabilities: 'IMAP4rev1 IDLE') ?? ['OK'],
         },
@@ -27,11 +34,11 @@ void main() {
         password: () async => 'secret',
         connect: plainConnector,
         within: const Duration(milliseconds: 300),
-        renew: const Duration(milliseconds: 100),
+        renew: renew ?? const Duration(minutes: 25),
       ).listen(signals.add);
       addTearDown(sub.cancel);
 
-      final deadline = DateTime.now().add(const Duration(seconds: 2));
+      final deadline = DateTime.now().add(const Duration(seconds: 3));
       Future<void> until(bool Function() done) async {
         while (!done()) {
           if (DateTime.now().isAfter(deadline)) {

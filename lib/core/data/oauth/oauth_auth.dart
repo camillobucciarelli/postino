@@ -42,6 +42,9 @@ class OAuthAuth(
   /// The read (and refresh, if expired) in progress: requests in parallel wait for this one.
   Future<OAuthTokens>? _loading;
 
+  /// The refresh after a 401 in progress: never a read of the keychain, which may hold the very token refused.
+  Future<OAuthTokens>? _refreshing;
+
   bool _valid(OAuthTokens t) => _clock.now().isBefore(t.expiresAt.subtract(const Duration(minutes: 1)));
 
   /// Tokens with an access token still valid for at least a minute.
@@ -58,17 +61,18 @@ class OAuthAuth(
   Future<OAuthTokens> _once(Future<OAuthTokens> Function() load) =>
       _loading ??= load().whenComplete(() => _loading = null);
 
+  /// Drops the tokens kept here: the next request reads the keychain, where a consent may have saved a token with
+  /// more scopes (the Provider refused this one for a missing scope).
+  void forget() => _kept = null;
+
   /// [send] with a valid access token; on a 401 the token is refreshed once and [send] runs again.
   Future<http.Response> authorized(Future<http.Response> Function(String access) send) async {
     final tokens = await validTokens();
     final r = await send(tokens.access);
-    // A missing scope: the next request reads the keychain again, where a consent may have saved one with more
-    // (Drive, ADR 0019). Google's rate limits are 403s too: a read each, never a refresh.
-    if (r.statusCode == 403) _kept = null;
     if (r.statusCode != 401) return r;
     // Another request's 401 may have refreshed it already.
     if (_kept case final t? when t.access != tokens.access && _valid(t)) return send(t.access);
-    return send((await _once(() => refresh(tokens))).access);
+    return send((await (_refreshing ??= refresh(tokens).whenComplete(() => _refreshing = null))).access);
   }
 
   /// A new access token from the refresh token of [old], saved in the keychain.

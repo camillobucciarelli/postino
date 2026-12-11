@@ -55,15 +55,17 @@ Stream<ChangeSignal> imapIdle({
     return w.future;
   }
 
-  /// Closes [c], waiting for it at most [within]: never a socket left behind.
+  /// Closes [c], waiting for it at most [within].
+  // ponytail: a disconnect that itself hangs is left to the OS; enough_mail closes its socket locally.
   Future<void> close(ImapClient c) => c.disconnect().timeout(within).catchError((_) {});
 
   Future<void> run() async {
     while (!stopped) {
       final c = client = ImapClient(onBadCertificate: onBadCertificate);
       StreamSubscription<ImapEvent>? events;
+      Future<void>? connecting;
       try {
-        await connect(c, MailServer(host: host, port: port, security: security)).timeout(within);
+        await (connecting = connect(c, MailServer(host: host, port: port, security: security))).timeout(within);
         if (accessToken != null) {
           await c.authenticateWithOAuth2(user, await accessToken()).timeout(within);
         } else {
@@ -88,7 +90,8 @@ Stream<ChangeSignal> imapIdle({
         });
         out.add(ChangeSignal.up);
         while (!stopped && !lost.isCompleted) {
-          await c.idleStart().timeout(within);
+          // Waits for the server's go-ahead: one that never gives it is a dead connection, not 25 minutes of IDLE.
+          await c.idleStart(waitForContinuation: true).timeout(within);
           await Future.any([sleep(renew), lost.future]);
           timer?.cancel();
           if (stopped || lost.isCompleted) break;
@@ -100,6 +103,8 @@ Stream<ChangeSignal> imapIdle({
       } finally {
         await events?.cancel();
         await close(c);
+        // A connection that comes after its timeout is closed as it comes.
+        unawaited(connecting?.then((_) => close(c), onError: (_) {}));
       }
       if (stopped) break;
       out.add(ChangeSignal.down);

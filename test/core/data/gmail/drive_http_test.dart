@@ -18,7 +18,7 @@ final _now = DateTime.utc(2026, 11, 5, 12);
 final _files = Uri.parse('https://www.googleapis.com/drive/v3/files');
 
 /// A DriveHttp on [handler], with tokens valid for [validFor].
-({DriveHttp drive, List<http.Request> requests}) _drive(
+({DriveHttp drive, List<http.Request> requests, FakeSecureStore keychain}) _drive(
   Future<http.Response> Function(http.Request) handler, {
   Duration validFor = const Duration(hours: 1),
   Duration timeout = const Duration(seconds: 30),
@@ -38,7 +38,7 @@ final _files = Uri.parse('https://www.googleapis.com/drive/v3/files');
     client: const GoogleClient('test'),
     timeout: timeout,
   );
-  return (drive: drive, requests: requests);
+  return (drive: drive, requests: requests, keychain: keychain);
 }
 
 Future<Result<String>> _get(DriveHttp drive) => oauthGuard(() async => Ok((await drive.send('GET', _files)).body));
@@ -46,6 +46,26 @@ Future<Result<String>> _get(DriveHttp drive) => oauthGuard(() async => Ok((await
 Matcher _failure<F>() => isA<Err<String>>().having((e) => e.failure, 'failure', isA<F>());
 
 void main() {
+  test('after a 403 for a missing scope the next call reads the token a consent saved (#395)', () async {
+    final t = _drive(
+      (r) async => r.headers['authorization'] == 'Bearer ya29.drive'
+          ? http.Response('ok', 200)
+          : http.Response(
+              jsonEncode({
+                'error': {'status': 'PERMISSION_DENIED', 'message': 'insufficientPermissions'},
+              }),
+              403,
+            ),
+    );
+    expect(await _get(t.drive), _failure<DriveScopeFailure>());
+    await OAuthTokens(
+      access: 'ya29.drive',
+      refresh: '1//r',
+      expiresAt: _now.add(const Duration(hours: 1)),
+    ).write(t.keychain, _account);
+    expect(await _get(t.drive), isA<Ok<String>>());
+  });
+
   test('a 401 refreshes the token once, then the call succeeds with the new one', () async {
     var api = 0;
     final t = _drive((r) async {

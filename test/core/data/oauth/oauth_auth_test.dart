@@ -318,22 +318,68 @@ void main() {
     expect(keychain.reads, reads);
   });
 
-  test('after a 403 the keychain is read again: a consent may have saved a token with more scopes (#395)', () async {
+  test('forget: the next request reads the keychain, where a consent saved more scopes (#395)', () async {
     final keychain = gmailKeychain();
     final t = _auth(keychain);
-    await t.auth.authorized((_) async => http.Response('{}', 403));
+    await t.auth.validTokens();
     await OAuthTokens(
       access: 'ya29.drive',
       refresh: '1//refresh',
       expiresAt: gmailNow.add(const Duration(hours: 1)),
     ).write(keychain, gmailAccount);
 
+    t.auth.forget();
+    expect((await t.auth.validTokens()).access, 'ya29.drive');
+  });
+
+  test('requests refused with 401 in parallel refresh the token once (#395)', () async {
+    final t = _auth(gmailKeychain());
+    final refused = [Completer<void>(), Completer<void>()];
     final sent = <String>[];
-    await t.auth.authorized((access) async {
+    final requests = [
+      for (final r in refused)
+        t.auth.authorized((access) async {
+          sent.add(access);
+          if (access != 'ya29.initial') return http.Response('{}', 200);
+          await r.future;
+          return http.Response('{}', 401);
+        }),
+    ];
+    await Future<void>.delayed(Duration.zero);
+    refused[0].complete();
+    await requests[0];
+    refused[1].complete();
+    await requests[1];
+
+    expect(sent, ['ya29.initial', 'ya29.initial', 'ya29.refreshed', 'ya29.refreshed']);
+    expect(t.requests, hasLength(1));
+  });
+
+  test('a 401 refreshes even while a read of the keychain is in progress, never resending that token', () async {
+    final keychain = gmailKeychain();
+    final t = _auth(keychain);
+    final refused = Completer<void>();
+    final sent = <String>[];
+    final a = t.auth.authorized((access) async {
       sent.add(access);
-      return http.Response('{}', 200);
+      if (access != 'ya29.initial') return http.Response('{}', 200);
+      await refused.future;
+      return http.Response('{}', 401);
     });
-    expect(sent, ['ya29.drive']);
+    await Future<void>.delayed(Duration.zero);
+    // Another request reads the keychain, slowly, while A's 401 comes.
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    t.auth.forget();
+    final b = t.auth.validTokens();
+    refused.complete();
+    await Future<void>.delayed(Duration.zero);
+    keychain.readGate = null;
+    gate.complete();
+    await Future.wait([a, b]);
+
+    expect(sent.last, 'ya29.refreshed');
+    expect(t.requests, hasLength(1));
   });
 
   test(

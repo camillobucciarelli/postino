@@ -1,5 +1,7 @@
 // IMAP IDLE against a recorded server that stops answering: the change signal goes down within the timeout and the
 // connection is closed, never left open towards the server (#395).
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/imap/imap_idle.dart';
 import 'package:postino/core/domain/mail_provider.dart';
@@ -52,5 +54,33 @@ void main() {
       // The client's close reaches the server.
       await until(() => server.open == 0);
     });
+  }
+
+  for (final oauth in [false, true]) {
+    test(
+      'credentials that never come (a keychain prompt unanswered, oauth: $oauth): down, the connection closed',
+      () async {
+        final server = await RecordedImapServer.start((c) => basics(c, capabilities: 'IMAP4rev1 IDLE') ?? ['OK']);
+        addTearDown(server.stop);
+        final never = Completer<String>().future;
+        final signals = <ChangeSignal>[];
+        final sub = imapIdle(
+          host: '127.0.0.1',
+          port: server.port,
+          user: 'ada@example.com',
+          password: oauth ? null : () => never,
+          accessToken: oauth ? () => never : null,
+          connect: plainConnector,
+          within: const Duration(milliseconds: 300),
+        ).listen(signals.add);
+        addTearDown(sub.cancel);
+
+        final deadline = DateTime.now().add(const Duration(seconds: 3));
+        while (!signals.contains(ChangeSignal.down) || server.open > 0) {
+          if (DateTime.now().isAfter(deadline)) fail('still waiting: $signals, open ${server.open}');
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      },
+    );
   }
 }

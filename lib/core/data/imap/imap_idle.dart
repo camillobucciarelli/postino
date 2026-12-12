@@ -67,9 +67,10 @@ Stream<ChangeSignal> imapIdle({
       try {
         await (connecting = connect(c, MailServer(host: host, port: port, security: security))).timeout(within);
         if (accessToken != null) {
-          await c.authenticateWithOAuth2(user, await accessToken()).timeout(within);
+          await c.authenticateWithOAuth2(user, await accessToken().timeout(within)).timeout(within);
         } else {
-          await c.login(user, await password!()).timeout(within);
+          // The credentials too: a keychain prompt nobody answers must not hold the open connection.
+          await c.login(user, await password!().timeout(within)).timeout(within);
           if (!(await c.capability().timeout(within)).any((x) => x.name.toUpperCase() == 'IDLE')) {
             debugPrint('[idle] $user: no IDLE, polling');
             out.add(ChangeSignal.down);

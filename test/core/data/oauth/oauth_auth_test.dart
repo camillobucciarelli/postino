@@ -355,6 +355,40 @@ void main() {
     expect(t.requests, hasLength(1));
   });
 
+  test('a refresh for expiry and one after a 401 at the same time are one refresh (#395)', () async {
+    final clock = FakeClock(gmailNow);
+    final endpoint = Completer<void>();
+    var refreshes = 0;
+    final auth = OAuthAuth(
+      gmailAccount,
+      gmailKeychain(),
+      MockClient((r) async {
+        refreshes++;
+        await endpoint.future;
+        return gmailFixture('token_refresh');
+      }),
+      clock,
+      client: gmailTestClient,
+    );
+    final refused = Completer<void>();
+    final a = auth.authorized((access) async {
+      if (access != 'ya29.initial') return http.Response('{}', 200);
+      await refused.future;
+      return http.Response('{}', 401);
+    });
+    await Future<void>.delayed(Duration.zero);
+    // The token expires while A waits: B refreshes it, and A's 401 comes during that refresh.
+    clock.current = gmailNow.add(const Duration(hours: 1));
+    final b = auth.validTokens();
+    await Future<void>.delayed(Duration.zero);
+    refused.complete();
+    await Future<void>.delayed(Duration.zero);
+    endpoint.complete();
+    await Future.wait([a, b]);
+
+    expect(refreshes, 1);
+  });
+
   test('a 401 refreshes even while a read of the keychain is in progress, never resending that token', () async {
     final keychain = gmailKeychain();
     final t = _auth(keychain);

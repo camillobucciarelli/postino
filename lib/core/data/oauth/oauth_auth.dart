@@ -42,7 +42,8 @@ class OAuthAuth(
   /// The read (and refresh, if expired) in progress: requests in parallel wait for this one.
   Future<OAuthTokens>? _loading;
 
-  /// The refresh after a 401 in progress: never a read of the keychain, which may hold the very token refused.
+  /// The refresh in progress (for expiry, after a 401, or asked): one at a time. A 401 waits for this, never for a
+  /// read of the keychain, which may hold the very token refused.
   Future<OAuthTokens>? _refreshing;
 
   bool _valid(OAuthTokens t) => _clock.now().isBefore(t.expiresAt.subtract(const Duration(minutes: 1)));
@@ -72,17 +73,17 @@ class OAuthAuth(
     if (r.statusCode != 401) return r;
     // Another request's 401 may have refreshed it already.
     if (_kept case final t? when t.access != tokens.access && _valid(t)) return send(t.access);
-    return send((await (_refreshing ??= refresh(tokens).whenComplete(() => _refreshing = null))).access);
+    return send((await refresh(tokens)).access);
   }
 
   /// A new access token from the refresh token of [old], saved in the keychain.
   /// A revoked or expired refresh token, or one that needs the user to sign in again, is the Provider's definitive
   /// refusal: [AuthFailure]. Before that the keychain is read again, never Drive: a refresh token that came from
   /// another device meanwhile (ADR 0019) is tried once. Any other refusal (the client, not the token: #353) is an
-  /// [UnexpectedFailure], and the Account stays connected.
+  /// [UnexpectedFailure], and the Account stays connected. A refresh already in progress is joined.
   Future<OAuthTokens> refresh(OAuthTokens? old) {
     _kept = null;
-    return _refresh(old, again: true);
+    return _refreshing ??= _refresh(old, again: true).whenComplete(() => _refreshing = null);
   }
 
   Future<OAuthTokens> _refresh(OAuthTokens? old, {required bool again}) async {

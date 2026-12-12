@@ -19,7 +19,7 @@ final _now = DateTime.utc(2026, 10, 28, 12);
 
 http.Response _json(Object body, [int status = 200]) => http.Response(jsonEncode(body), status);
 
-({GmailHttp gmail, List<http.Request> requests, List<Duration> sleeps}) _gmail(
+({GmailHttp gmail, List<http.Request> requests, List<Duration> sleeps, FakeSecureStore keychain}) _gmail(
   Future<http.Response> Function(http.Request) handler, {
   Future<http.StreamedResponse> Function(http.BaseRequest)? streaming,
   Duration stall = const Duration(seconds: 30),
@@ -49,7 +49,7 @@ http.Response _json(Object body, [int status = 200]) => http.Response(jsonEncode
     sleep: (d) async => sleeps.add(d),
     stall: stall,
   );
-  return (gmail: gmail, requests: requests, sleeps: sleeps);
+  return (gmail: gmail, requests: requests, sleeps: sleeps, keychain: keychain);
 }
 
 void main() {
@@ -91,6 +91,24 @@ void main() {
     expect(r, isA<Err<Map<String, dynamic>>>());
     expect((r as Err).failure, isA<AuthFailure>());
     expect(t.requests, hasLength(3));
+  });
+
+  test('after a 403 for a missing scope the next call reads the token a consent saved (#395)', () async {
+    final t = _gmail(
+      (r) async => r.headers['authorization'] == 'Bearer ya29.consented'
+          ? _json({'ok': true})
+          : _json({
+              'error': {'status': 'PERMISSION_DENIED', 'message': 'insufficientPermissions'},
+            }, 403),
+    );
+    final denied = await oauthGuard(() async => Ok(await t.gmail.get('profile')));
+    expect((denied as Err).failure, isA<AuthFailure>());
+    await OAuthTokens(
+      access: 'ya29.consented',
+      refresh: '1//refresh',
+      expiresAt: _now.add(const Duration(hours: 1)),
+    ).write(t.keychain, _account);
+    expect(await oauthGuard(() async => Ok(await t.gmail.get('profile'))), isA<Ok<Map<String, dynamic>>>());
   });
 
   test('oauthGuard maps a 404 to NotFoundFailure', () async {

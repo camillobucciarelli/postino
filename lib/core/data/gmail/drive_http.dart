@@ -48,6 +48,8 @@ class DriveHttp(
       rethrow;
     }
     if (r.statusCode == 200 || r.statusCode == 204) return r;
+    // A new consent may save a token with the scope: the next call reads it (#395).
+    if (googleScopeMissing(r)) _auth.forget();
     throw OAuthFailed(switch (r.statusCode) {
       _ when googleRateLimited(r) => const RateLimitFailure(),
       // The token lacks drive.appdata: only the incremental consent fixes it.

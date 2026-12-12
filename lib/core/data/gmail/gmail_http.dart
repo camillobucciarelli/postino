@@ -141,6 +141,8 @@ class GmailHttp(
         '${r.body.length > 300 ? r.body.substring(0, 300) : r.body}',
       );
     }
+    // A new consent may save a token with the scope: the next call reads it (#395).
+    if (googleScopeMissing(r)) _auth.forget();
     throw OAuthFailed(switch (r.statusCode) {
       401 => const AuthFailure(reason: 'gmail API, HTTP 401'),
       // Token without the Gmail scope: only a new consent fixes it.

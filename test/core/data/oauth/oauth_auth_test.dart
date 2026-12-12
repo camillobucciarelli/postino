@@ -15,7 +15,11 @@ import '../../../support/fake_platform.dart';
 import '../../../support/gmail_recorded.dart';
 
 /// A OAuthAuth on [keychain], the token endpoint answering the recorded `token_refresh` or [token].
-({OAuthAuth auth, List<http.Request> requests}) _auth(FakeSecureStore keychain, {String token = 'token_refresh'}) {
+({OAuthAuth auth, List<http.Request> requests}) _auth(
+  FakeSecureStore keychain, {
+  String token = 'token_refresh',
+  FakeClock? clock,
+}) {
   final requests = <http.Request>[];
   final auth = OAuthAuth(
     gmailAccount,
@@ -24,7 +28,7 @@ import '../../../support/gmail_recorded.dart';
       requests.add(r);
       return gmailFixture(token);
     }),
-    FakeClock(gmailNow),
+    clock ?? FakeClock(gmailNow),
     client: gmailTestClient,
   );
   return (auth: auth, requests: requests);
@@ -260,6 +264,322 @@ void main() {
     expect(sent, ['ya29.initial', 'ya29.refreshed']);
   });
 
+  Future<http.Response> ok(String access) async => http.Response('{}', 200);
+
+  test('requests with a valid token read the keychain once, in parallel too (#395)', () async {
+    final keychain = gmailKeychain();
+    final t = _auth(keychain);
+    await Future.wait([for (var i = 0; i < 5; i++) t.auth.authorized(ok)]);
+    for (var i = 0; i < 5; i++) {
+      await t.auth.authorized(ok);
+    }
+    expect(keychain.reads, 1);
+    expect(t.requests, isEmpty);
+  });
+
+  test('an expired token is read again and refreshed once for requests in parallel (#395)', () async {
+    final keychain = gmailKeychain();
+    final clock = FakeClock(gmailNow);
+    final t = _auth(keychain, clock: clock);
+    await t.auth.authorized(ok);
+    clock.current = gmailNow.add(const Duration(hours: 1));
+
+    final sent = <String>[];
+    await Future.wait([
+      for (var i = 0; i < 5; i++)
+        t.auth.authorized((access) async {
+          sent.add(access);
+          return http.Response('{}', 200);
+        }),
+    ]);
+
+    expect(sent, List.filled(5, 'ya29.refreshed'));
+    expect(t.requests, hasLength(1));
+    // The read of the expired token, and the one before writing the refreshed one back.
+    expect(keychain.reads, 3);
+  });
+
+  test('after a 401 the refreshed token is kept for the next requests (#395)', () async {
+    final keychain = gmailKeychain();
+    final t = _auth(keychain);
+    final sent = <String>[];
+    await t.auth.authorized((access) async {
+      sent.add(access);
+      return http.Response('{}', access == 'ya29.initial' ? 401 : 200);
+    });
+    final reads = keychain.reads;
+    await t.auth.authorized((access) async {
+      sent.add(access);
+      return http.Response('{}', 200);
+    });
+
+    expect(sent, ['ya29.initial', 'ya29.refreshed', 'ya29.refreshed']);
+    expect(reads, greaterThan(1));
+    expect(keychain.reads, reads);
+  });
+
+  test('forget: the next request reads the keychain, where a consent saved more scopes (#395)', () async {
+    final keychain = gmailKeychain();
+    final t = _auth(keychain);
+    await t.auth.validTokens();
+    await OAuthTokens(
+      access: 'ya29.drive',
+      refresh: '1//refresh',
+      expiresAt: gmailNow.add(const Duration(hours: 1)),
+    ).write(keychain, gmailAccount);
+
+    t.auth.forget();
+    expect((await t.auth.validTokens()).access, 'ya29.drive');
+  });
+
+  test('requests refused with 401 in parallel refresh the token once (#395)', () async {
+    final t = _auth(gmailKeychain());
+    final refused = [Completer<void>(), Completer<void>()];
+    final sent = <String>[];
+    final requests = [
+      for (final r in refused)
+        t.auth.authorized((access) async {
+          sent.add(access);
+          if (access != 'ya29.initial') return http.Response('{}', 200);
+          await r.future;
+          return http.Response('{}', 401);
+        }),
+    ];
+    await Future<void>.delayed(Duration.zero);
+    refused[0].complete();
+    await requests[0];
+    refused[1].complete();
+    await requests[1];
+
+    expect(sent, ['ya29.initial', 'ya29.initial', 'ya29.refreshed', 'ya29.refreshed']);
+    expect(t.requests, hasLength(1));
+  });
+
+  test('a refresh for expiry and one after a 401 at the same time are one refresh (#395)', () async {
+    final clock = FakeClock(gmailNow);
+    final endpoint = Completer<void>();
+    var refreshes = 0;
+    final auth = OAuthAuth(
+      gmailAccount,
+      gmailKeychain(),
+      MockClient((r) async {
+        refreshes++;
+        await endpoint.future;
+        return gmailFixture('token_refresh');
+      }),
+      clock,
+      client: gmailTestClient,
+    );
+    final refused = Completer<void>();
+    final a = auth.authorized((access) async {
+      if (access != 'ya29.initial') return http.Response('{}', 200);
+      await refused.future;
+      return http.Response('{}', 401);
+    });
+    await Future<void>.delayed(Duration.zero);
+    // The token expires while A waits: B refreshes it, and A's 401 comes during that refresh.
+    clock.current = gmailNow.add(const Duration(hours: 1));
+    final b = auth.validTokens();
+    await Future<void>.delayed(Duration.zero);
+    refused.complete();
+    await Future<void>.delayed(Duration.zero);
+    endpoint.complete();
+    await Future.wait([a, b]);
+
+    expect(refreshes, 1);
+  });
+
+  test('a 401 refreshes even while a read of the keychain is in progress, never resending that token', () async {
+    final keychain = gmailKeychain();
+    final t = _auth(keychain);
+    final refused = Completer<void>();
+    final sent = <String>[];
+    final a = t.auth.authorized((access) async {
+      sent.add(access);
+      if (access != 'ya29.initial') return http.Response('{}', 200);
+      await refused.future;
+      return http.Response('{}', 401);
+    });
+    await Future<void>.delayed(Duration.zero);
+    // Another request reads the keychain, slowly, while A's 401 comes.
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    t.auth.forget();
+    final b = t.auth.validTokens();
+    refused.complete();
+    await Future<void>.delayed(Duration.zero);
+    keychain.readGate = null;
+    gate.complete();
+    await Future.wait([a, b]);
+
+    expect(sent.last, 'ya29.refreshed');
+    expect(t.requests, hasLength(1));
+  });
+
+  test('a read of the keychain that ends after a refresh does not keep the refused token (#395)', () async {
+    final keychain = _SlowKeychain()..values.addAll(gmailKeychain().values);
+    final t = _auth(keychain);
+    final refused = Completer<void>();
+    final sent = <String>[];
+    Future<http.Response> send(String access) async {
+      sent.add(access);
+      if (access != 'ya29.initial') return http.Response('{}', 200);
+      await refused.future;
+      return http.Response('{}', 401);
+    }
+
+    final a = t.auth.authorized(send);
+    await Future<void>.delayed(Duration.zero);
+    // Another request starts reading the keychain, which still holds the token about to be refused.
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    t.auth.forget();
+    final b = t.auth.validTokens();
+    await Future<void>.delayed(Duration.zero);
+    keychain.readGate = null;
+    refused.complete();
+    await a;
+    // The read ends only now, after the refresh, with the old token.
+    gate.complete();
+    await b;
+    await t.auth.authorized(send);
+
+    expect(sent, ['ya29.initial', 'ya29.refreshed', 'ya29.refreshed']);
+    expect(t.requests, hasLength(1));
+  });
+
+  test('a read of the keychain that ends after a refresh still returns a token a consent saved later (#395)', () async {
+    final keychain = gmailKeychain();
+    final clock = FakeClock(gmailNow);
+    final t = _auth(keychain, clock: clock);
+    final old = await t.auth.tokens();
+    // A request reads the keychain, slowly, after a 403 for a missing scope.
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    t.auth.forget();
+    final b = t.auth.validTokens();
+    keychain.readGate = null;
+    await t.auth.refresh(old);
+    // The consent saves its token afterwards, and the read ends with it.
+    clock.current = gmailNow.add(const Duration(minutes: 1));
+    await OAuthTokens(
+      access: 'ya29.consented',
+      refresh: '1//consented',
+      expiresAt: clock.current.add(const Duration(hours: 1)),
+    ).write(keychain, gmailAccount);
+    gate.complete();
+
+    expect((await b).access, 'ya29.consented');
+  });
+
+  test('forget() during a read of the keychain: the next request uses the token a consent saved (#415)', () async {
+    final keychain = _SlowKeychain()..values.addAll(gmailKeychain().values);
+    final t = _auth(keychain);
+    // A read starts with the token about to be refused for a missing scope.
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    final b = t.auth.validTokens();
+    keychain.readGate = null;
+    t.auth.forget();
+    await OAuthTokens(
+      access: 'ya29.consented',
+      refresh: '1//consented',
+      expiresAt: gmailNow.add(const Duration(hours: 1)),
+    ).write(keychain, gmailAccount);
+    // The next request reads the keychain again, without waiting for the stalled read.
+    expect((await t.auth.validTokens().timeout(const Duration(seconds: 1))).access, 'ya29.consented');
+    gate.complete();
+    await b;
+
+    expect((await t.auth.validTokens()).access, 'ya29.consented');
+  });
+
+  test('a read that ends while a refresh waits for the token endpoint gets the refreshed token (#415)', () async {
+    final endpoint = Completer<void>();
+    final auth = OAuthAuth(
+      gmailAccount,
+      gmailKeychain(),
+      MockClient((r) async {
+        await endpoint.future;
+        return gmailFixture('token_refresh');
+      }),
+      FakeClock(gmailNow),
+      client: gmailTestClient,
+    );
+    final a = auth.refresh(await auth.tokens());
+    final b = auth.validTokens();
+    await Future<void>.delayed(Duration.zero);
+    endpoint.complete();
+
+    expect((await b).access, 'ya29.refreshed');
+    await a;
+  });
+
+  test('a read during a refresh of the old grant returns the token a consent saved meanwhile (#415)', () async {
+    final keychain = gmailKeychain();
+    final endpoint = Completer<void>();
+    final auth = OAuthAuth(
+      gmailAccount,
+      keychain,
+      MockClient((r) async {
+        await endpoint.future;
+        return gmailFixture('token_refresh');
+      }),
+      FakeClock(gmailNow),
+      client: gmailTestClient,
+    );
+    final a = auth.refresh(await auth.tokens());
+    await OAuthTokens(
+      access: 'ya29.consented',
+      refresh: '1//consented',
+      expiresAt: gmailNow.add(const Duration(hours: 1)),
+    ).write(keychain, gmailAccount);
+    final b = auth.validTokens();
+    await Future<void>.delayed(Duration.zero);
+    endpoint.complete();
+
+    expect((await b).access, 'ya29.consented');
+    await a;
+  });
+
+  test('a read started during a refresh and ended after it gets the refreshed token (#415)', () async {
+    final keychain = _SlowKeychain()..values.addAll(gmailKeychain().values);
+    final endpoint = Completer<void>();
+    final auth = OAuthAuth(
+      gmailAccount,
+      keychain,
+      MockClient((r) async {
+        await endpoint.future;
+        return gmailFixture('token_refresh');
+      }),
+      FakeClock(gmailNow),
+      client: gmailTestClient,
+    );
+    final a = auth.refresh(await auth.tokens());
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    final b = auth.validTokens();
+    keychain.readGate = null;
+    endpoint.complete();
+    await a;
+    gate.complete();
+
+    expect((await b).access, 'ya29.refreshed');
+  });
+
+  test(
+    'a refreshed token is not kept when the Account was removed meanwhile: the next one reads again (#395)',
+    () async {
+      final keychain = gmailKeychain(validFor: Duration.zero);
+      final t = _auth(keychain);
+      final old = await t.auth.tokens();
+      await OAuthTokens.delete(keychain, gmailAccount);
+      await t.auth.refresh(old);
+
+      await expectLater(t.auth.validTokens(), _throwsFailure<AuthFailure>());
+    },
+  );
+
   test('a token endpoint that never answers is offline, not a refresh that hangs nor a stalled request', () async {
     final auth = OAuthAuth(
       gmailAccount,
@@ -339,4 +659,15 @@ class _SilentKeychain() implements SecureStore {
 
   @override
   Future<void> delete(String key) => Completer<void>().future;
+}
+
+/// A keychain whose read answers with the value it held when the read started, however long [readGate] holds it.
+class _SlowKeychain() extends FakeSecureStore {
+  @override
+  Future<String?> read(String key) async {
+    final value = values[key];
+    reads++;
+    await readGate;
+    return value;
+  }
 }

@@ -35,13 +35,61 @@ class OAuthAuth(
     onTimeout: () => throw const OAuthFailed(OfflineFailure(detail: 'keychain did not answer')),
   );
 
+  /// The tokens last read or refreshed here, kept while their access token is valid (#395): one keychain read per
+  /// hour, not one per request. The Account removed disposes of the object its mail adapter holds, not of Drive's,
+  /// which lives as long as the app: that one may keep a removed Account's token until it expires.
+  OAuthTokens? _kept;
+
+  /// Counts the changes of [_kept] made outside a read (a refresh, [forget]): a read that saw one reads again (#415).
+  var _changes = 0;
+
+  /// The read (and refresh, if expired) in progress: requests in parallel wait for this one.
+  Future<OAuthTokens>? _loading;
+
+  /// The refresh in progress (for expiry, after a 401, or asked): one at a time. A 401 waits for this, never for a
+  /// read of the keychain, which may hold the very token refused.
+  Future<OAuthTokens>? _refreshing;
+
+  /// The refresh token [_refreshing] started from.
+  String? _refreshingFrom;
+
+  bool _valid(OAuthTokens t) => _clock.now().isBefore(t.expiresAt.subtract(const Duration(minutes: 1)));
+
   /// Tokens with an access token still valid for at least a minute.
-  Future<OAuthTokens> validTokens() async {
-    final tokens = await this.tokens();
-    if (tokens != null && _clock.now().isBefore(tokens.expiresAt.subtract(const Duration(minutes: 1)))) {
-      return tokens;
-    }
-    return refresh(tokens);
+  Future<OAuthTokens> validTokens() {
+    if (_kept case final t? when _valid(t)) return Future.value(t);
+    return _once(() async {
+      // A refresh or a forget() during the read: what was read may be the very token refused, and the keychain has
+      // the refreshed one now, or a consent's. Each round needs another change during the read.
+      int seen;
+      OAuthTokens? tokens;
+      do {
+        seen = _changes;
+        tokens = await this.tokens();
+      } while (seen != _changes);
+      // A refresh still waiting for the token endpoint: the keychain still has the token it replaces. Not a consent's
+      // token saved meanwhile, which a refresh of the old grant would lose.
+      if (_refreshing case final r? when tokens?.refresh == _refreshingFrom) return r;
+      if (tokens != null && _valid(tokens)) return _kept = tokens;
+      return refresh(tokens);
+    });
+  }
+
+  /// [load], or the one already in progress.
+  Future<OAuthTokens> _once(Future<OAuthTokens> Function() load) {
+    if (_loading case final l?) return l;
+    late final Future<OAuthTokens> mine;
+    // Never a newer one: [forget] lets go of a read that may hold a token refused.
+    mine = load().whenComplete(() => _loading = identical(_loading, mine) ? null : _loading);
+    return _loading = mine;
+  }
+
+  /// Drops the tokens kept here: the next request reads the keychain, where a consent may have saved a token with
+  /// more scopes (the Provider refused this one for a missing scope).
+  void forget() {
+    _kept = null;
+    _loading = null;
+    _changes++;
   }
 
   /// [send] with a valid access token; on a 401 the token is refreshed once and [send] runs again.
@@ -49,6 +97,8 @@ class OAuthAuth(
     final tokens = await validTokens();
     final r = await send(tokens.access);
     if (r.statusCode != 401) return r;
+    // Another request's 401 may have refreshed it already.
+    if (_kept case final t? when t.access != tokens.access && _valid(t)) return send(t.access);
     return send((await refresh(tokens)).access);
   }
 
@@ -56,8 +106,14 @@ class OAuthAuth(
   /// A revoked or expired refresh token, or one that needs the user to sign in again, is the Provider's definitive
   /// refusal: [AuthFailure]. Before that the keychain is read again, never Drive: a refresh token that came from
   /// another device meanwhile (ADR 0019) is tried once. Any other refusal (the client, not the token: #353) is an
-  /// [UnexpectedFailure], and the Account stays connected.
-  Future<OAuthTokens> refresh(OAuthTokens? old) => _refresh(old, again: true);
+  /// [UnexpectedFailure], and the Account stays connected. A refresh already in progress is joined.
+  Future<OAuthTokens> refresh(OAuthTokens? old) {
+    _kept = null;
+    _changes++;
+    if (_refreshing case final r?) return r;
+    _refreshingFrom = old?.refresh;
+    return _refreshing = _refresh(old, again: true).whenComplete(() => _refreshing = null);
+  }
 
   Future<OAuthTokens> _refresh(OAuthTokens? old, {required bool again}) async {
     if (old == null) throw const OAuthFailed(AuthFailure(reason: 'token refresh: no tokens here'));
@@ -94,7 +150,13 @@ class OAuthAuth(
       // Only over the tokens this refresh started from (#174): the Account removed meanwhile has none, and one
       // connected again has newer ones, which an old grant must not overwrite.
       // ponytail: a change between this read and the write still races it; a per-Account lock if that ever shows.
-      if ((await tokens())?.refresh == old.refresh) await _inTime(fresh.write(_keychain, _accountId));
+      // Kept only once saved: otherwise the next request reads the keychain again, and finds the Account gone or
+      // its newer tokens.
+      if ((await tokens())?.refresh == old.refresh) {
+        await _inTime(fresh.write(_keychain, _accountId));
+        _kept = fresh;
+        _changes++;
+      }
       return fresh;
     }
     final why = _refusal(r.statusCode, body, old);

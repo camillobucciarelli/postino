@@ -48,10 +48,11 @@ class GmailProvider(
   late final _labels = GmailLabels(_gmail);
   late final _actions = GmailActions(_gmail, _labels);
 
-  /// Parallel message GETs, one chunk per [_pace]: at most 40 per second.
-  /// Gmail allows 250 units per second per user and a message GET costs 5, so about 50.
+  /// Parallel message GETs, one chunk per [_pace]: at most 24 per second.
+  /// Gmail allows 250 units per second per user and a message GET costs 5, so about 50, shared by every device of
+  /// the Account (#395): two syncing at once stay under it, and a 429's retries come three at a time, not five.
   // ponytail: one GET per message; the batch endpoint if large mailboxes sync too slowly.
-  static const _chunk = 5;
+  static const _chunk = 3;
   static const _pace = Duration(milliseconds: 125);
 
   /// Messages per page of the initial sync.

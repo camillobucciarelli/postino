@@ -17,8 +17,12 @@ class FakeSecureStore() implements SecureStore {
   /// While set, every read waits for it: a keychain prompt the user has not answered yet.
   Future<void>? readGate;
 
+  /// How many reads were asked for.
+  var reads = 0;
+
   @override
   Future<String?> read(String key) async {
+    reads++;
     await readGate;
     if (failure case final f?) throw f;
     return values[key];

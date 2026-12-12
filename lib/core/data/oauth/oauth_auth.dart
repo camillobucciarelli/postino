@@ -40,6 +40,9 @@ class OAuthAuth(
   /// which lives as long as the app: that one may keep a removed Account's token until it expires.
   OAuthTokens? _kept;
 
+  /// Counts the changes of [_kept] made outside a read (a refresh, [forget]): a read that saw one reads again (#415).
+  var _changes = 0;
+
   /// The read (and refresh, if expired) in progress: requests in parallel wait for this one.
   Future<OAuthTokens>? _loading;
 
@@ -47,32 +50,47 @@ class OAuthAuth(
   /// read of the keychain, which may hold the very token refused.
   Future<OAuthTokens>? _refreshing;
 
+  /// The refresh token [_refreshing] started from.
+  String? _refreshingFrom;
+
   bool _valid(OAuthTokens t) => _clock.now().isBefore(t.expiresAt.subtract(const Duration(minutes: 1)));
 
   /// Tokens with an access token still valid for at least a minute.
   Future<OAuthTokens> validTokens() {
     if (_kept case final t? when _valid(t)) return Future.value(t);
     return _once(() async {
-      var seen = _kept;
-      var tokens = await this.tokens();
-      // A refresh kept new tokens during the read, which may hold the very ones refused: the keychain has the new
-      // ones now, or a consent saved after them. Each round needs another refresh during the read.
-      while (_kept != null && !identical(_kept, seen)) {
-        seen = _kept;
+      // A refresh or a forget() during the read: what was read may be the very token refused, and the keychain has
+      // the refreshed one now, or a consent's. Each round needs another change during the read.
+      int seen;
+      OAuthTokens? tokens;
+      do {
+        seen = _changes;
         tokens = await this.tokens();
-      }
+      } while (seen != _changes);
+      // A refresh still waiting for the token endpoint: the keychain still has the token it replaces. Not a consent's
+      // token saved meanwhile, which a refresh of the old grant would lose.
+      if (_refreshing case final r? when tokens?.refresh == _refreshingFrom) return r;
       if (tokens != null && _valid(tokens)) return _kept = tokens;
       return refresh(tokens);
     });
   }
 
   /// [load], or the one already in progress.
-  Future<OAuthTokens> _once(Future<OAuthTokens> Function() load) =>
-      _loading ??= load().whenComplete(() => _loading = null);
+  Future<OAuthTokens> _once(Future<OAuthTokens> Function() load) {
+    if (_loading case final l?) return l;
+    late final Future<OAuthTokens> mine;
+    // Never a newer one: [forget] lets go of a read that may hold a token refused.
+    mine = load().whenComplete(() => _loading = identical(_loading, mine) ? null : _loading);
+    return _loading = mine;
+  }
 
   /// Drops the tokens kept here: the next request reads the keychain, where a consent may have saved a token with
   /// more scopes (the Provider refused this one for a missing scope).
-  void forget() => _kept = null;
+  void forget() {
+    _kept = null;
+    _loading = null;
+    _changes++;
+  }
 
   /// [send] with a valid access token; on a 401 the token is refreshed once and [send] runs again.
   Future<http.Response> authorized(Future<http.Response> Function(String access) send) async {
@@ -91,7 +109,10 @@ class OAuthAuth(
   /// [UnexpectedFailure], and the Account stays connected. A refresh already in progress is joined.
   Future<OAuthTokens> refresh(OAuthTokens? old) {
     _kept = null;
-    return _refreshing ??= _refresh(old, again: true).whenComplete(() => _refreshing = null);
+    _changes++;
+    if (_refreshing case final r?) return r;
+    _refreshingFrom = old?.refresh;
+    return _refreshing = _refresh(old, again: true).whenComplete(() => _refreshing = null);
   }
 
   Future<OAuthTokens> _refresh(OAuthTokens? old, {required bool again}) async {
@@ -134,6 +155,7 @@ class OAuthAuth(
       if ((await tokens())?.refresh == old.refresh) {
         await _inTime(fresh.write(_keychain, _accountId));
         _kept = fresh;
+        _changes++;
       }
       return fresh;
     }

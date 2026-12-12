@@ -472,6 +472,101 @@ void main() {
     expect((await b).access, 'ya29.consented');
   });
 
+  test('forget() during a read of the keychain: the next request uses the token a consent saved (#415)', () async {
+    final keychain = _SlowKeychain()..values.addAll(gmailKeychain().values);
+    final t = _auth(keychain);
+    // A read starts with the token about to be refused for a missing scope.
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    final b = t.auth.validTokens();
+    keychain.readGate = null;
+    t.auth.forget();
+    await OAuthTokens(
+      access: 'ya29.consented',
+      refresh: '1//consented',
+      expiresAt: gmailNow.add(const Duration(hours: 1)),
+    ).write(keychain, gmailAccount);
+    // The next request reads the keychain again, without waiting for the stalled read.
+    expect((await t.auth.validTokens().timeout(const Duration(seconds: 1))).access, 'ya29.consented');
+    gate.complete();
+    await b;
+
+    expect((await t.auth.validTokens()).access, 'ya29.consented');
+  });
+
+  test('a read that ends while a refresh waits for the token endpoint gets the refreshed token (#415)', () async {
+    final endpoint = Completer<void>();
+    final auth = OAuthAuth(
+      gmailAccount,
+      gmailKeychain(),
+      MockClient((r) async {
+        await endpoint.future;
+        return gmailFixture('token_refresh');
+      }),
+      FakeClock(gmailNow),
+      client: gmailTestClient,
+    );
+    final a = auth.refresh(await auth.tokens());
+    final b = auth.validTokens();
+    await Future<void>.delayed(Duration.zero);
+    endpoint.complete();
+
+    expect((await b).access, 'ya29.refreshed');
+    await a;
+  });
+
+  test('a read during a refresh of the old grant returns the token a consent saved meanwhile (#415)', () async {
+    final keychain = gmailKeychain();
+    final endpoint = Completer<void>();
+    final auth = OAuthAuth(
+      gmailAccount,
+      keychain,
+      MockClient((r) async {
+        await endpoint.future;
+        return gmailFixture('token_refresh');
+      }),
+      FakeClock(gmailNow),
+      client: gmailTestClient,
+    );
+    final a = auth.refresh(await auth.tokens());
+    await OAuthTokens(
+      access: 'ya29.consented',
+      refresh: '1//consented',
+      expiresAt: gmailNow.add(const Duration(hours: 1)),
+    ).write(keychain, gmailAccount);
+    final b = auth.validTokens();
+    await Future<void>.delayed(Duration.zero);
+    endpoint.complete();
+
+    expect((await b).access, 'ya29.consented');
+    await a;
+  });
+
+  test('a read started during a refresh and ended after it gets the refreshed token (#415)', () async {
+    final keychain = _SlowKeychain()..values.addAll(gmailKeychain().values);
+    final endpoint = Completer<void>();
+    final auth = OAuthAuth(
+      gmailAccount,
+      keychain,
+      MockClient((r) async {
+        await endpoint.future;
+        return gmailFixture('token_refresh');
+      }),
+      FakeClock(gmailNow),
+      client: gmailTestClient,
+    );
+    final a = auth.refresh(await auth.tokens());
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    final b = auth.validTokens();
+    keychain.readGate = null;
+    endpoint.complete();
+    await a;
+    gate.complete();
+
+    expect((await b).access, 'ya29.refreshed');
+  });
+
   test(
     'a refreshed token is not kept when the Account was removed meanwhile: the next one reads again (#395)',
     () async {

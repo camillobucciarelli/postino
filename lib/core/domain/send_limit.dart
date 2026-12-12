@@ -13,12 +13,22 @@ const gmailSendLimitBytes = 36700160;
 // that path are measured on an Outlook.com Account. Measured on the whole text, base64 included: under ~2.2 MB of files.
 const microsoftSendLimitBytes = 3 * 1024 * 1024;
 
-/// The biggest message [provider] accepts, null when only the server knows: IMAP/SMTP declares it (`SIZE`) when the
-/// message is submitted. The one place where the limit is chosen per Provider.
-int? sendLimitBytes(ProviderKind provider) => switch (provider) {
+/// The biggest message Postino sends through IMAP/SMTP: 25 MB of RFC 5322 text, a local ceiling so a huge attachment
+/// is not read into memory nor base64-encoded at every replay of the Bozza (#418). The server's `SIZE` still applies.
+const imapSendLimitBytes = 25 * 1024 * 1024;
+
+/// The biggest message iCloud sends: 20 MB, incoming and outgoing (https://support.apple.com/en-us/102198, «Mailbox
+/// size and message sending limits in iCloud»); up to 5 GB only with Mail Drop, which Postino does not use. Apple does
+/// not say which megabyte, so decimal ones: under the limit either way.
+const icloudSendLimitBytes = 20 * 1000 * 1000;
+
+/// The biggest message [provider] accepts; the server's own limit (`SIZE`) is checked too when the message is
+/// submitted. The one place where the limit is chosen per Provider.
+int sendLimitBytes(ProviderKind provider) => switch (provider) {
   ProviderKind.gmail => gmailSendLimitBytes,
   ProviderKind.microsoft => microsoftSendLimitBytes,
-  ProviderKind.icloud || ProviderKind.imap => null,
+  ProviderKind.imap => imapSendLimitBytes,
+  ProviderKind.icloud => icloudSendLimitBytes,
 };
 
 /// What [estimatedMimeBytes] adds for the headers and the MIME parts' own headers and boundaries.

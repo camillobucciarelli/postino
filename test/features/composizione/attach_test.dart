@@ -1,6 +1,6 @@
 // Allegare file dal dispositivo (#416): «Allega file» and Cmd+Shift+A open the picker (a fake), each file becomes a chip
 // with name and size saved in the Bozza, Rimuovi takes it away with its copy on the disk, the Provider's limit is
-// checked when adding (Gmail and Microsoft, not IMAP), and the file leaves in the MIME of the sent message.
+// checked when adding (Gmail 35 MB, Microsoft 3 MB, IMAP 25 MB, iCloud 20 MB), and the file leaves in the MIME of the sent message.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show FileSystemException;
@@ -201,7 +201,13 @@ void main() {
     expect(await _savedNames(tester, id), ['b.txt']);
   });
 
-  for (final (kind, mb) in [(ProviderKind.gmail, 35), (ProviderKind.microsoft, 3)]) {
+  // shown: the limit in MiB as the composer prints it (iCloud's 20 000 000 bytes read «19 MB»).
+  for (final (kind, mb, shown) in [
+    (ProviderKind.gmail, 35, 35),
+    (ProviderKind.microsoft, 3, 3),
+    (ProviderKind.imap, 25, 25),
+    (ProviderKind.icloud, 20, 19),
+  ]) {
     _onMac('over the ${kind.name} limit the file is not added and the reason is announced', (tester) async {
       await _start(tester, kind: kind);
       await _write(tester);
@@ -211,19 +217,24 @@ void main() {
       ]);
       expect(find.text('piccolo.txt'), findsOneWidget);
       expect(find.text('enorme.zip'), findsNothing);
-      final reason = find.text('«enorme.zip» non allegato: il messaggio supererebbe il limite di $mb MB del Provider');
+      final reason = find.text(
+        '«enorme.zip» non allegato: il messaggio supererebbe il limite di $shown MB del Provider',
+      );
       expect(reason, findsOneWidget);
       expect(find.ancestor(of: reason, matching: _announced), findsOneWidget);
       expect(_copies, hasLength(1));
     });
   }
 
-  _onMac('an IMAP Account has no local limit: the server says it at submission', (tester) async {
-    await _start(tester, kind: ProviderKind.imap);
-    await _write(tester);
-    await _attach(tester, [(name: 'grande.bin', size: 40 * 1024 * 1024, read: () async => Uint8List(16))]);
-    expect(find.text('grande.bin'), findsOneWidget);
-  });
+  for (final kind in [ProviderKind.imap, ProviderKind.icloud]) {
+    _onMac('under the ${kind.name} limit the file is added', (tester) async {
+      await _start(tester, kind: kind);
+      await _write(tester);
+      await _attach(tester, [(name: 'grande.bin', size: 10 * 1024 * 1024, read: () async => Uint8List(16))]);
+      expect(find.text('grande.bin'), findsOneWidget);
+      expect(find.textContaining('non allegato'), findsNothing);
+    });
+  }
 
   _onMac('the file leaves in the MIME of the sent message, and its copy goes after the send', (tester) async {
     await _start(tester);

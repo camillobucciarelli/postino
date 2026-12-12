@@ -36,15 +36,16 @@ void main() {
     await h.addAccount('g');
     await h.addAccount('m', provider: ProviderKind.microsoft);
     await h.addAccount('i', provider: ProviderKind.imap);
+    await h.addAccount('c', provider: ProviderKind.icloud);
     engine = GetIt.I<SyncEngine>();
     await engine.syncAll();
   });
 
-  test('the limits come from one place: Gmail 35 MB, Microsoft 3 MB, IMAP the server\'s SIZE', () {
+  test('the limits come from one place: Gmail 35 MB, Microsoft 3 MB, IMAP 25 MB, iCloud 20 MB', () {
     expect(sendLimitBytes(ProviderKind.gmail), 35 * 1024 * 1024);
     expect(sendLimitBytes(ProviderKind.microsoft), 3 * 1024 * 1024);
-    expect(sendLimitBytes(ProviderKind.imap), isNull);
-    expect(sendLimitBytes(ProviderKind.icloud), isNull);
+    expect(sendLimitBytes(ProviderKind.imap), 25 * 1024 * 1024);
+    expect(sendLimitBytes(ProviderKind.icloud), 20 * 1000 * 1000);
   });
 
   test('a 4 MB message passes for a Gmail Account and for an IMAP one, and is refused for a Microsoft one', () async {
@@ -58,7 +59,15 @@ void main() {
     expect(await engine.send('g', _message(gmailSendLimitBytes + 1)), _refusedAt(gmailSendLimitBytes));
   });
 
-  for (final kind in [ProviderKind.gmail, ProviderKind.microsoft]) {
+  test('a message over the IMAP limit is refused before the server is contacted', () async {
+    expect(await engine.send('i', _message(imapSendLimitBytes + 1)), _refusedAt(imapSendLimitBytes));
+  });
+
+  test('a message over the iCloud limit is refused before the server is contacted', () async {
+    expect(await engine.send('c', _message(icloudSendLimitBytes + 1)), _refusedAt(icloudSendLimitBytes));
+  });
+
+  for (final kind in [ProviderKind.gmail, ProviderKind.microsoft, ProviderKind.imap, ProviderKind.icloud]) {
     test('the biggest file the estimate lets into a ${kind.name} Bozza renders under the limit (#416)', () {
       final limit = sendLimitBytes(kind)!;
       final body = '<p>Ciao, ecco il file: è quello di ieri.</p>' * 200;

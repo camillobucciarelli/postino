@@ -27,6 +27,7 @@ class const SettingsIndexView({
   required final VoidCallback onBack,
   required final VoidCallback onOpenDevice,
   required final void Function(String accountId) onOpenAutoLabels,
+  required final void Function(String accountId) onOpenNotifications,
   required final VoidCallback onOpenSwipe,
   required final VoidCallback onReportProblem,
   required final VoidCallback onAddAccount,
@@ -91,6 +92,11 @@ class _SettingsIndexViewState() extends State<SettingsIndexView> with AccountsSi
             PostinoSettingsSection(
               title: accountLabel(context, a, accounts.value.value!),
               children: [
+                PostinoSettingsItem(
+                  key: ValueKey('settings-notifications-${a.id}'),
+                  title: context.t.notificheEtichette.title,
+                  onTap: () => widget.onOpenNotifications(a.id),
+                ),
                 PostinoSettingsItem(
                   key: ValueKey('settings-auto-labels-${a.id}'),
                   title: context.t.etichetteAutomatiche.title,

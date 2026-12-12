@@ -11,6 +11,7 @@ import '../domain/mail_provider.dart';
 import '../domain/message.dart';
 import '../domain/outbox_repository.dart';
 import 'action_codec.dart';
+import 'daos/messages_dao_notifications.dart';
 import 'outbox_store.dart';
 import 'postino_database.dart';
 import 'row_mappers.dart';
@@ -75,6 +76,11 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
 
   /// True when the Account already has the message with Provider id [id].
   Future<bool> hasMessage(String accountId, String id) => _db.messagesDao.exists(accountId, id);
+
+  /// Of [messageIds] (Message-IDs, the empty ones ignored), those the Account has under some id, Inviati and Bozze
+  /// apart: what a move to another folder looks like where the move changes the id (IMAP).
+  Future<Set<String>> copies(String accountId, Iterable<String> messageIds) =>
+      _db.messagesDao.heldMessageIds(accountId, {...messageIds}..remove(''));
 
   /// The Provider ids of the Account's stored messages.
   Future<List<String>> messageIds(String accountId) => _db.messagesDao.ids(accountId);
@@ -149,6 +155,10 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
           for (final (m, b, labelIds) in rows) (message: messageOf(m, labelIds), body: b == null ? null : bodyOf(b)),
         ],
       );
+
+  @override
+  Future<bool> onlyInSpam(String accountId, String conversationId) =>
+      _db.messagesDao.onlyInSpam(accountId, conversationId);
 
   @override
   Stream<Message?> watchMessage(String accountId, String messageId) =>

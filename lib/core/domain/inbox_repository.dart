@@ -83,6 +83,10 @@ abstract interface class InboxRepository() {
   /// that view shows: from any but the Cestino or Spam, not the messages in the Cestino or Spam.
   Stream<List<ConversationMessage>> watchConversation(String accountId, String conversationId, {String? view});
 
+  /// Whether only Spam shows the unread messages of the Conversazione: what a notification of one opens over (#413).
+  /// Asked once.
+  Future<bool> onlyInSpam(String accountId, String conversationId);
+
   /// One stored message, or null while it is not stored (a Conflitto names its message by id only).
   Stream<Message?> watchMessage(String accountId, String messageId);
 

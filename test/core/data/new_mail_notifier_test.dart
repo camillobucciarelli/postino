@@ -110,4 +110,126 @@ void main() {
 
     expect(notifications.shown, hasLength(2));
   });
+
+  group('which messages are new mail to notify (#413)', () {
+    const work = 'cartella:Lavoro';
+    const imap = Account(id: 'a1', address: 'ada@example.com', provider: ProviderKind.imap, color: 0, position: 0);
+    late SettingsRepository settings;
+    late Account account;
+
+    setUp(() => settings = getIt<SettingsRepository>());
+
+    Future<List<String>> fresh(List<Message> messages) async => [
+      for (final m in await notifier.fresh(account, messages)) m.id,
+    ];
+
+    Future<void> stored(List<Message> messages) => getIt<MailStore>().applyPage('a1', messages, const {});
+
+    setUp(() async {
+      account = _a1;
+      await getIt<MailStore>().addAccount(_a1);
+    });
+
+    test('by default only the unread of the inbox', () async {
+      expect(
+        await fresh([
+          msg('in'),
+          msg('read', isRead: true),
+          msg('work', labelIds: [work]),
+          msg('spam', labelIds: [spamLabelId]),
+        ]),
+        ['in'],
+      );
+    });
+
+    test('a chosen Etichetta notifies, the inbox switched off does not', () async {
+      await settings.setNotificationLabel('a1', work, enabled: true);
+      await settings.setNotificationLabel('a1', inboxLabelId, enabled: false);
+
+      expect(
+        await fresh([
+          msg('in'),
+          msg('work', labelIds: [work]),
+          msg('both', labelIds: [inboxLabelId, work]),
+        ]),
+        ['work', 'both'],
+      );
+    });
+
+    test('in Spam only the Spam switch counts, in the Cestino nothing does', () async {
+      await settings.setNotificationLabel('a1', work, enabled: true);
+      final spam = msg('spam', labelIds: [spamLabelId, work]);
+      final trash = msg('trash', labelIds: [trashLabelId, work]);
+      expect(await fresh([spam, trash]), isEmpty);
+
+      await settings.setNotificationLabel('a1', spamLabelId, enabled: true);
+      expect(await fresh([spam, trash]), ['spam']);
+    });
+
+    test('moved by hand on iCloud: the same', () async {
+      account = const Account(
+        id: 'a1',
+        address: 'ada@example.com',
+        provider: ProviderKind.icloud,
+        color: 0,
+        position: 0,
+      );
+      await stored([msg('old', isRead: true)]);
+
+      expect(await fresh([msg('new', messageId: '<old@example.com>')]), isEmpty);
+    });
+
+    test('a match past the first query of a large batch counts too', () async {
+      account = imap;
+      await stored([msg('old', isRead: true)]);
+
+      final batch = [..._new(600, prefix: 'n'), msg('moved', messageId: '<old@example.com>')];
+      expect(await fresh(batch), hasLength(600));
+    });
+
+    test('moved by hand on IMAP (same Message-ID, new id) does not notify', () async {
+      account = imap;
+      await settings.setNotificationLabel('a1', work, enabled: true);
+      await stored([
+        msg('old', isRead: true, labelIds: const ['cartella:Archivio']),
+      ]);
+
+      final moved = msg('new', labelIds: [work], messageId: '<old@example.com>');
+      expect(await fresh([moved]), isEmpty);
+    });
+
+    test('where a move keeps the id, a second delivery with the same Message-ID notifies', () async {
+      await stored([msg('old', isRead: true)]);
+
+      expect(await fresh([msg('new', messageId: '<old@example.com>')]), ['new']);
+    });
+
+    test('a message without a Message-ID matches no other', () async {
+      account = imap;
+      await stored([msg('old', isRead: true, messageId: '')]);
+
+      expect(await fresh([msg('new', messageId: '')]), ['new']);
+    });
+
+    test('a copy in Inviati or in the Bozze does not count: mail to oneself notifies', () async {
+      account = imap;
+      await stored([
+        msg('s', labelIds: [sentLabelId]),
+        msg('d', labelIds: [draftLabelId]),
+      ]);
+
+      expect(await fresh([msg('in1', messageId: '<s@example.com>'), msg('in2', messageId: '<d@example.com>')]), [
+        'in1',
+        'in2',
+      ]);
+    });
+
+    test('outside the inbox there is no Archivia button: it would do nothing', () async {
+      await notifier.notify(_a1, [
+        msg('w', labelIds: const [work]),
+      ]);
+
+      expect(notifications.shown.single.actions, [NotificationAction.markRead]);
+    });
+  });
 }

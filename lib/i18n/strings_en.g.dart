@@ -67,6 +67,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$segnalazione$en segnalazione = _Translations$segnalazione$en._(_root);
 	@override late final _Translations$tray$en tray = _Translations$tray$en._(_root);
 	@override late final _Translations$selettoreEtichette$en selettoreEtichette = _Translations$selettoreEtichette$en._(_root);
+	@override late final _Translations$notificheEtichette$en notificheEtichette = _Translations$notificheEtichette$en._(_root);
 	@override late final _Translations$etichetteAutomatiche$en etichetteAutomatiche = _Translations$etichetteAutomatiche$en._(_root);
 	@override late final _Translations$notifiche$en notifiche = _Translations$notifiche$en._(_root);
 	@override late final _Translations$cerca$en cerca = _Translations$cerca$en._(_root);
@@ -510,6 +511,21 @@ class _Translations$selettoreEtichette$en extends Translations$selettoreEtichett
 	@override String get errorEmpty => 'Type a name for the label.';
 	@override String get errorEmptyLevel => 'Every level needs a name: no “/” at the start, at the end or doubled.';
 	@override String get errorDuplicate => 'A label with this name already exists.';
+}
+
+// Path: notificheEtichette
+class _Translations$notificheEtichette$en extends Translations$notificheEtichette$it {
+	_Translations$notificheEtichette$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Notifications';
+	@override String page({required Object account}) => 'Settings · ${account}';
+	@override String get intro => 'Choose the labels that notify you of new mail on this device.';
+	@override String get labels => 'Labels';
+	@override String get spam => 'Spam';
+	@override String semantics({required Object label, required Object account}) => '${label}, ${account}';
 }
 
 // Path: etichetteAutomatiche
@@ -1041,6 +1057,12 @@ extension on TranslationsEn {
 			'selettoreEtichette.errorEmpty' => 'Type a name for the label.',
 			'selettoreEtichette.errorEmptyLevel' => 'Every level needs a name: no “/” at the start, at the end or doubled.',
 			'selettoreEtichette.errorDuplicate' => 'A label with this name already exists.',
+			'notificheEtichette.title' => 'Notifications',
+			'notificheEtichette.page' => ({required Object account}) => 'Settings · ${account}',
+			'notificheEtichette.intro' => 'Choose the labels that notify you of new mail on this device.',
+			'notificheEtichette.labels' => 'Labels',
+			'notificheEtichette.spam' => 'Spam',
+			'notificheEtichette.semantics' => ({required Object label, required Object account}) => '${label}, ${account}',
 			'etichetteAutomatiche.title' => 'Automatic labels',
 			'etichetteAutomatiche.page' => ({required Object account}) => 'Settings · ${account}',
 			'etichetteAutomatiche.intro' => 'A model running on your device assigns labels to incoming email.\nIt only applies to new email that arrives after you turn it on.\nEach email gets at most one label, and email that already has one is skipped.\nThe label is written to Gmail.',

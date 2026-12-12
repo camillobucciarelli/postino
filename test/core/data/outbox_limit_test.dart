@@ -69,7 +69,7 @@ void main() {
 
   for (final kind in [ProviderKind.gmail, ProviderKind.microsoft, ProviderKind.imap, ProviderKind.icloud]) {
     test('the biggest file the estimate lets into a ${kind.name} Bozza renders under the limit (#416)', () {
-      final limit = sendLimitBytes(kind)!;
+      final limit = sendLimitBytes(kind);
       final body = '<p>Ciao, ecco il file: è quello di ieri.</p>' * 200;
       // The biggest size the estimate accepts.
       var (lo, hi) = (0, limit);

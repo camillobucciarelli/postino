@@ -22,9 +22,9 @@ const imapSendLimitBytes = 25 * 1024 * 1024;
 /// not say which megabyte, so decimal ones: under the limit either way.
 const icloudSendLimitBytes = 20 * 1000 * 1000;
 
-/// The biggest message [provider] accepts, null when only the server knows (none now): the server declares it
-/// (`SIZE`) when the message is submitted. The one place where the limit is chosen per Provider.
-int? sendLimitBytes(ProviderKind provider) => switch (provider) {
+/// The biggest message [provider] accepts; the server's own limit (`SIZE`) is checked too when the message is
+/// submitted. The one place where the limit is chosen per Provider.
+int sendLimitBytes(ProviderKind provider) => switch (provider) {
   ProviderKind.gmail => gmailSendLimitBytes,
   ProviderKind.microsoft => microsoftSendLimitBytes,
   ProviderKind.imap => imapSendLimitBytes,

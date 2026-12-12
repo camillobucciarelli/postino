@@ -103,8 +103,9 @@ class OutboxSender(
         await _releaseIfEmpty(accountId);
         return Err(failure);
     }
-    // The Provider's limit; iCloud has none here: the server's SIZE refuses it at submission.
-    if (sendLimitBytes(account.provider) case final limit? when raw.length > limit) {
+    // The Provider's limit (send_limit.dart); the server's SIZE stays a second check at submission.
+    final limit = sendLimitBytes(account.provider);
+    if (raw.length > limit) {
       _log.failure('send $accountId', SizeLimitFailure(limit));
       await _outbox.outgoingFailed(accountId, message.messageId, version: version);
       await _releaseIfEmpty(accountId);

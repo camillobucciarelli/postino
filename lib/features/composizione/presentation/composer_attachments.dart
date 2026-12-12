@@ -27,7 +27,7 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
   /// While the engine prepares the message the attachments are fixed.
   bool get sending;
 
-  /// The biggest message the Account's Provider accepts ([sendLimitBytes]), null without a local limit.
+  /// The biggest message the Account's Provider accepts ([sendLimitBytes]), null when no Account is chosen.
   int? get sendLimit;
 
   /// The HTML body as written, for the size estimate.

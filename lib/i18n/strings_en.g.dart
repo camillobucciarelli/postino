@@ -366,6 +366,7 @@ class _Translations$inviati$en extends Translations$inviati$it {
 	@override String get waiting => 'Waiting to send';
 	@override String get offline => 'Outgoing, waiting for network';
 	@override String get failed => 'Sending failed';
+	@override String get retry => 'Retry';
 	@override String get emptyTitle => 'No sent messages';
 	@override String get emptyBody => 'Messages you send show up here.';
 }
@@ -937,6 +938,7 @@ extension on TranslationsEn {
 			'inviati.waiting' => 'Waiting to send',
 			'inviati.offline' => 'Outgoing, waiting for network',
 			'inviati.failed' => 'Sending failed',
+			'inviati.retry' => 'Retry',
 			'inviati.emptyTitle' => 'No sent messages',
 			'inviati.emptyBody' => 'Messages you send show up here.',
 			'impostazioni.title' => 'Settings',

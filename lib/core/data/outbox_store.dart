@@ -95,6 +95,7 @@ class OutboxStore(final PostinoDatabase _db) implements OutboxRepository {
       subject: message.subject,
       body: message.body,
       conversationId: Value(message.conversationId),
+      origin: Value(message.origin),
       sendAfter: sendAfter,
     ),
   );
@@ -119,8 +120,8 @@ class OutboxStore(final PostinoDatabase _db) implements OutboxRepository {
       _db.outboxDao.drop(accountId, messageId, version);
 
   @override
-  Future<bool> cancelOutgoing(String accountId, String messageId, int nowMs) =>
-      _db.outboxDao.cancel(accountId, messageId, nowMs);
+  Future<bool> cancelOutgoing(String accountId, String messageId, int nowMs, {bool onlyFailed = false}) =>
+      _db.outboxDao.cancel(accountId, messageId, nowMs, onlyFailed: onlyFailed);
 
   @override
   Future<List<OutboxItem>> dueOutgoing(String accountId, int nowMs) async => [
@@ -215,6 +216,7 @@ class OutboxStore(final PostinoDatabase _db) implements OutboxRepository {
     version: r.version,
     raw: r.raw,
     conversationId: r.conversationId,
+    origin: r.origin,
     sendAfter: r.sendAfter,
     attempted: r.attempted,
     failed: r.failed,

@@ -81,6 +81,7 @@ import 'package:postino/core/domain/provider_search_use_case.dart' as _i51;
 import 'package:postino/core/domain/report_sharer.dart' as _i325;
 import 'package:postino/core/domain/screen_guard.dart' as _i616;
 import 'package:postino/core/domain/search_repository.dart' as _i71;
+import 'package:postino/core/domain/send_failures.dart' as _i866;
 import 'package:postino/core/domain/server_discovery.dart' as _i221;
 import 'package:postino/core/domain/settings_repository.dart' as _i307;
 import 'package:postino/core/domain/settings_sync_account_use_case.dart'
@@ -217,6 +218,9 @@ extension GetItInjectableX on _i174.GetIt {
       ),
       registerFor: {_prod},
       preResolve: true,
+    );
+    gh.lazySingleton<_i866.SendFailures>(
+      () => _i866.SendFailures(gh<_i184.Notifications>(), gh<_i346.ErrorLog>()),
     );
     gh.singleton<_i6.MicrosoftConsent>(
       () => _i801.MicrosoftWebConsent(

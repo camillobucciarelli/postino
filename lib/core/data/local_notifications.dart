@@ -9,6 +9,7 @@ import '../domain/mail_notification.dart';
 import '../domain/notification_action.dart';
 import '../domain/notification_target.dart';
 import '../domain/notifications.dart';
+import '../domain/send_failures.dart';
 import 'notification_action_relay.dart';
 import 'notification_buttons.dart';
 import 'notification_payload.dart';
@@ -50,6 +51,7 @@ class LocalNotifications() implements Notifications {
   var _started = false;
 
   String _channelName = 'Postino';
+  String _sendFailedTitle = 'Postino';
   String Function(int count) _newMessages = (count) => '$count';
 
   /// Android: the notifications this isolate cancelled that a listing still showed. Android cancels asynchronously,
@@ -75,11 +77,13 @@ class LocalNotifications() implements Notifications {
   Future<NotificationTarget?> start({
     required String channelName,
     required String openLabel,
+    required String sendFailedTitle,
     required String Function(int count) newMessages,
     required String Function(NotificationAction action) actionLabel,
     required void Function(NotificationActionTap tap)? onAction,
   }) async {
     _channelName = channelName;
+    _sendFailedTitle = sendFailedTitle;
     _newMessages = newMessages;
     _actionLabel = actionLabel;
     final darwin = DarwinInitializationSettings(
@@ -145,6 +149,29 @@ class LocalNotifications() implements Notifications {
     _cancelled.remove(id);
     _posted[id] = (accountId: accountId, at: now());
   }
+
+  @override
+  Future<void> sendFailed(SendFailure failure, {required String subject}) => _plugin.show(
+    id: notificationId(failure.accountId, failure.messageId),
+    title: _sendFailedTitle,
+    body: subject,
+    payload: encodePayload(
+      SentTarget(failure.accountId, messageId: failure.messageId, conversationId: failure.conversationId),
+    ),
+    // No group: a failure is not new mail, and stays out of its Account's summary. The channel is the mail's.
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        'new_mail',
+        _channelName,
+        importance: Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.error,
+      ),
+      iOS: const DarwinNotificationDetails(),
+      macOS: const DarwinNotificationDetails(),
+      linux: const LinuxNotificationDetails(),
+    ),
+  );
 
   @override
   Future<void> summarize(String accountId, String accountAddress, List<String> messageIds) async {

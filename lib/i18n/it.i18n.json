@@ -201,6 +201,7 @@
     "waiting": "In attesa d'invio",
     "offline": "In uscita, in attesa di rete",
     "failed": "Invio non riuscito",
+    "retry": "Riprova",
     "emptyTitle": "Nessun messaggio inviato",
     "emptyBody": "I messaggi che invii compaiono qui."
   },

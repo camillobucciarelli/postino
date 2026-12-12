@@ -255,7 +255,8 @@ class SyncEngine(
   Future<Result<DateTime>> send(String accountId, OutgoingMessage message) => _outbox.send(accountId, message);
 
   @override
-  Future<String?> cancelSend(String accountId, String messageId) => _outbox.cancelSend(accountId, messageId);
+  Future<String?> cancelSend(String accountId, String messageId, {bool onlyFailed = false}) =>
+      _outbox.cancelSend(accountId, messageId, onlyFailed: onlyFailed);
 
   /// Sends the Account's due outbox entries at once. While the Provider's pause holds they stay queued
   /// and go with the first replay after it (the next poll or sync); so do those of a Da ricollegare Account.

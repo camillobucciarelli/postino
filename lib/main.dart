@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate' show ReceivePort;
 import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart';
@@ -13,7 +14,8 @@ import 'package:injectable/injectable.dart';
 import 'package:routefly/routefly.dart';
 import 'package:workmanager/workmanager.dart';
 
-import 'app/posta/posta_routes.dart' show openConversation;
+import 'app/posta/posta_routes.dart' show labelPath, openConversation, openDraft;
+import 'app/posta/posta_views.dart' show reopenAsDraft;
 import 'core/data/accounts_settings_mirror.dart';
 import 'core/data/background_notification_action.dart';
 import 'core/data/background_send.dart';
@@ -25,6 +27,7 @@ import 'core/data/notification_payload.dart' show decodeAction;
 import 'core/data/platform_services.dart' show SystemPeriodicSync;
 import 'core/data/postino_database.dart';
 import 'core/data/search_index_backlog.dart';
+import 'core/data/send_failure_relay.dart';
 import 'core/data/settings_sync.dart';
 import 'core/data/sync/periodic_schedule.dart';
 import 'core/data/sync_engine.dart';
@@ -34,10 +37,12 @@ import 'core/domain/error_log.dart';
 import 'core/domain/immediate_notifications.dart';
 import 'core/domain/immediate_notifications_use_case.dart';
 import 'core/domain/launch_at_login_use_case.dart';
+import 'core/domain/message.dart' show sentLabelId;
 import 'core/domain/notification_action.dart';
 import 'core/domain/notification_action_use_case.dart';
 import 'core/domain/notification_target.dart';
 import 'core/domain/notifications.dart';
+import 'core/domain/send_failures.dart';
 import 'core/domain/system_tray.dart';
 import 'core/presentation/desktop_tray.dart';
 import 'design_system/templates/postino_brand_intro.dart';
@@ -58,7 +63,8 @@ Future<void> configureDependencies({String? environment}) async {
 }
 
 /// WorkManager (Android) and BGTaskScheduler (iOS) entry point: a fresh isolate wires the app's DI, then by the task's name the outbox of an
-/// Account (#36, [runOutboxTask]) or the periodic sync (#212, [runSyncTask]), whose notifications it prepares first.
+/// Account (#36, [runOutboxTask]) or the periodic sync (#212, [runSyncTask]). Both may notify (a send that failed, #422;
+/// new mail): the language and the notifications are prepared first, and a failure goes to the app if it is in front.
 /// Its name stays: WorkManager keeps the callback handle across an update, and a send queued before it still finds it.
 @pragma('vm:entry-point')
 void sendOutboxDispatcher() {
@@ -73,10 +79,11 @@ void sendOutboxDispatcher() {
       debugPrint('[background] $task: setup failed, ${e.runtimeType}');
       return true;
     }
-    if (!sync) return runOutboxTask(accountId!);
     LocaleSettings.useDeviceLocaleSync();
     // Not the app: the buttons tapped meanwhile stay with the app or their own background engine (#211).
     await _startNotifications(app: false);
+    getIt<SendFailures>().toApp = relayFailureToApp;
+    if (!sync) return runOutboxTask(accountId!);
     return runSyncTask(budget: defaultTargetPlatform == TargetPlatform.iOS ? iosBudget : null);
   }, onTaskStopped: (task, _) => stopSyncTask());
 }
@@ -164,6 +171,7 @@ Future<NotificationTarget?> _startNotifications({bool app = true}) async {
     return await getIt<Notifications>().start(
       channelName: t.notifiche.channel,
       openLabel: t.notifiche.open,
+      sendFailedTitle: t.inviati.failed,
       newMessages: (n) => t.notifiche.newMessages(n: n),
       actionLabel: (action) => notificationActionLabel(t, action),
       onAction: app ? (tap) => unawaited(_runNotificationAction(tap)) : null,
@@ -244,6 +252,9 @@ class _PostinoAppState() extends State<PostinoApp> {
   StreamSubscription<NotificationTarget>? _taps;
   StreamSubscription<void>? _listening;
 
+  /// While the app is in front: the sends that failed in a background task come here (#422).
+  ReceivePort? _relayedFailures;
+
   /// Completed after the frame that drew the Posta unificata.
   final _routed = Completer<void>();
 
@@ -261,7 +272,13 @@ class _PostinoAppState() extends State<PostinoApp> {
     // A new version of Postino (#287): at most once a day, at start and back in foreground.
     final updater = getIt<AppUpdater>();
     unawaited(updater.checkDaily());
+    // The failure of a send is a Snackbar in front, a notification otherwise (#422); unknown (a test) reads as in front.
+    _inFront(switch (WidgetsBinding.instance.lifecycleState) {
+      null || AppLifecycleState.resumed => true,
+      _ => false,
+    });
     _lifecycle = AppLifecycleListener(
+      onStateChange: (state) => _inFront(state == AppLifecycleState.resumed),
       onResume: () {
         unawaited(getIt<SyncEngine>().syncAll());
         // The Impostazioni too, without waiting for their poll (#317).
@@ -288,6 +305,16 @@ class _PostinoAppState() extends State<PostinoApp> {
       );
       _routed.complete();
     });
+  }
+
+  /// The app in front says a failed send with a Snackbar, its own or a background task's; else it is notified (#422).
+  void _inFront(bool front) {
+    final failures = getIt<SendFailures>()..inForeground = front;
+    if (front == (_relayedFailures != null)) return;
+    if (_relayedFailures case final port?) stopRelayedFailures(port);
+    _relayedFailures = front
+        ? listenForRelayedFailures((failure, subject) => unawaited(failures.report(failure, subject: subject)))
+        : null;
   }
 
   /// routefly has no initial stack (#8): the app starts on the Posta unificata, and [then] runs after the frame that
@@ -317,12 +344,31 @@ class _PostinoAppState() extends State<PostinoApp> {
     AccountTarget(:final accountId) => Routefly.navigate(
       routePaths.posta.$accountId.path.changes({'accountId': accountId}),
     ),
+    SentTarget() => _openFailed(target),
   });
+
+  /// A send that failed (#422): its message reopens as a Bozza, as its row in Inviati does; when it is no longer
+  /// there (sent or removed meanwhile, or an older notification without it), the Inviati of its Account.
+  /// Only a failed one: on Android any app can send this tap, naming a message still queued.
+  Future<void> _openFailed(SentTarget target) async {
+    final SentTarget(:accountId, :messageId, :conversationId) = target;
+    if (messageId != null &&
+        await reopenAsDraft(
+          accountId,
+          messageId,
+          onlyFailed: true,
+          open: (a, id) => openDraft(a, id, from: conversationId),
+        )) {
+      return;
+    }
+    await Routefly.navigate(labelPath(accountId, sentLabelId));
+  }
 
   @override
   void dispose() {
     unawaited(_taps?.cancel());
     unawaited(_listening?.cancel());
+    if (_relayedFailures case final port?) stopRelayedFailures(port);
     _lifecycle.dispose();
     unawaited(getIt<SyncEngine>().stop());
     unawaited(getIt<SettingsSync>().stop());

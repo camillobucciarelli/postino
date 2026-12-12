@@ -646,6 +646,131 @@ void main() {
       expect(find.semantics.byLabel('Annulla'), findsOneWidget);
       semantics.dispose();
     });
+
+    testWidgets('without a deadline: no countdown, the message alone for the screen reader, and it lingers', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: PostinoTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => PostinoSnackbar.show(
+                  context,
+                  message: 'Invio non riuscito',
+                  actionLabel: 'Riprova',
+                  onAction: _noop,
+                ),
+                child: const Text('Invia'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Invia'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, PostinoSnackbar.lingers);
+      expect(find.textContaining(RegExp(r'^\d+ s$')), findsNothing);
+      expect(find.semantics.byLabel('Invio non riuscito'), findsOneWidget);
+      expect(find.semantics.byLabel('Riprova'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('queue waits for the one on screen', (tester) async {
+      final now = DateTime.utc(2026);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: PostinoTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () {
+                  PostinoSnackbar.show(
+                    context,
+                    message: 'In attesa d’invio',
+                    actionLabel: 'Annulla',
+                    onAction: _noop,
+                    until: now.add(const Duration(seconds: 3)),
+                    now: () => now,
+                  );
+                  PostinoSnackbar.queue(
+                    context,
+                    message: 'Invio non riuscito',
+                    actionLabel: 'Riprova',
+                    onAction: _noop,
+                  );
+                },
+                child: const Text('Invia'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Invia'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('In attesa d’invio'), findsOneWidget);
+      expect(find.text('Invio non riuscito'), findsNothing);
+      // Its 3 s run once it is in; then it leaves and the next comes in.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.text('In attesa d’invio'), findsNothing);
+      expect(find.text('Invio non riuscito'), findsOneWidget);
+    });
+
+    testWidgets('a new Annulla goes before a waiting one, which shows after it', (tester) async {
+      final now = DateTime.utc(2026);
+      void undo(BuildContext context, String message, int seconds) => PostinoSnackbar.show(
+        context,
+        message: message,
+        actionLabel: 'Annulla',
+        onAction: _noop,
+        until: now.add(Duration(seconds: seconds)),
+        now: () => now,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: PostinoTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      undo(context, 'Primo', 3);
+                      PostinoSnackbar.queue(
+                        context,
+                        message: 'Invio non riuscito',
+                        actionLabel: 'Riprova',
+                        onAction: _noop,
+                      );
+                    },
+                    child: const Text('Invia'),
+                  ),
+                  TextButton(onPressed: () => undo(context, 'Secondo', 9), child: const Text('Ancora')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Invia'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Ancora'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Secondo'), findsOneWidget);
+      expect(find.text('Invio non riuscito'), findsNothing);
+      // The second Annulla's 9 s, then the failure.
+      for (var i = 0; i < 11; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.text('Secondo'), findsNothing);
+      expect(find.text('Invio non riuscito'), findsOneWidget);
+    });
   });
 
   group('PostinoMessageList', () {

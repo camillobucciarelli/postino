@@ -53,7 +53,7 @@ Un'Etichetta per cui l'utente ha attivato l'Etichettatura automatica, con una de
 _Avoid_: Etichetta intelligente, smart label
 
 **Etichettatura automatica**:
-L'assegnazione, sul dispositivo, di un'Etichetta automatica ai messaggi nuovi dopo l'attivazione, al massimo una per messaggio e solo se non ne ha già una scelta dall'utente.
+L'assegnazione, sul dispositivo, di un'Etichetta automatica ai messaggi nuovi dopo l'attivazione, al massimo una per messaggio e solo se non ne ha già una scelta dall'utente e non sono nello Spam.
 _Avoid_: Classificazione, smistamento automatico, tag automatici
 
 **Ricerca**:
@@ -126,7 +126,7 @@ Una condizione sui messaggi in arrivo e le Azioni che il Provider applica automa
 _Avoid_: Filtro, automazione
 
 **Etichettatura automatica**:
-L'assegnazione, decisa sul dispositivo, di un'Etichetta automatica a un messaggio appena arrivato in base al suo contenuto e agli esempi dell'Account; al massimo un'Etichetta per messaggio, e non avviene se il messaggio ha già un'Etichetta dell'utente. Differisce dalla Regola: la Regola ha una condizione esplicita ed è applicata dal Provider.
+L'assegnazione, decisa sul dispositivo, di un'Etichetta automatica a un messaggio appena arrivato in base al suo contenuto e agli esempi dell'Account; al massimo un'Etichetta per messaggio, e non avviene se il messaggio ha già un'Etichetta dell'utente o è nello Spam. Differisce dalla Regola: la Regola ha una condizione esplicita ed è applicata dal Provider.
 _Avoid_: Classificazione, smistamento automatico, filtro intelligente, categoria
 
 **Etichetta automatica**:

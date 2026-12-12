@@ -23,12 +23,16 @@ class NotificationCleanup(
   Future<void> clean(String accountId, Set<String> messageIds) =>
       _safely(accountId, () => _clean(accountId, messageIds));
 
-  /// The messages that may have a notification now: unread in an Etichetta that notifies. Read before a sync redone
-  /// from scratch, which says nothing of what changed; empty if it cannot be read.
+  /// The messages that may have a notification now: unread in an Etichetta that notifies, or did until a switch off
+  /// not yet cleaned. Read before a sync redone from scratch, which says nothing of what changed; empty if it cannot
+  /// be read.
   Future<Set<String>> notifiable(String accountId) async {
     var found = <String>{};
     await _safely(accountId, () async {
-      found = await _db.messagesDao.unreadWithLabels(accountId, await _settings.notificationLabels(accountId));
+      found = await _db.messagesDao.unreadWithLabels(accountId, {
+        ...await _settings.notificationLabels(accountId),
+        ...await _settings.turnedOffNotificationLabels(accountId),
+      });
     });
     return found;
   }

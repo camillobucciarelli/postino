@@ -221,6 +221,15 @@ void main() {
       expect(visible(), {'t-1', 't-2'});
     });
 
+    test('switched off and read elsewhere before a full resync: its notification goes too', () async {
+      await choose(work, enabled: false);
+      a
+        ..changeElsewhere('w', readAttribute, true)
+        ..expireCursors();
+      await engine.syncAll();
+      expect(visible(), {'t-1', 't-2'});
+    });
+
     test('the button of a notification outside the inbox acts on its message', () async {
       await getIt<NotificationActionUseCase>().run((
         conversation: (accountId: 'a', conversationId: 't-w'),

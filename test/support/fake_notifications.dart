@@ -4,6 +4,7 @@ import 'package:postino/core/domain/mail_notification.dart';
 import 'package:postino/core/domain/notification_action.dart';
 import 'package:postino/core/domain/notification_target.dart';
 import 'package:postino/core/domain/notifications.dart';
+import 'package:postino/core/domain/send_failures.dart';
 
 /// Records every notification instead of showing it; [tap] stands for a tap on one while the app runs. [visible] is
 /// what the OS would show now: per Account (its group), the notifications by message, with the Conversazione they open.
@@ -51,6 +52,7 @@ class FakeNotifications() implements Notifications {
   Future<NotificationTarget?> start({
     required String channelName,
     required String openLabel,
+    required String sendFailedTitle,
     required String Function(int count) newMessages,
     required String Function(NotificationAction action) actionLabel,
     required void Function(NotificationActionTap tap)? onAction,
@@ -73,16 +75,17 @@ class FakeNotifications() implements Notifications {
     (visible[notification.conversation.accountId] ??= {})[notification.messageId] = notification.conversation;
   }
 
-  /// Every [Notifications.sendFailed], in order: (Account, Message-ID, title, body).
-  final sendFailures = <(String, String, String, String)>[];
+  /// Every [Notifications.sendFailed], in order: the failure and its subject.
+  final sendFailures = <(SendFailure, String)>[];
+
+  /// What the next [sendFailed]s throw, as an OS refusing them would.
+  Object? sendFailedError;
 
   @override
-  Future<void> sendFailed({
-    required String accountId,
-    required String messageId,
-    required String title,
-    required String body,
-  }) async => sendFailures.add((accountId, messageId, title, body));
+  Future<void> sendFailed(SendFailure failure, {required String subject}) async {
+    if (sendFailedError case final e?) throw e;
+    sendFailures.add((failure, subject));
+  }
 
   /// Every [summarize], in order: the Account, the messages about to be shown, and how many were [shown] before it.
   final summarized = <(String, List<String>, int)>[];

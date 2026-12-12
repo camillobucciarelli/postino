@@ -219,6 +219,9 @@ extension GetItInjectableX on _i174.GetIt {
       registerFor: {_prod},
       preResolve: true,
     );
+    gh.lazySingleton<_i866.SendFailures>(
+      () => _i866.SendFailures(gh<_i184.Notifications>(), gh<_i346.ErrorLog>()),
+    );
     gh.singleton<_i6.MicrosoftConsent>(
       () => _i801.MicrosoftWebConsent(
         gh<_i519.Client>(),
@@ -238,9 +241,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i96.ModelDownload>(
       () => modelModule.modelDownload(gh<_i689.ModelManager>()),
       registerFor: {_prod},
-    );
-    gh.lazySingleton<_i866.SendFailures>(
-      () => _i866.SendFailures(gh<_i184.Notifications>()),
     );
     gh.lazySingleton<_i167.SyncKeyStore>(
       () => _i167.SyncKeyStore(

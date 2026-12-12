@@ -42,6 +42,9 @@ class _PostaLayoutState() extends State<PostaLayout> {
   /// The Etichetta of the list shown, null for the Posta unificata and an Account's inbox.
   String? _labelId;
 
+  /// The Conversazione Invia of its reply went back to: it takes the focus once open, also beside the list (#422).
+  (String, String)? _focusOnOpen;
+
   /// What the keyboard shortcuts move: the list in front plugs itself in.
   final _cursor = ListCursor();
 
@@ -71,14 +74,18 @@ class _PostaLayoutState() extends State<PostaLayout> {
     _menu = GetIt.I<AppMenu>().refresh.listen((_) {
       if (mounted) unawaited(refreshMail(context));
     });
-    // Riprova reopens the failed message as a Bozza, as its row in Inviati does.
+    // Riprova reopens the failed message as a Bozza, as its row in Inviati does, back to its Conversazione after
+    // Invia. Queued behind the Snackbar on screen: the Annulla of another send stays until its window ends.
     _failures = GetIt.I<SendFailures>().failed.listen((f) {
       if (!mounted) return;
       PostinoSnackbar.show(
         context,
         message: context.t.inviati.failed,
         actionLabel: context.t.inviati.retry,
-        onAction: () => unawaited(reopenAsDraft(f.accountId, f.messageId)),
+        replace: false,
+        onAction: () => unawaited(
+          reopenAsDraft(f.accountId, f.messageId, open: (a, id) => openDraft(a, id, from: f.conversationId)),
+        ),
       );
     });
   }
@@ -102,6 +109,8 @@ class _PostaLayoutState() extends State<PostaLayout> {
       last: _list,
     );
     if (detail == null) _list = list;
+    final focusDetail = open != null && open == _focusOnOpen;
+    if (focusDetail) _focusOnOpen = null;
     _accountId = accountId;
     _labelId = labelId;
     void back() => Routefly.navigate(list);
@@ -112,8 +121,13 @@ class _PostaLayoutState() extends State<PostaLayout> {
       // Message-ID alone: the route keeps the originating Account, which is not the sender picked in the composer.
       final now = Routefly.currentUri.pathSegments;
       if (now.length > 3 && now[2] == 'bozza' && now[3] == messageId) {
-        // A reply goes back to the Conversazione it answered; a new message to the list.
-        from == null ? back() : openConversation(now[1], from);
+        // A reply goes back to the Conversazione it answered, with the focus; a new message to the list.
+        if (from == null) {
+          back();
+        } else {
+          _focusOnOpen = (now[1], from);
+          openConversation(now[1], from);
+        }
       }
       showQueued(
         context,
@@ -177,6 +191,7 @@ class _PostaLayoutState() extends State<PostaLayout> {
                                       view: labelId,
                                     ),
                               detailKey: detail,
+                              focusDetail: focusDetail,
                               empty: Builder(
                                 builder: (context) => PostinoEmptyState(
                                   title: context.t.conversazione.selectTitle,

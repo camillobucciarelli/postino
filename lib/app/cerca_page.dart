@@ -24,6 +24,6 @@ class _SearchPageState() extends State<SearchPage> {
     accountId: _scope.$1,
     labelId: _scope.$2,
     onBack: () => goBackOrToPosta(context),
-    onOpenDraft: (accountId, messageId) => openDraftOver(context, accountId, messageId),
+    onOpenDraft: (accountId, messageId, {from}) => openDraftOver(context, accountId, messageId, from: from),
   );
 }

@@ -61,11 +61,13 @@ String labelPath(String accountId, String labelId) => routePaths.posta.$accountI
 /// Opens the composer of a Bozza. [from]: the Conversazione of [accountId] it was started from (Rispondi, Inoltra),
 /// where Invia goes back to; it travels in the URI, so Annulla invio reopens the Bozza with it too.
 void openDraft(String accountId, String messageId, {String? from}) => Routefly.navigate(
-  routePaths.posta.$accountId.bozza.$messageId.changes({
-        'accountId': accountId,
-        'messageId': Uri.encodeComponent(messageId),
-      }) +
-      (from == null ? '' : '?from=${Uri.encodeQueryComponent(from)}'),
+  Uri(
+    path: routePaths.posta.$accountId.bozza.$messageId.changes({
+      'accountId': accountId,
+      'messageId': Uri.encodeComponent(messageId),
+    }),
+    queryParameters: from == null ? null : {'from': from},
+  ).toString(),
 );
 
 /// Opens a Conversazione.

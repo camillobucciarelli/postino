@@ -30,7 +30,7 @@ class _SectionPageState() extends State<SectionPage> {
     section: _scope.$1,
     accountId: _scope.$2,
     onBack: () => goBackOrToPosta(context),
-    onOpenDraft: (accountId, messageId) => openDraftOver(context, accountId, messageId),
+    onOpenDraft: (accountId, messageId, {from}) => openDraftOver(context, accountId, messageId, from: from),
     onSearch: () => openSearch(accountId: _scope.$2),
   );
 }

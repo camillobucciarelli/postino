@@ -151,15 +151,17 @@ Widget postaSentView(String accountId, {(String, String)? selected, ListCursor? 
   ),
 );
 
-/// Annulla invio of a queued or failed message: when it is still ours, it reopens as a Bozza.
+/// Annulla invio of a queued or failed message: when it is still ours, it reopens as a Bozza; false when it is not.
 /// [open] opens it (by default replacing the view: Annulla invio from a page over the search puts it back over).
-Future<void> reopenAsDraft(
+Future<bool> reopenAsDraft(
   String accountId,
   String messageId, {
   void Function(String accountId, String messageId) open = openDraft,
 }) async {
   final id = await GetIt.I<MailSync>().cancelSend(accountId, messageId);
-  if (id != null) open(accountId, id);
+  if (id == null) return false;
+  open(accountId, id);
+  return true;
 }
 
 /// The composer of a Bozza; its params come from the URI, so a new one is a new view.

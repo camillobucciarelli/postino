@@ -36,7 +36,8 @@ class const PostinoSnackbar({
   static const lingers = Duration(seconds: 15);
 
   /// Shows it through the nearest ScaffoldMessenger, replacing the one on screen (a second Annulla never
-  /// waits behind the first); returns the controller so the caller can dismiss it.
+  /// waits behind the first); returns the controller so the caller can dismiss it. [replace] false: it waits for
+  /// the one on screen to go instead (a failure never takes away an Annulla still in its window).
   static ScaffoldFeatureController<SnackBar, SnackBarClosedReason> show(
     BuildContext context, {
     required String message,
@@ -44,8 +45,10 @@ class const PostinoSnackbar({
     required VoidCallback onAction,
     DateTime? until,
     DateTime Function() now = DateTime.now,
+    bool replace = true,
   }) {
-    final messenger = ScaffoldMessenger.of(context)..removeCurrentSnackBar();
+    final messenger = ScaffoldMessenger.of(context);
+    if (replace) messenger.removeCurrentSnackBar();
     final left = until?.difference(now());
     return messenger.showSnackBar(
       SnackBar(

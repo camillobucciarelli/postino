@@ -239,6 +239,9 @@ jobs:
       - id: fvm
         name: Flutter version from .fvmrc
         run: echo "version=$(sed -n 's/.*"flutter"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .fvmrc)" >> "$GITHUB_OUTPUT"
+      # subosito/flutter-action unpacks the SDK with unzip, which the Windows runner lacks (a cache miss fails: exit 127).
+      - name: unzip for Git Bash
+        run: command -v unzip || choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

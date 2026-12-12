@@ -26,6 +26,15 @@ abstract interface class Notifications() {
   /// launches the app.
   Future<void> show(MailNotification notification);
 
+  /// Shows that the send of [messageId] of [accountId] failed for good (#422), with [title] and [body]: the app is not
+  /// in front to say it. A tap on it opens the Inviati of the Account ([SentTarget]), where the message waits as failed.
+  Future<void> sendFailed({
+    required String accountId,
+    required String messageId,
+    required String title,
+    required String body,
+  });
+
   /// Before [show]ing the notifications of [messageIds], new messages of [accountId] at [accountAddress]: the summary
   /// «N nuovi messaggi» of the Account's group, counting them too (Android, from two on); nothing elsewhere.
   Future<void> summarize(String accountId, String accountAddress, List<String> messageIds);

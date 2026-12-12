@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../i18n/strings.g.dart';
 import '../../domain/account.dart';
 import '../../domain/attachment_repository.dart';
 import '../../domain/device_attachments.dart';
@@ -13,6 +14,7 @@ import '../../domain/message.dart';
 import '../../domain/outbox_repository.dart';
 import '../../domain/platform_services.dart';
 import '../../domain/result.dart';
+import '../../domain/send_failures.dart';
 import '../../domain/send_limit.dart';
 import '../daos/outbox_dao.dart';
 import '../mime.dart';
@@ -199,6 +201,12 @@ class OutboxSender(
           await _outbox.outgoingFailed(accountId, row.messageId);
           debugPrint('[sync] $accountId: send refused ${row.messageId}, $f');
           _log.failure('send $accountId', f);
+          await GetIt.I<SendFailures>().report(
+            accountId,
+            row.messageId,
+            title: t.inviati.failed,
+            body: (await _outbox.localDraft(accountId, row.messageId))?.draft.subject ?? '',
+          );
         // Rate limited: the Account waits for the deadline, as after a sync; the rest stays queued.
         case Err(failure: final f && RateLimitFailure(:final retryAfter?)):
           _log.failure('send $accountId', f);

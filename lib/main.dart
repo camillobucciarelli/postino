@@ -13,7 +13,7 @@ import 'package:injectable/injectable.dart';
 import 'package:routefly/routefly.dart';
 import 'package:workmanager/workmanager.dart';
 
-import 'app/posta/posta_routes.dart' show openConversation;
+import 'app/posta/posta_routes.dart' show labelPath, openConversation;
 import 'core/data/accounts_settings_mirror.dart';
 import 'core/data/background_notification_action.dart';
 import 'core/data/background_send.dart';
@@ -34,10 +34,12 @@ import 'core/domain/error_log.dart';
 import 'core/domain/immediate_notifications.dart';
 import 'core/domain/immediate_notifications_use_case.dart';
 import 'core/domain/launch_at_login_use_case.dart';
+import 'core/domain/message.dart' show sentLabelId;
 import 'core/domain/notification_action.dart';
 import 'core/domain/notification_action_use_case.dart';
 import 'core/domain/notification_target.dart';
 import 'core/domain/notifications.dart';
+import 'core/domain/send_failures.dart';
 import 'core/domain/system_tray.dart';
 import 'core/presentation/desktop_tray.dart';
 import 'design_system/templates/postino_brand_intro.dart';
@@ -261,7 +263,14 @@ class _PostinoAppState() extends State<PostinoApp> {
     // A new version of Postino (#287): at most once a day, at start and back in foreground.
     final updater = getIt<AppUpdater>();
     unawaited(updater.checkDaily());
+    // The failure of a send is a Snackbar in front, a notification otherwise (#422); unknown (a test) reads as in front.
+    final failures = getIt<SendFailures>()
+      ..inForeground = switch (WidgetsBinding.instance.lifecycleState) {
+        null || AppLifecycleState.resumed => true,
+        _ => false,
+      };
     _lifecycle = AppLifecycleListener(
+      onStateChange: (state) => failures.inForeground = state == AppLifecycleState.resumed,
       onResume: () {
         unawaited(getIt<SyncEngine>().syncAll());
         // The Impostazioni too, without waiting for their poll (#317).
@@ -317,6 +326,8 @@ class _PostinoAppState() extends State<PostinoApp> {
     AccountTarget(:final accountId) => Routefly.navigate(
       routePaths.posta.$accountId.path.changes({'accountId': accountId}),
     ),
+    // A send that failed: the Inviati of its Account, where the message waits as failed (#422).
+    SentTarget(:final accountId) => Routefly.navigate(labelPath(accountId, sentLabelId)),
   });
 
   @override

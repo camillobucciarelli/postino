@@ -201,6 +201,7 @@
     "waiting": "Waiting to send",
     "offline": "Outgoing, waiting for network",
     "failed": "Sending failed",
+    "retry": "Retry",
     "emptyTitle": "No sent messages",
     "emptyBody": "Messages you send show up here."
   },

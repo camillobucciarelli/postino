@@ -46,6 +46,12 @@ void main() {
     expect(encodePayload(const AccountTarget('a1')), '["a1"]');
   });
 
+  test('the notification of a failed send opens the Inviati of its Account (#422)', () {
+    const target = SentTarget('a1');
+    expect(decodePayload(encodePayload(target)), target);
+    expect(decodePayload('{"sent":1}'), isNull);
+  });
+
   test('the notification id is the same in every run, per message (#238)', () {
     // FNV-1a computed outside Dart: an Object.hash would differ between processes, so between two starts.
     expect(notificationId('a1', 'm1'), 100827275);

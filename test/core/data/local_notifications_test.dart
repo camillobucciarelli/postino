@@ -143,6 +143,19 @@ void main() {
     expect(buttons[notificationId('a1', 'm1')], {'delete': 'label-delete', 'star': 'label-star'});
   });
 
+  test(
+    'a failed send is a notification of its own, outside the Account group, whose tap opens the Inviati (#422)',
+    () async {
+      await notifications.sendFailed(accountId: 'a1', messageId: '<m1@x>', title: 'Invio non riuscito', body: 'Saluti');
+
+      final id = notificationId('a1', '<m1@x>');
+      expect(texts[id], (title: 'Invio non riuscito', body: 'Saluti'));
+      expect(shown[id], isNull, reason: 'no group: it is not new mail');
+      await respond('', payload: encodePayload(const SentTarget('a1')));
+      expect(taps, [const SentTarget('a1')]);
+    },
+  );
+
   test('macOS: a button runs its Azione on the Conversazione; a tap on the notification opens it', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     MacOSFlutterLocalNotificationsPlugin.registerWith();

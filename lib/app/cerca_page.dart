@@ -3,7 +3,7 @@ import 'package:routefly/routefly.dart';
 
 import '../features/posta/presentation/search_screen.dart';
 import 'impostazioni/impostazioni_page.dart' show goBackOrToPosta;
-import 'posta/posta_routes.dart' show openDraft;
+import 'posta/draft_over.dart';
 
 /// `/cerca`: the search of the Posta (#205), pushed over the view it was opened from; back pops to it.
 /// Its argument is the (Account, Etichetta) to search in; null Account: all of them.
@@ -24,6 +24,6 @@ class _SearchPageState() extends State<SearchPage> {
     accountId: _scope.$1,
     labelId: _scope.$2,
     onBack: () => goBackOrToPosta(context),
-    onOpenDraft: openDraft,
+    onOpenDraft: (accountId, messageId) => openDraftOver(context, accountId, messageId),
   );
 }

@@ -4,10 +4,12 @@ import '../domain/notification_action.dart';
 import '../domain/notification_target.dart';
 
 /// The payload of a notification: the ids of what it opens, never its content (#39). A message's notification opens
-/// its Conversazione, `[account, conversation]`; an Account's group summary `[account]` (#210).
+/// its Conversazione, `[account, conversation]`; an Account's group summary `[account]` (#210); a failed send its
+/// Inviati, `{"sent": account}` (#422).
 String encodePayload(NotificationTarget target) => jsonEncode(switch (target) {
   ConversationTarget(:final conversation) => [conversation.accountId, conversation.conversationId],
   AccountTarget(:final accountId) => [accountId],
+  SentTarget(:final accountId) => {'sent': accountId},
 });
 
 /// What [payload] opens; null for anything [encodePayload] did not write.
@@ -17,6 +19,7 @@ NotificationTarget? decodePayload(String? payload) => switch (_decode(payload)) 
     conversationId: conversationId,
   )),
   [final String accountId] => AccountTarget(accountId),
+  {'sent': final String accountId} => SentTarget(accountId),
   _ => null,
 };
 

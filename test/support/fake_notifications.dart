@@ -73,6 +73,17 @@ class FakeNotifications() implements Notifications {
     (visible[notification.conversation.accountId] ??= {})[notification.messageId] = notification.conversation;
   }
 
+  /// Every [Notifications.sendFailed], in order: (Account, Message-ID, title, body).
+  final sendFailures = <(String, String, String, String)>[];
+
+  @override
+  Future<void> sendFailed({
+    required String accountId,
+    required String messageId,
+    required String title,
+    required String body,
+  }) async => sendFailures.add((accountId, messageId, title, body));
+
   /// Every [summarize], in order: the Account, the messages about to be shown, and how many were [shown] before it.
   final summarized = <(String, List<String>, int)>[];
 

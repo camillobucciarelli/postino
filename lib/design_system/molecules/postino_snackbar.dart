@@ -22,14 +22,18 @@ class const PostinoSnackbar({
   /// Chiamata all'azione.
   required final VoidCallback onAction,
 
-  /// When the action stops being available; the countdown shows the whole seconds left to it.
-  required final DateTime until,
+  /// When the action stops being available; the countdown shows the whole seconds left to it. Null: no countdown,
+  /// the snackbar stays [lingers] (a failure to report, with its action to retry).
+  final DateTime? until,
 
   /// The clock the countdown reads (the app's, so a test can move it).
   final DateTime Function() now = DateTime.now,
 }) extends StatefulWidget {
   /// Crea lo snackbar con il conto alla rovescia fino a `until`.
   this;
+
+  /// How long a snackbar without a countdown stays.
+  static const lingers = Duration(seconds: 15);
 
   /// Shows it through the nearest ScaffoldMessenger, replacing the one on screen (a second Annulla never
   /// waits behind the first); returns the controller so the caller can dismiss it.
@@ -38,14 +42,14 @@ class const PostinoSnackbar({
     required String message,
     required String actionLabel,
     required VoidCallback onAction,
-    required DateTime until,
+    DateTime? until,
     DateTime Function() now = DateTime.now,
   }) {
     final messenger = ScaffoldMessenger.of(context)..removeCurrentSnackBar();
-    final left = until.difference(now());
+    final left = until?.difference(now());
     return messenger.showSnackBar(
       SnackBar(
-        duration: left.isNegative ? Duration.zero : left,
+        duration: left == null ? lingers : (left.isNegative ? Duration.zero : left),
         padding: const EdgeInsets.symmetric(horizontal: PostinoSpacing.s4, vertical: PostinoSpacing.s1),
         content: PostinoSnackbar(
           message: message,
@@ -70,13 +74,14 @@ class _PostinoSnackbarState() extends State<PostinoSnackbar> {
   Timer? _timer;
 
   int _seconds() {
-    final ms = widget.until.difference(widget.now()).inMilliseconds;
+    final ms = widget.until?.difference(widget.now()).inMilliseconds ?? 0;
     return ms <= 0 ? 0 : (ms / 1000).ceil();
   }
 
   @override
   void initState() {
     super.initState();
+    if (widget.until == null) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       setState(() => _left = _seconds());
       if (_left <= 0) t.cancel();
@@ -92,11 +97,11 @@ class _PostinoSnackbarState() extends State<PostinoSnackbar> {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final countdown = '$_left s';
+    final countdown = widget.until == null ? null : '$_left s';
     return Semantics(
       container: true,
       liveRegion: true,
-      label: '${widget.message}, $countdown',
+      label: countdown == null ? widget.message : '${widget.message}, $countdown',
       child: Row(
         spacing: PostinoSpacing.s3,
         children: [
@@ -110,7 +115,7 @@ class _PostinoSnackbarState() extends State<PostinoSnackbar> {
                     Flexible(
                       child: Text(widget.message, style: PostinoText.label.copyWith(color: c.snackbarFg)),
                     ),
-                    Text(countdown, style: PostinoText.metaStrong.copyWith(color: c.snackbarFg)),
+                    if (countdown != null) Text(countdown, style: PostinoText.metaStrong.copyWith(color: c.snackbarFg)),
                   ],
                 ),
               ),

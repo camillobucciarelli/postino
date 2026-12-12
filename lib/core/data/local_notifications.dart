@@ -147,6 +147,32 @@ class LocalNotifications() implements Notifications {
   }
 
   @override
+  Future<void> sendFailed({
+    required String accountId,
+    required String messageId,
+    required String title,
+    required String body,
+  }) => _plugin.show(
+    id: notificationId(accountId, messageId),
+    title: title,
+    body: body,
+    payload: encodePayload(SentTarget(accountId)),
+    // No group: a failure is not new mail, and stays out of its Account's summary. The channel is the mail's.
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        'new_mail',
+        _channelName,
+        importance: Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.error,
+      ),
+      iOS: const DarwinNotificationDetails(),
+      macOS: const DarwinNotificationDetails(),
+      linux: const LinuxNotificationDetails(),
+    ),
+  );
+
+  @override
   Future<void> summarize(String accountId, String accountAddress, List<String> messageIds) async {
     if (!_android) return;
     await _summarize(

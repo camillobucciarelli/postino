@@ -679,6 +679,9 @@ class Translations$inviati$it {
 	/// it: 'Invio non riuscito'
 	String get failed => 'Invio non riuscito';
 
+	/// it: 'Riprova'
+	String get retry => 'Riprova';
+
 	/// it: 'Nessun messaggio inviato'
 	String get emptyTitle => 'Nessun messaggio inviato';
 
@@ -1764,6 +1767,7 @@ extension on Translations {
 			'inviati.waiting' => 'In attesa d\'invio',
 			'inviati.offline' => 'In uscita, in attesa di rete',
 			'inviati.failed' => 'Invio non riuscito',
+			'inviati.retry' => 'Riprova',
 			'inviati.emptyTitle' => 'Nessun messaggio inviato',
 			'inviati.emptyBody' => 'I messaggi che invii compaiono qui.',
 			'impostazioni.title' => 'Impostazioni',

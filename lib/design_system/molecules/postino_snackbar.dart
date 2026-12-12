@@ -36,8 +36,7 @@ class const PostinoSnackbar({
   static const lingers = Duration(seconds: 15);
 
   /// Shows it through the nearest ScaffoldMessenger, replacing the one on screen (a second Annulla never
-  /// waits behind the first); returns the controller so the caller can dismiss it. [replace] false: it waits for
-  /// the one on screen to go instead (a failure never takes away an Annulla still in its window).
+  /// waits behind the first); returns the controller so the caller can dismiss it. The ones [queue]d wait for it.
   static ScaffoldFeatureController<SnackBar, SnackBarClosedReason> show(
     BuildContext context, {
     required String message,
@@ -45,10 +44,52 @@ class const PostinoSnackbar({
     required VoidCallback onAction,
     DateTime? until,
     DateTime Function() now = DateTime.now,
-    bool replace = true,
+  }) {
+    final messenger = ScaffoldMessenger.of(context)..removeCurrentSnackBar();
+    final shown = _present(messenger, message, actionLabel, onAction, until, now);
+    _shown[messenger] = shown;
+    unawaited(
+      shown.closed.then((_) {
+        if (!identical(_shown[messenger], shown)) return;
+        _shown[messenger] = null;
+        _next(messenger);
+      }),
+    );
+    return shown;
+  }
+
+  /// Like [show], but it waits for the one on screen and for any [show]n meanwhile, which go first (a failure never
+  /// takes away an Annulla still in its window, nor delays a later one); the waiting ones show in order.
+  static void queue(
+    BuildContext context, {
+    required String message,
+    required String actionLabel,
+    required VoidCallback onAction,
   }) {
     final messenger = ScaffoldMessenger.of(context);
-    if (replace) messenger.removeCurrentSnackBar();
+    (_waiting[messenger] ??= []).add(() => _present(messenger, message, actionLabel, onAction, null, DateTime.now));
+    _next(messenger);
+  }
+
+  /// Per messenger: the one [show]n still on screen, and the [queue]d ones not handed to it yet.
+  static final _shown = Expando<ScaffoldFeatureController<SnackBar, SnackBarClosedReason>>();
+  static final _waiting = Expando<List<ScaffoldFeatureController<SnackBar, SnackBarClosedReason> Function()>>();
+
+  /// Hands the next waiting one to [messenger] unless one [show]n is on screen; the one after it, when it closes.
+  static void _next(ScaffoldMessengerState messenger) {
+    final waiting = _waiting[messenger];
+    if (!messenger.mounted || _shown[messenger] != null || waiting == null || waiting.isEmpty) return;
+    unawaited(waiting.removeAt(0)().closed.then((_) => _next(messenger)));
+  }
+
+  static ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _present(
+    ScaffoldMessengerState messenger,
+    String message,
+    String actionLabel,
+    VoidCallback onAction,
+    DateTime? until,
+    DateTime Function() now,
+  ) {
     final left = until?.difference(now());
     return messenger.showSnackBar(
       SnackBar(

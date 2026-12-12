@@ -349,10 +349,16 @@ class _PostinoAppState() extends State<PostinoApp> {
 
   /// A send that failed (#422): its message reopens as a Bozza, as its row in Inviati does; when it is no longer
   /// there (sent or removed meanwhile, or an older notification without it), the Inviati of its Account.
+  /// Only a failed one: on Android any app can send this tap, naming a message still queued.
   Future<void> _openFailed(SentTarget target) async {
     final SentTarget(:accountId, :messageId, :conversationId) = target;
     if (messageId != null &&
-        await reopenAsDraft(accountId, messageId, open: (a, id) => openDraft(a, id, from: conversationId))) {
+        await reopenAsDraft(
+          accountId,
+          messageId,
+          onlyFailed: true,
+          open: (a, id) => openDraft(a, id, from: conversationId),
+        )) {
       return;
     }
     await Routefly.navigate(labelPath(accountId, sentLabelId));

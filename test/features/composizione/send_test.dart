@@ -558,7 +558,8 @@ class _TooBig(
   @override
   Future<void> flushDrafts(String a) => real.flushDrafts(a);
   @override
-  Future<String?> cancelSend(String a, String m) => real.cancelSend(a, m);
+  Future<String?> cancelSend(String a, String m, {bool onlyFailed = false}) =>
+      real.cancelSend(a, m, onlyFailed: onlyFailed);
   @override
   Future<void> flushOutbox(String a) => real.flushOutbox(a);
   @override

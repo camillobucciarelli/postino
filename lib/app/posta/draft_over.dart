@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart' show Scaffold; // ignore: deprecated_member_use
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
@@ -21,35 +22,44 @@ Future<void> openDraftOver(BuildContext context, String accountId, String messag
   route = PageRouteBuilder<void>(
     pageBuilder: (_, _, _) => HeroMode(
       enabled: false,
-      child: Scaffold(
-        body: SafeArea(
-          child: postaComposerView(
-            accountId,
-            messageId,
-            onClose: navigator.pop,
-            onQueued: (accountId, messageId, until) {
-              // The preparation may outlast the composer (Chiudi meanwhile): only this very page goes.
-              if (route.isCurrent) {
-                navigator.pop();
-                _focusConversation(context);
-              } else if (route.isActive) {
-                navigator.removeRoute(route);
-              }
-              // The navigator's context: the page this was opened from may be gone by now.
-              showQueued(
-                navigator.context,
-                until,
-                onUndo: () => unawaited(
-                  reopenAsDraft(
-                    accountId,
-                    messageId,
-                    open: (a, id) => context.mounted
-                        ? unawaited(openDraftOver(context, a, id, from: from))
-                        : openDraft(a, id, from: from),
-                  ),
-                ),
-              );
-            },
+      // Esc closes it (ADR 0014), as PostinoListDetailLayout does for the composer in the Posta.
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): navigator.pop},
+        // The page holds the focus until the composer takes it, so the Esc reaches the binding.
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            body: SafeArea(
+              child: postaComposerView(
+                accountId,
+                messageId,
+                from: from,
+                onClose: navigator.pop,
+                onQueued: (accountId, messageId, until) {
+                  // The preparation may outlast the composer (Chiudi meanwhile): only this very page goes.
+                  if (route.isCurrent) {
+                    navigator.pop();
+                    _focusConversation(context);
+                  } else if (route.isActive) {
+                    navigator.removeRoute(route);
+                  }
+                  // The navigator's context: the page this was opened from may be gone by now.
+                  showQueued(
+                    navigator.context,
+                    until,
+                    onUndo: () => unawaited(
+                      reopenAsDraft(
+                        accountId,
+                        messageId,
+                        open: (a, id) => context.mounted
+                            ? unawaited(openDraftOver(context, a, id, from: from))
+                            : openDraft(a, id, from: from),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),

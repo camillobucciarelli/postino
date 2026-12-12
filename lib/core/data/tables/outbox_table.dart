@@ -25,6 +25,10 @@ class Outbox() extends Table {
   /// The Gmail thread of a reply or forward (#37), sent with it so it threads in Inviati too.
   TextColumn get conversationId => text().nullable()();
 
+  /// The Conversazione it was written from (a forward's too, which has no [conversationId]), where its Bozza goes
+  /// back to after Invia (#422); null for a new message, and for the rows queued before v25.
+  TextColumn get origin => text().nullable()();
+
   /// Identifies one preparation of this row: a stale preparation (cancelled, then Invia again) cannot fill or drop the new row.
   IntColumn get version => integer()();
 

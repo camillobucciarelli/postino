@@ -39,6 +39,9 @@ class const ComposerView({
 
   /// [until]: the end of the Annulla invio window, as the engine computed it.
   required final void Function(String accountId, String messageId, DateTime until) onQueued,
+
+  /// The Conversazione it is written from, sent with it ([OutgoingMessage.origin]); null for a new message.
+  final String? origin,
 }) extends StatefulWidget {
   @override
   State<ComposerView> createState() => _ComposerViewState();
@@ -130,6 +133,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
       references: _opened?.references ?? const [],
       conversationId: _opened?.conversationId,
       attachments: attachments,
+      origin: widget.origin,
     );
   }
 

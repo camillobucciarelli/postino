@@ -4,12 +4,13 @@ import 'message.dart';
 
 /// An outbox row as the sender reads it (#36): `version` tags its preparation, `sendAfter` (ms since epoch, UTC)
 /// is when Annulla invio ends, `submitted` once SMTP accepted it (#175), `attempted` once a send was tried,
-/// `failed` when the Provider refused it for good.
+/// `failed` when the Provider refused it for good; `origin` the Conversazione it was written from.
 typedef OutboxItem = ({
   String messageId,
   int version,
   String raw,
   String? conversationId,
+  String? origin,
   int sendAfter,
   bool attempted,
   bool failed,
@@ -95,7 +96,8 @@ abstract interface class OutboxRepository() {
   Future<void> dropOutgoing(String accountId, String messageId, int version);
 
   /// Annulla invio: true when the row was still there and no sender (another isolate) is sending it now.
-  Future<bool> cancelOutgoing(String accountId, String messageId, int nowMs);
+  /// [onlyFailed]: only when the Provider refused it for good.
+  Future<bool> cancelOutgoing(String accountId, String messageId, int nowMs, {bool onlyFailed = false});
 
   /// The outbox rows whose window ended by [nowMs].
   Future<List<OutboxItem>> dueOutgoing(String accountId, int nowMs);

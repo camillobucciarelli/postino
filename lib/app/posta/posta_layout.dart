@@ -78,11 +78,10 @@ class _PostaLayoutState() extends State<PostaLayout> {
     // Invia. Queued behind the Snackbar on screen: the Annulla of another send stays until its window ends.
     _failures = GetIt.I<SendFailures>().failed.listen((f) {
       if (!mounted) return;
-      PostinoSnackbar.show(
+      PostinoSnackbar.queue(
         context,
         message: context.t.inviati.failed,
         actionLabel: context.t.inviati.retry,
-        replace: false,
         onAction: () => unawaited(
           reopenAsDraft(f.accountId, f.messageId, open: (a, id) => openDraft(a, id, from: f.conversationId)),
         ),
@@ -179,7 +178,7 @@ class _PostaLayoutState() extends State<PostaLayout> {
                                 _ => postaUnifiedView(selected: open, cursor: _cursor),
                               },
                               detail: draft != null
-                                  ? postaComposerView(draft.$1, draft.$2, onClose: back, onQueued: queued)
+                                  ? postaComposerView(draft.$1, draft.$2, onClose: back, onQueued: queued, from: from)
                                   : open == null
                                   ? null
                                   : postaConversationView(

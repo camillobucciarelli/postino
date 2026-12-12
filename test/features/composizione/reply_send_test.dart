@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:postino/app/posta/posta_routes.dart' show openSection;
@@ -208,6 +209,20 @@ void main() {
     });
   }
 
+  _onMac('Esc closes the composer opened over the search (ADR 0014)', (tester) async {
+    await _start(tester);
+    await _search(tester);
+    await _tap(tester, find.byKey(const ValueKey('row-a1-m1')));
+    await _tap(tester, find.byKey(const ValueKey('reply')));
+    expect(find.byType(PostinoComposerLayout), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    await _settle(tester); // the page's pop transition
+    expect(find.byType(PostinoComposerLayout), findsNothing);
+    expect(find.byType(SearchScreen), findsOneWidget);
+  });
+
   _onMac('Chiudi while the reply from the search is prepared: the search stays, with Annulla invio', (tester) async {
     await _start(tester);
     final held = _Held(GetIt.I<MailSync>());
@@ -292,7 +307,8 @@ class _Held(final MailSync real) extends Fake implements MailSync {
   @override
   Future<void> flushDrafts(String a) => real.flushDrafts(a);
   @override
-  Future<String?> cancelSend(String a, String m) => real.cancelSend(a, m);
+  Future<String?> cancelSend(String a, String m, {bool onlyFailed = false}) =>
+      real.cancelSend(a, m, onlyFailed: onlyFailed);
   @override
   Future<void> flushOutbox(String a) => real.flushOutbox(a);
   @override

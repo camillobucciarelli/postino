@@ -97,21 +97,27 @@ void main() {
     expect(Routefly.currentUri.pathSegments[2], 'bozza');
   });
 
-  _onMac('Riprova on a refused reply reopens its Bozza, whose Invia goes back to the Conversazione', (tester) async {
-    await _start(tester);
-    await tester.tap(find.byKey(const ValueKey('row-a1-m1')));
-    await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('reply')));
-    await _settle(tester);
-    await tester.tap(find.byTooltip('Invia'));
-    await _settle(tester);
-    await _windowEnds(tester);
+  for (final action in ['reply', 'forward']) {
+    _onMac('Riprova on a refused $action reopens its Bozza, whose Invia goes back to the Conversazione', (
+      tester,
+    ) async {
+      await _start(tester);
+      await tester.tap(find.byKey(const ValueKey('row-a1-m1')));
+      await _settle(tester);
+      await tester.tap(find.byKey(ValueKey(action)));
+      await _settle(tester);
+      // A forward has no recipient yet, nor a Conversazione to thread in: it goes back to the one it came from.
+      if (action == 'forward') await tester.enterText(_field('A'), 'ada@example.com');
+      await tester.tap(find.byTooltip('Invia'));
+      await _settle(tester);
+      await _windowEnds(tester);
 
-    await tester.tap(find.widgetWithText(PostinoButton, 'Riprova'));
-    await _settle(tester);
-    expect(Routefly.currentUri.pathSegments[2], 'bozza');
-    expect(Routefly.currentUri.queryParameters['from'], 't');
-  });
+      await tester.tap(find.widgetWithText(PostinoButton, 'Riprova'));
+      await _settle(tester);
+      expect(Routefly.currentUri.pathSegments[2], 'bozza');
+      expect(Routefly.currentUri.queryParameters['from'], 't');
+    });
+  }
 
   _onMac('a refusal while the Impostazioni are open over the Posta is still seen', (tester) async {
     await _sendRefused(tester);
@@ -180,6 +186,23 @@ void main() {
     await _settle(tester);
     expect(Routefly.currentUri.pathSegments[2], 'bozza');
     expect(find.byType(PostinoComposerLayout), findsOneWidget);
+  });
+
+  // A tap is an Intent any app can send on Android: it never takes back a send that did not fail.
+  testWidgets('a tap naming a message still queued leaves it queued and opens the Inviati', (tester) async {
+    await _start(tester, refused: false);
+    await tester.tap(find.text('Scrivi'));
+    await tester.pumpAndSettle();
+    final id = Routefly.currentUri.pathSegments[3];
+    await tester.enterText(_field('A'), 'ada@example.com');
+    await tester.tap(find.byTooltip('Invia'));
+    await _settle(tester);
+
+    h.notifications.tap(SentTarget('a1', messageId: id));
+    await _settle(tester);
+    expect(Routefly.currentUri.pathSegments, ['posta', 'a1', 'etichetta', 'SENT']);
+    await _windowEnds(tester);
+    expect(gmail.sent.map((s) => s.$1), [id]);
   });
 
   for (final (name, target) in [

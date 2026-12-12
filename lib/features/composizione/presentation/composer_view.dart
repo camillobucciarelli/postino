@@ -275,7 +275,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
                         label: t.from,
                         options: senders,
                         selectedId: _from,
-                        enabled: !_saved,
+                        enabled: !_saved && !attaching,
                         onSelected: (id) => setState(() => _from = id),
                       ),
                       fields: [

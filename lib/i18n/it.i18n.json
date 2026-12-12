@@ -185,6 +185,7 @@
       "other": "$names non allegati: il messaggio supererebbe il limite di $mb MB del Provider"
     },
     "attachFailed": "«$name» non allegato: file non leggibile",
+    "attachPickFailed": "Impossibile aprire la selezione dei file",
     "suggestions": {
       "one": "$n suggerimento",
       "other": "$n suggerimenti"

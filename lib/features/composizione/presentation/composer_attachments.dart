@@ -51,9 +51,17 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
     }
   }
 
+  int _total(ForwardedAttachment added) => attachments.fold(added.attachment.size, (sum, a) => sum + a.attachment.size);
+
   Future<void> _attach() async {
     final t = context.t.composizione;
-    final picked = await GetIt.I<FilePicker>().pick();
+    final List<PickedFile> picked;
+    try {
+      picked = await GetIt.I<FilePicker>().pick();
+    } on Object catch (_) {
+      if (mounted) showError(t.attachPickFailed);
+      return;
+    }
     if (!mounted || picked.isEmpty) return;
     final limit = sendLimit;
     final tooLarge = <String>[];
@@ -64,10 +72,15 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
         tooLarge.add(t.quotedName(name: safeFileName(file.name)));
         continue;
       }
-      switch (await _files.add(file)) {
+      final added = await _files.add(file);
+      // Closed meanwhile: the copy no Bozza names goes at a later launch.
+      if (!mounted) return;
+      switch (added) {
+        case Ok(:final value) when limit != null && estimatedMimeBytes(_total(value), body) > limit:
+          // It grew after the check: the copy goes, the file counts as over the limit.
+          await _files.remove(value);
+          tooLarge.add(t.quotedName(name: safeFileName(file.name)));
         case Ok(:final value):
-          // Closed meanwhile: the copy no Bozza names goes at a later launch.
-          if (!mounted) return;
           setState(() => attachments = [...attachments, value]);
           // Saved now: a composition closed during the next copy keeps the chips it showed.
           await save();

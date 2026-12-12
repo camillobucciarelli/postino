@@ -631,6 +631,9 @@ class Translations$composizione$it {
 	/// it: '«$name» non allegato: file non leggibile'
 	String attachFailed({required Object name}) => '«${name}» non allegato: file non leggibile';
 
+	/// it: 'Impossibile aprire la selezione dei file'
+	String get attachPickFailed => 'Impossibile aprire la selezione dei file';
+
 	/// it: '(one) {$n suggerimento} (other) {$n suggerimenti}'
 	String suggestions({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
 		one: '${n} suggerimento',
@@ -1752,6 +1755,7 @@ extension on Translations {
 			'composizione.quotedName' => ({required Object name}) => '«${name}»',
 			'composizione.attachmentTooLarge' => ({required num n, required Object names, required Object mb}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${names} non allegato: il messaggio supererebbe il limite di ${mb} MB del Provider', other: '${names} non allegati: il messaggio supererebbe il limite di ${mb} MB del Provider', ), 
 			'composizione.attachFailed' => ({required Object name}) => '«${name}» non allegato: file non leggibile',
+			'composizione.attachPickFailed' => 'Impossibile aprire la selezione dei file',
 			'composizione.suggestions' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${n} suggerimento', other: '${n} suggerimenti', ), 
 			'bozze.title' => 'Bozze',
 			'bozze.emptyTitle' => 'Nessuna bozza',

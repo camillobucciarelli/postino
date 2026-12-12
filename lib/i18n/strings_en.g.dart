@@ -336,6 +336,7 @@ class _Translations$composizione$en extends Translations$composizione$it {
 		other: '${names} not attached: the message would exceed the ${mb} MB limit of the Provider',
 	);
 	@override String attachFailed({required Object name}) => '“${name}” not attached: the file could not be read';
+	@override String get attachPickFailed => 'The file picker could not be opened';
 	@override String suggestions({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
 		one: '${n} suggestion',
 		other: '${n} suggestions',
@@ -927,6 +928,7 @@ extension on TranslationsEn {
 			'composizione.quotedName' => ({required Object name}) => '“${name}”',
 			'composizione.attachmentTooLarge' => ({required num n, required Object names, required Object mb}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${names} not attached: the message would exceed the ${mb} MB limit of the Provider', other: '${names} not attached: the message would exceed the ${mb} MB limit of the Provider', ), 
 			'composizione.attachFailed' => ({required Object name}) => '“${name}” not attached: the file could not be read',
+			'composizione.attachPickFailed' => 'The file picker could not be opened',
 			'composizione.suggestions' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} suggestion', other: '${n} suggestions', ), 
 			'bozze.title' => 'Drafts',
 			'bozze.emptyTitle' => 'No drafts',

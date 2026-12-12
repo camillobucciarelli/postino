@@ -182,9 +182,18 @@ class SystemFileSaver() implements FileSaver {
 @Singleton(as: FilePicker, env: [Environment.prod])
 class SystemFilePicker() implements FilePicker {
   @override
-  Future<List<PickedFile>> pick() async => [
-    for (final f in await openFiles()) (name: f.name, size: await f.length(), read: f.readAsBytes),
-  ];
+  Future<List<PickedFile>> pick() async => [for (final f in await openFiles()) await pickedFileOf(f)];
+}
+
+/// [f] as picked. One whose size cannot be read stays in the list and fails at its read, so the others are kept and
+/// the banner names it.
+@visibleForTesting
+Future<PickedFile> pickedFileOf(XFile f) async {
+  try {
+    return (name: f.name, size: await f.length(), read: f.readAsBytes);
+  } on Object catch (e) {
+    return (name: f.name, size: 0, read: () => Future<Uint8List>.error(e));
+  }
 }
 
 @module

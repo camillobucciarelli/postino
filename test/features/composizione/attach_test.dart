@@ -332,4 +332,62 @@ void main() {
       findsOneWidget,
     );
   });
+
+  _onMac('a file that grows after the check is dropped with its copy and counted among those over the limit', (
+    tester,
+  ) async {
+    await _start(tester, kind: ProviderKind.microsoft);
+    await _write(tester);
+    await _attach(tester, [(name: 'cresce.bin', size: 1, read: () async => Uint8List(4 * 1024 * 1024))]);
+    expect(find.text('cresce.bin'), findsNothing);
+    expect(
+      find.text('«cresce.bin» non allegato: il messaggio supererebbe il limite di 3 MB del Provider'),
+      findsOneWidget,
+    );
+    expect(_copies, isEmpty);
+  });
+
+  _onMac('a composition closed during a copy that then fails raises nothing', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    final gate = Completer<void>();
+    await _attach(tester, [
+      (
+        name: 'lento.bin',
+        size: 3,
+        read: () async {
+          await gate.future;
+          throw const FileSystemException('gone');
+        },
+      ),
+    ]);
+    await tester.tap(find.byTooltip('Chiudi'));
+    await _settle(tester);
+    gate.complete();
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  _onMac('the sender cannot change while a file is being copied', (tester) async {
+    await _start(tester);
+    await tester.tap(find.text('Scrivi'));
+    await tester.pumpAndSettle();
+    PostinoSenderPicker picker() => tester.widget(find.byType(PostinoSenderPicker));
+    expect(picker().enabled, isTrue);
+    final gate = Completer<void>();
+    await _attach(tester, [_held('lento.bin', gate)]);
+    expect(picker().enabled, isFalse);
+    gate.complete();
+    await _settle(tester);
+  });
+
+  _onMac('a picker that throws is announced instead of left unhandled', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    h.picker.failure = StateError('no dialog');
+    await _attach(tester, const []);
+    expect(find.text('Impossibile aprire la selezione dei file'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(_button(tester, 'Allega file').onPressed, isNotNull);
+  });
 }

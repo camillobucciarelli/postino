@@ -185,6 +185,7 @@
       "other": "$names not attached: the message would exceed the $mb MB limit of the Provider"
     },
     "attachFailed": "“$name” not attached: the file could not be read",
+    "attachPickFailed": "The file picker could not be opened",
     "suggestions": {
       "one": "$n suggestion",
       "other": "$n suggestions"

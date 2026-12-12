@@ -138,17 +138,20 @@ void main() {
     expect(await drafts(), isEmpty);
   });
 
-  test('a Bozza dropped as sent or deleted elsewhere takes the copies of its files from the device (#416)', () async {
-    final files = GetIt.I<DeviceAttachments>();
-    final copy = okValue(await files.add(pickedFile('a.txt', [1])));
-    await engine.saveDraft('a', _draft(id, attachments: [copy]));
-    await engine.flushDrafts('a');
-    a.removeDraftRemotely(id);
-    await engine.saveDraft('a', _draft(id, body: '<p>2</p>', attachments: [copy]));
-    await engine.flushDrafts('a');
-    expect(await row(), isNull);
-    expect(await files.bytes(copy.attachment.id), isA<Err<Object>>());
-  });
+  test(
+    'a Bozza dropped as sent or deleted elsewhere leaves its copies to the launch: a composition may be open',
+    () async {
+      final files = GetIt.I<DeviceAttachments>();
+      final copy = okValue(await files.add(pickedFile('a.txt', [1])));
+      await engine.saveDraft('a', _draft(id, attachments: [copy]));
+      await engine.flushDrafts('a');
+      a.removeDraftRemotely(id);
+      await engine.saveDraft('a', _draft(id, body: '<p>2</p>', attachments: [copy]));
+      await engine.flushDrafts('a');
+      expect(await row(), isNull);
+      expect(await files.bytes(copy.attachment.id), isA<Ok<Object>>());
+    },
+  );
 
   test('while Da ricollegare the Bozza waits; it goes after the reconnection', () async {
     final store = GetIt.I<MailStore>();

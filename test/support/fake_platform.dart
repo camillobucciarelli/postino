@@ -138,9 +138,13 @@ class FakeFilePicker() implements FilePicker {
   List<PickedFile> next = const [];
   int picks = 0;
 
+  /// While set, the picker throws it: the dialog itself failing.
+  Object? failure;
+
   @override
   Future<List<PickedFile>> pick() async {
     picks++;
+    if (failure case final f?) throw f;
     return next;
   }
 }

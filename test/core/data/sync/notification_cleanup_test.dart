@@ -2,6 +2,7 @@
 // message's notification goes once it is no longer unread in the inbox, changed elsewhere or here.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/sync_engine.dart';
+import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/notification_action.dart';
@@ -124,6 +125,32 @@ void main() {
       expect(visible(), contains('t-w'));
       await engine.syncAll();
       expect(visible(), {'t-1', 't-2'});
+    });
+
+    test('one of its two Etichette switched off: it stays for the other', () async {
+      a.deliver(msg('3', labelIds: const [inboxLabelId, work]));
+      await engine.syncAll();
+      await choose(work, enabled: false);
+      await engine.syncAll();
+      expect(visible(), {'t-1', 't-2', 't-3'});
+    });
+
+    test('the button of a Spam notification acts on its message, and the Conversazione opens over Spam', () async {
+      await choose(spamLabelId);
+      a
+        ..deliver(msg('old', isRead: true, conversationId: 't-s'))
+        ..deliver(msg('s', labelIds: const [spamLabelId], conversationId: 't-s'));
+      await engine.syncAll();
+      final inbox = getIt<InboxRepository>();
+      expect(await inbox.onlyInSpam('a', 't-s'), isTrue, reason: 'the read mail of the thread does not count');
+      expect(await inbox.onlyInSpam('a', 't-1'), isFalse);
+
+      await getIt<NotificationActionUseCase>().run((
+        conversation: (accountId: 'a', conversationId: 't-s'),
+        action: NotificationAction.markRead,
+      ));
+      await pumpEventQueue();
+      expect(a.readCalls.expand((c) => c.$1), ['s']);
     });
 
     test('the inbox switched off: its notifications go, and its new mail does not notify', () async {

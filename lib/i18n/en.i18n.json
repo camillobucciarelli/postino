@@ -323,7 +323,6 @@
     "page": "Settings · $account",
     "intro": "Choose the labels that notify you of new mail on this device.",
     "labels": "Labels",
-    "inbox": "Inbox",
     "spam": "Spam",
     "semantics": "$label, $account"
   },

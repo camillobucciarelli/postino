@@ -323,7 +323,6 @@
     "page": "Impostazioni · $account",
     "intro": "Scegli per quali Etichette ricevere una notifica quando arriva posta nuova su questo dispositivo.",
     "labels": "Etichette",
-    "inbox": "Posta in arrivo",
     "spam": "Spam",
     "semantics": "$label, $account"
   },

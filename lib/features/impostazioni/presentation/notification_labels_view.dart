@@ -46,7 +46,7 @@ class _NotificationLabelsViewState() extends State<NotificationLabelsView> with 
         final name = account == null ? '' : accountLabel(context, account, all);
         final chosen = _chosen.value.value;
         final rows = [
-          (id: inboxLabelId, name: t.inbox),
+          (id: inboxLabelId, name: context.t.postaInArrivo),
           (id: spamLabelId, name: t.spam),
           for (final l in _labels.value.value?[widget.accountId] ?? const <Label>[]) (id: l.id, name: l.name),
         ];

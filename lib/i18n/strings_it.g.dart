@@ -1053,9 +1053,6 @@ class Translations$notificheEtichette$it {
 	/// it: 'Etichette'
 	String get labels => 'Etichette';
 
-	/// it: 'Posta in arrivo'
-	String get inbox => 'Posta in arrivo';
-
 	/// it: 'Spam'
 	String get spam => 'Spam';
 
@@ -1903,7 +1900,6 @@ extension on Translations {
 			'notificheEtichette.page' => ({required Object account}) => 'Impostazioni · ${account}',
 			'notificheEtichette.intro' => 'Scegli per quali Etichette ricevere una notifica quando arriva posta nuova su questo dispositivo.',
 			'notificheEtichette.labels' => 'Etichette',
-			'notificheEtichette.inbox' => 'Posta in arrivo',
 			'notificheEtichette.spam' => 'Spam',
 			'notificheEtichette.semantics' => ({required Object label, required Object account}) => '${label}, ${account}',
 			'etichetteAutomatiche.title' => 'Etichette automatiche',

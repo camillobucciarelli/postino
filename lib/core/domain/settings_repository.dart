@@ -67,9 +67,7 @@ abstract interface class SettingsRepository() {
   /// Accende o spegne le notifiche dell'Etichetta [labelId] di [accountId].
   Future<void> setNotificationLabel(String accountId, String labelId, {required bool enabled});
 
-  /// The Etichette switched off whose notifications may still be shown: the next sync removes them.
-  Future<Set<String>> turnedOffNotificationLabels(String accountId);
-
-  /// The notifications of [labelIds] are removed: forgets them from [turnedOffNotificationLabels].
-  Future<void> forgetTurnedOffNotificationLabels(String accountId, Set<String> labelIds);
+  /// The Etichette switched off since the last call, forgotten at once: their notifications may still be shown, and
+  /// the sync removes them.
+  Future<Set<String>> takeTurnedOffNotificationLabels(String accountId);
 }

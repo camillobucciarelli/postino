@@ -28,15 +28,18 @@ class NewMailNotifier(
   final SettingsRepository _settings,
 ) {
   /// The messages of [messages] to notify; read before the batch is applied, which makes them all known.
-  /// One moved there by hand is not new: it keeps its id (Gmail, Microsoft) or its Message-ID (IMAP).
-  Future<List<Message>> fresh(String accountId, List<Message> messages) async {
+  /// One moved there by hand is not new: it keeps its id (Gmail, Microsoft) or, on IMAP, where the id changes, its
+  /// Message-ID. A message without one, moved by hand, notifies.
+  Future<List<Message>> fresh(Account account, List<Message> messages) async {
+    final accountId = account.id;
     final chosen = await _settings.notificationLabels(accountId);
+    final imap = account.provider == ProviderKind.imap || account.provider == ProviderKind.icloud;
     return [
       for (final m in messages)
         if (!m.isRead &&
             notifiesIn(m.labelIds, chosen) &&
             !await _store.hasMessage(accountId, m.id) &&
-            !await _store.hasCopy(accountId, m.messageId))
+            !(imap && await _store.hasCopy(accountId, m.messageId)))
           m,
     ];
   }

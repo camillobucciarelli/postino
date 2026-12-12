@@ -58,7 +58,7 @@ extension MessagesDaoNotifications on MessagesDao {
     return (await query.get()).isNotEmpty;
   }
 
-  /// Whether the Conversazione has messages in Spam and none that the other views show.
+  /// Whether the unread of the Conversazione (what was notified) are in Spam and none where the other views show it.
   Future<bool> onlyInSpam(String accountId, String conversationId) async {
     Future<bool> shows(String view) async =>
         (await (selectOnly(messages)
@@ -66,6 +66,7 @@ extension MessagesDaoNotifications on MessagesDao {
                   ..where(
                     messages.accountId.equals(accountId) &
                         messages.conversationId.equals(conversationId) &
+                        messages.isRead.equals(false) &
                         inView(messages, Variable(view)),
                   )
                   ..limit(1))

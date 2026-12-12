@@ -142,7 +142,7 @@ class SyncPhase(
         // Before the apply, which makes every message known; the initial sync notifies nothing (#39).
         // ponytail: a sync redone for an expired cursor notifies nothing either; diff against the database if that loses mail.
         final unknown = full ? const <Message>[] : await _store.unknown(accountId, value.messages);
-        final fresh = await _newMail.fresh(accountId, unknown);
+        final fresh = await _newMail.fresh(account, unknown);
         // The messages the batch touched, the removed ones too (#238).
         // ponytail: a sync redone from scratch cleans nothing; the next incremental one catches up.
         final touched = full ? const <String>{} : {for (final m in value.messages) m.id, ...value.removedMessageIds};

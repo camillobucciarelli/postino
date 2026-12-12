@@ -524,7 +524,6 @@ class _Translations$notificheEtichette$en extends Translations$notificheEtichett
 	@override String page({required Object account}) => 'Settings · ${account}';
 	@override String get intro => 'Choose the labels that notify you of new mail on this device.';
 	@override String get labels => 'Labels';
-	@override String get inbox => 'Inbox';
 	@override String get spam => 'Spam';
 	@override String semantics({required Object label, required Object account}) => '${label}, ${account}';
 }
@@ -1062,7 +1061,6 @@ extension on TranslationsEn {
 			'notificheEtichette.page' => ({required Object account}) => 'Settings · ${account}',
 			'notificheEtichette.intro' => 'Choose the labels that notify you of new mail on this device.',
 			'notificheEtichette.labels' => 'Labels',
-			'notificheEtichette.inbox' => 'Inbox',
 			'notificheEtichette.spam' => 'Spam',
 			'notificheEtichette.semantics' => ({required Object label, required Object account}) => '${label}, ${account}',
 			'etichetteAutomatiche.title' => 'Automatic labels',

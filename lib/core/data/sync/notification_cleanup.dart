@@ -29,10 +29,9 @@ class NotificationCleanup(
 
   /// At a sync: the notifications of the Etichette switched off since the last one go.
   Future<void> cleanTurnedOff(String accountId) => _safely(accountId, () async {
-    final off = await _settings.turnedOffNotificationLabels(accountId);
+    final off = await _settings.takeTurnedOffNotificationLabels(accountId);
     if (off.isEmpty) return;
     await _clean(accountId, await _db.messagesDao.unreadWithLabels(accountId, off));
-    await _settings.forgetTurnedOffNotificationLabels(accountId, off);
   });
 
   Future<void> _clean(String accountId, Set<String> messageIds) async {

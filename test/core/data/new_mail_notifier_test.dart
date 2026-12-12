@@ -113,17 +113,22 @@ void main() {
 
   group('which messages are new mail to notify (#413)', () {
     const work = 'cartella:Lavoro';
+    const imap = Account(id: 'a1', address: 'ada@example.com', provider: ProviderKind.imap, color: 0, position: 0);
     late SettingsRepository settings;
+    late Account account;
 
     setUp(() => settings = getIt<SettingsRepository>());
 
     Future<List<String>> fresh(List<Message> messages) async => [
-      for (final m in await notifier.fresh('a1', messages)) m.id,
+      for (final m in await notifier.fresh(account, messages)) m.id,
     ];
 
     Future<void> stored(List<Message> messages) => getIt<MailStore>().applyPage('a1', messages, const {});
 
-    setUp(() => getIt<MailStore>().addAccount(_a1));
+    setUp(() async {
+      account = _a1;
+      await getIt<MailStore>().addAccount(_a1);
+    });
 
     test('by default only the unread of the inbox', () async {
       expect(
@@ -161,7 +166,8 @@ void main() {
       expect(await fresh([spam, trash]), ['spam']);
     });
 
-    test('moved by hand (same Message-ID, new id) does not notify', () async {
+    test('moved by hand on IMAP (same Message-ID, new id) does not notify', () async {
+      account = imap;
       await settings.setNotificationLabel('a1', work, enabled: true);
       await stored([
         msg('old', isRead: true, labelIds: const ['cartella:Archivio']),
@@ -171,7 +177,21 @@ void main() {
       expect(await fresh([moved]), isEmpty);
     });
 
+    test('where a move keeps the id, a second delivery with the same Message-ID notifies', () async {
+      await stored([msg('old', isRead: true)]);
+
+      expect(await fresh([msg('new', messageId: '<old@example.com>')]), ['new']);
+    });
+
+    test('a message without a Message-ID matches no other', () async {
+      account = imap;
+      await stored([msg('old', isRead: true, messageId: '')]);
+
+      expect(await fresh([msg('new', messageId: '')]), ['new']);
+    });
+
     test('a copy in Inviati or in the Bozze does not count: mail to oneself notifies', () async {
+      account = imap;
       await stored([
         msg('s', labelIds: [sentLabelId]),
         msg('d', labelIds: [draftLabelId]),

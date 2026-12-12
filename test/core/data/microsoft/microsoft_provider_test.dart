@@ -1,6 +1,7 @@
 // Microsoft adapter on a simulated Graph mailbox (GraphHarness): the contract and the folder moves. No network.
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:postino/core/data/microsoft/graph_cursor.dart';
 import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
@@ -148,17 +149,12 @@ void main() {
     expect(deltas.where((p) => p.contains('f-deleted') || p.contains('f-outbox')), isEmpty);
   });
 
-  test('a cursor saved before Spam was synced takes it in at the next sync (#413)', () async {
+  test('a cursor saved before Spam was synced starts over, so its old junk is not new mail (#413)', () async {
     final h = GraphHarness()..deliver(msg('j', labelIds: const [spamLabelId]));
     final cursor = okValue(await h.provider.initialSync()).cursor;
-    final was = GraphCursor.decode(cursor)!;
-    final old = GraphCursor(was.folders, {
-      for (final MapEntry(:key, :value) in was.messages.entries)
-        if (value.label != spamLabelId) key: value,
-    });
+    final old = (jsonDecode(cursor) as Map<String, dynamic>)..remove('version');
 
-    final next = okValue(await h.provider.incrementalSync(old.encode()));
-    expect(next.messages.map((m) => m.id), ['j']);
+    expect(await h.provider.incrementalSync(jsonEncode(old)), isErr<NotFoundFailure>());
   });
 
   test('no change signal: it is down, and the poll brings the changes (ADR 0008)', () async {

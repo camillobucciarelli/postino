@@ -102,19 +102,20 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
       // One transaction: two switches flipped quickly do not lose each other.
       _db.transaction(() async {
         final on = await notificationLabels(accountId);
-        final off = await turnedOffNotificationLabels(accountId);
+        final off = await _turnedOff(accountId);
         await _writeIds('$_labels$accountId', enabled ? {...on, labelId} : on.difference({labelId}));
         await _writeIds('$_labelsOff$accountId', enabled ? off.difference({labelId}) : {...off, labelId});
       });
 
   @override
-  Future<Set<String>> turnedOffNotificationLabels(String accountId) async =>
-      _ids(await _db.deviceSettingsDao.read('$_labelsOff$accountId')) ?? const {};
+  Future<Set<String>> takeTurnedOffNotificationLabels(String accountId) => _db.transaction(() async {
+    final off = await _turnedOff(accountId);
+    if (off.isNotEmpty) await _db.deviceSettingsDao.write('$_labelsOff$accountId', null);
+    return off;
+  });
 
-  @override
-  Future<void> forgetTurnedOffNotificationLabels(String accountId, Set<String> labelIds) => _db.transaction(
-    () async => _writeIds('$_labelsOff$accountId', (await turnedOffNotificationLabels(accountId)).difference(labelIds)),
-  );
+  Future<Set<String>> _turnedOff(String accountId) async =>
+      _ids(await _db.deviceSettingsDao.read('$_labelsOff$accountId')) ?? const {};
 
   Future<void> _writeIds(String key, Set<String> ids) => _db.deviceSettingsDao.write(key, jsonEncode(ids.toList()));
 

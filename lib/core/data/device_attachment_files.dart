@@ -50,7 +50,7 @@ class DeviceAttachmentFiles(final AttachmentStorage _storage) implements DeviceA
   @override
   Future<void> remove(ForwardedAttachment attachment) async {
     final id = attachment.attachment.id;
-    if (attachment.sourceMessageId != null || !_id.hasMatch(id)) return;
+    if (!attachment.fromDevice || !_id.hasMatch(id)) return;
     try {
       await _storage.drafts.childFile(id).delete();
     } on FileSystemException catch (e) {

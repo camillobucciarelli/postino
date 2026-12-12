@@ -60,10 +60,9 @@ Future<Result<String>> renderMimeFetching(
 ) async {
   final bytes = <AttachmentBytes>[];
   for (final f in m.attachments) {
-    final read = switch (f.sourceMessageId) {
-      final source? => fetch(source, f.attachment.id),
-      null => GetIt.I<DeviceAttachments>().bytes(f.attachment.id),
-    };
+    final read = f.fromDevice
+        ? GetIt.I<DeviceAttachments>().bytes(f.attachment.id)
+        : fetch(f.sourceMessageId!, f.attachment.id);
     switch (await read) {
       case Ok(:final value):
         bytes.add(value);

@@ -21,6 +21,17 @@ int? sendLimitBytes(ProviderKind provider) => switch (provider) {
   ProviderKind.icloud || ProviderKind.imap => null,
 };
 
-/// The size of the RFC 5322 text guessed before rendering it (#416): base64 makes [attachmentBytes] 4/3 bigger, plus
-/// the HTML [body]. The real check stays the outbox's, on the rendered text.
-int estimatedMimeBytes(int attachmentBytes, String body) => (attachmentBytes * 4 + 2) ~/ 3 + utf8.encode(body).length;
+/// What [estimatedMimeBytes] adds for the headers and the MIME parts' own headers and boundaries.
+// ponytail: fixed, not per part: a few hundred bytes each, so dozens of tiny files could eat it; count the parts if so.
+const mimeOverheadBytes = 4 * 1024;
+
+/// The size of the RFC 5322 text guessed before rendering it (#416): [attachmentBytes] and the HTML [body] counted
+/// twice (the HTML part and its plain text alternative), each in base64 with a CRLF every 76 characters, plus
+/// [mimeOverheadBytes]. Never under the rendered text; the real check stays the outbox's, on that text.
+int estimatedMimeBytes(int attachmentBytes, String body) =>
+    _base64Lines(attachmentBytes) + 2 * _base64Lines(utf8.encode(body).length) + mimeOverheadBytes;
+
+int _base64Lines(int bytes) {
+  final chars = (bytes + 2) ~/ 3 * 4;
+  return chars + (chars + 75) ~/ 76 * 2;
+}

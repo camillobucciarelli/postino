@@ -70,6 +70,24 @@ void main() {
     expect(r.attachments, isEmpty);
   });
 
+  test('deviceAttachmentIds names the files from the device of every Bozza, of every Account (#416)', () async {
+    expect(await db.draftsDao.deviceAttachmentIds(), isEmpty);
+    Attachment file(String id) => Attachment(id: id, name: '$id.txt', size: 1);
+    for (final (account, messageId, attachments) in [
+      ('a', '<x>', [ForwardedAttachment(null, file('d1')), ForwardedAttachment('m-9', file('f1'))]),
+      ('a', '<y>', [ForwardedAttachment(null, file('d2'))]),
+      ('b', '<z>', [ForwardedAttachment(null, file('d3'))]),
+      ('b', '<w>', const <ForwardedAttachment>[]),
+    ]) {
+      await db.draftsDao.save(
+        account,
+        OutgoingMessage(messageId: messageId, from: '', to: const [], subject: '', body: '', attachments: attachments),
+        updatedAt: 10,
+      );
+    }
+    expect(await db.draftsDao.deviceAttachmentIds(), {'d1', 'd2', 'd3'});
+  });
+
   test('save keeps the content and marks the Bozza pending', () async {
     await db.draftsDao.save('a', _draft('<x>'), updatedAt: 10);
     final r = (await db.draftsDao.byId('a', '<x>'))!;

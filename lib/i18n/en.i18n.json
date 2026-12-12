@@ -179,7 +179,11 @@
     "forwardedAttachments": "Attachments",
     "attach": "Attach file",
     "removeAttachment": "Remove",
-    "attachmentTooLarge": "“$name” not attached: the message would exceed the $mb MB limit of the Provider",
+    "quotedName": "“$name”",
+    "attachmentTooLarge": {
+      "one": "$names not attached: the message would exceed the $mb MB limit of the Provider",
+      "other": "$names not attached: the message would exceed the $mb MB limit of the Provider"
+    },
     "attachFailed": "“$name” not attached: the file could not be read",
     "suggestions": {
       "one": "$n suggestion",

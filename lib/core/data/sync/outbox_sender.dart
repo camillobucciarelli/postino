@@ -219,7 +219,8 @@ class OutboxSender(
   Future<void> _sent(String accountId, OutboxItem row, {required String providerId, required int date}) async {
     final files = (await _outbox.localDraft(accountId, row.messageId))?.draft.attachments ?? const [];
     await _outbox.outgoingSent(accountId, row.messageId, providerId: providerId, date: date, sendAfter: row.sendAfter);
-    if (files.any((a) => a.sourceMessageId == null) && await _outbox.localDraft(accountId, row.messageId) == null) {
+    // Read again after outgoingSent: the Bozza stays when the row was queued again meanwhile (not the version sent).
+    if (files.any((a) => a.fromDevice) && await _outbox.localDraft(accountId, row.messageId) == null) {
       final device = GetIt.I<DeviceAttachments>();
       await Future.wait(files.map(device.remove));
     }

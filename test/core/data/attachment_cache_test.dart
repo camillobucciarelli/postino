@@ -192,6 +192,19 @@ void main() {
     },
   );
 
+  test('the launch removes the old files from the device no Bozza names; named or recent ones stay (#416)', () async {
+    await _start();
+    final old = DateTime.now().subtract(const Duration(hours: 2));
+    for (final name in ['kept', 'orphan']) {
+      _draftsDir.childFile(name)
+        ..writeAsBytesSync([1])
+        ..setLastModifiedSync(old);
+    }
+    _draftsDir.childFile('fresh').writeAsBytesSync([1]);
+    await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'), _draftsDir, keep: {'kept'});
+    expect(_draftsDir.listSync().map((f) => f.basename).toSet(), {'kept', 'fresh'});
+  });
+
   for (final (step, where) in [
     ('the cache file is written', '.part'),
     ('the temporary copy is written', '/tmp/postino-attachments/'),

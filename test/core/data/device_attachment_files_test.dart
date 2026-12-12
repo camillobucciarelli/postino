@@ -1,5 +1,5 @@
 // The files added from the device to a Bozza (#416): a copy in the app's folder under a random id, read back, removed
-// with the chip; the launch removes the copies no Bozza names, once they are old enough not to be a Bozza being saved.
+// with the chip (the launch's cleanup is in attachment_cache_test.dart).
 import 'dart:convert';
 
 import 'package:file/file.dart';
@@ -18,12 +18,8 @@ void main() {
   late DeviceAttachmentFiles files;
   Directory drafts() => fs.directory('/support/draft-attachments');
 
-  Future<AttachmentStorage> open({Set<String> keep = const {}}) => AttachmentStorage.open(
-    fs.directory('/support/attachments'),
-    fs.directory('/tmp/postino-attachments'),
-    drafts(),
-    keep: keep,
-  );
+  Future<AttachmentStorage> open() =>
+      AttachmentStorage.open(fs.directory('/support/attachments'), fs.directory('/tmp/postino-attachments'), drafts());
 
   setUp(() async {
     fs = MemoryFileSystem();
@@ -59,17 +55,5 @@ void main() {
     await files.remove(a);
     expect(drafts().listSync(), isEmpty);
     await files.remove(a);
-  });
-
-  test('the launch removes the old copies no Bozza names; named or recent ones stay', () async {
-    final old = DateTime.now().subtract(const Duration(hours: 2));
-    for (final name in ['kept', 'orphan']) {
-      drafts().childFile(name)
-        ..writeAsBytesSync([1])
-        ..setLastModifiedSync(old);
-    }
-    drafts().childFile('fresh').writeAsBytesSync([1]);
-    await open(keep: {'kept'});
-    expect(drafts().listSync().map((f) => f.basename).toSet(), {'kept', 'fresh'});
   });
 }

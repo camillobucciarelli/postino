@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../domain/action_outcome.dart';
+import '../../domain/device_attachments.dart';
 import '../../domain/draft_content.dart';
 import '../../domain/draft_outcome.dart';
 import '../../domain/error_log.dart';
@@ -120,6 +122,9 @@ class IntentReplayer(
             await _outbox.forgetRemoteDraft(accountId, draft.messageId);
           } else {
             await _outbox.removeDraft(accountId, draft.messageId);
+            // Its files from the device (#416) go with it, as after a send.
+            final device = GetIt.I<DeviceAttachments>();
+            await Future.wait(draft.attachments.where((a) => a.fromDevice).map(device.remove));
           }
         case Err(:final failure):
           debugPrint('[sync] $accountId: draft replay failed, $failure');

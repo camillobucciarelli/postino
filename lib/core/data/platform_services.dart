@@ -200,11 +200,7 @@ abstract class AttachmentModule() {
       fs.directory('$support/attachments'),
       fs.directory('${(await getTemporaryDirectory()).path}/postino-attachments'),
       fs.directory('$support/draft-attachments'),
-      keep: {
-        for (final d in await db.select(db.drafts).get())
-          for (final a in d.attachments ?? const <ForwardedAttachment>[])
-            if (a.sourceMessageId == null) a.attachment.id,
-      },
+      keep: await db.draftsDao.deviceAttachmentIds(),
     );
   }
 }

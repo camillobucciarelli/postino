@@ -3,16 +3,22 @@
 // checked when adding (Gmail and Microsoft, not IMAP), and the file leaves in the MIME of the sent message.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:enough_mail/enough_mail.dart' show MimeMessage;
+import 'package:file/memory.dart' show FileSystemOp;
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:postino/app/posta/posta_routes.dart';
+import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/domain/account.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/platform_services.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/i18n/strings.g.dart';
@@ -100,6 +106,34 @@ Future<List<String>> _savedNames(WidgetTester tester, String messageId) async {
 /// A file that claims [size] bytes: the limit refuses it before it is read.
 PickedFile _huge(String name, int size) =>
     (name: name, size: size, read: () async => throw StateError('read a file over the limit'));
+
+/// A file whose read waits for [gate]: the copy is in progress until it completes.
+PickedFile _held(String name, Completer<void> gate) => (
+  name: name,
+  size: 3,
+  read: () async {
+    await gate.future;
+    return Uint8List.fromList([1, 2, 3]);
+  },
+);
+
+PostinoIconButton _button(WidgetTester tester, String label) =>
+    tester.widget(find.byWidgetPredicate((w) => w is PostinoIconButton && w.label == label));
+
+Future<void> _shortcut(WidgetTester tester, LogicalKeyboardKey key, {bool shift = false}) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+  if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+  await tester.sendKeyEvent(key);
+  if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+  await _settle(tester);
+}
+
+/// The attachments of the local Bozza [messageId] as saved now, before any sync.
+Future<List<String>> _localNames(WidgetTester tester, String messageId) async {
+  final row = await tester.runAsync(() => GetIt.I<PostinoDatabase>().draftsDao.byId(_id, messageId));
+  return [for (final a in row?.attachments ?? const <ForwardedAttachment>[]) a.attachment.name];
+}
 
 Finder get _announced => find.byWidgetPredicate((w) => w is Semantics && w.properties.liveRegion == true);
 
@@ -208,5 +242,94 @@ void main() {
     expect(part.mediaType?.text, 'text/plain');
     expect(utf8.decode(mime.getPart(part.fetchId)!.decodeContentBinary()!), 'ciao dal disco');
     expect(_copies, isEmpty);
+  });
+
+  _onMac('while a file is being copied Invia, Allega file and their shortcuts wait; then they work again', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _write(tester);
+    final gate = Completer<void>();
+    await _attach(tester, [_held('lento.bin', gate)]);
+    expect(_button(tester, 'Invia').onPressed, isNull);
+    expect(_button(tester, 'Allega file').onPressed, isNull);
+
+    await tester.tap(_field('Oggetto'));
+    await tester.pump();
+    await _shortcut(tester, LogicalKeyboardKey.enter);
+    await _shortcut(tester, LogicalKeyboardKey.keyA, shift: true);
+    expect(h.picker.picks, 1);
+    expect(provider.sendCalls, 0);
+    expect(await tester.runAsync(() => GetIt.I<PostinoDatabase>().outboxDao.watch(_id).first), isEmpty);
+
+    gate.complete();
+    await _settle(tester);
+    expect(find.text('lento.bin'), findsOneWidget);
+    expect(_button(tester, 'Invia').onPressed, isNotNull);
+    expect(_button(tester, 'Allega file').onPressed, isNotNull);
+  });
+
+  _onMac('each file copied is saved in the Bozza at once, before the next one is read', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    final id = _openId();
+    final gate = Completer<void>();
+    await _attach(tester, [
+      pickedFile('primo.txt', [1]),
+      _held('secondo.txt', gate),
+    ]);
+    expect(find.text('primo.txt'), findsOneWidget);
+    expect(await _localNames(tester, id), ['primo.txt']);
+
+    gate.complete();
+    await _settle(tester);
+    expect(await _localNames(tester, id), ['primo.txt', 'secondo.txt']);
+  });
+
+  _onMac('Rimuovi deletes the copy only once the Bozza without it is saved', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    await _attach(tester, [
+      pickedFile('a.txt', [1]),
+    ]);
+    final db = GetIt.I<PostinoDatabase>();
+    var saves = 0;
+    final sub = db.tableUpdates(TableUpdateQuery.onTable(db.drafts)).listen((_) => saves++);
+    addTearDown(sub.cancel);
+    int? savesAtDelete;
+    h.onFileOp = (path, op) {
+      if (op == FileSystemOp.delete && path.contains('draft-attachments')) savesAtDelete = saves;
+    };
+    await _settle(tester);
+    final before = saves;
+
+    await tester.tap(find.byTooltip('Rimuovi'));
+    await _settle(tester);
+    expect(_copies, isEmpty);
+    expect(savesAtDelete, greaterThan(before));
+  });
+
+  _onMac('a file that cannot be read is not added and the reason is announced; the others are', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    await _attach(tester, [
+      (name: 'rotto.pdf', size: 4, read: () async => throw const FileSystemException('gone')),
+      pickedFile('buono.txt', [1]),
+    ]);
+    expect(find.text('rotto.pdf'), findsNothing);
+    expect(find.text('buono.txt'), findsOneWidget);
+    final reason = find.text('«rotto.pdf» non allegato: file non leggibile');
+    expect(reason, findsOneWidget);
+    expect(find.ancestor(of: reason, matching: _announced), findsOneWidget);
+  });
+
+  _onMac('several files over the limit are announced together in one message', (tester) async {
+    await _start(tester, kind: ProviderKind.microsoft);
+    await _write(tester);
+    await _attach(tester, [_huge('uno.zip', 3 * 1024 * 1024), _huge('due.zip', 3 * 1024 * 1024)]);
+    expect(
+      find.text('«uno.zip», «due.zip» non allegati: il messaggio supererebbe il limite di 3 MB del Provider'),
+      findsOneWidget,
+    );
   });
 }

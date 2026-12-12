@@ -9,13 +9,11 @@ import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
-import '../../../core/domain/device_attachments.dart';
 import '../../../core/domain/file_name.dart';
 import '../../../core/domain/file_size.dart';
 import '../../../core/domain/mail_sync.dart';
 import '../../../core/domain/mailbox.dart';
 import '../../../core/domain/message.dart';
-import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/send_limit.dart';
 import '../../../core/presentation/account_label.dart';
@@ -23,6 +21,7 @@ import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/draft_html.dart';
+import 'composer_attachments.dart';
 import 'recipient_field.dart';
 
 /// Writing a Bozza (#35): the Account it leaves from, A, Cc, Ccn, Oggetto and the rich editor. Opens the
@@ -45,9 +44,8 @@ class const ComposerView({
   State<ComposerView> createState() => _ComposerViewState();
 }
 
-class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
+class _ComposerViewState() extends State<ComposerView> with AccountsSignal, ComposerAttachments<ComposerView> {
   final _sync = GetIt.I<MailSync>();
-  final _files = GetIt.I<DeviceAttachments>();
   final _to = TextEditingController();
   final _cc = TextEditingController();
   final _bcc = TextEditingController();
@@ -62,8 +60,6 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
   /// copies them from here.
   OutgoingMessage? _opened;
 
-  /// A forward's attachments (#37) and the files added from the device (#416), in order.
-  List<ForwardedAttachment> _attachments = const [];
   bool _failed = false;
   bool _withAttachments = false;
   bool _isReply = false;
@@ -95,7 +91,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
         _subject.text = value.subject;
         ops = htmlToDelta(value.body);
         _opened = value;
-        _attachments = value.attachments;
+        attachments = value.attachments;
         _saved = true;
       // A new Bozza: its Message-ID is already ours.
       case Err(failure: NotFoundFailure()):
@@ -112,7 +108,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
       document: Document.fromDelta(Delta.fromJson(ops)),
       selection: const TextSelection.collapsed(offset: 0),
     );
-    _subs.add(controller.changes.listen((_) => _save()));
+    _subs.add(controller.changes.listen((_) => unawaited(save())));
     setState(() => _controller = controller);
   }
 
@@ -133,64 +129,41 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
       inReplyTo: _opened?.inReplyTo,
       references: _opened?.references ?? const [],
       conversationId: _opened?.conversationId,
-      attachments: _attachments,
+      attachments: attachments,
     );
   }
 
-  void _save() {
+  @override
+  Future<void> save() async {
     final c = _controller;
     final m = _message();
     // While the engine prepares the message the queued snapshot is fixed: an edit now would be lost with the Bozza.
-    if (c == null || m == null || _sending) return;
+    if (c == null || m == null || sending) return;
     if (_sendError != null) setState(() => _sendError = null);
     final fields = [_to.text, _cc.text, _bcc.text, _subject.text];
     // Nothing written yet: no Bozza. Once saved, emptying it is an edit like any other.
-    if (!_saved && fields.every((s) => s.trim().isEmpty) && c.document.isEmpty() && _attachments.isEmpty) {
+    if (!_saved && fields.every((s) => s.trim().isEmpty) && c.document.isEmpty() && attachments.isEmpty) {
       return;
     }
     if (!_saved) setState(() => _saved = true);
-    unawaited(_sync.saveDraft(_from, m));
-  }
-
-  /// Allega file: the files picked join the Bozza while the estimate stays within the Provider's limit
-  /// ([sendLimitBytes]; IMAP/SMTP has none here); one that would go over is left out, and the banner says so.
-  Future<void> _attach() async {
-    if (_sending || _controller == null) return;
-    final t = context.t.composizione;
-    final picked = await GetIt.I<FilePicker>().pick();
-    if (!mounted || picked.isEmpty) return;
-    final provider = _accounts.where((a) => a.id == _from).firstOrNull?.provider;
-    final limit = provider == null ? null : sendLimitBytes(provider);
-    String? error;
-    for (final file in picked) {
-      final total = _attachments.fold(file.size, (sum, a) => sum + a.attachment.size);
-      if (limit != null && estimatedMimeBytes(total, _message()?.body ?? '') > limit) {
-        error = t.attachmentTooLarge(name: safeFileName(file.name), mb: limit ~/ (1024 * 1024));
-        continue;
-      }
-      switch (await _files.add(file)) {
-        case Ok(:final value):
-          // Closed meanwhile: the copy no Bozza names goes at a later launch.
-          if (!mounted) return;
-          setState(() => _attachments = [..._attachments, value]);
-        case Err():
-          error = t.attachFailed(name: safeFileName(file.name));
-      }
-    }
-    if (!mounted) return;
-    _save();
-    if (error != null) setState(() => _sendError = error);
-  }
-
-  void _remove(ForwardedAttachment a) {
-    if (_sending) return;
-    setState(() => _attachments = [..._attachments]..remove(a));
-    _save();
-    unawaited(_files.remove(a));
+    await _sync.saveDraft(_from, m);
   }
 
   // Set while the engine prepares the message: a second Invia would queue it twice.
-  bool _sending = false;
+  @override
+  bool sending = false;
+
+  @override
+  int? get sendLimit => switch (_accounts.where((a) => a.id == _from).firstOrNull?.provider) {
+    final provider? => sendLimitBytes(provider),
+    null => null,
+  };
+
+  @override
+  String get body => _message()?.body ?? '';
+
+  @override
+  void showError(String message) => setState(() => _sendError = message);
 
   Future<void> _send() async {
     final t = context.t.composizione;
@@ -199,15 +172,15 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
     if ([...m.to, ...m.cc, ...m.bcc].isEmpty) {
       return setState(() => _sendError = t.noRecipient);
     }
-    if (_sending) return;
-    setState(() => _sending = true);
+    if (sending || attaching) return;
+    setState(() => sending = true);
     final r = await _sync.send(_from, m);
     // The composer may be gone (Chiudi while preparing): onQueued belongs to the layout, which guards itself.
     if (r case Ok(:final value)) {
       widget.onQueued(_from, widget.messageId, value);
     }
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() => sending = false);
     switch (r) {
       case Ok():
         break;
@@ -254,9 +227,14 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
         title: t.title,
         onBack: narrow ? widget.onClose : null,
         actions: [
-          if (!_failed) PostinoIconButton(icon: PostinoIcons.send, label: t.send, onPressed: _sending ? null : _send),
+          if (!_failed)
+            PostinoIconButton(icon: PostinoIcons.send, label: t.send, onPressed: sending || attaching ? null : _send),
           if (!_failed && controller != null)
-            PostinoIconButton(icon: PostinoIcons.attach, label: t.attach, onPressed: _sending ? null : _attach),
+            PostinoIconButton(
+              icon: PostinoIcons.attach,
+              label: t.attach,
+              onPressed: sending || attaching ? null : attach,
+            ),
           PostinoIconButton(icon: PostinoIcons.close, label: t.close, onPressed: widget.onClose),
         ],
       ),
@@ -286,12 +264,12 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
                 key: const ValueKey('form'),
                 bindings: {
                   SingleActivator(LogicalKeyboardKey.enter, meta: mac, control: !mac): _send,
-                  SingleActivator(LogicalKeyboardKey.keyA, meta: mac, control: !mac, shift: true): _attach,
+                  SingleActivator(LogicalKeyboardKey.keyA, meta: mac, control: !mac, shift: true): attach,
                 },
                 child: AbsorbPointer(
-                  absorbing: _sending,
+                  absorbing: sending,
                   child: ExcludeFocus(
-                    excluding: _sending,
+                    excluding: sending,
                     child: PostinoComposerLayout(
                       sender: PostinoSenderPicker(
                         label: t.from,
@@ -306,11 +284,15 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
                             label: label,
                             controller: c,
                             autofocus: c == _to && !_saved,
-                            onChanged: (_) => _save(),
+                            onChanged: (_) => unawaited(save()),
                           ),
-                        PostinoComposerField(label: t.subject, controller: _subject, onChanged: (_) => _save()),
+                        PostinoComposerField(
+                          label: t.subject,
+                          controller: _subject,
+                          onChanged: (_) => unawaited(save()),
+                        ),
                         // A forward's attachments (#37) and the files added (#416), each with Rimuovi.
-                        if (_attachments case final atts when atts.isNotEmpty)
+                        if (attachments case final atts when atts.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: PostinoSpacing.s3),
                             child: Row(
@@ -336,7 +318,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
                                             Localizations.localeOf(context).languageCode,
                                           ),
                                           removeLabel: t.removeAttachment,
-                                          onRemove: () => _remove(a),
+                                          onRemove: () => unawaited(removeAttachment(a)),
                                         ),
                                     ],
                                   ),

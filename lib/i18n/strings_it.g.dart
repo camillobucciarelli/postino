@@ -619,8 +619,14 @@ class Translations$composizione$it {
 	/// it: 'Rimuovi'
 	String get removeAttachment => 'Rimuovi';
 
-	/// it: '«$name» non allegato: il messaggio supererebbe il limite di $mb MB del Provider'
-	String attachmentTooLarge({required Object name, required Object mb}) => '«${name}» non allegato: il messaggio supererebbe il limite di ${mb} MB del Provider';
+	/// it: '«$name»'
+	String quotedName({required Object name}) => '«${name}»';
+
+	/// it: '(one) {$names non allegato: il messaggio supererebbe il limite di $mb MB del Provider} (other) {$names non allegati: il messaggio supererebbe il limite di $mb MB del Provider}'
+	String attachmentTooLarge({required num n, required Object names, required Object mb}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
+		one: '${names} non allegato: il messaggio supererebbe il limite di ${mb} MB del Provider',
+		other: '${names} non allegati: il messaggio supererebbe il limite di ${mb} MB del Provider',
+	);
 
 	/// it: '«$name» non allegato: file non leggibile'
 	String attachFailed({required Object name}) => '«${name}» non allegato: file non leggibile';
@@ -1743,7 +1749,8 @@ extension on Translations {
 			'composizione.forwardedAttachments' => 'Allegati',
 			'composizione.attach' => 'Allega file',
 			'composizione.removeAttachment' => 'Rimuovi',
-			'composizione.attachmentTooLarge' => ({required Object name, required Object mb}) => '«${name}» non allegato: il messaggio supererebbe il limite di ${mb} MB del Provider',
+			'composizione.quotedName' => ({required Object name}) => '«${name}»',
+			'composizione.attachmentTooLarge' => ({required num n, required Object names, required Object mb}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${names} non allegato: il messaggio supererebbe il limite di ${mb} MB del Provider', other: '${names} non allegati: il messaggio supererebbe il limite di ${mb} MB del Provider', ), 
 			'composizione.attachFailed' => ({required Object name}) => '«${name}» non allegato: file non leggibile',
 			'composizione.suggestions' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${n} suggerimento', other: '${n} suggerimenti', ), 
 			'bozze.title' => 'Bozze',

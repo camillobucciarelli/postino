@@ -359,6 +359,9 @@ class const ForwardedAttachment(
   /// Crea un allegato inoltrato.
   this;
 
+  /// A file from the device (#416), whose copy is in the app's folder.
+  bool get fromDevice => sourceMessageId == null;
+
   @override
   List<Object?> get props => [sourceMessageId, attachment];
 }

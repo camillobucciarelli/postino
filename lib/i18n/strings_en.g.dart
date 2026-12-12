@@ -330,7 +330,11 @@ class _Translations$composizione$en extends Translations$composizione$it {
 	@override String get forwardedAttachments => 'Attachments';
 	@override String get attach => 'Attach file';
 	@override String get removeAttachment => 'Remove';
-	@override String attachmentTooLarge({required Object name, required Object mb}) => '“${name}” not attached: the message would exceed the ${mb} MB limit of the Provider';
+	@override String quotedName({required Object name}) => '“${name}”';
+	@override String attachmentTooLarge({required num n, required Object names, required Object mb}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${names} not attached: the message would exceed the ${mb} MB limit of the Provider',
+		other: '${names} not attached: the message would exceed the ${mb} MB limit of the Provider',
+	);
 	@override String attachFailed({required Object name}) => '“${name}” not attached: the file could not be read';
 	@override String suggestions({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
 		one: '${n} suggestion',
@@ -920,7 +924,8 @@ extension on TranslationsEn {
 			'composizione.forwardedAttachments' => 'Attachments',
 			'composizione.attach' => 'Attach file',
 			'composizione.removeAttachment' => 'Remove',
-			'composizione.attachmentTooLarge' => ({required Object name, required Object mb}) => '“${name}” not attached: the message would exceed the ${mb} MB limit of the Provider',
+			'composizione.quotedName' => ({required Object name}) => '“${name}”',
+			'composizione.attachmentTooLarge' => ({required num n, required Object names, required Object mb}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${names} not attached: the message would exceed the ${mb} MB limit of the Provider', other: '${names} not attached: the message would exceed the ${mb} MB limit of the Provider', ), 
 			'composizione.attachFailed' => ({required Object name}) => '“${name}” not attached: the file could not be read',
 			'composizione.suggestions' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} suggestion', other: '${n} suggestions', ), 
 			'bozze.title' => 'Drafts',

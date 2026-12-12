@@ -9,15 +9,28 @@ import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/sync/intent_replayer.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/account.dart';
+import 'package:postino/core/domain/device_attachments.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
 
 import '../../support/fake_mail_provider.dart';
+import '../../support/fake_platform.dart';
+import '../../support/gmail_recorded.dart' show okValue;
 import '../../support/harness.dart';
 
-OutgoingMessage _draft(String messageId, {String body = '<p>Ciao</p>'}) =>
-    OutgoingMessage(messageId: messageId, from: 'a@example.com', to: const ['b@example.com'], subject: 's', body: body);
+OutgoingMessage _draft(
+  String messageId, {
+  String body = '<p>Ciao</p>',
+  List<ForwardedAttachment> attachments = const [],
+}) => OutgoingMessage(
+  messageId: messageId,
+  from: 'a@example.com',
+  to: const ['b@example.com'],
+  subject: 's',
+  body: body,
+  attachments: attachments,
+);
 
 void main() {
   late Harness h;
@@ -124,6 +137,21 @@ void main() {
     expect(await row(), isNull);
     expect(await drafts(), isEmpty);
   });
+
+  test(
+    'a Bozza dropped as sent or deleted elsewhere leaves its copies to the launch: a composition may be open',
+    () async {
+      final files = GetIt.I<DeviceAttachments>();
+      final copy = okValue(await files.add(pickedFile('a.txt', [1])));
+      await engine.saveDraft('a', _draft(id, attachments: [copy]));
+      await engine.flushDrafts('a');
+      a.removeDraftRemotely(id);
+      await engine.saveDraft('a', _draft(id, body: '<p>2</p>', attachments: [copy]));
+      await engine.flushDrafts('a');
+      expect(await row(), isNull);
+      expect(await files.bytes(copy.attachment.id), isA<Ok<Object>>());
+    },
+  );
 
   test('while Da ricollegare the Bozza waits; it goes after the reconnection', () async {
     final store = GetIt.I<MailStore>();

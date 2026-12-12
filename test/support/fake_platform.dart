@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:postino/core/domain/app_updater.dart';
 import 'package:postino/core/domain/attachment_repository.dart';
+import 'package:postino/core/domain/device_attachments.dart';
 import 'package:postino/core/domain/error_log.dart';
 import 'package:postino/core/domain/launch_at_login.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/platform_services.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/screen_guard.dart';
@@ -132,6 +135,38 @@ class FakeLinkOpener() implements LinkOpener {
   final opened = <Uri>[];
   @override
   Future<void> open(Uri url) async => opened.add(url);
+}
+
+/// Answers the file picker (#416) with [next] instead of showing the dialog; counts the [picks].
+class FakeFilePicker() implements FilePicker {
+  List<PickedFile> next = const [];
+  int picks = 0;
+
+  /// While set, the picker throws it: the dialog itself failing.
+  Object? failure;
+
+  @override
+  Future<List<PickedFile>> pick() async {
+    picks++;
+    if (failure case final f?) throw f;
+    return next;
+  }
+}
+
+/// A picked file named [name] holding [bytes].
+PickedFile pickedFile(String name, List<int> bytes) =>
+    (name: name, size: bytes.length, read: () async => Uint8List.fromList(bytes));
+
+/// The copies of the files from the device (#416), in memory: [files] by id.
+class FakeDeviceAttachments(final Map<String, List<int>> files) implements DeviceAttachments {
+  @override
+  Future<Result<ForwardedAttachment>> add(PickedFile file) => throw UnimplementedError();
+
+  @override
+  Future<Result<Uint8List>> bytes(String id) async => Ok(Uint8List.fromList(files[id]!));
+
+  @override
+  Future<void> remove(ForwardedAttachment attachment) async {}
 }
 
 /// Records every Save As instead of showing the dialog.

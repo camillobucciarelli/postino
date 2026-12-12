@@ -96,6 +96,13 @@ class DraftsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabase
   Future<DraftRow?> byId(String accountId, String messageId) =>
       (select(drafts)..where((t) => t.accountId.equals(accountId) & t.messageId.equals(messageId))).getSingleOrNull();
 
+  /// The ids of the files from the device (#416) the Bozze of every Account name: the launch keeps their copies.
+  Future<Set<String>> deviceAttachmentIds() async => {
+    for (final d in await select(drafts).get())
+      for (final a in d.attachments ?? const <ForwardedAttachment>[])
+        if (a.fromDevice) a.attachment.id,
+  };
+
   /// The Account's local Bozze, newest first.
   Stream<List<DraftRow>> watch(String accountId) =>
       (select(drafts)

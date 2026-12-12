@@ -1,3 +1,6 @@
+import 'dart:io' show FileSystemException;
+
+import 'package:file_selector/file_selector.dart' show XFile;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,8 +8,20 @@ import 'package:postino/core/data/device_only_key.dart';
 import 'package:postino/core/data/platform_services.dart';
 import 'package:postino/core/domain/platform_services.dart';
 
+class _NoLength(super.path) extends XFile {
+  @override
+  Future<int> length() => throw const FileSystemException('gone');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('a picked file whose size cannot be read fails alone, at its read (#416)', () async {
+    final file = await pickedFileOf(_NoLength('/x/a.txt'));
+    expect(file.name, 'a.txt');
+    await expectLater(file.read(), throwsA(isA<FileSystemException>()));
+    expect((await pickedFileOf(XFile.fromData(Uint8List.fromList([1, 2]), name: 'b.txt'))).size, 2);
+  });
 
   /// The options the keychain plugin receives for a write of [store] on [platform].
   Future<Map<Object?, Object?>> optionsOf(SecureStore store, TargetPlatform platform) async {

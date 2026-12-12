@@ -51,21 +51,22 @@ class Drafts() extends Table {
   Set<Column> get primaryKey => {accountId, messageId};
 }
 
-/// [ForwardedAttachment]s as JSON: the [AttachmentsConverter] shape plus `sourceMessageId`.
+/// [ForwardedAttachment]s as JSON: the [AttachmentsConverter] shape plus `sourceMessageId`, absent for a file from the
+/// device (#416); every Bozza saved before has it, so it reads as forwarded as it did.
 class const ForwardedAttachmentsConverter() extends TypeConverter<List<ForwardedAttachment>, String> {
   static const _inner = AttachmentsConverter();
 
   @override
   List<ForwardedAttachment> fromSql(String fromDb) => [
     for (final a in jsonObjects(jsonDecode(fromDb)))
-      ForwardedAttachment(a['sourceMessageId'] as String, _inner.fromSql(jsonEncode([a])).single),
+      ForwardedAttachment(a['sourceMessageId'] as String?, _inner.fromSql(jsonEncode([a])).single),
   ];
 
   @override
   String toSql(List<ForwardedAttachment> value) => jsonEncode([
     for (final a in value)
       {
-        'sourceMessageId': a.sourceMessageId,
+        'sourceMessageId': ?a.sourceMessageId,
         ...(jsonDecode(_inner.toSql([a.attachment])) as List).single as Map,
       },
   ]);

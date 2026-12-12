@@ -2,7 +2,7 @@
 // returns, or after a restart), Annulla within the window keeps the Bozza, and a lost answer never sends it twice.
 import 'dart:async';
 
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:postino/core/data/background_send.dart';
@@ -17,6 +17,7 @@ import 'package:postino/core/data/sync/notification_cleanup.dart';
 import 'package:postino/core/data/sync/outbox_sender.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/attachment_repository.dart';
+import 'package:postino/core/domain/device_attachments.dart';
 import 'package:postino/core/domain/error_log.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/message.dart';
@@ -26,6 +27,8 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/send_limit.dart';
 
 import '../../support/fake_mail_provider.dart';
+import '../../support/fake_platform.dart';
+import '../../support/gmail_recorded.dart' show okValue;
 import '../../support/harness.dart';
 
 OutgoingMessage _message(String messageId, {String body = '<p>Ciao</p>'}) =>
@@ -432,6 +435,36 @@ void main() {
     await pumpEventQueue();
     expect(a.sent.map((e) => e.$1), [id, other]);
     expect(await outbox(), isEmpty);
+  });
+
+  test('the files from the device stay when the Bozza is queued again while its send is in flight (#416)', () async {
+    final files = GetIt.I<DeviceAttachments>();
+    final copy = okValue(await files.add(pickedFile('a.txt', [1])));
+    final m = OutgoingMessage(
+      messageId: id,
+      from: 'a@example.com',
+      to: const ['b@example.com'],
+      subject: 's',
+      body: '<p>Ciao</p>',
+      attachments: [copy],
+    );
+    await engine.saveDraft('a', m);
+    await engine.send('a', m);
+    a.holdSend = Completer();
+    h.clock.advance(sendWindow);
+    await pumpEventQueue();
+    expect(a.sendCalls, 1);
+    // Cancelled and queued again meanwhile: the row is no longer the version being sent.
+    final db = GetIt.I<PostinoDatabase>();
+    await (db.update(db.outbox)..where((t) => t.messageId.equals(id))).write(
+      OutboxCompanion(sendAfter: Value(h.clock.now().add(sendWindow).millisecondsSinceEpoch)),
+    );
+    a.holdSend!.complete();
+    a.holdSend = null;
+    await pumpEventQueue();
+    expect(a.sent.map((e) => e.$1), [id]);
+    expect(await draftRow(), isNotNull);
+    expect(await files.bytes(copy.attachment.id), isA<Ok<Object>>());
   });
 
   test('a queued Bozza the Provider no longer lists survives the sync, and Annulla reopens it', () async {

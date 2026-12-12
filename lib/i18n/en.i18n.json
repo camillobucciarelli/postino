@@ -177,6 +177,15 @@
     "offlineAttachments": "You are offline: the forwarded attachments are not downloaded yet, try again online",
     "noRecipient": "Add at least one recipient",
     "forwardedAttachments": "Attachments",
+    "attach": "Attach file",
+    "removeAttachment": "Remove",
+    "quotedName": "“$name”",
+    "attachmentTooLarge": {
+      "one": "$names not attached: the message would exceed the $mb MB limit of the Provider",
+      "other": "$names not attached: the message would exceed the $mb MB limit of the Provider"
+    },
+    "attachFailed": "“$name” not attached: the file could not be read",
+    "attachPickFailed": "The file picker could not be opened",
     "suggestions": {
       "one": "$n suggestion",
       "other": "$n suggestions"

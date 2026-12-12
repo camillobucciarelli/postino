@@ -35,6 +35,7 @@ String _ok(Result<String> r) => switch (r) {
 };
 
 Directory get _cacheDir => h.fs.directory('/support/attachments');
+Directory get _draftsDir => h.fs.directory('/support/draft-attachments');
 List<File> get _cached => _cacheDir.listSync().whereType<File>().toList();
 
 void main() {
@@ -96,7 +97,7 @@ void main() {
         ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 2)));
 
       // A new launch on the same disk.
-      await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'));
+      await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'), _draftsDir);
       expect(old.existsSync(), isFalse);
       expect(h.fs.file(path).existsSync(), isTrue);
       expect(_cached, hasLength(1));
@@ -186,10 +187,23 @@ void main() {
         ..writeAsBytesSync([1, 2, 3])
         ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 2)));
       _cacheDir.childFile('new.part').writeAsBytesSync([1, 2, 3]);
-      await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'));
+      await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'), _draftsDir);
       expect(_cached.map((f) => f.basename), ['new.part']);
     },
   );
+
+  test('the launch removes the old files from the device no Bozza names; named or recent ones stay (#416)', () async {
+    await _start();
+    final old = DateTime.now().subtract(const Duration(hours: 2));
+    for (final name in ['kept', 'orphan']) {
+      _draftsDir.childFile(name)
+        ..writeAsBytesSync([1])
+        ..setLastModifiedSync(old);
+    }
+    _draftsDir.childFile('fresh').writeAsBytesSync([1]);
+    await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'), _draftsDir, keep: {'kept'});
+    expect(_draftsDir.listSync().map((f) => f.basename).toSet(), {'kept', 'fresh'});
+  });
 
   for (final (step, where) in [
     ('the cache file is written', '.part'),

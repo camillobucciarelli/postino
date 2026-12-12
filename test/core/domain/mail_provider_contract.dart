@@ -3,14 +3,17 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:postino/core/data/mime.dart';
 import 'package:postino/core/domain/action_outcome.dart';
+import 'package:postino/core/domain/device_attachments.dart';
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
 
 import '../../support/fake_mail_provider.dart';
+import '../../support/fake_platform.dart';
 
 /// What the suite needs from an adapter under test, beyond [MailProvider] itself. The changes "elsewhere" may be
 /// asynchronous (a real server): the suite awaits them.
@@ -298,7 +301,8 @@ OutgoingMessage _draft(String messageId, {String body = '<p>Ciao</p>'}) => Outgo
 );
 
 /// The Bozze part of the contract (#35): create, update by Message-ID, delete, and Bozze written elsewhere.
-/// Without `body` the bodies are not checked.
+/// Without `body` the bodies are not checked; with `draftAttachments` (a simulated server that does not read the
+/// parts of an uploaded Bozza) the adapter's own test checks the MIME.
 void mailProviderDraftContract(String name, CreateHarness create, {Pending pending = const {}}) {
   group('MailProvider draft contract: $name', () {
     late ContractHarness h;
@@ -326,6 +330,27 @@ void mailProviderDraftContract(String name, CreateHarness create, {Pending pendi
       expect(await h.provider.deleteDraft(d.messageId), _err<NotFoundFailure>());
       expect(await h.provider.saveDraft(d, isNew: false), _err<NotFoundFailure>());
     });
+
+    test('a Bozza with a file from the device (#416) uploads it in its MIME, read off the disk', () async {
+      final files = FakeDeviceAttachments({'f1': utf8.encode('dal disco')});
+      GetIt.I.registerSingleton<DeviceAttachments>(files);
+      addTearDown(() => GetIt.I.unregister<DeviceAttachments>());
+      const d = OutgoingMessage(
+        messageId: '<f@example.com>',
+        from: 'me@example.com',
+        to: ['b@example.com'],
+        subject: 's',
+        body: '<p>Ciao</p>',
+        attachments: [
+          ForwardedAttachment(null, Attachment(id: 'f1', name: 'nota.txt', size: 9, mimeType: 'text/plain')),
+        ],
+      );
+      _ok(await h.provider.saveDraft(d, isNew: true));
+      final m = _ok(await h.provider.initialSync()).messages.single;
+      final body = _ok(await h.provider.fetchBody(m.id));
+      expect(body.attachments!.map((a) => a.name), ['nota.txt']);
+      expect(utf8.decode(_ok(await h.provider.fetchAttachment(m.id, body.attachments!.single.id))), 'dal disco');
+    }, skip: pending['draftAttachments']);
 
     test('a Bozza written elsewhere syncs as a DRAFT message with its body', () async {
       await h.deliverDraft(
@@ -538,11 +563,16 @@ void mailProviderActionContract(String name, CreateHarness create) {
   });
 }
 
+/// Every part, for the fake: it keeps a Bozza as written, never its MIME, so a file from the device has no part there.
 void mailProviderContract(String name, CreateHarness create) {
   mailProviderAuthContract(name, create);
   mailProviderSyncContract(name, create);
   mailProviderAttachmentContract(name, create);
-  mailProviderDraftContract(name, create);
+  mailProviderDraftContract(
+    name,
+    create,
+    pending: const {'draftAttachments': 'the fake keeps the Bozza as written, not its MIME'},
+  );
   mailProviderSendContract(name, create);
   mailProviderLabelContract(name, create);
 }

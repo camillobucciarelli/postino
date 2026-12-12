@@ -120,6 +120,10 @@ class IntentReplayer(
             await _outbox.forgetRemoteDraft(accountId, draft.messageId);
           } else {
             await _outbox.removeDraft(accountId, draft.messageId);
+            // ponytail: its files from the device (#416) stay: the composition may still be open, and the next edit
+            // would save a Bozza naming deleted files. The launch removes the copies no Bozza names, older than an
+            // hour; one dropped elsewhere lingers until the next launch. Next: a registry of the copies an open
+            // composition uses, to delete these at once.
           }
         case Err(:final failure):
           debugPrint('[sync] $accountId: draft replay failed, $failure');

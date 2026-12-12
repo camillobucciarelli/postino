@@ -5,6 +5,7 @@ import 'dart:math' show max;
 
 import 'package:enough_mail/enough_mail.dart' show MimeMessage;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:postino/core/data/gmail/gmail_http.dart' show sendTimeout;
@@ -13,6 +14,7 @@ import 'package:postino/core/data/gmail/gmail_provider.dart';
 import 'package:postino/core/data/imap/imap_session.dart' show connectImap;
 import 'package:postino/core/data/json_objects.dart';
 import 'package:postino/core/data/mime.dart';
+import 'package:postino/core/domain/device_attachments.dart';
 import 'package:postino/core/domain/draft_content.dart';
 import 'package:postino/core/domain/draft_outcome.dart';
 import 'package:postino/core/domain/mail_provider.dart';
@@ -409,7 +411,14 @@ void main() {
   mailProviderAuthContract('GmailProvider', GmailHarness.new);
   mailProviderSyncContract('GmailProvider', GmailHarness.new);
   mailProviderAttachmentContract('GmailProvider', GmailHarness.new);
-  mailProviderDraftContract('GmailProvider', GmailHarness.new);
+  mailProviderDraftContract(
+    'GmailProvider',
+    GmailHarness.new,
+    pending: const {
+      'draftAttachments':
+          'the simulated server keeps no parts of an uploaded Bozza: checked on the uploaded MIME in this file (#416)',
+    },
+  );
   mailProviderSendContract('GmailProvider', GmailHarness.new);
   mailProviderLabelContract('GmailProvider', GmailHarness.new);
   mailProviderActionContract('GmailProvider', GmailHarness.new);
@@ -854,6 +863,35 @@ void main() {
           '%PDF-1.4\n% preventivo sintetico per i test\n%%EOF\n',
         );
       });
+
+      test(
+        'a file from the device (#416) is read off the disk, never fetched from Gmail, and goes as a part',
+        () async {
+          GetIt.I.registerSingleton<DeviceAttachments>(FakeDeviceAttachments({'f1': utf8.encode('dal disco')}));
+          addTearDown(() => GetIt.I.unregister<DeviceAttachments>());
+          final g = RecordedGmail(routeEmpty);
+          final withFile = OutgoingMessage(
+            messageId: draft.messageId,
+            from: draft.from,
+            to: draft.to,
+            subject: 'File',
+            body: '<p>Ecco</p>',
+            attachments: const [
+              ForwardedAttachment(null, Attachment(id: 'f1', name: 'nota.txt', size: 9, mimeType: 'text/plain')),
+            ],
+          );
+          okValue(await g.provider.saveDraft(withFile, isNew: true));
+
+          expect(
+            [for (final r in g.requests) '${r.method} ${r.url.path}'],
+            ['GET ${gmailApi}drafts', 'POST ${gmailApi}drafts'],
+          );
+          final parsed = MimeMessage.parseFromText(raw(g.requests.last));
+          final part = parsed.findContentInfo().single;
+          expect(part.fileName, 'nota.txt');
+          expect(utf8.decode(parsed.getPart(part.fetchId)!.decodeContentBinary()!), 'dal disco');
+        },
+      );
 
       test('a forward whose attachment is gone fails as Unexpected (never NotFound: the Bozza is kept), nothing is written', () async {
         final g = RecordedGmail((r, path) => path.startsWith('messages/') ? 'not_found' : routeEmpty(r, path));

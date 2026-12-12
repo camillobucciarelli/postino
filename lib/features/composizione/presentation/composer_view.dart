@@ -15,17 +15,21 @@ import '../../../core/domain/mail_sync.dart';
 import '../../../core/domain/mailbox.dart';
 import '../../../core/domain/message.dart';
 import '../../../core/domain/result.dart';
+import '../../../core/domain/send_limit.dart';
 import '../../../core/presentation/account_label.dart';
 import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/draft_html.dart';
+import 'composer_attachments.dart';
 import 'recipient_field.dart';
 
 /// Writing a Bozza (#35): the Account it leaves from, A, Cc, Ccn, Oggetto and the rich editor. Opens the
 /// Bozza [messageId] (ours or another client's), or starts an empty one with that Message-ID; every edit
 /// saves it through [MailSync.saveDraft], leaving it (any way) syncs it at once. Invia (#36, Cmd/Ctrl+Enter too)
 /// queues it through [MailSync.send] and calls [onQueued]: the caller closes the composer and shows Annulla invio.
+/// Allega file (#416, Cmd/Ctrl+Shift+A too) adds files from the device, within the Provider's limit; every attachment,
+/// forwarded or added, can be removed.
 /// Routing is the caller's ([onClose], [onQueued]).
 class const ComposerView({
   super.key,
@@ -40,7 +44,7 @@ class const ComposerView({
   State<ComposerView> createState() => _ComposerViewState();
 }
 
-class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
+class _ComposerViewState() extends State<ComposerView> with AccountsSignal, ComposerAttachments<ComposerView> {
   final _sync = GetIt.I<MailSync>();
   final _to = TextEditingController();
   final _cc = TextEditingController();
@@ -52,9 +56,10 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
   /// Null until the Bozza is opened; [_failed] when it could not be.
   QuillController? _controller;
 
-  /// The Bozza as opened: a reply's In-Reply-To, References and Conversazione and a forward's
-  /// attachments (#37) are not in the fields, so every save copies them from here.
+  /// The Bozza as opened: a reply's In-Reply-To, References and Conversazione are not in the fields, so every save
+  /// copies them from here.
   OutgoingMessage? _opened;
+
   bool _failed = false;
   bool _withAttachments = false;
   bool _isReply = false;
@@ -86,6 +91,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
         _subject.text = value.subject;
         ops = htmlToDelta(value.body);
         _opened = value;
+        attachments = value.attachments;
         _saved = true;
       // A new Bozza: its Message-ID is already ours.
       case Err(failure: NotFoundFailure()):
@@ -102,7 +108,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
       document: Document.fromDelta(Delta.fromJson(ops)),
       selection: const TextSelection.collapsed(offset: 0),
     );
-    _subs.add(controller.changes.listen((_) => _save()));
+    _subs.add(controller.changes.listen((_) => unawaited(save())));
     setState(() => _controller = controller);
   }
 
@@ -123,27 +129,41 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
       inReplyTo: _opened?.inReplyTo,
       references: _opened?.references ?? const [],
       conversationId: _opened?.conversationId,
-      attachments: _opened?.attachments ?? const [],
+      attachments: attachments,
     );
   }
 
-  void _save() {
+  @override
+  Future<void> save() async {
     final c = _controller;
     final m = _message();
     // While the engine prepares the message the queued snapshot is fixed: an edit now would be lost with the Bozza.
-    if (c == null || m == null || _sending) return;
+    if (c == null || m == null || sending) return;
     if (_sendError != null) setState(() => _sendError = null);
     final fields = [_to.text, _cc.text, _bcc.text, _subject.text];
     // Nothing written yet: no Bozza. Once saved, emptying it is an edit like any other.
-    if (!_saved && fields.every((s) => s.trim().isEmpty) && c.document.isEmpty()) {
+    if (!_saved && fields.every((s) => s.trim().isEmpty) && c.document.isEmpty() && attachments.isEmpty) {
       return;
     }
     if (!_saved) setState(() => _saved = true);
-    unawaited(_sync.saveDraft(_from, m));
+    await _sync.saveDraft(_from, m);
   }
 
   // Set while the engine prepares the message: a second Invia would queue it twice.
-  bool _sending = false;
+  @override
+  bool sending = false;
+
+  @override
+  int? get sendLimit => switch (_accounts.where((a) => a.id == _from).firstOrNull?.provider) {
+    final provider? => sendLimitBytes(provider),
+    null => null,
+  };
+
+  @override
+  String get body => _message()?.body ?? '';
+
+  @override
+  void showError(String message) => setState(() => _sendError = message);
 
   Future<void> _send() async {
     final t = context.t.composizione;
@@ -152,15 +172,15 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
     if ([...m.to, ...m.cc, ...m.bcc].isEmpty) {
       return setState(() => _sendError = t.noRecipient);
     }
-    if (_sending) return;
-    setState(() => _sending = true);
+    if (sending || attaching) return;
+    setState(() => sending = true);
     final r = await _sync.send(_from, m);
     // The composer may be gone (Chiudi while preparing): onQueued belongs to the layout, which guards itself.
     if (r case Ok(:final value)) {
       widget.onQueued(_from, widget.messageId, value);
     }
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() => sending = false);
     switch (r) {
       case Ok():
         break;
@@ -207,7 +227,14 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
         title: t.title,
         onBack: narrow ? widget.onClose : null,
         actions: [
-          if (!_failed) PostinoIconButton(icon: PostinoIcons.send, label: t.send, onPressed: _sending ? null : _send),
+          if (!_failed)
+            PostinoIconButton(icon: PostinoIcons.send, label: t.send, onPressed: sending || attaching ? null : _send),
+          if (!_failed && controller != null)
+            PostinoIconButton(
+              icon: PostinoIcons.attach,
+              label: t.attach,
+              onPressed: sending || attaching ? null : attach,
+            ),
           PostinoIconButton(icon: PostinoIcons.close, label: t.close, onPressed: widget.onClose),
         ],
       ),
@@ -231,20 +258,24 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
               )
             : controller == null || senders.every((s) => s.id != _from)
             ? const SizedBox.shrink()
-            // Cmd/Ctrl+Enter sends from any field or the editor (ADR 0014); the Posta registry skips text fields.
+            // Cmd/Ctrl+Enter sends and Cmd/Ctrl+Shift+A attaches from any field or the editor (ADR 0014); the Posta
+            // registry skips text fields.
             : CallbackShortcuts(
                 key: const ValueKey('form'),
-                bindings: {SingleActivator(LogicalKeyboardKey.enter, meta: mac, control: !mac): _send},
+                bindings: {
+                  SingleActivator(LogicalKeyboardKey.enter, meta: mac, control: !mac): _send,
+                  SingleActivator(LogicalKeyboardKey.keyA, meta: mac, control: !mac, shift: true): attach,
+                },
                 child: AbsorbPointer(
-                  absorbing: _sending,
+                  absorbing: sending,
                   child: ExcludeFocus(
-                    excluding: _sending,
+                    excluding: sending,
                     child: PostinoComposerLayout(
                       sender: PostinoSenderPicker(
                         label: t.from,
                         options: senders,
                         selectedId: _from,
-                        enabled: !_saved,
+                        enabled: !_saved && !attaching,
                         onSelected: (id) => setState(() => _from = id),
                       ),
                       fields: [
@@ -253,12 +284,15 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
                             label: label,
                             controller: c,
                             autofocus: c == _to && !_saved,
-                            onChanged: (_) => _save(),
+                            onChanged: (_) => unawaited(save()),
                           ),
-                        PostinoComposerField(label: t.subject, controller: _subject, onChanged: (_) => _save()),
-                        // The attachments a forward carries over (#37), read-only.
-                        // ponytail: adding and removing attachments is #75.
-                        if (_opened?.attachments case final atts? when atts.isNotEmpty)
+                        PostinoComposerField(
+                          label: t.subject,
+                          controller: _subject,
+                          onChanged: (_) => unawaited(save()),
+                        ),
+                        // A forward's attachments (#37) and the files added (#416), each with Rimuovi.
+                        if (attachments case final atts when atts.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: PostinoSpacing.s3),
                             child: Row(
@@ -283,6 +317,8 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
                                             a.attachment.size,
                                             Localizations.localeOf(context).languageCode,
                                           ),
+                                          removeLabel: t.removeAttachment,
+                                          onRemove: () => unawaited(removeAttachment(a)),
                                         ),
                                     ],
                                   ),

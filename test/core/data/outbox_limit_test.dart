@@ -1,6 +1,10 @@
 // The send limit is the Provider's of the Account (#183): the same message passes for one and is refused for another.
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:postino/core/data/mime.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/message.dart';
@@ -53,4 +57,32 @@ void main() {
     expect(await engine.send('m', _message(microsoftSendLimitBytes ~/ 3)), isA<Ok<DateTime>>());
     expect(await engine.send('g', _message(gmailSendLimitBytes + 1)), _refusedAt(gmailSendLimitBytes));
   });
+
+  for (final kind in [ProviderKind.gmail, ProviderKind.microsoft]) {
+    test('the biggest file the estimate lets into a ${kind.name} Bozza renders under the limit (#416)', () {
+      final limit = sendLimitBytes(kind)!;
+      final body = '<p>Ciao, ecco il file: è quello di ieri.</p>' * 200;
+      // The biggest size the estimate accepts.
+      var (lo, hi) = (0, limit);
+      while (lo < hi) {
+        final mid = (lo + hi + 1) ~/ 2;
+        (lo, hi) = estimatedMimeBytes(mid, body) <= limit ? (mid, hi) : (lo, mid - 1);
+      }
+      final m = OutgoingMessage(
+        messageId: '<x@example.com>',
+        from: 'Ada Lovelace <a@example.com>',
+        to: const ['b@example.com'],
+        subject: 'Il file che mi avevi chiesto',
+        body: body,
+        attachments: [
+          ForwardedAttachment(
+            null,
+            Attachment(id: '0' * 32, name: 'archivio.zip', size: lo, mimeType: 'application/zip'),
+          ),
+        ],
+      );
+      final raw = renderMime(m, DateTime.utc(2026, 12, 12), [Uint8List(lo)]);
+      expect(utf8.encode(raw).length, lessThanOrEqualTo(limit));
+    });
+  }
 }

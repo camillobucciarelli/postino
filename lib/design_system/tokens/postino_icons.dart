@@ -125,6 +125,12 @@ abstract final class PostinoIcons() {
   /// Invia.
   static const send = PostinoIconData(['M4 12l16-8-6 16-2.5-6.5z', 'M11.5 13.5L20 4']);
 
+  // ponytail: not in the Icon card either (#416); drawn in its style.
+  /// Graffetta (allega file).
+  static const attach = PostinoIconData([
+    'M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7',
+  ]);
+
   // ponytail: plus, search, settings and chevronRight are not in the Icon card; drawn in its style.
   /// Più (crea, aggiungi).
   static const plus = PostinoIconData(['M12 5v14', 'M5 12h14']);

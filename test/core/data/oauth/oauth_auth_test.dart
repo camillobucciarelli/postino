@@ -416,6 +416,62 @@ void main() {
     expect(t.requests, hasLength(1));
   });
 
+  test('a read of the keychain that ends after a refresh does not keep the refused token (#395)', () async {
+    final keychain = _SlowKeychain()..values.addAll(gmailKeychain().values);
+    final t = _auth(keychain);
+    final refused = Completer<void>();
+    final sent = <String>[];
+    Future<http.Response> send(String access) async {
+      sent.add(access);
+      if (access != 'ya29.initial') return http.Response('{}', 200);
+      await refused.future;
+      return http.Response('{}', 401);
+    }
+
+    final a = t.auth.authorized(send);
+    await Future<void>.delayed(Duration.zero);
+    // Another request starts reading the keychain, which still holds the token about to be refused.
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    t.auth.forget();
+    final b = t.auth.validTokens();
+    await Future<void>.delayed(Duration.zero);
+    keychain.readGate = null;
+    refused.complete();
+    await a;
+    // The read ends only now, after the refresh, with the old token.
+    gate.complete();
+    await b;
+    await t.auth.authorized(send);
+
+    expect(sent, ['ya29.initial', 'ya29.refreshed', 'ya29.refreshed']);
+    expect(t.requests, hasLength(1));
+  });
+
+  test('a read of the keychain that ends after a refresh still returns a token a consent saved later (#395)', () async {
+    final keychain = gmailKeychain();
+    final clock = FakeClock(gmailNow);
+    final t = _auth(keychain, clock: clock);
+    final old = await t.auth.tokens();
+    // A request reads the keychain, slowly, after a 403 for a missing scope.
+    final gate = Completer<void>();
+    keychain.readGate = gate.future;
+    t.auth.forget();
+    final b = t.auth.validTokens();
+    keychain.readGate = null;
+    await t.auth.refresh(old);
+    // The consent saves its token afterwards, and the read ends with it.
+    clock.current = gmailNow.add(const Duration(minutes: 1));
+    await OAuthTokens(
+      access: 'ya29.consented',
+      refresh: '1//consented',
+      expiresAt: clock.current.add(const Duration(hours: 1)),
+    ).write(keychain, gmailAccount);
+    gate.complete();
+
+    expect((await b).access, 'ya29.consented');
+  });
+
   test(
     'a refreshed token is not kept when the Account was removed meanwhile: the next one reads again (#395)',
     () async {
@@ -508,4 +564,15 @@ class _SilentKeychain() implements SecureStore {
 
   @override
   Future<void> delete(String key) => Completer<void>().future;
+}
+
+/// A keychain whose read answers with the value it held when the read started, however long [readGate] holds it.
+class _SlowKeychain() extends FakeSecureStore {
+  @override
+  Future<String?> read(String key) async {
+    final value = values[key];
+    reads++;
+    await readGate;
+    return value;
+  }
 }

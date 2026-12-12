@@ -36,7 +36,8 @@ class OAuthAuth(
   );
 
   /// The tokens last read or refreshed here, kept while their access token is valid (#395): one keychain read per
-  /// hour, not one per request. The Account removed disposes of this object with its adapter.
+  /// hour, not one per request. The Account removed disposes of the object its mail adapter holds, not of Drive's,
+  /// which lives as long as the app: that one may keep a removed Account's token until it expires.
   OAuthTokens? _kept;
 
   /// The read (and refresh, if expired) in progress: requests in parallel wait for this one.
@@ -52,7 +53,14 @@ class OAuthAuth(
   Future<OAuthTokens> validTokens() {
     if (_kept case final t? when _valid(t)) return Future.value(t);
     return _once(() async {
-      final tokens = await this.tokens();
+      var seen = _kept;
+      var tokens = await this.tokens();
+      // A refresh kept new tokens during the read, which may hold the very ones refused: the keychain has the new
+      // ones now, or a consent saved after them. Each round needs another refresh during the read.
+      while (_kept != null && !identical(_kept, seen)) {
+        seen = _kept;
+        tokens = await this.tokens();
+      }
       if (tokens != null && _valid(tokens)) return _kept = tokens;
       return refresh(tokens);
     });

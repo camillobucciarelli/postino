@@ -23,6 +23,12 @@ class FakeNotifications() implements Notifications {
   /// How many of the next [show]s throw, as an OS refusing them would.
   int failures = 0;
 
+  /// How many of the next [cancel]s throw.
+  int cancelFailures = 0;
+
+  /// Run by the next [cancel]: what the user does while the OS answers.
+  Future<void> Function()? duringCancel;
+
   /// What [start] returns: what the notification that launched the app opens.
   NotificationTarget? launch;
 
@@ -82,6 +88,13 @@ class FakeNotifications() implements Notifications {
 
   @override
   Future<void> cancel(String accountId, Iterable<String> messageIds) async {
+    final during = duringCancel;
+    duringCancel = null;
+    await during?.call();
+    if (cancelFailures > 0) {
+      cancelFailures--;
+      throw StateError('cancel refused');
+    }
     for (final id in messageIds) {
       visible[accountId]?.remove(id);
     }

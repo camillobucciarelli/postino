@@ -166,6 +166,27 @@ void main() {
       expect(await fresh([spam, trash]), ['spam']);
     });
 
+    test('moved by hand on iCloud: the same', () async {
+      account = const Account(
+        id: 'a1',
+        address: 'ada@example.com',
+        provider: ProviderKind.icloud,
+        color: 0,
+        position: 0,
+      );
+      await stored([msg('old', isRead: true)]);
+
+      expect(await fresh([msg('new', messageId: '<old@example.com>')]), isEmpty);
+    });
+
+    test('a match past the first query of a large batch counts too', () async {
+      account = imap;
+      await stored([msg('old', isRead: true)]);
+
+      final batch = [..._new(600, prefix: 'n'), msg('moved', messageId: '<old@example.com>')];
+      expect(await fresh(batch), hasLength(600));
+    });
+
     test('moved by hand on IMAP (same Message-ID, new id) does not notify', () async {
       account = imap;
       await settings.setNotificationLabel('a1', work, enabled: true);

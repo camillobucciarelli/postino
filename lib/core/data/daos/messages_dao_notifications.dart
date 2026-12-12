@@ -39,9 +39,9 @@ extension MessagesDaoNotifications on MessagesDao {
     };
   }
 
-  /// Whether the Account already holds the message with Message-ID [messageId] under some id, other than as its copy
-  /// in Inviati or in the Bozze (mail to oneself arrives all the same).
-  Future<bool> holdsMessageId(String accountId, String messageId) async {
+  /// Of [messageIds] (Message-IDs), those the Account already holds under some id, other than as its copy in Inviati
+  /// or in the Bozze (mail to oneself arrives all the same). One query for them all: `message_id` has no index.
+  Future<Set<String>> heldMessageIds(String accountId, Iterable<String> messageIds) async {
     final m = messages;
     final l = messageLabels;
     final copy = selectOnly(l)
@@ -51,28 +51,33 @@ extension MessagesDaoNotifications on MessagesDao {
             l.messageId.equalsExp(m.id) &
             l.labelId.isIn(const [sentLabelId, draftLabelId]),
       );
-    final query = selectOnly(m)
-      ..addColumns([m.id])
-      ..where(m.accountId.equals(accountId) & m.messageId.equals(messageId) & notExistsQuery(copy))
-      ..limit(1);
-    return (await query.get()).isNotEmpty;
+    return {
+      for (final chunk in _chunks(messageIds))
+        ...await (selectOnly(m, distinct: true)
+              ..addColumns([m.messageId])
+              ..where(m.accountId.equals(accountId) & m.messageId.isIn(chunk) & notExistsQuery(copy)))
+            .map((r) => r.read(m.messageId)!)
+            .get(),
+    };
   }
 
-  /// Whether the unread of the Conversazione (what was notified) are in Spam and none where the other views show it.
+  /// Whether the unread of the Conversazione (what was notified) are in Spam and none where the other views show it;
+  /// with none unread (the notification outlived the read), the same of all its messages.
   Future<bool> onlyInSpam(String accountId, String conversationId) async {
-    Future<bool> shows(String view) async =>
+    Future<bool> shows(String view, {required bool unread}) async =>
         (await (selectOnly(messages)
                   ..addColumns([messages.id])
                   ..where(
                     messages.accountId.equals(accountId) &
                         messages.conversationId.equals(conversationId) &
-                        messages.isRead.equals(false) &
+                        (unread ? messages.isRead.equals(false) : const Constant(true)) &
                         inView(messages, Variable(view)),
                   )
                   ..limit(1))
                 .get())
             .isNotEmpty;
-    return !await shows(inboxLabelId) && await shows(spamLabelId);
+    final unread = await shows(inboxLabelId, unread: true) || await shows(spamLabelId, unread: true);
+    return !await shows(inboxLabelId, unread: unread) && await shows(spamLabelId, unread: unread);
   }
 
   /// The messages of the Conversazione [conversationId] in cache.

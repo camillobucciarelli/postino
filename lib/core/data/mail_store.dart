@@ -77,10 +77,10 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   /// True when the Account already has the message with Provider id [id].
   Future<bool> hasMessage(String accountId, String id) => _db.messagesDao.exists(accountId, id);
 
-  /// True when the Account has the message with Message-ID [messageId] under some id, Inviati and Bozze apart: what
-  /// a move to another folder looks like where the move changes the id (IMAP).
-  Future<bool> hasCopy(String accountId, String messageId) async =>
-      messageId.isNotEmpty && await _db.messagesDao.holdsMessageId(accountId, messageId);
+  /// Of [messageIds] (Message-IDs, the empty ones ignored), those the Account has under some id, Inviati and Bozze
+  /// apart: what a move to another folder looks like where the move changes the id (IMAP).
+  Future<Set<String>> copies(String accountId, Iterable<String> messageIds) =>
+      _db.messagesDao.heldMessageIds(accountId, {...messageIds}..remove(''));
 
   /// The Provider ids of the Account's stored messages.
   Future<List<String>> messageIds(String accountId) => _db.messagesDao.ids(accountId);

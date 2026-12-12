@@ -13,7 +13,12 @@ void main() {
   });
 
   test('another Provider\'s cursor, or a corrupted one, is not one', () {
-    for (final s in ['4242', '', '{"folders": 1}', '{"folders": "x", "messages": {"a": 1}}']) {
+    for (final s in [
+      '4242',
+      '',
+      '{"version": 2, "folders": 1}',
+      '{"version": 2, "folders": "x", "messages": {"a": 1}}',
+    ]) {
       expect(GraphCursor.decode(s), isNull, reason: s);
     }
   });

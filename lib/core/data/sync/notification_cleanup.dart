@@ -23,15 +23,27 @@ class NotificationCleanup(
   Future<void> clean(String accountId, Set<String> messageIds) =>
       _safely(accountId, () => _clean(accountId, messageIds));
 
+  /// The messages that may have a notification now: unread in an Etichetta that notifies. Read before a sync redone
+  /// from scratch, which says nothing of what changed; empty if it cannot be read.
+  Future<Set<String>> notifiable(String accountId) async {
+    var found = <String>{};
+    await _safely(accountId, () async {
+      found = await _db.messagesDao.unreadWithLabels(accountId, await _settings.notificationLabels(accountId));
+    });
+    return found;
+  }
+
   /// After the Conversazione [conversationId] was read here: clean all its messages.
   Future<void> cleanConversation(String accountId, String conversationId) =>
       _safely(accountId, () async => _clean(accountId, await _db.messagesDao.messagesOf(accountId, conversationId)));
 
   /// At a sync: the notifications of the Etichette switched off since the last one go.
   Future<void> cleanTurnedOff(String accountId) => _safely(accountId, () async {
-    final off = await _settings.takeTurnedOffNotificationLabels(accountId);
+    final off = await _settings.turnedOffNotificationLabels(accountId);
     if (off.isEmpty) return;
-    await _clean(accountId, await _db.messagesDao.unreadWithLabels(accountId, off));
+    await _clean(accountId, await _db.messagesDao.unreadWithLabels(accountId, off.toSet()));
+    // Only once the OS cancelled: a failure leaves them for the next sync.
+    await _settings.forgetTurnedOffNotificationLabels(accountId, off);
   });
 
   Future<void> _clean(String accountId, Set<String> messageIds) async {

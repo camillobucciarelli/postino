@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:injectable/injectable.dart';
 
 import '../domain/notification_action.dart';
@@ -102,27 +103,33 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
       // One transaction: two switches flipped quickly do not lose each other.
       _db.transaction(() async {
         final on = await notificationLabels(accountId);
-        final off = await _turnedOff(accountId);
         await _writeIds('$_labels$accountId', enabled ? {...on, labelId} : on.difference({labelId}));
-        await _writeIds('$_labelsOff$accountId', enabled ? off.difference({labelId}) : {...off, labelId});
+        // A log, only appended to: what a cleanup read stays at its head. One switched on again is left in it, and
+        // cleaning it removes nothing.
+        if (enabled) return;
+        await _writeIds('$_labelsOff$accountId', [...await turnedOffNotificationLabels(accountId), labelId]);
       });
 
   @override
-  Future<Set<String>> takeTurnedOffNotificationLabels(String accountId) => _db.transaction(() async {
-    final off = await _turnedOff(accountId);
-    if (off.isNotEmpty) await _db.deviceSettingsDao.write('$_labelsOff$accountId', null);
-    return off;
+  Future<List<String>> turnedOffNotificationLabels(String accountId) async =>
+      _list(await _db.deviceSettingsDao.read('$_labelsOff$accountId')) ?? const [];
+
+  @override
+  Future<void> forgetTurnedOffNotificationLabels(String accountId, List<String> cleaned) => _db.transaction(() async {
+    final off = await turnedOffNotificationLabels(accountId);
+    if (!listEquals(off.take(cleaned.length).toList(), cleaned)) return;
+    await _writeIds('$_labelsOff$accountId', off.skip(cleaned.length));
   });
 
-  Future<Set<String>> _turnedOff(String accountId) async =>
-      _ids(await _db.deviceSettingsDao.read('$_labelsOff$accountId')) ?? const {};
-
-  Future<void> _writeIds(String key, Set<String> ids) => _db.deviceSettingsDao.write(key, jsonEncode(ids.toList()));
+  Future<void> _writeIds(String key, Iterable<String> ids) =>
+      _db.deviceSettingsDao.write(key, jsonEncode(ids.toList()));
 
   /// The list of ids [value] holds; null while missing or not one.
-  static Set<String>? _ids(String? value) {
+  static Set<String>? _ids(String? value) => _list(value)?.toSet();
+
+  static List<String>? _list(String? value) {
     try {
-      return value == null ? null : {...(jsonDecode(value) as List).cast<String>()};
+      return value == null ? null : [...(jsonDecode(value) as List).cast<String>()];
     } on Object {
       return null;
     }

@@ -12,6 +12,7 @@ import '../../domain/notifications.dart';
 import '../../domain/open_conversation.dart';
 import '../../domain/settings_repository.dart';
 import '../mail_store.dart';
+import 'provider_factory.dart' show moveChangesId;
 
 /// The OS answers a notification call within this: the sync waits for them, and a call that never returns would hold
 /// the Account's queue for good.
@@ -33,14 +34,15 @@ class NewMailNotifier(
   Future<List<Message>> fresh(Account account, List<Message> messages) async {
     final accountId = account.id;
     final chosen = await _settings.notificationLabels(accountId);
-    final imap = account.provider == ProviderKind.imap || account.provider == ProviderKind.icloud;
-    return [
+    final unknown = [
       for (final m in messages)
-        if (!m.isRead &&
-            notifiesIn(m.labelIds, chosen) &&
-            !await _store.hasMessage(accountId, m.id) &&
-            !(imap && await _store.hasCopy(accountId, m.messageId)))
-          m,
+        if (!m.isRead && notifiesIn(m.labelIds, chosen) && !await _store.hasMessage(accountId, m.id)) m,
+    ];
+    if (!moveChangesId(account.provider) || unknown.isEmpty) return unknown;
+    final moved = await _store.copies(accountId, [for (final m in unknown) m.messageId]);
+    return [
+      for (final m in unknown)
+        if (!moved.contains(m.messageId)) m,
     ];
   }
 

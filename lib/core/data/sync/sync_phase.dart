@@ -132,8 +132,11 @@ class SyncPhase(
 
     if (!full) debugPrint('[sync] $accountId: incremental sync start');
     var result = full ? await initial(resume: resume) : await provider.incrementalSync(cursor);
+    // What may have a notification when a sync starts over: its new cursor never reports what changed before it.
+    var stale = const <String>{};
     if (result case Err(failure: NotFoundFailure())) {
-      // Expired cursor: start over.
+      // Expired cursor: start over. Read before the pages, which overwrite the cache.
+      stale = await _cleanup.notifiable(accountId);
       full = true;
       result = await initial(resume: false);
     }
@@ -144,8 +147,7 @@ class SyncPhase(
         final unknown = full ? const <Message>[] : await _store.unknown(accountId, value.messages);
         final fresh = await _newMail.fresh(account, unknown);
         // The messages the batch touched, the removed ones too (#238).
-        // ponytail: a sync redone from scratch cleans nothing; the next incremental one catches up.
-        final touched = full ? const <String>{} : {for (final m in value.messages) m.id, ...value.removedMessageIds};
+        final touched = full ? stale : {for (final m in value.messages) m.id, ...value.removedMessageIds};
         // The cursor is saved here, from the complete batch: pages alone never save it.
         Future<void> commit() async {
           // Removed meanwhile (from another device too, ADR 0016): no notification for mail that is not here.

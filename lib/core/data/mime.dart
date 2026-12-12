@@ -1,4 +1,7 @@
 import 'package:enough_mail/enough_mail.dart' show MailAddress, MediaType, MessageBuilder;
+import 'package:get_it/get_it.dart';
+
+import '../domain/device_attachments.dart';
 
 import '../domain/html_text.dart';
 import '../domain/mailbox.dart';
@@ -7,7 +10,7 @@ import '../domain/result.dart';
 
 /// The raw RFC 5322 text of [m], dated [date]: multipart/alternative, the plain text read off the HTML,
 /// with In-Reply-To and References of a reply; inside a multipart/mixed with [attachments] (the bytes of
-/// [OutgoingMessage.attachments], in order) when a forward carries any (#37).
+/// [OutgoingMessage.attachments], in order) when it carries any (a forward #37, files from the device #416).
 /// Rendered once: the same text goes to the Bozza and to the send.
 String renderMime(OutgoingMessage m, DateTime date, [List<AttachmentBytes> attachments = const []]) {
   MailAddress address(String s) {
@@ -45,8 +48,11 @@ String renderMime(OutgoingMessage m, DateTime date, [List<AttachmentBytes> attac
   return builder.buildMimeMessage().renderMessage();
 }
 
-/// [renderMime] after downloading the forwarded attachments of [m] through [fetch]; the first failed
-/// download is the [Err].
+/// [renderMime] after downloading the forwarded attachments of [m] through [fetch] and reading the files from the
+/// device off the disk ([DeviceAttachments], offline too); the first failure is the [Err].
+// ponytail: every Bozza save renders the files again and uploads them all to the Provider (Gmail `drafts`, Graph
+// `messages`), as for a forward: fine for v1; upload only what changed (or skip the attachments in the Bozza) if
+// large Bozze make saving slow.
 Future<Result<String>> renderMimeFetching(
   OutgoingMessage m,
   DateTime date,
@@ -54,7 +60,11 @@ Future<Result<String>> renderMimeFetching(
 ) async {
   final bytes = <AttachmentBytes>[];
   for (final f in m.attachments) {
-    switch (await fetch(f.sourceMessageId, f.attachment.id)) {
+    final read = switch (f.sourceMessageId) {
+      final source? => fetch(source, f.attachment.id),
+      null => GetIt.I<DeviceAttachments>().bytes(f.attachment.id),
+    };
+    switch (await read) {
       case Ok(:final value):
         bytes.add(value);
       case Err(:final failure):

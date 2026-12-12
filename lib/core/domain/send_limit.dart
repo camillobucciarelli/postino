@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'account.dart';
 
 /// The biggest message Gmail sends: 35 MB of RFC 5322 text (`messages.send`).
@@ -18,3 +20,7 @@ int? sendLimitBytes(ProviderKind provider) => switch (provider) {
   ProviderKind.microsoft => microsoftSendLimitBytes,
   ProviderKind.icloud || ProviderKind.imap => null,
 };
+
+/// The size of the RFC 5322 text guessed before rendering it (#416): base64 makes [attachmentBytes] 4/3 bigger, plus
+/// the HTML [body]. The real check stays the outbox's, on the rendered text.
+int estimatedMimeBytes(int attachmentBytes, String body) => (attachmentBytes * 4 + 2) ~/ 3 + utf8.encode(body).length;

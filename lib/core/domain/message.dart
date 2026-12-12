@@ -324,7 +324,8 @@ class const OutgoingMessage({
   /// Id Provider della Conversazione a cui si unisce una risposta.
   final String? conversationId,
 
-  /// Attachments taken over from another message (a forward, #37): the adapter fetches their bytes when it builds the MIME.
+  /// Attachments taken over from another message (a forward, #37) or added from the device (#416): the adapter reads
+  /// their bytes when it builds the MIME.
   final List<ForwardedAttachment> attachments = const [],
 }) extends Equatable {
   /// Crea un messaggio in uscita; cc, bcc, references e allegati partono vuoti.
@@ -346,10 +347,11 @@ class const OutgoingMessage({
   ];
 }
 
-/// An [Attachment] of the Provider message [sourceMessageId], re-attached to an [OutgoingMessage].
+/// An [Attachment] re-attached to an [OutgoingMessage]: one of the Provider message [sourceMessageId] (a forward, #37),
+/// or, with [sourceMessageId] null, a file from the device (#416) copied into the app's folder under `attachment.id`.
 class const ForwardedAttachment(
-  /// Id Provider del messaggio da cui si prende l'allegato.
-  final String sourceMessageId,
+  /// Id Provider del messaggio da cui si prende l'allegato; null per un file del dispositivo.
+  final String? sourceMessageId,
 
   /// L'allegato da rimettere nel messaggio.
   final Attachment attachment,

@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../domain/account.dart';
 import '../../domain/attachment_repository.dart';
+import '../../domain/device_attachments.dart';
 import '../../domain/error_log.dart';
 import '../../domain/mail_provider.dart';
 import '../../domain/message.dart';
@@ -185,18 +186,12 @@ class OutboxSender(
           submitted || (result is Err && (await _outbox.outgoing(accountId, row.messageId))?.submitted == true);
       switch (result) {
         case Ok(:final value):
-          await _outbox.outgoingSent(accountId, row.messageId, providerId: value, date: now, sendAfter: row.sendAfter);
+          await _sent(accountId, row, providerId: value, date: now);
           debugPrint('[sync] $accountId: sent ${row.messageId}');
         // SMTP delivered it and only the copy in Inviati is refused: not failed (a retry by the user would send it
         // twice); the next sync shows the Provider's copy, if any.
         case Err(failure: SizeLimitFailure() || NotFoundFailure() || RejectedFailure()) when delivered:
-          await _outbox.outgoingSent(
-            accountId,
-            row.messageId,
-            providerId: row.messageId,
-            date: now,
-            sendAfter: row.sendAfter,
-          );
+          await _sent(accountId, row, providerId: row.messageId, date: now);
           debugPrint('[sync] $accountId: sent ${row.messageId}, copy in Inviati refused');
         // Refused for good (too big, Bozza gone): kept as failed for the UI, never retried (ADR 0008).
         case Err(failure: final f && (SizeLimitFailure() || NotFoundFailure() || RejectedFailure())):
@@ -217,6 +212,17 @@ class OutboxSender(
       }
     }
     await _releaseIfEmpty(accountId);
+  }
+
+  /// Marks [row] sent; the files from the device it carried (#416) go with its Bozza, unless the Bozza stays (queued
+  /// again meanwhile, so not the version sent).
+  Future<void> _sent(String accountId, OutboxItem row, {required String providerId, required int date}) async {
+    final files = (await _outbox.localDraft(accountId, row.messageId))?.draft.attachments ?? const [];
+    await _outbox.outgoingSent(accountId, row.messageId, providerId: providerId, date: date, sendAfter: row.sendAfter);
+    if (files.any((a) => a.sourceMessageId == null) && await _outbox.localDraft(accountId, row.messageId) == null) {
+      final device = GetIt.I<DeviceAttachments>();
+      await Future.wait(files.map(device.remove));
+    }
   }
 
   /// Lets the platform go once nothing of the Account is queued any more.

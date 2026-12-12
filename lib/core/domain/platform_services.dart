@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Thin platform services (keychain, clock, connectivity, links); real ones in core/data, fakes in tests.
 abstract interface class SecureStore() {
   /// Interfaccia: nessuno stato da costruire.
@@ -62,6 +64,19 @@ abstract interface class FileSaver() {
 
   /// Asks where to save the file at [path], suggesting [name], and copies it there; nothing if the user backs out.
   Future<void> save(String path, String name);
+}
+
+/// A file the user picked: its `name`, `size` in bytes and `read`, to call at once (on Android and iOS what was picked is
+/// not a stable path).
+typedef PickedFile = ({String name, int size, Future<Uint8List> Function() read});
+
+/// The system's file picker (#416): several files of any type.
+abstract interface class FilePicker() {
+  /// Interfaccia: nessuno stato da costruire.
+  this;
+
+  /// The files the user picks; empty if they back out.
+  Future<List<PickedFile>> pick();
 }
 
 /// Keeps the outbox going after the user leaves the app (#36): iOS background task, Android WorkManager one-shot, nothing on desktop.

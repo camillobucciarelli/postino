@@ -613,6 +613,18 @@ class Translations$composizione$it {
 	/// it: 'Allegati'
 	String get forwardedAttachments => 'Allegati';
 
+	/// it: 'Allega file'
+	String get attach => 'Allega file';
+
+	/// it: 'Rimuovi'
+	String get removeAttachment => 'Rimuovi';
+
+	/// it: '«$name» non allegato: il messaggio supererebbe il limite di $mb MB del Provider'
+	String attachmentTooLarge({required Object name, required Object mb}) => '«${name}» non allegato: il messaggio supererebbe il limite di ${mb} MB del Provider';
+
+	/// it: '«$name» non allegato: file non leggibile'
+	String attachFailed({required Object name}) => '«${name}» non allegato: file non leggibile';
+
 	/// it: '(one) {$n suggerimento} (other) {$n suggerimenti}'
 	String suggestions({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
 		one: '${n} suggerimento',
@@ -1729,6 +1741,10 @@ extension on Translations {
 			'composizione.offlineAttachments' => 'Sei offline: gli allegati dell\'inoltro non sono ancora scaricati, riprova in rete',
 			'composizione.noRecipient' => 'Aggiungi almeno un destinatario',
 			'composizione.forwardedAttachments' => 'Allegati',
+			'composizione.attach' => 'Allega file',
+			'composizione.removeAttachment' => 'Rimuovi',
+			'composizione.attachmentTooLarge' => ({required Object name, required Object mb}) => '«${name}» non allegato: il messaggio supererebbe il limite di ${mb} MB del Provider',
+			'composizione.attachFailed' => ({required Object name}) => '«${name}» non allegato: file non leggibile',
 			'composizione.suggestions' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${n} suggerimento', other: '${n} suggerimenti', ), 
 			'bozze.title' => 'Bozze',
 			'bozze.emptyTitle' => 'Nessuna bozza',

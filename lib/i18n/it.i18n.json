@@ -177,6 +177,10 @@
     "offlineAttachments": "Sei offline: gli allegati dell'inoltro non sono ancora scaricati, riprova in rete",
     "noRecipient": "Aggiungi almeno un destinatario",
     "forwardedAttachments": "Allegati",
+    "attach": "Allega file",
+    "removeAttachment": "Rimuovi",
+    "attachmentTooLarge": "«$name» non allegato: il messaggio supererebbe il limite di $mb MB del Provider",
+    "attachFailed": "«$name» non allegato: file non leggibile",
     "suggestions": {
       "one": "$n suggerimento",
       "other": "$n suggerimenti"

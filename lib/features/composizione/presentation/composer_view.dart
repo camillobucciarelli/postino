@@ -9,12 +9,15 @@ import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
+import '../../../core/domain/device_attachments.dart';
 import '../../../core/domain/file_name.dart';
 import '../../../core/domain/file_size.dart';
 import '../../../core/domain/mail_sync.dart';
 import '../../../core/domain/mailbox.dart';
 import '../../../core/domain/message.dart';
+import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
+import '../../../core/domain/send_limit.dart';
 import '../../../core/presentation/account_label.dart';
 import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
@@ -26,6 +29,8 @@ import 'recipient_field.dart';
 /// Bozza [messageId] (ours or another client's), or starts an empty one with that Message-ID; every edit
 /// saves it through [MailSync.saveDraft], leaving it (any way) syncs it at once. Invia (#36, Cmd/Ctrl+Enter too)
 /// queues it through [MailSync.send] and calls [onQueued]: the caller closes the composer and shows Annulla invio.
+/// Allega file (#416, Cmd/Ctrl+Shift+A too) adds files from the device, within the Provider's limit; every attachment,
+/// forwarded or added, can be removed.
 /// Routing is the caller's ([onClose], [onQueued]).
 class const ComposerView({
   super.key,
@@ -42,6 +47,7 @@ class const ComposerView({
 
 class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
   final _sync = GetIt.I<MailSync>();
+  final _files = GetIt.I<DeviceAttachments>();
   final _to = TextEditingController();
   final _cc = TextEditingController();
   final _bcc = TextEditingController();
@@ -52,9 +58,12 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
   /// Null until the Bozza is opened; [_failed] when it could not be.
   QuillController? _controller;
 
-  /// The Bozza as opened: a reply's In-Reply-To, References and Conversazione and a forward's
-  /// attachments (#37) are not in the fields, so every save copies them from here.
+  /// The Bozza as opened: a reply's In-Reply-To, References and Conversazione are not in the fields, so every save
+  /// copies them from here.
   OutgoingMessage? _opened;
+
+  /// A forward's attachments (#37) and the files added from the device (#416), in order.
+  List<ForwardedAttachment> _attachments = const [];
   bool _failed = false;
   bool _withAttachments = false;
   bool _isReply = false;
@@ -86,6 +95,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
         _subject.text = value.subject;
         ops = htmlToDelta(value.body);
         _opened = value;
+        _attachments = value.attachments;
         _saved = true;
       // A new Bozza: its Message-ID is already ours.
       case Err(failure: NotFoundFailure()):
@@ -123,7 +133,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
       inReplyTo: _opened?.inReplyTo,
       references: _opened?.references ?? const [],
       conversationId: _opened?.conversationId,
-      attachments: _opened?.attachments ?? const [],
+      attachments: _attachments,
     );
   }
 
@@ -135,11 +145,48 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
     if (_sendError != null) setState(() => _sendError = null);
     final fields = [_to.text, _cc.text, _bcc.text, _subject.text];
     // Nothing written yet: no Bozza. Once saved, emptying it is an edit like any other.
-    if (!_saved && fields.every((s) => s.trim().isEmpty) && c.document.isEmpty()) {
+    if (!_saved && fields.every((s) => s.trim().isEmpty) && c.document.isEmpty() && _attachments.isEmpty) {
       return;
     }
     if (!_saved) setState(() => _saved = true);
     unawaited(_sync.saveDraft(_from, m));
+  }
+
+  /// Allega file: the files picked join the Bozza while the estimate stays within the Provider's limit
+  /// ([sendLimitBytes]; IMAP/SMTP has none here); one that would go over is left out, and the banner says so.
+  Future<void> _attach() async {
+    if (_sending || _controller == null) return;
+    final t = context.t.composizione;
+    final picked = await GetIt.I<FilePicker>().pick();
+    if (!mounted || picked.isEmpty) return;
+    final provider = _accounts.where((a) => a.id == _from).firstOrNull?.provider;
+    final limit = provider == null ? null : sendLimitBytes(provider);
+    String? error;
+    for (final file in picked) {
+      final total = _attachments.fold(file.size, (sum, a) => sum + a.attachment.size);
+      if (limit != null && estimatedMimeBytes(total, _message()?.body ?? '') > limit) {
+        error = t.attachmentTooLarge(name: safeFileName(file.name), mb: limit ~/ (1024 * 1024));
+        continue;
+      }
+      switch (await _files.add(file)) {
+        case Ok(:final value):
+          // Closed meanwhile: the copy no Bozza names goes at a later launch.
+          if (!mounted) return;
+          setState(() => _attachments = [..._attachments, value]);
+        case Err():
+          error = t.attachFailed(name: safeFileName(file.name));
+      }
+    }
+    if (!mounted) return;
+    _save();
+    if (error != null) setState(() => _sendError = error);
+  }
+
+  void _remove(ForwardedAttachment a) {
+    if (_sending) return;
+    setState(() => _attachments = [..._attachments]..remove(a));
+    _save();
+    unawaited(_files.remove(a));
   }
 
   // Set while the engine prepares the message: a second Invia would queue it twice.
@@ -208,6 +255,8 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
         onBack: narrow ? widget.onClose : null,
         actions: [
           if (!_failed) PostinoIconButton(icon: PostinoIcons.send, label: t.send, onPressed: _sending ? null : _send),
+          if (!_failed && controller != null)
+            PostinoIconButton(icon: PostinoIcons.attach, label: t.attach, onPressed: _sending ? null : _attach),
           PostinoIconButton(icon: PostinoIcons.close, label: t.close, onPressed: widget.onClose),
         ],
       ),
@@ -231,10 +280,14 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
               )
             : controller == null || senders.every((s) => s.id != _from)
             ? const SizedBox.shrink()
-            // Cmd/Ctrl+Enter sends from any field or the editor (ADR 0014); the Posta registry skips text fields.
+            // Cmd/Ctrl+Enter sends and Cmd/Ctrl+Shift+A attaches from any field or the editor (ADR 0014); the Posta
+            // registry skips text fields.
             : CallbackShortcuts(
                 key: const ValueKey('form'),
-                bindings: {SingleActivator(LogicalKeyboardKey.enter, meta: mac, control: !mac): _send},
+                bindings: {
+                  SingleActivator(LogicalKeyboardKey.enter, meta: mac, control: !mac): _send,
+                  SingleActivator(LogicalKeyboardKey.keyA, meta: mac, control: !mac, shift: true): _attach,
+                },
                 child: AbsorbPointer(
                   absorbing: _sending,
                   child: ExcludeFocus(
@@ -256,9 +309,8 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
                             onChanged: (_) => _save(),
                           ),
                         PostinoComposerField(label: t.subject, controller: _subject, onChanged: (_) => _save()),
-                        // The attachments a forward carries over (#37), read-only.
-                        // ponytail: adding and removing attachments is #75.
-                        if (_opened?.attachments case final atts? when atts.isNotEmpty)
+                        // A forward's attachments (#37) and the files added (#416), each with Rimuovi.
+                        if (_attachments case final atts when atts.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: PostinoSpacing.s3),
                             child: Row(
@@ -283,6 +335,8 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal {
                                             a.attachment.size,
                                             Localizations.localeOf(context).languageCode,
                                           ),
+                                          removeLabel: t.removeAttachment,
+                                          onRemove: () => _remove(a),
                                         ),
                                     ],
                                   ),

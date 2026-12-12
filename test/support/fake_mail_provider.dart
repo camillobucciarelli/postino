@@ -95,6 +95,9 @@ class FakeMailProvider() implements MailProvider {
   /// Every send that reached the Provider and was not already in Inviati: (Message-ID, Provider id).
   final sent = <(String, String)>[];
 
+  /// The RFC 5322 text of each message in [sent].
+  final sentRaw = <String>[];
+
   /// Every call of [send], also those that fail or find the message already in Inviati.
   int sendCalls = 0;
 
@@ -448,6 +451,7 @@ class FakeMailProvider() implements MailProvider {
       signal: false,
     );
     sent.add((messageId, id));
+    sentRaw.add(raw);
     // Gmail keeps the Bozza: the adapter deletes it after the send.
     if (drafts.containsKey(messageId)) removeDraftRemotely(messageId);
     if (loseSendResponse) {

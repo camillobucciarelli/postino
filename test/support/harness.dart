@@ -64,6 +64,7 @@ class Harness._() {
   final connectivity = FakeConnectivity();
   final links = FakeLinkOpener();
   final saver = FakeFileSaver();
+  final picker = FakeFilePicker();
   final background = FakeBackgroundSender();
   final periodic = FakePeriodicSync();
   final launchAtLogin = FakeLaunchAtLogin();
@@ -107,6 +108,7 @@ class Harness._() {
       ..registerSingleton<Connectivity>(h.connectivity)
       ..registerSingleton<LinkOpener>(h.links)
       ..registerSingleton<FileSaver>(h.saver)
+      ..registerSingleton<FilePicker>(h.picker)
       ..registerSingleton<BackgroundSender>(h.background)
       ..registerSingleton<PeriodicSync>(h.periodic)
       ..registerSingleton<LaunchAtLogin>(h.launchAtLogin)
@@ -132,6 +134,7 @@ class Harness._() {
         await AttachmentStorage.open(
           h.fs.directory('/support/attachments'),
           h.fs.directory('/tmp/postino-attachments'),
+          h.fs.directory('/support/draft-attachments'),
           cap: attachmentCap ?? 500 * 1024 * 1024,
         ),
       );

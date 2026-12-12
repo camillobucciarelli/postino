@@ -328,6 +328,10 @@ class _Translations$composizione$en extends Translations$composizione$it {
 	@override String get offlineAttachments => 'You are offline: the forwarded attachments are not downloaded yet, try again online';
 	@override String get noRecipient => 'Add at least one recipient';
 	@override String get forwardedAttachments => 'Attachments';
+	@override String get attach => 'Attach file';
+	@override String get removeAttachment => 'Remove';
+	@override String attachmentTooLarge({required Object name, required Object mb}) => '“${name}” not attached: the message would exceed the ${mb} MB limit of the Provider';
+	@override String attachFailed({required Object name}) => '“${name}” not attached: the file could not be read';
 	@override String suggestions({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
 		one: '${n} suggestion',
 		other: '${n} suggestions',
@@ -914,6 +918,10 @@ extension on TranslationsEn {
 			'composizione.offlineAttachments' => 'You are offline: the forwarded attachments are not downloaded yet, try again online',
 			'composizione.noRecipient' => 'Add at least one recipient',
 			'composizione.forwardedAttachments' => 'Attachments',
+			'composizione.attach' => 'Attach file',
+			'composizione.removeAttachment' => 'Remove',
+			'composizione.attachmentTooLarge' => ({required Object name, required Object mb}) => '“${name}” not attached: the message would exceed the ${mb} MB limit of the Provider',
+			'composizione.attachFailed' => ({required Object name}) => '“${name}” not attached: the file could not be read',
 			'composizione.suggestions' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} suggestion', other: '${n} suggestions', ), 
 			'bozze.title' => 'Drafts',
 			'bozze.emptyTitle' => 'No drafts',

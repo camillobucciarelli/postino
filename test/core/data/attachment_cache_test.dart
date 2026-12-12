@@ -35,6 +35,7 @@ String _ok(Result<String> r) => switch (r) {
 };
 
 Directory get _cacheDir => h.fs.directory('/support/attachments');
+Directory get _draftsDir => h.fs.directory('/support/draft-attachments');
 List<File> get _cached => _cacheDir.listSync().whereType<File>().toList();
 
 void main() {
@@ -96,7 +97,7 @@ void main() {
         ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 2)));
 
       // A new launch on the same disk.
-      await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'));
+      await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'), _draftsDir);
       expect(old.existsSync(), isFalse);
       expect(h.fs.file(path).existsSync(), isTrue);
       expect(_cached, hasLength(1));
@@ -186,7 +187,7 @@ void main() {
         ..writeAsBytesSync([1, 2, 3])
         ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 2)));
       _cacheDir.childFile('new.part').writeAsBytesSync([1, 2, 3]);
-      await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'));
+      await AttachmentStorage.open(_cacheDir, h.fs.directory('/tmp/postino-attachments'), _draftsDir);
       expect(_cached.map((f) => f.basename), ['new.part']);
     },
   );

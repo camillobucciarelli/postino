@@ -18,7 +18,8 @@ import 'postino_menu.dart';
 /// Annulla ([cancelLabel], [onCancel]). Failed ([error], in words): `danger` border and Riprova ([retryLabel],
 /// [onRetry], by default [onOpen]: the failed action may have been a save). A [warning] (an executable, #75)
 /// takes the size's place in `warning`; [error] wins when both are set. Without [onOpen] the chip is not a
-/// button: no tap, no hint, screen readers hear «name, warning»; the menu stays.
+/// button: no tap, no hint, screen readers hear «name, warning»; the menu stays. With [onRemove] (an attachment of the
+/// message being written, #416) a close button named [removeLabel] takes it away.
 /// Downloading, failed and at rest fade one into the next; the bar glides to a new [progress] and fades away at the
 /// end (#283), all at once with reduced motion.
 /// Name and size are selectable text; screen readers hear «name, size» as a button, [openLabel] as its hint.
@@ -69,6 +70,12 @@ class const PostinoAttachmentChip({
 
   /// Salva il file; senza di essa il menu non compare.
   final VoidCallback? onSave,
+
+  /// Nome del pulsante Rimuovi.
+  final String removeLabel = '',
+
+  /// Toglie l'allegato dal messaggio; senza di essa il pulsante non compare.
+  final VoidCallback? onRemove,
 }) extends StatefulWidget {
   /// Crea il chip dell'allegato; senza `onOpen` è una semplice etichetta.
   this;
@@ -188,6 +195,13 @@ class _PostinoAttachmentChipState() extends State<PostinoAttachmentChip> {
                               onPressed: w.onRetry ?? open,
                             ),
                           if (save != null) _menu(save),
+                          if (w.onRemove case final remove?)
+                            PostinoIconButton(
+                              key: const ValueKey('attachment-remove'),
+                              icon: PostinoIcons.close,
+                              label: w.removeLabel,
+                              onPressed: remove,
+                            ),
                         ],
                       ],
                     ),

@@ -178,16 +178,33 @@ class SystemFileSaver() implements FileSaver {
   }
 }
 
+/// The system file picker (file_selector, #416): on Android the Storage Access Framework, so no permission is asked.
+@Singleton(as: FilePicker, env: [Environment.prod])
+class SystemFilePicker() implements FilePicker {
+  @override
+  Future<List<PickedFile>> pick() async => [
+    for (final f in await openFiles()) (name: f.name, size: await f.length(), read: f.readAsBytes),
+  ];
+}
+
 @module
 abstract class AttachmentModule() {
-  /// The cache in the app's support folder (out of the OS's cache purges, so offline holds), the copies in its temporary one.
+  /// The cache and the files added to the Bozze (#416) in the app's support folder (out of the OS's cache purges, so
+  /// offline holds), the copies in its temporary one. After the [db]: the files its Bozze name are kept.
   @preResolve
   @Singleton(env: [Environment.prod])
-  Future<AttachmentStorage> attachmentStorage() async {
+  Future<AttachmentStorage> attachmentStorage(PostinoDatabase db) async {
     const fs = LocalFileSystem();
+    final support = (await getApplicationSupportDirectory()).path;
     return AttachmentStorage.open(
-      fs.directory('${(await getApplicationSupportDirectory()).path}/attachments'),
+      fs.directory('$support/attachments'),
       fs.directory('${(await getTemporaryDirectory()).path}/postino-attachments'),
+      fs.directory('$support/draft-attachments'),
+      keep: {
+        for (final d in await db.select(db.drafts).get())
+          for (final a in d.attachments ?? const <ForwardedAttachment>[])
+            if (a.sourceMessageId == null) a.attachment.id,
+      },
     );
   }
 }

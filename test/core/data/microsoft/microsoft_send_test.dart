@@ -1,17 +1,24 @@
 // Sending, Posta inviata and Bozze on a simulated Graph mailbox (#183): the contract, the retry after a lost answer
 // and the limit. No network.
+import 'dart:convert';
+
+import 'package:enough_mail/enough_mail.dart' show MimeMessage;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:postino/core/data/microsoft/graph_sender.dart';
 import 'package:postino/core/data/mime.dart';
+import 'package:postino/core/domain/device_attachments.dart';
 import 'package:postino/core/domain/draft_content.dart';
 import 'package:postino/core/domain/draft_outcome.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/send_limit.dart';
 
+import '../../../support/fake_platform.dart';
 import '../../../support/gmail_recorded.dart' show isErr, okValue;
 import '../../../support/graph_harness.dart';
+import '../../../support/graph_mime.dart';
 import '../../../support/graph_recorded.dart';
 import '../../domain/mail_provider_contract.dart';
 
@@ -28,7 +35,14 @@ final _raw = renderMime(_d, DateTime.utc(2026));
 
 void main() {
   mailProviderSendContract('MicrosoftProvider', GraphHarness.new);
-  mailProviderDraftContract('MicrosoftProvider', GraphHarness.new);
+  mailProviderDraftContract(
+    'MicrosoftProvider',
+    GraphHarness.new,
+    pending: const {
+      'draftAttachments':
+          'the simulated server keeps no parts of an uploaded Bozza: checked on the uploaded MIME in this file (#416)',
+    },
+  );
 
   group('send', () {
     test('the MIME goes once as base64 text/plain; Graph files the copy, nothing is appended', () async {
@@ -120,6 +134,28 @@ void main() {
   });
 
   group('Bozze', () {
+    test('a file from the device (#416) is read off the disk and goes as a part of the MIME', () async {
+      GetIt.I.registerSingleton<DeviceAttachments>(FakeDeviceAttachments({'f1': utf8.encode('dal disco')}));
+      addTearDown(() => GetIt.I.unregister<DeviceAttachments>());
+      final h = GraphHarness();
+      final withFile = OutgoingMessage(
+        messageId: _d.messageId,
+        from: _d.from,
+        to: _d.to,
+        subject: 'File',
+        body: '<p>Ecco</p>',
+        attachments: const [
+          ForwardedAttachment(null, Attachment(id: 'f1', name: 'nota.txt', size: 9, mimeType: 'text/plain')),
+        ],
+      );
+      okValue(await h.provider.saveDraft(withFile, isNew: true));
+      final post = h.requests.lastWhere((r) => r.method == 'POST');
+      final parsed = MimeMessage.parseFromText(graphMimeText(post.body));
+      final part = parsed.findContentInfo().single;
+      expect(part.fileName, 'nota.txt');
+      expect(utf8.decode(parsed.getPart(part.fetchId)!.decodeContentBinary()!), 'dal disco');
+    });
+
     test('three saves leave one Bozza, with the same Message-ID', () async {
       final h = GraphHarness();
       okValue(await h.provider.saveDraft(_d, isNew: true));

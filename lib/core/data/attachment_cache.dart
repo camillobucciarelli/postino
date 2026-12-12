@@ -15,17 +15,26 @@ import '../domain/platform_services.dart';
 import '../domain/result.dart';
 import 'attachment_crypto.dart';
 
-/// Where attachments live: [cache] holds them encrypted, [temp] their decrypted copies for other apps.
-/// [cap] bounds the cache in bytes (500 MB; smaller only in tests).
-class AttachmentStorage._(final Directory cache, final Directory temp, final int cap) {
+/// Where attachments live: [cache] holds them encrypted, [temp] their decrypted copies for other apps, [drafts] the
+/// files added from the device to a Bozza (#416). [cap] bounds the cache in bytes (500 MB; smaller only in tests).
+class AttachmentStorage._(final Directory cache, final Directory temp, final Directory drafts, final int cap) {
   /// A staging file this old is left from a crash, never a write in progress.
   static const stalePart = Duration(hours: 1);
 
-  /// Clears what [stalePart] has left: decrypted copies in [temp] and half-written cache files older than
-  /// that. A younger one may be a copy another app has just opened, or the write of another isolate (#36).
-  static Future<AttachmentStorage> open(Directory cache, Directory temp, {int cap = 500 * 1024 * 1024}) async {
+  /// Clears what [stalePart] has left: decrypted copies in [temp], half-written cache files older than
+  /// that, and the files in [drafts] no Bozza names in [keep] (the Bozza discarded, sent, or its Account removed).
+  /// A younger one may be a copy another app has just opened, the write of another isolate (#36), or a file just added
+  /// to a Bozza not saved yet.
+  static Future<AttachmentStorage> open(
+    Directory cache,
+    Directory temp,
+    Directory drafts, {
+    int cap = 500 * 1024 * 1024,
+    Set<String> keep = const {},
+  }) async {
     await temp.create(recursive: true);
     await cache.create(recursive: true);
+    await drafts.create(recursive: true);
     final before = DateTime.now().subtract(stalePart);
     await for (final e in temp.list()) {
       if (e.statSync().modified.isBefore(before)) {
@@ -37,7 +46,12 @@ class AttachmentStorage._(final Directory cache, final Directory temp, final int
         await e.delete();
       }
     }
-    return AttachmentStorage._(cache, temp, cap);
+    await for (final e in drafts.list()) {
+      if (!keep.contains(e.basename) && e.statSync().modified.isBefore(before)) {
+        await e.delete(recursive: true);
+      }
+    }
+    return AttachmentStorage._(cache, temp, drafts, cap);
   }
 }
 

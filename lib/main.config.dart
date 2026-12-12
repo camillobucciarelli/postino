@@ -27,6 +27,7 @@ import 'package:postino/core/data/desktop/channel_app_menu.dart' as _i249;
 import 'package:postino/core/data/desktop/launch_at_login_module.dart' as _i377;
 import 'package:postino/core/data/desktop/native_app_window.dart' as _i634;
 import 'package:postino/core/data/desktop/native_system_tray.dart' as _i586;
+import 'package:postino/core/data/device_attachment_files.dart' as _i877;
 import 'package:postino/core/data/device_settings_store.dart' as _i207;
 import 'package:postino/core/data/error_log/error_log_module.dart' as _i907;
 import 'package:postino/core/data/gmail/google_consent.dart' as _i1009;
@@ -58,6 +59,7 @@ import 'package:postino/core/domain/attachment_repository.dart' as _i278;
 import 'package:postino/core/domain/auto_labels_repository.dart' as _i205;
 import 'package:postino/core/domain/connection_tester.dart' as _i967;
 import 'package:postino/core/domain/contacts_repository.dart' as _i787;
+import 'package:postino/core/domain/device_attachments.dart' as _i418;
 import 'package:postino/core/domain/error_log.dart' as _i346;
 import 'package:postino/core/domain/google_consent.dart' as _i902;
 import 'package:postino/core/domain/immediate_notifications.dart' as _i936;
@@ -110,7 +112,6 @@ extension GetItInjectableX on _i174.GetIt {
     _i526.EnvironmentFilter? environmentFilter,
   }) async {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
-    final attachmentModule = _$AttachmentModule();
     final httpModule = _$HttpModule();
     final launchAtLoginModule = _$LaunchAtLoginModule();
     final databaseModule = _$DatabaseModule();
@@ -118,6 +119,7 @@ extension GetItInjectableX on _i174.GetIt {
     final reportSharerModule = _$ReportSharerModule();
     final errorLogModule = _$ErrorLogModule();
     final mailStoreModule = _$MailStoreModule();
+    final attachmentModule = _$AttachmentModule();
     final appUpdaterModule = _$AppUpdaterModule();
     final settingsSyncModule = _$SettingsSyncModule();
     final syncModule = _$SyncModule();
@@ -140,11 +142,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i398.Connectivity>(
       () => _i524.SystemConnectivity(),
       registerFor: {_prod},
-    );
-    await gh.singletonAsync<_i696.AttachmentStorage>(
-      () => attachmentModule.attachmentStorage(),
-      registerFor: {_prod},
-      preResolve: true,
     );
     gh.singleton<_i519.Client>(() => httpModule.client(), registerFor: {_prod});
     gh.lazySingleton<_i462.LaunchAtLogin>(
@@ -194,6 +191,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.singleton<_i398.LinkOpener>(
       () => _i524.SystemLinkOpener(),
+      registerFor: {_prod},
+    );
+    gh.singleton<_i398.FilePicker>(
+      () => _i524.SystemFilePicker(),
       registerFor: {_prod},
     );
     await gh.singletonAsync<_i689.ModelManager>(
@@ -265,6 +266,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i700.OutboxRepository>(
       () => mailStoreModule.outboxRepository(gh<_i37.OutboxStore>()),
+    );
+    await gh.singletonAsync<_i696.AttachmentStorage>(
+      () => attachmentModule.attachmentStorage(gh<_i1028.PostinoDatabase>()),
+      registerFor: {_prod},
+      preResolve: true,
     );
     gh.lazySingleton<_i359.TrustedSendersRepository>(
       () => _i412.TrustedSendersStore(gh<_i1028.PostinoDatabase>()),
@@ -341,6 +347,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1028.PostinoDatabase>(),
         gh<_i184.Notifications>(),
       ),
+    );
+    gh.lazySingleton<_i418.DeviceAttachments>(
+      () => _i877.DeviceAttachmentFiles(gh<_i696.AttachmentStorage>()),
     );
     gh.factory<_i166.LaunchAtLoginUseCase>(
       () => _i166.LaunchAtLoginUseCase(
@@ -457,8 +466,6 @@ extension GetItInjectableX on _i174.GetIt {
   }
 }
 
-class _$AttachmentModule extends _i524.AttachmentModule {}
-
 class _$HttpModule extends _i524.HttpModule {}
 
 class _$LaunchAtLoginModule extends _i377.LaunchAtLoginModule {}
@@ -472,6 +479,8 @@ class _$ReportSharerModule extends _i439.ReportSharerModule {}
 class _$ErrorLogModule extends _i907.ErrorLogModule {}
 
 class _$MailStoreModule extends _i385.MailStoreModule {}
+
+class _$AttachmentModule extends _i524.AttachmentModule {}
 
 class _$AppUpdaterModule extends _i671.AppUpdaterModule {}
 

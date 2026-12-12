@@ -1,18 +1,25 @@
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../domain/notification_labels.dart';
 import '../../domain/notifications.dart';
+import '../../domain/settings_repository.dart';
 import '../daos/messages_dao_notifications.dart';
 import '../postino_database.dart';
 import 'new_mail_notifier.dart' show notificationWithin;
 
 /// Removes the notifications that no longer hold anything to read (#238): a message's, once it is no longer unread in
-/// the inbox (read, archived or deleted, elsewhere or here), whatever the rest of its Conversazione; the Account's group
+/// an Etichetta that notifies (#413: read, moved or deleted, elsewhere or here, or the Etichetta switched off),
+/// whatever the rest of its Conversazione; the Account's group
 /// summary follows. Cancelling a notification not shown is harmless, so no record of them is kept: the rule holds after
 /// a restart and from any isolate (#212).
 @lazySingleton
-class NotificationCleanup(final PostinoDatabase _db, final Notifications _notifications) {
-  /// After [messageIds] changed (or went): their notification goes if they are no longer unread in the inbox.
+class NotificationCleanup(
+  final PostinoDatabase _db,
+  final Notifications _notifications,
+  final SettingsRepository _settings,
+) {
+  /// After [messageIds] changed (or went): their notification goes if they are no longer one to notify.
   Future<void> clean(String accountId, Set<String> messageIds) =>
       _safely(accountId, () => _clean(accountId, messageIds));
 
@@ -20,10 +27,23 @@ class NotificationCleanup(final PostinoDatabase _db, final Notifications _notifi
   Future<void> cleanConversation(String accountId, String conversationId) =>
       _safely(accountId, () async => _clean(accountId, await _db.messagesDao.messagesOf(accountId, conversationId)));
 
+  /// At a sync: the notifications of the Etichette switched off since the last one go.
+  Future<void> cleanTurnedOff(String accountId) => _safely(accountId, () async {
+    final off = await _settings.turnedOffNotificationLabels(accountId);
+    if (off.isEmpty) return;
+    await _clean(accountId, await _db.messagesDao.unreadWithLabels(accountId, off));
+    await _settings.forgetTurnedOffNotificationLabels(accountId, off);
+  });
+
   Future<void> _clean(String accountId, Set<String> messageIds) async {
     if (messageIds.isEmpty) return;
-    final unread = await _db.messagesDao.unreadInInbox(accountId, messageIds);
-    await _notifications.cancel(accountId, messageIds.difference(unread)).timeout(notificationWithin);
+    final chosen = await _settings.notificationLabels(accountId);
+    final unread = await _db.messagesDao.unreadLabels(accountId, messageIds);
+    final kept = {
+      for (final MapEntry(:key, :value) in unread.entries)
+        if (notifiesIn(value, chosen)) key,
+    };
+    await _notifications.cancel(accountId, messageIds.difference(kept)).timeout(notificationWithin);
   }
 
   /// A failed cleanup leaves notifications behind, never stops the sync.

@@ -1,5 +1,6 @@
 // Microsoft adapter on a simulated Graph mailbox (GraphHarness): the contract and the folder moves. No network.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/microsoft/graph_cursor.dart';
 import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
@@ -136,14 +137,28 @@ void main() {
     expect(okValue(await h.provider.initialSync()).messages, isEmpty);
   });
 
-  test('Cestino, Spam and Posta in uscita are not synced', () async {
+  test('Cestino and Posta in uscita are not synced; Spam is, with its Etichetta (#413)', () async {
     final h = GraphHarness();
     for (final (key, label) in [('t', trashLabelId), ('j', spamLabelId), ('i', inboxLabelId)]) {
       h.deliver(msg(key, labelIds: [label]));
     }
-    expect(okValue(await h.provider.initialSync()).messages.map((m) => m.id), ['i']);
+    final messages = okValue(await h.provider.initialSync()).messages;
+    expect({for (final m in messages) m.id: m.labelIds.first}, {'i': inboxLabelId, 'j': spamLabelId});
     final deltas = h.requests.map((r) => r.url.path).where((p) => p.endsWith('/messages/delta'));
-    expect(deltas.where((p) => p.contains('f-deleted') || p.contains('f-junk') || p.contains('f-outbox')), isEmpty);
+    expect(deltas.where((p) => p.contains('f-deleted') || p.contains('f-outbox')), isEmpty);
+  });
+
+  test('a cursor saved before Spam was synced takes it in at the next sync (#413)', () async {
+    final h = GraphHarness()..deliver(msg('j', labelIds: const [spamLabelId]));
+    final cursor = okValue(await h.provider.initialSync()).cursor;
+    final was = GraphCursor.decode(cursor)!;
+    final old = GraphCursor(was.folders, {
+      for (final MapEntry(:key, :value) in was.messages.entries)
+        if (value.label != spamLabelId) key: value,
+    });
+
+    final next = okValue(await h.provider.incrementalSync(old.encode()));
+    expect(next.messages.map((m) => m.id), ['j']);
   });
 
   test('no change signal: it is down, and the poll brings the changes (ADR 0008)', () async {

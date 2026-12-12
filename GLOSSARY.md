@@ -65,7 +65,7 @@ Il segno che marca un messaggio come importante. Non è la stessa cosa di Postic
 _Avoid_: Preferito, flag, importante
 
 **Spam**:
-L'Etichetta di sistema dei messaggi indesiderati: su Gmail l'etichetta `SPAM`, sui Provider IMAP la cartella Junk. Un messaggio Spam non compare nella posta in arrivo né in altre viste; spostarlo nello Spam da un altro client gli cambia Etichetta, non lo cancella.
+L'Etichetta di sistema dei messaggi indesiderati: su Gmail l'etichetta `SPAM`, sui Provider IMAP la cartella Junk, su Microsoft Posta indesiderata. Un messaggio Spam non compare nella posta in arrivo né in altre viste; spostarlo nello Spam da un altro client gli cambia Etichetta, non lo cancella.
 _Avoid_: Junk, posta indesiderata
 
 **Cestino**:
@@ -166,7 +166,7 @@ Il passaggio della Chiave di sincronizzazione da un dispositivo che la possiede 
 _Avoid_: Pairing, associazione, collegamento (si collega un Account, si abbina un dispositivo)
 
 **Impostazioni del dispositivo**:
-Le preferenze che valgono solo per un dispositivo e non si sincronizzano tra dispositivi, a differenza delle Impostazioni di Postino. Ad esempio le Notifiche immediate, l'avvio al login, il tema e l'Observability.
+Le preferenze che valgono solo per un dispositivo e non si sincronizzano tra dispositivi, a differenza delle Impostazioni di Postino. Ad esempio le Notifiche immediate, l'avvio al login, il tema, l'Observability e, per ogni Account, le Etichette che notificano la posta nuova (di default la sola posta in arrivo).
 
 **Notifiche immediate**:
 Su Android, la scelta di ricevere la posta nuova in tempo reale al prezzo di una notifica fissa e dell'esclusione dall'ottimizzazione batteria. Senza, la posta nuova si controlla circa ogni 15 minuti.

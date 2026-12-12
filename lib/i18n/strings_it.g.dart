@@ -85,6 +85,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$segnalazione$it segnalazione = Translations$segnalazione$it.internal(_root);
 	late final Translations$tray$it tray = Translations$tray$it.internal(_root);
 	late final Translations$selettoreEtichette$it selettoreEtichette = Translations$selettoreEtichette$it.internal(_root);
+	late final Translations$notificheEtichette$it notificheEtichette = Translations$notificheEtichette$it.internal(_root);
 	late final Translations$etichetteAutomatiche$it etichetteAutomatiche = Translations$etichetteAutomatiche$it.internal(_root);
 	late final Translations$notifiche$it notifiche = Translations$notifiche$it.internal(_root);
 	late final Translations$cerca$it cerca = Translations$cerca$it.internal(_root);
@@ -1032,6 +1033,36 @@ class Translations$selettoreEtichette$it {
 	String get errorDuplicate => 'Esiste già un\'Etichetta con questo nome.';
 }
 
+// Path: notificheEtichette
+class Translations$notificheEtichette$it {
+	Translations$notificheEtichette$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Notifiche'
+	String get title => 'Notifiche';
+
+	/// it: 'Impostazioni · $account'
+	String page({required Object account}) => 'Impostazioni · ${account}';
+
+	/// it: 'Scegli per quali Etichette ricevere una notifica quando arriva posta nuova su questo dispositivo.'
+	String get intro => 'Scegli per quali Etichette ricevere una notifica quando arriva posta nuova su questo dispositivo.';
+
+	/// it: 'Etichette'
+	String get labels => 'Etichette';
+
+	/// it: 'Posta in arrivo'
+	String get inbox => 'Posta in arrivo';
+
+	/// it: 'Spam'
+	String get spam => 'Spam';
+
+	/// it: '$label, $account'
+	String semantics({required Object label, required Object account}) => '${label}, ${account}';
+}
+
 // Path: etichetteAutomatiche
 class Translations$etichetteAutomatiche$it {
 	Translations$etichetteAutomatiche$it.internal(this._root);
@@ -1868,6 +1899,13 @@ extension on Translations {
 			'selettoreEtichette.errorEmpty' => 'Scrivi un nome per l\'Etichetta.',
 			'selettoreEtichette.errorEmptyLevel' => 'Ogni livello ha bisogno di un nome: niente «/» all\'inizio, alla fine o doppie.',
 			'selettoreEtichette.errorDuplicate' => 'Esiste già un\'Etichetta con questo nome.',
+			'notificheEtichette.title' => 'Notifiche',
+			'notificheEtichette.page' => ({required Object account}) => 'Impostazioni · ${account}',
+			'notificheEtichette.intro' => 'Scegli per quali Etichette ricevere una notifica quando arriva posta nuova su questo dispositivo.',
+			'notificheEtichette.labels' => 'Etichette',
+			'notificheEtichette.inbox' => 'Posta in arrivo',
+			'notificheEtichette.spam' => 'Spam',
+			'notificheEtichette.semantics' => ({required Object label, required Object account}) => '${label}, ${account}',
 			'etichetteAutomatiche.title' => 'Etichette automatiche',
 			'etichetteAutomatiche.page' => ({required Object account}) => 'Impostazioni · ${account}',
 			'etichetteAutomatiche.intro' => 'Un modello che gira sul tuo dispositivo assegna le Etichette alle email in arrivo.\nVale solo per le email nuove arrivate dopo l\'attivazione.\nOgni email riceve al massimo un\'Etichetta, e quelle che ne hanno già una vengono saltate.\nL\'Etichetta viene scritta su Gmail.',

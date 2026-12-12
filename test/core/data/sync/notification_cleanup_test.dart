@@ -3,6 +3,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/mail_action.dart';
+import 'package:postino/core/domain/message.dart';
+import 'package:postino/core/domain/notification_action.dart';
+import 'package:postino/core/domain/notification_action_use_case.dart';
+import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/main.dart';
 
 import '../../../support/fake_mail_provider.dart';
@@ -90,5 +94,68 @@ void main() {
 
     await engine.openConversation('a', 't-3');
     expect(h.notifications.visibleMessages, {'1', '2'});
+  });
+
+  group('Etichette scelte (#413)', () {
+    const work = 'cartella:Lavoro';
+
+    Future<void> choose(String labelId, {bool enabled = true}) =>
+        getIt<SettingsRepository>().setNotificationLabel('a', labelId, enabled: enabled);
+
+    setUp(() async {
+      await choose(work);
+      a.deliver(msg('w', labelIds: const [work]));
+      await engine.syncAll();
+      expect(visible(), {'t-1', 't-2', 't-w'});
+    });
+
+    test('a change elsewhere that leaves it unread there keeps it, reading it removes it', () async {
+      a.changeElsewhere('w', starredAttribute, true);
+      await engine.syncAll();
+      expect(visible(), contains('t-w'));
+
+      a.changeElsewhere('w', readAttribute, true);
+      await engine.syncAll();
+      expect(visible(), {'t-1', 't-2'});
+    });
+
+    test('switched off: its notifications go at the next sync, the others stay', () async {
+      await choose(work, enabled: false);
+      expect(visible(), contains('t-w'));
+      await engine.syncAll();
+      expect(visible(), {'t-1', 't-2'});
+    });
+
+    test('the inbox switched off: its notifications go, and its new mail does not notify', () async {
+      await choose(inboxLabelId, enabled: false);
+      a.deliver(msg('3'));
+      await engine.syncAll();
+      expect(visible(), {'t-w'});
+    });
+
+    test('turning on an Etichetta that has unread mail does not notify it', () async {
+      a.deliver(msg('old', labelIds: const ['cartella:Altro']));
+      await engine.syncAll();
+      await choose('cartella:Altro');
+      await engine.syncAll();
+      expect(visible(), {'t-1', 't-2', 't-w'});
+    });
+
+    test('a full resync (cursor expired) notifies nothing', () async {
+      a
+        ..deliver(msg('3', labelIds: const [work]))
+        ..expireCursors();
+      await engine.syncAll();
+      expect(visible(), isNot(contains('t-3')));
+    });
+
+    test('the button of a notification outside the inbox acts on its message', () async {
+      await getIt<NotificationActionUseCase>().run((
+        conversation: (accountId: 'a', conversationId: 't-w'),
+        action: NotificationAction.markRead,
+      ));
+      await pumpEventQueue();
+      expect(a.readCalls.expand((c) => c.$1), ['w']);
+    });
   });
 }

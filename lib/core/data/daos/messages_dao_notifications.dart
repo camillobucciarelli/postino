@@ -2,24 +2,76 @@ import 'package:drift/drift.dart';
 
 import '../../domain/message.dart';
 import 'messages_dao.dart';
+import 'messages_dao_visibility.dart';
 
-/// What the notifications' cleanup asks of the cached messages (#238): which messages are still unread in the inbox.
+/// What the notifications ask of the cached messages (#238, #413).
 extension MessagesDaoNotifications on MessagesDao {
-  /// Of [messageIds], those in cache still unread and in the inbox.
-  Future<Set<String>> unreadInInbox(String accountId, Iterable<String> messageIds) async {
+  /// Of [messageIds], those in cache still unread, each with its Etichette.
+  Future<Map<String, List<String>>> unreadLabels(String accountId, Iterable<String> messageIds) async {
+    final m = messages;
+    final out = <String, List<String>>{};
+    for (final chunk in _chunks(messageIds)) {
+      final rows =
+          await (selectOnly(m)
+                ..addColumns([m.id, labelIds])
+                ..where(m.accountId.equals(accountId) & m.id.isIn(chunk) & m.isRead.equals(false)))
+              .get();
+      for (final r in rows) {
+        out[r.read(m.id)!] = r.read(labelIds)?.split('\n') ?? const [];
+      }
+    }
+    return out;
+  }
+
+  /// The unread messages of the Account carrying one of [labels].
+  Future<Set<String>> unreadWithLabels(String accountId, Set<String> labels) async {
     final m = messages;
     final l = messageLabels;
-    final inInbox = selectOnly(l)
+    final labelled = selectOnly(l)
       ..addColumns([l.messageId])
-      ..where(l.accountId.equalsExp(m.accountId) & l.messageId.equalsExp(m.id) & l.labelId.equals(inboxLabelId));
+      ..where(l.accountId.equalsExp(m.accountId) & l.messageId.equalsExp(m.id) & l.labelId.isIn(labels));
     return {
-      for (final chunk in _chunks(messageIds))
-        ...await (selectOnly(m)
-              ..addColumns([m.id])
-              ..where(m.accountId.equals(accountId) & m.id.isIn(chunk) & m.isRead.equals(false) & existsQuery(inInbox)))
-            .map((r) => r.read(m.id)!)
-            .get(),
+      ...await (selectOnly(m)
+            ..addColumns([m.id])
+            ..where(m.accountId.equals(accountId) & m.isRead.equals(false) & existsQuery(labelled)))
+          .map((r) => r.read(m.id)!)
+          .get(),
     };
+  }
+
+  /// Whether the Account already holds the message with Message-ID [messageId] under some id, other than as its copy
+  /// in Inviati or in the Bozze (mail to oneself arrives all the same).
+  Future<bool> holdsMessageId(String accountId, String messageId) async {
+    final m = messages;
+    final l = messageLabels;
+    final copy = selectOnly(l)
+      ..addColumns([l.messageId])
+      ..where(
+        l.accountId.equalsExp(m.accountId) &
+            l.messageId.equalsExp(m.id) &
+            l.labelId.isIn(const [sentLabelId, draftLabelId]),
+      );
+    final query = selectOnly(m)
+      ..addColumns([m.id])
+      ..where(m.accountId.equals(accountId) & m.messageId.equals(messageId) & notExistsQuery(copy))
+      ..limit(1);
+    return (await query.get()).isNotEmpty;
+  }
+
+  /// Whether the Conversazione has messages in Spam and none that the other views show.
+  Future<bool> onlyInSpam(String accountId, String conversationId) async {
+    Future<bool> shows(String view) async =>
+        (await (selectOnly(messages)
+                  ..addColumns([messages.id])
+                  ..where(
+                    messages.accountId.equals(accountId) &
+                        messages.conversationId.equals(conversationId) &
+                        inView(messages, Variable(view)),
+                  )
+                  ..limit(1))
+                .get())
+            .isNotEmpty;
+    return !await shows(inboxLabelId) && await shows(spamLabelId);
   }
 
   /// The messages of the Conversazione [conversationId] in cache.

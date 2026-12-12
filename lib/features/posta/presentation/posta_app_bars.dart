@@ -6,7 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/inbox_repository.dart';
-import '../../../core/domain/message.dart' show trashLabelId;
+import '../../../core/domain/message.dart' show spamLabelId, trashLabelId;
 import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
@@ -82,7 +82,12 @@ class _AccountAppBarState() extends State<AccountAppBar> with AccountsSignal {
         moreLabel: context.t.azioni.more,
         title: widget.labelId == null
             ? name
-            : widget.labelName ?? (widget.labelId == trashLabelId ? context.t.cestino : label?.name) ?? '',
+            : widget.labelName ??
+                  switch (widget.labelId) {
+                    trashLabelId => context.t.cestino,
+                    spamLabelId => context.t.notificheEtichette.spam,
+                    _ => label?.name ?? '',
+                  },
         subtitle: widget.labelId == null ? context.t.postaInArrivo : name,
         account: a == null ? null : (color: PostinoAccountColor.values[a.color], initial: a.initial),
       );

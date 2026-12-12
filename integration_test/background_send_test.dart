@@ -159,7 +159,7 @@ NewMailNotifier _notifier(MailStore store) {
 NotificationCleanup _cleanup() {
   final db = PostinoDatabase.inMemory();
   addTearDown(db.close);
-  return NotificationCleanup(db, FakeNotifications());
+  return NotificationCleanup(db, FakeNotifications(), DeviceSettingsStore(db));
 }
 
 /// The Etichettatura automatica, never at work here: the model is not ready.

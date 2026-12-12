@@ -318,6 +318,15 @@
     "errorEmptyLevel": "Every level needs a name: no “/” at the start, at the end or doubled.",
     "errorDuplicate": "A label with this name already exists."
   },
+  "notificheEtichette": {
+    "title": "Notifications",
+    "page": "Settings · $account",
+    "intro": "Choose the labels that notify you of new mail on this device.",
+    "labels": "Labels",
+    "inbox": "Inbox",
+    "spam": "Spam",
+    "semantics": "$label, $account"
+  },
   "etichetteAutomatiche": {
     "title": "Automatic labels",
     "page": "Settings · $account",

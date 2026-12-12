@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:injectable/injectable.dart';
 
 import '../domain/notification_action.dart';
+import '../domain/notification_labels.dart';
 import '../domain/settings_repository.dart';
 import 'postino_database.dart';
 
@@ -18,6 +19,8 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
   static const _firstAction = 'notification_action_first';
   static const _secondAction = 'notification_action_second';
   static const _none = 'none';
+  static const _labels = 'notification_labels:';
+  static const _labelsOff = 'notification_labels_off:';
 
   @override
   Future<bool?> sidebarExpanded() => _bool(_sidebar);
@@ -27,15 +30,9 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
       _db.deviceSettingsDao.write(_sidebar, expanded?.toString());
 
   @override
-  Future<Set<String>> collapsedAccounts() async {
-    final v = await _db.deviceSettingsDao.read(_collapsedAccounts);
-    try {
-      return v == null ? const {} : {...(jsonDecode(v) as List).cast<String>()};
-    } on Object {
+  Future<Set<String>> collapsedAccounts() async =>
       // A value that is not a list of ids: every Account open, never a drawer without Accounts.
-      return const {};
-    }
-  }
+      _ids(await _db.deviceSettingsDao.read(_collapsedAccounts)) ?? const {};
 
   @override
   Future<void> setCollapsedAccounts(Set<String> accountIds) =>
@@ -90,6 +87,44 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
   Future<void> setNotificationActions(NotificationActions actions) async {
     await _db.deviceSettingsDao.write(_firstAction, actions.first?.name ?? _none);
     await _db.deviceSettingsDao.write(_secondAction, actions.second?.name ?? _none);
+  }
+
+  @override
+  Future<Set<String>> notificationLabels(String accountId) async =>
+      _ids(await _db.deviceSettingsDao.read('$_labels$accountId')) ?? notificationLabelsDefault;
+
+  @override
+  Stream<Set<String>> watchNotificationLabels(String accountId) =>
+      _db.deviceSettingsDao.watch('$_labels$accountId').map((v) => _ids(v) ?? notificationLabelsDefault);
+
+  @override
+  Future<void> setNotificationLabel(String accountId, String labelId, {required bool enabled}) =>
+      // One transaction: two switches flipped quickly do not lose each other.
+      _db.transaction(() async {
+        final on = await notificationLabels(accountId);
+        final off = await turnedOffNotificationLabels(accountId);
+        await _writeIds('$_labels$accountId', enabled ? {...on, labelId} : on.difference({labelId}));
+        await _writeIds('$_labelsOff$accountId', enabled ? off.difference({labelId}) : {...off, labelId});
+      });
+
+  @override
+  Future<Set<String>> turnedOffNotificationLabels(String accountId) async =>
+      _ids(await _db.deviceSettingsDao.read('$_labelsOff$accountId')) ?? const {};
+
+  @override
+  Future<void> forgetTurnedOffNotificationLabels(String accountId, Set<String> labelIds) => _db.transaction(
+    () async => _writeIds('$_labelsOff$accountId', (await turnedOffNotificationLabels(accountId)).difference(labelIds)),
+  );
+
+  Future<void> _writeIds(String key, Set<String> ids) => _db.deviceSettingsDao.write(key, jsonEncode(ids.toList()));
+
+  /// The list of ids [value] holds; null while missing or not one.
+  static Set<String>? _ids(String? value) {
+    try {
+      return value == null ? null : {...(jsonDecode(value) as List).cast<String>()};
+    } on Object {
+      return null;
+    }
   }
 
   /// The Azione kept at [key]: [fallback] while missing or unknown, null for «Nessuna».

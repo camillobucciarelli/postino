@@ -106,8 +106,9 @@ class MicrosoftProvider(
       throw const OAuthFailed(NotFoundFailure());
     }
     final (changed, folderLink) = await _folders.delta(was.folders);
-    // The folders are listed again only when one came, changed or went; else the Etichette stay as stored.
-    final folders = changed ? await _folders.list() : null;
+    // The folders are listed again only when one came, changed or went; else the Etichette stay as stored. Listed too
+    // for a cursor without Posta indesiderata, saved before it was synced (#413).
+    final folders = changed || !was.messages.values.any((f) => f.label == spamLabelId) ? await _folders.list() : null;
     final synced = folders == null
         ? {for (final MapEntry(:key, :value) in was.messages.entries) key: value.label}
         : {for (final f in folders) f.id: f.labelId};

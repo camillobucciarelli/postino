@@ -121,8 +121,8 @@ extension GetItInjectableX on _i174.GetIt {
     final mailStoreModule = _$MailStoreModule();
     final attachmentModule = _$AttachmentModule();
     final appUpdaterModule = _$AppUpdaterModule();
-    final settingsSyncModule = _$SettingsSyncModule();
     final syncModule = _$SyncModule();
+    final settingsSyncModule = _$SettingsSyncModule();
     gh.lazySingleton<_i681.AccountsLock>(() => _i681.AccountsLock());
     gh.lazySingleton<_i350.OpenConversation>(() => _i350.OpenConversation());
     gh.lazySingleton<_i247.AppMenu>(() => _i249.ChannelAppMenu());
@@ -298,6 +298,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i398.PeriodicSync>(),
       ),
     );
+    gh.lazySingleton<_i555.NotificationCleanup>(
+      () => _i555.NotificationCleanup(
+        gh<_i1028.PostinoDatabase>(),
+        gh<_i184.Notifications>(),
+        gh<_i307.SettingsRepository>(),
+      ),
+    );
     gh.lazySingleton<_i401.SwipeActionsRepository>(
       () => _i588.SwipeActionsStore(
         gh<_i1028.PostinoDatabase>(),
@@ -342,11 +349,21 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i96.ModelDownload>(),
       ),
     );
-    gh.lazySingleton<_i555.NotificationCleanup>(
-      () => _i555.NotificationCleanup(
-        gh<_i1028.PostinoDatabase>(),
-        gh<_i184.Notifications>(),
+    gh.lazySingleton<_i893.SyncEngine>(
+      () => _i893.SyncEngine(
+        gh<_i385.MailStore>(),
+        gh<_i700.OutboxRepository>(),
+        gh<_i398.Clock>(),
+        gh<_i398.Connectivity>(),
+        gh<_i398.BackgroundSender>(),
+        gh<_i27.NewMailNotifier>(),
+        gh<_i555.NotificationCleanup>(),
+        gh<_i95.AutoLabeler>(),
+        gh<_i346.ErrorLog>(),
       ),
+    );
+    gh.lazySingleton<_i705.MailSync>(
+      () => syncModule.mailSync(gh<_i893.SyncEngine>()),
     );
     gh.lazySingleton<_i418.DeviceAttachments>(
       () => _i877.DeviceAttachmentFiles(gh<_i696.AttachmentStorage>()),
@@ -368,30 +385,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i681.AccountsLock>(),
       ),
     );
-    gh.lazySingleton<_i355.SettingsSyncControl>(
-      () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
-    );
-    gh.lazySingleton<_i893.SyncEngine>(
-      () => _i893.SyncEngine(
-        gh<_i385.MailStore>(),
-        gh<_i700.OutboxRepository>(),
-        gh<_i398.Clock>(),
-        gh<_i398.Connectivity>(),
-        gh<_i398.BackgroundSender>(),
-        gh<_i27.NewMailNotifier>(),
-        gh<_i555.NotificationCleanup>(),
-        gh<_i95.AutoLabeler>(),
-        gh<_i346.ErrorLog>(),
-      ),
-    );
-    gh.lazySingleton<_i705.MailSync>(
-      () => syncModule.mailSync(gh<_i893.SyncEngine>()),
-    );
     gh.factory<_i927.NotificationActionUseCase>(
       () => _i927.NotificationActionUseCase(
         gh<_i705.MailSync>(),
         gh<_i845.InboxRepository>(),
         gh<_i184.Notifications>(),
+        gh<_i307.SettingsRepository>(),
       ),
     );
     gh.lazySingleton<_i812.ConversationLabelIntents>(
@@ -414,6 +413,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i398.Clock>(),
         gh<_i696.AttachmentStorage>(),
       ),
+    );
+    gh.lazySingleton<_i355.SettingsSyncControl>(
+      () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
     );
     gh.lazySingleton<_i400.AccountsSettingsMirror>(
       () => _i400.AccountsSettingsMirror(
@@ -484,6 +486,6 @@ class _$AttachmentModule extends _i524.AttachmentModule {}
 
 class _$AppUpdaterModule extends _i671.AppUpdaterModule {}
 
-class _$SettingsSyncModule extends _i311.SettingsSyncModule {}
-
 class _$SyncModule extends _i893.SyncModule {}
+
+class _$SettingsSyncModule extends _i311.SettingsSyncModule {}

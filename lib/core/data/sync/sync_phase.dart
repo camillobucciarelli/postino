@@ -152,6 +152,7 @@ class SyncPhase(
           if (!await _store.applySync(accountId, value, fullSnapshot: full)) return;
           await _newMail.notify(account, fresh);
           await _cleanup.clean(accountId, touched);
+          await _cleanup.cleanTurnedOff(accountId);
           // Not awaited: its replay goes through the Account's queue, which this sync holds until it ends.
           if (!autoLabel) {
             await _labeler.defer(accountId, unknown);

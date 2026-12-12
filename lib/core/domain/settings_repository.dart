@@ -1,4 +1,5 @@
 import 'notification_action.dart';
+import 'notification_labels.dart';
 
 /// The Impostazioni del dispositivo (ADR 0004): what this device remembers between runs.
 abstract interface class SettingsRepository() {
@@ -56,4 +57,19 @@ abstract interface class SettingsRepository() {
 
   /// Ricorda le Azioni delle notifiche; null in un posto è «Nessuna».
   Future<void> setNotificationActions(NotificationActions actions);
+
+  /// The ids of the Etichette of [accountId] that notify (#413); [notificationLabelsDefault] until chosen.
+  Future<Set<String>> notificationLabels(String accountId);
+
+  /// [notificationLabels] now, then after each change.
+  Stream<Set<String>> watchNotificationLabels(String accountId);
+
+  /// Accende o spegne le notifiche dell'Etichetta [labelId] di [accountId].
+  Future<void> setNotificationLabel(String accountId, String labelId, {required bool enabled});
+
+  /// The Etichette switched off whose notifications may still be shown: the next sync removes them.
+  Future<Set<String>> turnedOffNotificationLabels(String accountId);
+
+  /// The notifications of [labelIds] are removed: forgets them from [turnedOffNotificationLabels].
+  Future<void> forgetTurnedOffNotificationLabels(String accountId, Set<String> labelIds);
 }

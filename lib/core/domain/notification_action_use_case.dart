@@ -2,12 +2,13 @@ import 'package:injectable/injectable.dart';
 
 import 'inbox_repository.dart';
 import 'mail_sync.dart';
-import 'message.dart';
 import 'notification_action.dart';
+import 'notification_labels.dart';
 import 'notifications.dart';
+import 'settings_repository.dart';
 
-/// A button of a notification (#211): its Azione on the unread messages of the Conversazione in the inbox here (what
-/// the notification is about; the read ones and those in other folders stay as they are), through the offline queue
+/// A button of a notification (#211): its Azione on the unread messages of the Conversazione in the Etichette that
+/// notify (#413; what the notification is about: the read ones and those elsewhere stay as they are), through the offline queue
 /// (applied here at once, the replay tried now when the Account is attivo, ADR 0008); then the notifications of the Conversazione's messages go (#238), also when the
 /// Azione leaves something unread (Stella). No Annulla: the notification is gone. The same from the main isolate and from the background one (iOS, Android).
 @injectable
@@ -15,6 +16,7 @@ class NotificationActionUseCase(
   final MailSync _sync,
   final InboxRepository _inbox,
   final Notifications _notifications,
+  final SettingsRepository _settings,
 ) {
   /// Lega la coda delle Azioni alle notifiche.
   this;
@@ -28,9 +30,10 @@ class NotificationActionUseCase(
           in await _inbox.watchConversation(conversation.accountId, conversation.conversationId).first)
         message,
     ];
+    final chosen = await _settings.notificationLabels(conversation.accountId);
     final ids = [
       for (final m in messages)
-        if (m.labelIds.contains(inboxLabelId) && !m.isRead) m.id,
+        if (!m.isRead && notifiesIn(m.labelIds, chosen)) m.id,
     ];
     await _sync.act(conversation.accountId, ids, action.mailAction, replay: replay);
     try {

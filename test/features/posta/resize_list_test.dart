@@ -74,6 +74,21 @@ class _FakeSettings([var double? saved]) implements SettingsRepository {
 
   @override
   Future<void> setNotificationActions(NotificationActions actions) async {}
+
+  @override
+  Future<Set<String>> notificationLabels(String accountId) async => const {};
+
+  @override
+  Stream<Set<String>> watchNotificationLabels(String accountId) => Stream.value(const {});
+
+  @override
+  Future<void> setNotificationLabel(String accountId, String labelId, {required bool enabled}) async {}
+
+  @override
+  Future<Set<String>> turnedOffNotificationLabels(String accountId) async => const {};
+
+  @override
+  Future<void> forgetTurnedOffNotificationLabels(String accountId, Set<String> labelIds) async {}
 }
 
 Future<_FakeSettings> _start(WidgetTester tester, double width, {double? stored}) async {

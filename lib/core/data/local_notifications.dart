@@ -158,11 +158,11 @@ class LocalNotifications() implements Notifications {
     payload: encodePayload(
       SentTarget(failure.accountId, messageId: failure.messageId, conversationId: failure.conversationId),
     ),
-    // No group: a failure is not new mail, and stays out of its Account's summary. The channel is the mail's.
+    // No group: a failure is not new mail, and stays out of its Account's summary. Its own channel, named as its title.
     notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
-        'new_mail',
-        _channelName,
+        'send_failed',
+        _sendFailedTitle,
         importance: Importance.high,
         priority: Priority.high,
         category: AndroidNotificationCategory.error,

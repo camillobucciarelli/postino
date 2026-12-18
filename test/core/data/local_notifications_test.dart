@@ -36,6 +36,9 @@ void main() {
   late List<String?> summaryPosts;
   late LocalNotifications notifications;
 
+  /// The Android channel (id, name) each notification was shown on.
+  late Map<int, ({String? id, String? name})> channels;
+
   /// The buttons of each notification shown: id → action id → title.
   late Map<int, Map<String, String>> buttons;
   late List<NotificationActionTap> actions;
@@ -66,6 +69,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     shown = {};
+    channels = {};
     texts = {};
     payloads = {};
     lagging = {};
@@ -90,6 +94,7 @@ void main() {
           shown[id] = specifics?['groupKey'] as String?;
           texts[id] = (title: map['title'] as String?, body: map['body'] as String?);
           payloads[id] = map['payload'] as String?;
+          channels[id] = (id: specifics?['channelId'] as String?, name: specifics?['channelName'] as String?);
           if (id == groupId('a1')) summaryPosts.add(map['title'] as String?);
           buttons[id] = {
             for (final a in (specifics?['actions'] as List?) ?? const [])
@@ -158,6 +163,10 @@ void main() {
       final id = notificationId('a1', '<m1@x>');
       expect(texts[id], (title: 'Invio non riuscito', body: 'Saluti'), reason: 'the title given at start');
       expect(shown[id], isNull, reason: 'no group: it is not new mail');
+      expect(channels[id], (
+        id: 'send_failed',
+        name: 'Invio non riuscito',
+      ), reason: 'a channel of its own, not new_mail');
       await respond('', payload: payloads[id]);
       expect(taps, [const SentTarget('a1', messageId: '<m1@x>', conversationId: 't')]);
     },

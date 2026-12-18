@@ -2,7 +2,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:routefly/routefly.dart';
 
-import '../../../../main.dart' show routePaths;
+import '../../../route_paths.dart';
 import '../../posta_views.dart';
 import '../../route_query.dart';
 
@@ -15,13 +15,7 @@ class ConversationPage extends StatelessWidget {
   Widget build(BuildContext context) => postaConversationView(
     Routefly.query.param('accountId'),
     Routefly.query.param('conversationId'),
-    onBack: () =>
-        Routefly.navigate(routePaths.posta.$accountId.path.changes({'accountId': Routefly.query.param('accountId')})),
-    onOpenDraft: (id) => Routefly.navigate(
-      routePaths.posta.$accountId.bozza.$messageId.changes({
-        'accountId': Routefly.query.param('accountId'),
-        'messageId': Uri.encodeComponent(id),
-      }),
-    ),
+    onBack: () => Routefly.navigate(accountPath(Routefly.query.param('accountId'))),
+    onOpenDraft: (id) => Routefly.navigate(draftPath(Routefly.query.param('accountId'), id)),
   );
 }

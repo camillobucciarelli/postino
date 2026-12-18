@@ -14,8 +14,9 @@ import 'package:injectable/injectable.dart';
 import 'package:routefly/routefly.dart';
 import 'package:workmanager/workmanager.dart';
 
-import 'app/posta/posta_routes.dart' show labelPath, openConversation, openDraft;
+import 'app/posta/posta_routes.dart' show openConversation, openDraft;
 import 'app/posta/posta_views.dart' show reopenAsDraft;
+import 'app/route_paths.dart';
 import 'core/data/accounts_settings_mirror.dart';
 import 'core/data/background_notification_action.dart';
 import 'core/data/background_send.dart';
@@ -340,9 +341,7 @@ class _PostinoAppState() extends State<PostinoApp> {
   /// to it. An Account's summary opens its inbox, from where Indietro goes to the Posta unificata too (#210).
   void _open(NotificationTarget target) => unawaited(switch (target) {
     ConversationTarget(:final conversation) => _openNotified(conversation),
-    AccountTarget(:final accountId) => Routefly.navigate(
-      routePaths.posta.$accountId.path.changes({'accountId': accountId}),
-    ),
+    AccountTarget(:final accountId) => Routefly.navigate(accountPath(accountId)),
     SentTarget() => _openFailed(target),
   });
 

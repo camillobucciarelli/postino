@@ -24,6 +24,7 @@ import '../../features/posta/presentation/write_fab.dart';
 import '../../i18n/strings.g.dart';
 import '../../main.dart' show routePaths;
 import '../report_problem.dart';
+import '../route_paths.dart';
 import 'posta_routes.dart';
 
 /// The Posta unificata; [selected] is the Conversazione open beside it.
@@ -210,11 +211,8 @@ const postaBanners = <Widget>[OfflineBanner(), ReconnectBanners(), ModelDownload
 /// The «N conflitti» Banner of the Posta unificata, or of one Account's inbox: «Vedi» opens the Conflitti it counts.
 Widget conflictsBanner({String? accountId}) => ConflictsBanner(
   accountId: accountId,
-  onOpen: () => unawaited(
-    Routefly.push<void>(
-      Uri(path: routePaths.conflitti, queryParameters: accountId == null ? null : {'accountId': accountId}).toString(),
-    ),
-  ),
+  // The Account goes as the route's argument, as for the search.
+  onOpen: () => unawaited(Routefly.push<void>(routePaths.conflitti, arguments: accountId)),
 );
 
 /// The drawer of the Posta views, with the open Account ([accountId]) and Etichetta ([labelId]).
@@ -222,7 +220,7 @@ Widget postaDrawer({String? accountId, String? labelId}) => PostaDrawer(
   accountId: accountId,
   labelId: labelId,
   onOpenUnified: () => Routefly.navigate(routePaths.posta.path),
-  onOpenAccount: (id) => _openFromPosta(routePaths.posta.$accountId.path.changes({'accountId': id})),
+  onOpenAccount: (id) => _openFromPosta(accountPath(id)),
   onOpenLabel: (account, id) => _openFromPosta(labelPath(account, id)),
   onOpenSettings: () => unawaited(Routefly.push<void>(routePaths.impostazioni.path)),
   onReportProblem: reportProblem,

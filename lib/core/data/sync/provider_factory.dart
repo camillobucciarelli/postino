@@ -18,6 +18,13 @@ bool appendsToSent(ProviderKind provider) => switch (provider) {
   _ => true,
 };
 
+/// Whether a move on [provider] gives the message a new id (IMAP: folder and UID make it), so that only its
+/// Message-ID tells a moved message from a new one (#413).
+bool moveChangesId(ProviderKind provider) => switch (provider) {
+  ProviderKind.imap || ProviderKind.icloud => true,
+  ProviderKind.gmail || ProviderKind.microsoft => false,
+};
+
 /// The Account's adapter, created on first use; tests register fakes by Account id beforehand.
 /// The only place in core/data that names a concrete Provider (ADR 0002): the choice lives here, not in switches.
 MailProvider providerFor(Account account) {

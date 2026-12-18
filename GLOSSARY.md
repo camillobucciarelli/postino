@@ -53,7 +53,7 @@ Un'Etichetta per cui l'utente ha attivato l'Etichettatura automatica, con una de
 _Avoid_: Etichetta intelligente, smart label
 
 **Etichettatura automatica**:
-L'assegnazione, sul dispositivo, di un'Etichetta automatica ai messaggi nuovi dopo l'attivazione, al massimo una per messaggio e solo se non ne ha già una scelta dall'utente.
+L'assegnazione, sul dispositivo, di un'Etichetta automatica ai messaggi nuovi dopo l'attivazione, al massimo una per messaggio e solo se non ne ha già una scelta dall'utente e non sono nello Spam.
 _Avoid_: Classificazione, smistamento automatico, tag automatici
 
 **Ricerca**:
@@ -65,7 +65,7 @@ Il segno che marca un messaggio come importante. Non è la stessa cosa di Postic
 _Avoid_: Preferito, flag, importante
 
 **Spam**:
-L'Etichetta di sistema dei messaggi indesiderati: su Gmail l'etichetta `SPAM`, sui Provider IMAP la cartella Junk. Un messaggio Spam non compare nella posta in arrivo né in altre viste; spostarlo nello Spam da un altro client gli cambia Etichetta, non lo cancella.
+L'Etichetta di sistema dei messaggi indesiderati: su Gmail l'etichetta `SPAM`, sui Provider IMAP la cartella Junk, su Microsoft Posta indesiderata. Un messaggio Spam non compare nella posta in arrivo né in altre viste; spostarlo nello Spam da un altro client gli cambia Etichetta, non lo cancella.
 _Avoid_: Junk, posta indesiderata
 
 **Cestino**:
@@ -126,7 +126,7 @@ Una condizione sui messaggi in arrivo e le Azioni che il Provider applica automa
 _Avoid_: Filtro, automazione
 
 **Etichettatura automatica**:
-L'assegnazione, decisa sul dispositivo, di un'Etichetta automatica a un messaggio appena arrivato in base al suo contenuto e agli esempi dell'Account; al massimo un'Etichetta per messaggio, e non avviene se il messaggio ha già un'Etichetta dell'utente. Differisce dalla Regola: la Regola ha una condizione esplicita ed è applicata dal Provider.
+L'assegnazione, decisa sul dispositivo, di un'Etichetta automatica a un messaggio appena arrivato in base al suo contenuto e agli esempi dell'Account; al massimo un'Etichetta per messaggio, e non avviene se il messaggio ha già un'Etichetta dell'utente o è nello Spam. Differisce dalla Regola: la Regola ha una condizione esplicita ed è applicata dal Provider.
 _Avoid_: Classificazione, smistamento automatico, filtro intelligente, categoria
 
 **Etichetta automatica**:
@@ -166,7 +166,7 @@ Il passaggio della Chiave di sincronizzazione da un dispositivo che la possiede 
 _Avoid_: Pairing, associazione, collegamento (si collega un Account, si abbina un dispositivo)
 
 **Impostazioni del dispositivo**:
-Le preferenze che valgono solo per un dispositivo e non si sincronizzano tra dispositivi, a differenza delle Impostazioni di Postino. Ad esempio le Notifiche immediate, l'avvio al login, il tema e l'Observability.
+Le preferenze che valgono solo per un dispositivo e non si sincronizzano tra dispositivi, a differenza delle Impostazioni di Postino. Ad esempio le Notifiche immediate, l'avvio al login, il tema, l'Observability e, per ogni Account, le Etichette che notificano la posta nuova (di default la sola posta in arrivo).
 
 **Notifiche immediate**:
 Su Android, la scelta di ricevere la posta nuova in tempo reale al prezzo di una notifica fissa e dell'esclusione dall'ottimizzazione batteria. Senza, la posta nuova si controlla circa ogni 15 minuti.

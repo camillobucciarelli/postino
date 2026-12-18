@@ -20,9 +20,9 @@ class GraphFolders(final GraphHttp _graph) {
     'outbox': _outbox,
   };
 
-  /// Not synced, nor what is inside them: Cestino and Spam as on IMAP, Posta in uscita being a
-  /// transit folder.
-  static const _unsynced = {trashLabelId, spamLabelId, _outbox};
+  /// Not synced, nor what is inside them: the Cestino, and Posta in uscita being a transit folder. Spam is, as on
+  /// IMAP: its new mail can notify (#413).
+  static const _unsynced = {trashLabelId, _outbox};
 
   static const _query = {'includeHiddenFolders': 'false', r'$select': 'id,displayName,childFolderCount'};
 

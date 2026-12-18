@@ -7,18 +7,20 @@ import '../../domain/account.dart';
 import '../../domain/mail_notification.dart';
 import '../../domain/message.dart';
 import '../../domain/notification_action.dart';
+import '../../domain/notification_labels.dart';
 import '../../domain/notifications.dart';
 import '../../domain/open_conversation.dart';
 import '../../domain/settings_repository.dart';
 import '../mail_store.dart';
+import 'provider_factory.dart' show moveChangesId;
 
 /// The OS answers a notification call within this: the sync waits for them, and a call that never returns would hold
 /// the Account's queue for good.
 const notificationWithin = Duration(seconds: 15);
 
-/// Notifies the new mail an incremental sync brings (#39): the unread messages in the inbox that were not in the
-/// database before it, except those of the Conversazione on screen. The initial sync never notifies. One notification
-/// per message (#238), in its Account's group.
+/// Notifies the new mail an incremental sync brings (#39): the unread messages in the Etichette chosen for their
+/// Account (#413, the inbox by default) that were not in the database before it, except those of the Conversazione on
+/// screen. The initial sync never notifies. One notification per message (#238), in its Account's group.
 @lazySingleton
 class NewMailNotifier(
   final MailStore _store,
@@ -27,10 +29,22 @@ class NewMailNotifier(
   final SettingsRepository _settings,
 ) {
   /// The messages of [messages] to notify; read before the batch is applied, which makes them all known.
-  Future<List<Message>> fresh(String accountId, List<Message> messages) async => [
-    for (final m in messages)
-      if (m.labelIds.contains(inboxLabelId) && !m.isRead && !await _store.hasMessage(accountId, m.id)) m,
-  ];
+  /// One moved there by hand is not new: it keeps its id (Gmail, Microsoft) or, on IMAP, where the id changes, its
+  /// Message-ID. A message without one, moved by hand, notifies.
+  Future<List<Message>> fresh(Account account, List<Message> messages) async {
+    final accountId = account.id;
+    final chosen = await _settings.notificationLabels(accountId);
+    final unknown = [
+      for (final m in messages)
+        if (!m.isRead && notifiesIn(m.labelIds, chosen) && !await _store.hasMessage(accountId, m.id)) m,
+    ];
+    if (!moveChangesId(account.provider) || unknown.isEmpty) return unknown;
+    final moved = await _store.copies(accountId, [for (final m in unknown) m.messageId]);
+    return [
+      for (final m in unknown)
+        if (!moved.contains(m.messageId)) m,
+    ];
+  }
 
   /// Shows a notification for each of [messages] (from [fresh]) but those of the Conversazione on screen, oldest
   /// first: the batch comes in no order (Gmail fills it as its fetches complete), and the newest goes on top. The
@@ -63,7 +77,13 @@ class NewMailNotifier(
             },
             subject: m.subject,
             preview: m.snippet,
-            actions: actions,
+            // Archivia takes a message out of the inbox: elsewhere it would do nothing (#413).
+            actions: m.labelIds.contains(inboxLabelId)
+                ? actions
+                : [
+                    for (final a in actions)
+                      if (a != NotificationAction.archive) a,
+                  ],
           ),
         ),
       );

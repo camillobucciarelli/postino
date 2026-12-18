@@ -54,7 +54,16 @@ void main() {
       (folderId('progetti'), 'Lavoro/Progetti', LabelKind.cartella),
       (folderId('viaggi'), 'Viaggi', LabelKind.cartella),
     ], reason: 'the well-known folders by id, whatever their Italian names; a subfolder by its full path');
-    expect(_deltaFolders(g).toSet(), {'inbox', 'drafts', 'sentitems', 'archive', 'lavoro', 'progetti', 'viaggi'});
+    expect(_deltaFolders(g).toSet(), {
+      'inbox',
+      'drafts',
+      'sentitems',
+      'junkemail',
+      'archive',
+      'lavoro',
+      'progetti',
+      'viaggi',
+    });
     expect(_deltaFolders(g).first, 'inbox', reason: 'the inbox first: its page is the first the user sees');
     expect(
       g.requests.map(graphPath).where((p) => p.contains('deleteditems/childFolders')),

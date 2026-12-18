@@ -23,6 +23,8 @@ class ImpostazioniPage extends StatelessWidget {
     onAddAccount: () => unawaited(showAddAccountDialog(context)),
     onOpenAutoLabels: (accountId) =>
         unawaited(Routefly.push<void>(routePaths.impostazioni.$accountId.etichette.changes({'accountId': accountId}))),
+    onOpenNotifications: (accountId) =>
+        unawaited(Routefly.push<void>(routePaths.impostazioni.$accountId.notifiche.changes({'accountId': accountId}))),
   );
 }
 

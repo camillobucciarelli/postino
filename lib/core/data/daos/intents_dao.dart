@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/mail_action.dart';
+import '../../domain/message.dart';
 import '../action_codec.dart';
 import '../auto_labels_json.dart';
 import '../postino_database.dart';
@@ -200,17 +201,18 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
       ).getSingleOrNull() !=
       null;
 
-  /// The Etichettatura automatica (#109) puts [labelId] on the message as [queue] does, unless the message
-  /// has an Etichetta dell'utente or is gone, or the Etichetta is no longer automatica with the activation
-  /// [activatedAt] the classification used: checked in the same transaction, so what the user did after the
-  /// classification wins. False when skipped.
+  /// The Etichettatura automatica (#109) puts [labelId] on the message as [queue] does, unless the message has an
+  /// Etichetta dell'utente, is in Spam (where the Provider moves it, that would take it out) or is gone, or the
+  /// Etichetta is no longer automatica with the activation [activatedAt] the classification used: checked in the same
+  /// transaction, so what the user did after the classification wins. False when skipped.
   Future<bool> queueAutoLabel(String accountId, String messageId, String labelId, {required int activatedAt}) =>
       transaction(() async {
         final config = autoLabelsOf(await attachedDatabase.postinoSettingsDao.readRow(autoLabelsKey(accountId)));
         final label = config[labelId];
         if (label == null || !label.automatic || label.activatedAt != activatedAt) return false;
-        if (await hasUserLabel(accountId, messageId) ||
-            await attachedDatabase.attributesDao.read(accountId, messageId, labelAttribute(labelId)) == null) {
+        // Null when the message is gone.
+        final spam = await attachedDatabase.attributesDao.read(accountId, messageId, labelAttribute(spamLabelId));
+        if (spam != encodeValue(false) || await hasUserLabel(accountId, messageId)) {
           return false;
         }
         await queue(accountId, [messageId], ApplyLabel(labelId));

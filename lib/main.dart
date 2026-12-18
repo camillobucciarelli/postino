@@ -36,8 +36,10 @@ import 'core/domain/app_window.dart';
 import 'core/domain/error_log.dart';
 import 'core/domain/immediate_notifications.dart';
 import 'core/domain/immediate_notifications_use_case.dart';
+import 'core/domain/inbox_repository.dart';
 import 'core/domain/launch_at_login_use_case.dart';
-import 'core/domain/message.dart' show sentLabelId;
+import 'core/domain/mail_notification.dart';
+import 'core/domain/message.dart';
 import 'core/domain/notification_action.dart';
 import 'core/domain/notification_action_use_case.dart';
 import 'core/domain/notification_target.dart';
@@ -337,10 +339,7 @@ class _PostinoAppState() extends State<PostinoApp> {
   /// A Conversazione over the Posta unificata, whichever list was in front: its frame first, so Indietro comes back
   /// to it. An Account's summary opens its inbox, from where Indietro goes to the Posta unificata too (#210).
   void _open(NotificationTarget target) => unawaited(switch (target) {
-    ConversationTarget(:final conversation) =>
-      Routefly.navigate(routePaths.posta.path)
-          .then((_) => WidgetsBinding.instance.endOfFrame)
-          .then((_) => openConversation(conversation.accountId, conversation.conversationId)),
+    ConversationTarget(:final conversation) => _openNotified(conversation),
     AccountTarget(:final accountId) => Routefly.navigate(
       routePaths.posta.$accountId.path.changes({'accountId': accountId}),
     ),
@@ -362,6 +361,16 @@ class _PostinoAppState() extends State<PostinoApp> {
       return;
     }
     await Routefly.navigate(labelPath(accountId, sentLabelId));
+  }
+
+  /// The notified Conversazione over the Posta unificata; one that only Spam shows (#413), over the Spam of its
+  /// Account.
+  Future<void> _openNotified(ConversationKey conversation) async {
+    final (:accountId, :conversationId) = conversation;
+    final spam = await getIt<InboxRepository>().onlyInSpam(accountId, conversationId);
+    await Routefly.navigate(spam ? labelPath(accountId, spamLabelId) : routePaths.posta.path);
+    await WidgetsBinding.instance.endOfFrame;
+    openConversation(accountId, conversationId);
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:routefly/routefly.dart';
 
 import '../../features/posta/domain/inbox_sections.dart';
 import '../../main.dart' show routePaths;
+import '../route_paths.dart';
 
 /// What a `/posta` URI shows: the list, and the Conversazione or the Bozza open beside it.
 class const PostaRoute._({
@@ -35,7 +36,7 @@ class const PostaRoute._({
         ? uri.path
         : last != null && (last == routePaths.posta.path || Uri.parse(last).pathSegments[1] == detail.$1)
         ? last
-        : routePaths.posta.$accountId.path.changes({'accountId': detail.$1});
+        : accountPath(detail.$1);
     // /posta/<account>[/etichetta/<label>]: the docked drawer reads its selection from the list.
     final ls = Uri.parse(list).pathSegments;
     return PostaRoute._(
@@ -52,31 +53,15 @@ class const PostaRoute._({
   (String, String)? get detail => open ?? draft;
 }
 
-/// The path of an Etichetta's list; the id is percent-encoded, so a folder `cartella:Lavoro/Progetti` stays one segment.
-String labelPath(String accountId, String labelId) => routePaths.posta.$accountId.etichetta.$labelId.changes({
-  'accountId': accountId,
-  'labelId': Uri.encodeComponent(labelId),
-});
-
 /// Opens the composer of a Bozza. [from]: the Conversazione of [accountId] it was started from (Rispondi, Inoltra),
 /// where Invia goes back to; it travels in the URI, so Annulla invio reopens the Bozza with it too.
 void openDraft(String accountId, String messageId, {String? from}) => Routefly.navigate(
-  Uri(
-    path: routePaths.posta.$accountId.bozza.$messageId.changes({
-      'accountId': accountId,
-      'messageId': Uri.encodeComponent(messageId),
-    }),
-    queryParameters: from == null ? null : {'from': from},
-  ).toString(),
+  Uri(path: draftPath(accountId, messageId), queryParameters: from == null ? null : {'from': from}).toString(),
 );
 
 /// Opens a Conversazione.
-void openConversation(String accountId, String conversationId) => Routefly.navigate(
-  routePaths.posta.$accountId.conversazione.$conversationId.changes({
-    'accountId': accountId,
-    'conversationId': conversationId,
-  }),
-);
+void openConversation(String accountId, String conversationId) =>
+    Routefly.navigate(conversationPath(accountId, conversationId));
 
 /// Opens the search over the Posta view (#205), in [accountId] only, or in every Account: back pops to the view.
 /// The scope goes as the route's argument: a pushed route does not carry its query string to `Routefly.query`.

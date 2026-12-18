@@ -7,6 +7,7 @@ import '../../features/account/presentation/account_choices.dart';
 import '../../features/impostazioni/presentation/settings_index_view.dart';
 import '../../main.dart' show routePaths;
 import '../report_problem.dart';
+import '../route_paths.dart';
 
 /// `/impostazioni`: the Impostazioni, pushed over the Posta views; back pops to them.
 class ImpostazioniPage extends StatelessWidget {
@@ -21,10 +22,8 @@ class ImpostazioniPage extends StatelessWidget {
     onOpenSwipe: () => unawaited(Routefly.push<void>(routePaths.impostazioni.scorrimento)),
     onReportProblem: reportProblem,
     onAddAccount: () => unawaited(showAddAccountDialog(context)),
-    onOpenAutoLabels: (accountId) =>
-        unawaited(Routefly.push<void>(routePaths.impostazioni.$accountId.etichette.changes({'accountId': accountId}))),
-    onOpenNotifications: (accountId) =>
-        unawaited(Routefly.push<void>(routePaths.impostazioni.$accountId.notifiche.changes({'accountId': accountId}))),
+    onOpenAutoLabels: (accountId) => unawaited(Routefly.push<void>(autoLabelsPath(accountId))),
+    onOpenNotifications: (accountId) => unawaited(Routefly.push<void>(notificationSettingsPath(accountId))),
   );
 }
 

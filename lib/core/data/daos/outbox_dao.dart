@@ -30,8 +30,14 @@ class OutboxDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabase
       (select(outbox)..where((t) => _row(t, accountId, messageId))).getSingleOrNull();
 
   /// Annulla: removes the row unless a sender holds an unexpired claim on it (it is going now); true when removed.
-  Future<bool> cancel(String accountId, String messageId, int nowMs) async =>
-      await (delete(outbox)..where((t) => _row(t, accountId, messageId) & _unclaimed(t, nowMs))).go() > 0;
+  /// [onlyFailed]: only a row the Provider refused for good, in the same statement (a send still queued stays).
+  Future<bool> cancel(String accountId, String messageId, int nowMs, {bool onlyFailed = false}) async =>
+      await (delete(outbox)..where(
+            (t) =>
+                _row(t, accountId, messageId) & _unclaimed(t, nowMs) & (onlyFailed ? t.failed : const Constant(true)),
+          ))
+          .go() >
+      0;
 
   /// Removes the row of preparation [version] (a failed one); a newer row of the same Message-ID stays.
   Future<bool> drop(String accountId, String messageId, int version) async =>

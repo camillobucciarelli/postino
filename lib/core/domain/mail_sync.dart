@@ -49,7 +49,9 @@ abstract interface class MailSync() {
   /// Takes the message out of the outbox within the window, or once the Provider refused it for good;
   /// null when it already went (or was never queued). The Bozza stays, so the UI can reopen it: the result is its
   /// Message-ID, [messageId] itself, or a new one when a send was already attempted (its delivery is uncertain).
-  Future<String?> cancelSend(String accountId, String messageId);
+  /// [onlyFailed]: only a message the Provider refused for good (null for one still queued): what a notification,
+  /// whose tap any app can forge on Android, may take back.
+  Future<String?> cancelSend(String accountId, String messageId, {bool onlyFailed = false});
 
   /// Sends the Account's due outbox entries now; completes offline or Da ricollegare too, they stay queued.
   Future<void> flushOutbox(String accountId);

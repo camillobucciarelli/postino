@@ -31,7 +31,7 @@ import 'provider_search_status.dart';
 class const SearchScreen({
   super.key,
   required final VoidCallback onBack,
-  required final void Function(String accountId, String messageId) onOpenDraft,
+  required final void Function(String accountId, String messageId, {String? from}) onOpenDraft,
   final String? accountId,
   final String? labelId,
 }) extends StatefulWidget {
@@ -221,7 +221,7 @@ class _SearchScreenState() extends State<SearchScreen> with AccountsSignal {
                     accountId: _open!.$1,
                     conversationId: _open!.$2,
                     onBack: () => setState(() => _open = null),
-                    onOpenDraft: (id) => widget.onOpenDraft(_open!.$1, id),
+                    onOpenDraft: (id) => widget.onOpenDraft(_open!.$1, id, from: _open!.$2),
                     cursor: _cursor,
                     view: _view,
                   ),

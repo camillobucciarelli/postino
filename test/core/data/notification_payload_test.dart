@@ -46,6 +46,18 @@ void main() {
     expect(encodePayload(const AccountTarget('a1')), '["a1"]');
   });
 
+  test('the notification of a failed send carries its message and the Conversazione it answered (#422)', () {
+    const target = SentTarget('a1', messageId: '<m1@x>', conversationId: 't');
+    expect(decodePayload(encodePayload(target)), target);
+    const fresh = SentTarget('a1', messageId: '<m2@x>');
+    expect(decodePayload(encodePayload(fresh)), fresh);
+    expect(decodePayload('{"sent":1}'), isNull);
+  });
+
+  test('an older notification of a failed send, with its Account only, still opens', () {
+    expect(decodePayload('{"sent":"a1"}'), const SentTarget('a1'));
+  });
+
   test('the notification id is the same in every run, per message (#238)', () {
     // FNV-1a computed outside Dart: an Object.hash would differ between processes, so between two starts.
     expect(notificationId('a1', 'm1'), 100827275);

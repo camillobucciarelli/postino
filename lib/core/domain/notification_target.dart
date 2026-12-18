@@ -34,3 +34,22 @@ final class const AccountTarget(@override final String accountId) extends Notifi
   @override
   List<Object?> get props => [accountId];
 }
+
+/// The notification of a send that failed (#422): a tap reopens [messageId] as a Bozza, as its failed row in Inviati
+/// does, going back to [conversationId] after Invia; the Inviati of the Account when it is no longer there (or for an
+/// older notification, without it).
+final class const SentTarget(
+  @override final String accountId, {
+
+  /// The failed message.
+  final String? messageId,
+
+  /// The Conversazione it answered; null: a new message.
+  final String? conversationId,
+}) extends NotificationTarget {
+  /// Crea la destinazione.
+  this;
+
+  @override
+  List<Object?> get props => [accountId, messageId, conversationId];
+}

@@ -327,6 +327,10 @@ class const OutgoingMessage({
   /// Attachments taken over from another message (a forward, #37) or added from the device (#416): the adapter reads
   /// their bytes when it builds the MIME.
   final List<ForwardedAttachment> attachments = const [],
+
+  /// The Conversazione it was written from (a reply's, a forward's), where it goes back to after Invia; apart from
+  /// [conversationId], which a forward leaves null so it does not thread. Not stored with the Bozza: the composer sets it.
+  final String? origin,
 }) extends Equatable {
   /// Crea un messaggio in uscita; cc, bcc, references e allegati partono vuoti.
   this;
@@ -344,6 +348,7 @@ class const OutgoingMessage({
     references,
     conversationId,
     attachments,
+    origin,
   ];
 }
 

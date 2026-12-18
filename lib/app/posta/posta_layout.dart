@@ -6,7 +6,7 @@ import 'package:routefly/routefly.dart';
 
 import '../../core/domain/app_menu.dart';
 import '../../core/domain/message.dart' show draftLabelId, sentLabelId;
-import '../../core/domain/platform_services.dart' show Clock;
+import '../../core/domain/send_failures.dart';
 import '../../core/domain/settings_repository.dart';
 import '../../core/presentation/model_ready_notifier.dart';
 import '../../design_system/design_system.dart';
@@ -17,6 +17,7 @@ import '../../features/segnalazione/presentation/crash_report_prompt.dart';
 import '../../i18n/strings.g.dart';
 import '../../main.dart' show routePaths;
 import '../report_problem.dart';
+import 'draft_over.dart' show showQueued;
 import 'posta_routes.dart';
 import 'posta_views.dart';
 
@@ -41,10 +42,16 @@ class _PostaLayoutState() extends State<PostaLayout> {
   /// The Etichetta of the list shown, null for the Posta unificata and an Account's inbox.
   String? _labelId;
 
+  /// The Conversazione Invia of its reply went back to: it takes the focus once open, also beside the list (#422).
+  (String, String)? _focusOnOpen;
+
   /// What the keyboard shortcuts move: the list in front plugs itself in.
   final _cursor = ListCursor();
 
   late final StreamSubscription<void> _menu;
+
+  /// The sends that failed for good while the app is in front (#422).
+  late final StreamSubscription<SendFailure> _failures;
 
   /// The sidebar choice and the list width saved by an earlier run (null: none); the layout waits for it, so the bar does not jump.
   late final Future<(bool?, double?)> _saved = () async {
@@ -67,10 +74,24 @@ class _PostaLayoutState() extends State<PostaLayout> {
     _menu = GetIt.I<AppMenu>().refresh.listen((_) {
       if (mounted) unawaited(refreshMail(context));
     });
+    // Riprova reopens the failed message as a Bozza, as its row in Inviati does, back to its Conversazione after
+    // Invia. Queued behind the Snackbar on screen: the Annulla of another send stays until its window ends.
+    _failures = GetIt.I<SendFailures>().failed.listen((f) {
+      if (!mounted) return;
+      PostinoSnackbar.queue(
+        context,
+        message: context.t.inviati.failed,
+        actionLabel: context.t.inviati.retry,
+        onAction: () => unawaited(
+          reopenAsDraft(f.accountId, f.messageId, open: (a, id) => openDraft(a, id, from: f.conversationId)),
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_failures.cancel());
     unawaited(_menu.cancel());
     super.dispose();
   }
@@ -81,12 +102,14 @@ class _PostaLayoutState() extends State<PostaLayout> {
     final own = Routefly.of(context).route.uri.path;
     final uri = Routefly.currentUri;
     // Built from the URI, not from Routefly.query, so the outgoing view keeps its own params while it fades out.
-    final PostaRoute(:list, :open, :draft, :detail, :accountId, :labelId) = PostaRoute.parse(
+    final PostaRoute(:list, :open, :draft, :from, :detail, :accountId, :labelId) = PostaRoute.parse(
       uri,
       isLayout: Routefly.currentOriginalPath == own,
       last: _list,
     );
     if (detail == null) _list = list;
+    final focusDetail = open != null && open == _focusOnOpen;
+    if (focusDetail) _focusOnOpen = null;
     _accountId = accountId;
     _labelId = labelId;
     void back() => Routefly.navigate(list);
@@ -97,15 +120,18 @@ class _PostaLayoutState() extends State<PostaLayout> {
       // Message-ID alone: the route keeps the originating Account, which is not the sender picked in the composer.
       final now = Routefly.currentUri.pathSegments;
       if (now.length > 3 && now[2] == 'bozza' && now[3] == messageId) {
-        back();
+        // A reply goes back to the Conversazione it answered, with the focus; a new message to the list.
+        if (from == null) {
+          back();
+        } else {
+          _focusOnOpen = (now[1], from);
+          openConversation(now[1], from);
+        }
       }
-      PostinoSnackbar.show(
+      showQueued(
         context,
-        message: context.t.composizione.queued,
-        actionLabel: context.t.composizione.undo,
-        until: until,
-        now: GetIt.I<Clock>().now,
-        onAction: () => reopenAsDraft(accountId, messageId),
+        until,
+        onUndo: () => reopenAsDraft(accountId, messageId, open: (a, id) => openDraft(a, id, from: from)),
       );
     }
 
@@ -152,7 +178,7 @@ class _PostaLayoutState() extends State<PostaLayout> {
                                 _ => postaUnifiedView(selected: open, cursor: _cursor),
                               },
                               detail: draft != null
-                                  ? postaComposerView(draft.$1, draft.$2, onClose: back, onQueued: queued)
+                                  ? postaComposerView(draft.$1, draft.$2, onClose: back, onQueued: queued, from: from)
                                   : open == null
                                   ? null
                                   : postaConversationView(
@@ -160,10 +186,11 @@ class _PostaLayoutState() extends State<PostaLayout> {
                                       open.$2,
                                       onBack: back,
                                       cursor: _cursor,
-                                      onOpenDraft: (id) => openDraft(open.$1, id),
+                                      onOpenDraft: (id) => openDraft(open.$1, id, from: open.$2),
                                       view: labelId,
                                     ),
                               detailKey: detail,
+                              focusDetail: focusDetail,
                               empty: Builder(
                                 builder: (context) => PostinoEmptyState(
                                   title: context.t.conversazione.selectTitle,

@@ -171,7 +171,7 @@ class PostinoDatabase(super.e) extends _$PostinoDatabase {
   }
 
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -277,6 +277,9 @@ class PostinoDatabase(super.e) extends _$PostinoDatabase {
       // Before v13 the outbox was just created above, with it.
       if (from >= 13 && from < 21 && !await _hasColumn('outbox', 'smtp_sent_at')) {
         await m.addColumn(outbox, outbox.smtpSentAt);
+      }
+      if (from >= 13 && from < 25 && !await _hasColumn('outbox', 'origin')) {
+        await m.addColumn(outbox, outbox.origin);
       }
       if (from < 24) {
         // v24: the Accounts already here join the synced voci (ADR 0016) as the voci written before the sync did:

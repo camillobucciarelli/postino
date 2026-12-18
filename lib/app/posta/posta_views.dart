@@ -151,24 +151,36 @@ Widget postaSentView(String accountId, {(String, String)? selected, ListCursor? 
   ),
 );
 
-/// Annulla invio of a queued or failed message: when it is still ours, it reopens as a Bozza.
-Future<void> reopenAsDraft(String accountId, String messageId) async {
-  final id = await GetIt.I<MailSync>().cancelSend(accountId, messageId);
-  if (id != null) openDraft(accountId, id);
+/// Annulla invio of a queued or failed message: when it is still ours, it reopens as a Bozza; false when it is not.
+/// [open] opens it (by default replacing the view: Annulla invio from a page over the search puts it back over).
+/// [onlyFailed]: only a message whose send failed ([MailSync.cancelSend]).
+Future<bool> reopenAsDraft(
+  String accountId,
+  String messageId, {
+  void Function(String accountId, String messageId) open = openDraft,
+  bool onlyFailed = false,
+}) async {
+  final id = await GetIt.I<MailSync>().cancelSend(accountId, messageId, onlyFailed: onlyFailed);
+  if (id == null) return false;
+  open(accountId, id);
+  return true;
 }
 
-/// The composer of a Bozza; its params come from the URI, so a new one is a new view.
+/// The composer of a Bozza; its params come from the URI, so a new one is a new view. [from]: the Conversazione it
+/// is written from.
 Widget postaComposerView(
   String accountId,
   String messageId, {
   required VoidCallback onClose,
   required void Function(String accountId, String messageId, DateTime until) onQueued,
+  String? from,
 }) => ComposerView(
   key: ValueKey('draft-$accountId/$messageId'),
   accountId: accountId,
   messageId: messageId,
   onClose: onClose,
   onQueued: onQueued,
+  origin: from,
 );
 
 /// An open Conversazione; its params come from the URI, so a new one is a new view.

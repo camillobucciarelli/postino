@@ -13,6 +13,7 @@ import '../../domain/message.dart';
 import '../../domain/outbox_repository.dart';
 import '../../domain/platform_services.dart';
 import '../../domain/result.dart';
+import '../../domain/send_failures.dart';
 import '../../domain/send_limit.dart';
 import '../daos/outbox_dao.dart';
 import '../mime.dart';
@@ -133,15 +134,22 @@ class OutboxSender(
     return Ok(sendAfter);
   }
 
-  Future<String?> cancelSend(String accountId, String messageId) async {
-    await _sendTimers.remove((accountId, messageId))?.cancel();
+  Future<String?> cancelSend(String accountId, String messageId, {bool onlyFailed = false}) async {
     final item = await _outbox.outgoing(accountId, messageId);
+    // A row still queued keeps its timer too; the delete below checks failed again, in the same statement.
+    if (onlyFailed && !(item?.failed ?? false)) return null;
+    await _sendTimers.remove((accountId, messageId))?.cancel();
     // SMTP already delivered it (#175): only the copy in Inviati is left, which the replay finishes; no edit to resend.
     if (item != null && item.submitted) return null;
     final attempted = item?.attempted ?? false;
     // Not behind the Account's queue: a replay waiting on a slow upload would send the row first.
     // The claim in the database refuses the cancel of a row that is going now (false).
-    final cancelled = await _outbox.cancelOutgoing(accountId, messageId, _clock.now().millisecondsSinceEpoch);
+    final cancelled = await _outbox.cancelOutgoing(
+      accountId,
+      messageId,
+      _clock.now().millisecondsSinceEpoch,
+      onlyFailed: onlyFailed,
+    );
     await _releaseIfEmpty(accountId);
     if (!cancelled) return null;
     final account = attempted ? await _account(accountId) : null;
@@ -199,6 +207,12 @@ class OutboxSender(
           await _outbox.outgoingFailed(accountId, row.messageId);
           debugPrint('[sync] $accountId: send refused ${row.messageId}, $f');
           _log.failure('send $accountId', f);
+          await GetIt.I<SendFailures>().report((
+            accountId: accountId,
+            messageId: row.messageId,
+            // ponytail: rows queued before v25 have no origin; their threading id is the best guess.
+            conversationId: row.origin ?? row.conversationId,
+          ), subject: (await _outbox.localDraft(accountId, row.messageId))?.draft.subject ?? '');
         // Rate limited: the Account waits for the deadline, as after a sync; the rest stays queued.
         case Err(failure: final f && RateLimitFailure(:final retryAfter?)):
           _log.failure('send $accountId', f);

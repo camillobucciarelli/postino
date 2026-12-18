@@ -54,6 +54,7 @@ void main() {
       await notifications.start(
         channelName: 'Posta nuova',
         openLabel: 'Apri',
+        sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n nuovi messaggi',
         actionLabel: (a) => a.name,
         onAction: (_) {},

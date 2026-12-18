@@ -26,7 +26,7 @@ class const InboxSectionScreen({
   super.key,
   required final InboxSection section,
   required final VoidCallback onBack,
-  required final void Function(String accountId, String messageId) onOpenDraft,
+  required final void Function(String accountId, String messageId, {String? from}) onOpenDraft,
   required final VoidCallback onSearch,
   final String? accountId,
 }) extends StatefulWidget {
@@ -112,7 +112,7 @@ class _InboxSectionScreenState() extends State<InboxSectionScreen> with Accounts
                       accountId: _open!.$1,
                       conversationId: _open!.$2,
                       onBack: _close,
-                      onOpenDraft: (id) => widget.onOpenDraft(_open!.$1, id),
+                      onOpenDraft: (id) => widget.onOpenDraft(_open!.$1, id, from: _open!.$2),
                       cursor: _cursor,
                     ),
               detailKey: _open,

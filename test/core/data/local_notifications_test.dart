@@ -22,6 +22,9 @@ void main() {
   /// The title and body each notification was last shown with.
   late Map<int, ({String? title, String? body})> texts;
 
+  /// The payload each notification was last shown with.
+  late Map<int, String?> payloads;
+
   /// Shown, yet not listed yet: Android posts asynchronously.
   late Set<int> lagging;
 
@@ -32,6 +35,9 @@ void main() {
   /// Every post of the summary of a1.
   late List<String?> summaryPosts;
   late LocalNotifications notifications;
+
+  /// The Android channel (id, name) each notification was shown on.
+  late Map<int, ({String? id, String? name})> channels;
 
   /// The buttons of each notification shown: id → action id → title.
   late Map<int, Map<String, String>> buttons;
@@ -63,7 +69,9 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     shown = {};
+    channels = {};
     texts = {};
+    payloads = {};
     lagging = {};
     deferCancels = false;
     summaryPosts = [];
@@ -85,6 +93,8 @@ void main() {
           final id = map['id'] as int;
           shown[id] = specifics?['groupKey'] as String?;
           texts[id] = (title: map['title'] as String?, body: map['body'] as String?);
+          payloads[id] = map['payload'] as String?;
+          channels[id] = (id: specifics?['channelId'] as String?, name: specifics?['channelName'] as String?);
           if (id == groupId('a1')) summaryPosts.add(map['title'] as String?);
           buttons[id] = {
             for (final a in (specifics?['actions'] as List?) ?? const [])
@@ -110,6 +120,7 @@ void main() {
     await notifications.start(
       channelName: 'Posta nuova',
       openLabel: 'Apri',
+      sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n nuovi messaggi',
       actionLabel: (a) => 'label-${a.name}',
       onAction: actions.add,
@@ -143,6 +154,24 @@ void main() {
     expect(buttons[notificationId('a1', 'm1')], {'delete': 'label-delete', 'star': 'label-star'});
   });
 
+  test(
+    'a failed send is a notification of its own, outside the Account group, whose tap opens its message (#422)',
+    () async {
+      const failure = (accountId: 'a1', messageId: '<m1@x>', conversationId: 't');
+      await notifications.sendFailed(failure, subject: 'Saluti');
+
+      final id = notificationId('a1', '<m1@x>');
+      expect(texts[id], (title: 'Invio non riuscito', body: 'Saluti'), reason: 'the title given at start');
+      expect(shown[id], isNull, reason: 'no group: it is not new mail');
+      expect(channels[id], (
+        id: 'send_failed',
+        name: 'Invio non riuscito',
+      ), reason: 'a channel of its own, not new_mail');
+      await respond('', payload: payloads[id]);
+      expect(taps, [const SentTarget('a1', messageId: '<m1@x>', conversationId: 't')]);
+    },
+  );
+
   test('macOS: a button runs its Azione on the Conversazione; a tap on the notification opens it', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     MacOSFlutterLocalNotificationsPlugin.registerWith();
@@ -152,6 +181,7 @@ void main() {
     await macos.start(
       channelName: 'Posta nuova',
       openLabel: 'Apri',
+      sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n',
       actionLabel: (a) => a.name,
       onAction: actions.add,
@@ -183,6 +213,7 @@ void main() {
       await headless.start(
         channelName: 'Posta nuova',
         openLabel: 'Apri',
+        sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n nuovi messaggi',
         actionLabel: (a) => a.name,
         onAction: actions.add,
@@ -211,6 +242,7 @@ void main() {
       final target = await cold.start(
         channelName: 'Posta nuova',
         openLabel: 'Apri',
+        sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n nuovi messaggi',
         actionLabel: (a) => a.name,
         onAction: actions.add,
@@ -227,6 +259,7 @@ void main() {
     await LocalNotifications().start(
       channelName: 'Posta nuova',
       openLabel: 'Apri',
+      sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n',
       actionLabel: (a) => a.name,
       onAction: null,
@@ -255,6 +288,7 @@ void main() {
     final target = await LocalNotifications().start(
       channelName: 'Posta nuova',
       openLabel: 'Apri',
+      sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n',
       actionLabel: (a) => a.name,
       onAction: launched.add,
@@ -271,6 +305,7 @@ void main() {
       await LocalNotifications().start(
         channelName: 'Posta nuova',
         openLabel: 'Apri',
+        sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n',
         actionLabel: (a) => a.name,
         onAction: launched.add,
@@ -295,6 +330,7 @@ void main() {
       return LocalNotifications().start(
         channelName: 'Posta nuova',
         openLabel: 'Apri',
+        sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n',
         actionLabel: (a) => a.name,
         onAction: actions.add,
@@ -333,6 +369,7 @@ void main() {
     await ios.start(
       channelName: 'Posta nuova',
       openLabel: 'Apri',
+      sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n',
       actionLabel: (a) => a.name,
       onAction: (_) {},

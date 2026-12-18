@@ -16,6 +16,9 @@ class const PostaRoute._({
   /// (account, Message-ID) of the Bozza open in the composer.
   required final (String, String)? draft,
 
+  /// The Conversazione (of the Bozza's Account) the Bozza was started from: where Invia goes back to.
+  required final String? from,
+
   /// The Account and Etichetta of [list].
   required final String? accountId,
   required final String? labelId,
@@ -39,6 +42,7 @@ class const PostaRoute._({
       list: list,
       open: open,
       draft: draft,
+      from: draft == null ? null : uri.queryParameters['from'],
       accountId: ls.length > 1 ? ls[1] : null,
       labelId: ls.length > 3 ? ls[3] : null,
     );
@@ -54,12 +58,16 @@ String labelPath(String accountId, String labelId) => routePaths.posta.$accountI
   'labelId': Uri.encodeComponent(labelId),
 });
 
-/// Opens the composer of a Bozza.
-void openDraft(String accountId, String messageId) => Routefly.navigate(
-  routePaths.posta.$accountId.bozza.$messageId.changes({
-    'accountId': accountId,
-    'messageId': Uri.encodeComponent(messageId),
-  }),
+/// Opens the composer of a Bozza. [from]: the Conversazione of [accountId] it was started from (Rispondi, Inoltra),
+/// where Invia goes back to; it travels in the URI, so Annulla invio reopens the Bozza with it too.
+void openDraft(String accountId, String messageId, {String? from}) => Routefly.navigate(
+  Uri(
+    path: routePaths.posta.$accountId.bozza.$messageId.changes({
+      'accountId': accountId,
+      'messageId': Uri.encodeComponent(messageId),
+    }),
+    queryParameters: from == null ? null : {'from': from},
+  ).toString(),
 );
 
 /// Opens a Conversazione.

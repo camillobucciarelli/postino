@@ -4990,6 +4990,15 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _versionMeta = const VerificationMeta(
     'version',
   );
@@ -5073,6 +5082,7 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
     subject,
     body,
     conversationId,
+    origin,
     version,
     sendAfter,
     claimedUntil,
@@ -5160,6 +5170,12 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
           data['conversation_id']!,
           _conversationIdMeta,
         ),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
       );
     }
     if (data.containsKey('version')) {
@@ -5253,6 +5269,10 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
         DriftSqlType.string,
         data['${effectivePrefix}conversation_id'],
       ),
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      ),
       version: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}version'],
@@ -5307,6 +5327,10 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
   /// The Gmail thread of a reply or forward (#37), sent with it so it threads in Inviati too.
   final String? conversationId;
 
+  /// The Conversazione it was written from (a forward's too, which has no [conversationId]), where its Bozza goes
+  /// back to after Invia (#422); null for a new message, and for the rows queued before v25.
+  final String? origin;
+
   /// Identifies one preparation of this row: a stale preparation (cancelled, then Invia again) cannot fill or drop the new row.
   final int version;
 
@@ -5336,6 +5360,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     required this.subject,
     required this.body,
     this.conversationId,
+    this.origin,
     required this.version,
     required this.sendAfter,
     this.claimedUntil,
@@ -5356,6 +5381,9 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     map['body'] = Variable<String>(body);
     if (!nullToAbsent || conversationId != null) {
       map['conversation_id'] = Variable<String>(conversationId);
+    }
+    if (!nullToAbsent || origin != null) {
+      map['origin'] = Variable<String>(origin);
     }
     map['version'] = Variable<int>(version);
     map['send_after'] = Variable<int>(sendAfter);
@@ -5383,6 +5411,9 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       conversationId: conversationId == null && nullToAbsent
           ? const Value.absent()
           : Value(conversationId),
+      origin: origin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(origin),
       version: Value(version),
       sendAfter: Value(sendAfter),
       claimedUntil: claimedUntil == null && nullToAbsent
@@ -5411,6 +5442,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       subject: serializer.fromJson<String>(json['subject']),
       body: serializer.fromJson<String>(json['body']),
       conversationId: serializer.fromJson<String?>(json['conversationId']),
+      origin: serializer.fromJson<String?>(json['origin']),
       version: serializer.fromJson<int>(json['version']),
       sendAfter: serializer.fromJson<int>(json['sendAfter']),
       claimedUntil: serializer.fromJson<int?>(json['claimedUntil']),
@@ -5432,6 +5464,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       'subject': serializer.toJson<String>(subject),
       'body': serializer.toJson<String>(body),
       'conversationId': serializer.toJson<String?>(conversationId),
+      'origin': serializer.toJson<String?>(origin),
       'version': serializer.toJson<int>(version),
       'sendAfter': serializer.toJson<int>(sendAfter),
       'claimedUntil': serializer.toJson<int?>(claimedUntil),
@@ -5451,6 +5484,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     String? subject,
     String? body,
     Value<String?> conversationId = const Value.absent(),
+    Value<String?> origin = const Value.absent(),
     int? version,
     int? sendAfter,
     Value<int?> claimedUntil = const Value.absent(),
@@ -5469,6 +5503,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     conversationId: conversationId.present
         ? conversationId.value
         : this.conversationId,
+    origin: origin.present ? origin.value : this.origin,
     version: version ?? this.version,
     sendAfter: sendAfter ?? this.sendAfter,
     claimedUntil: claimedUntil.present ? claimedUntil.value : this.claimedUntil,
@@ -5491,6 +5526,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       conversationId: data.conversationId.present
           ? data.conversationId.value
           : this.conversationId,
+      origin: data.origin.present ? data.origin.value : this.origin,
       version: data.version.present ? data.version.value : this.version,
       sendAfter: data.sendAfter.present ? data.sendAfter.value : this.sendAfter,
       claimedUntil: data.claimedUntil.present
@@ -5516,6 +5552,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
           ..write('subject: $subject, ')
           ..write('body: $body, ')
           ..write('conversationId: $conversationId, ')
+          ..write('origin: $origin, ')
           ..write('version: $version, ')
           ..write('sendAfter: $sendAfter, ')
           ..write('claimedUntil: $claimedUntil, ')
@@ -5537,6 +5574,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     subject,
     body,
     conversationId,
+    origin,
     version,
     sendAfter,
     claimedUntil,
@@ -5557,6 +5595,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
           other.subject == this.subject &&
           other.body == this.body &&
           other.conversationId == this.conversationId &&
+          other.origin == this.origin &&
           other.version == this.version &&
           other.sendAfter == this.sendAfter &&
           other.claimedUntil == this.claimedUntil &&
@@ -5575,6 +5614,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
   final Value<String> subject;
   final Value<String> body;
   final Value<String?> conversationId;
+  final Value<String?> origin;
   final Value<int> version;
   final Value<int> sendAfter;
   final Value<int?> claimedUntil;
@@ -5592,6 +5632,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     this.subject = const Value.absent(),
     this.body = const Value.absent(),
     this.conversationId = const Value.absent(),
+    this.origin = const Value.absent(),
     this.version = const Value.absent(),
     this.sendAfter = const Value.absent(),
     this.claimedUntil = const Value.absent(),
@@ -5610,6 +5651,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     required String subject,
     required String body,
     this.conversationId = const Value.absent(),
+    this.origin = const Value.absent(),
     required int version,
     required int sendAfter,
     this.claimedUntil = const Value.absent(),
@@ -5637,6 +5679,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     Expression<String>? subject,
     Expression<String>? body,
     Expression<String>? conversationId,
+    Expression<String>? origin,
     Expression<int>? version,
     Expression<int>? sendAfter,
     Expression<int>? claimedUntil,
@@ -5655,6 +5698,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
       if (subject != null) 'subject': subject,
       if (body != null) 'body': body,
       if (conversationId != null) 'conversation_id': conversationId,
+      if (origin != null) 'origin': origin,
       if (version != null) 'version': version,
       if (sendAfter != null) 'send_after': sendAfter,
       if (claimedUntil != null) 'claimed_until': claimedUntil,
@@ -5675,6 +5719,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     Value<String>? subject,
     Value<String>? body,
     Value<String?>? conversationId,
+    Value<String?>? origin,
     Value<int>? version,
     Value<int>? sendAfter,
     Value<int?>? claimedUntil,
@@ -5693,6 +5738,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
       subject: subject ?? this.subject,
       body: body ?? this.body,
       conversationId: conversationId ?? this.conversationId,
+      origin: origin ?? this.origin,
       version: version ?? this.version,
       sendAfter: sendAfter ?? this.sendAfter,
       claimedUntil: claimedUntil ?? this.claimedUntil,
@@ -5733,6 +5779,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
     if (conversationId.present) {
       map['conversation_id'] = Variable<String>(conversationId.value);
     }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
     if (version.present) {
       map['version'] = Variable<int>(version.value);
     }
@@ -5769,6 +5818,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxRow> {
           ..write('subject: $subject, ')
           ..write('body: $body, ')
           ..write('conversationId: $conversationId, ')
+          ..write('origin: $origin, ')
           ..write('version: $version, ')
           ..write('sendAfter: $sendAfter, ')
           ..write('claimedUntil: $claimedUntil, ')
@@ -9226,6 +9276,7 @@ typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
   required String subject,
   required String body,
   Value<String?> conversationId,
+  Value<String?> origin,
   required int version,
   required int sendAfter,
   Value<int?> claimedUntil,
@@ -9244,6 +9295,7 @@ typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
   Value<String> subject,
   Value<String> body,
   Value<String?> conversationId,
+  Value<String?> origin,
   Value<int> version,
   Value<int> sendAfter,
   Value<int?> claimedUntil,
@@ -9304,6 +9356,11 @@ class $$OutboxTableFilterComposer
 
   ColumnFilters<String> get conversationId => $composableBuilder(
     column: $table.conversationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9392,6 +9449,11 @@ class $$OutboxTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get version => $composableBuilder(
     column: $table.version,
     builder: (column) => ColumnOrderings(column),
@@ -9463,6 +9525,9 @@ class $$OutboxTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
   GeneratedColumn<int> get version =>
       $composableBuilder(column: $table.version, builder: (column) => column);
 
@@ -9526,6 +9591,7 @@ class $$OutboxTableTableManager
                 Value<String> subject = const Value.absent(),
                 Value<String> body = const Value.absent(),
                 Value<String?> conversationId = const Value.absent(),
+                Value<String?> origin = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<int> sendAfter = const Value.absent(),
                 Value<int?> claimedUntil = const Value.absent(),
@@ -9543,6 +9609,7 @@ class $$OutboxTableTableManager
                 subject: subject,
                 body: body,
                 conversationId: conversationId,
+                origin: origin,
                 version: version,
                 sendAfter: sendAfter,
                 claimedUntil: claimedUntil,
@@ -9562,6 +9629,7 @@ class $$OutboxTableTableManager
                 required String subject,
                 required String body,
                 Value<String?> conversationId = const Value.absent(),
+                Value<String?> origin = const Value.absent(),
                 required int version,
                 required int sendAfter,
                 Value<int?> claimedUntil = const Value.absent(),
@@ -9579,6 +9647,7 @@ class $$OutboxTableTableManager
                 subject: subject,
                 body: body,
                 conversationId: conversationId,
+                origin: origin,
                 version: version,
                 sendAfter: sendAfter,
                 claimedUntil: claimedUntil,

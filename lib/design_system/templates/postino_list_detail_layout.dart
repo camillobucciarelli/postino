@@ -51,6 +51,10 @@ class const PostinoListDetailLayout({
   /// Changes when another item opens; the outgoing [detail] must carry its own params.
   final Object? detailKey,
 
+  /// The [detail] of a new [detailKey] takes the focus in two panes too (a Conversazione back from the composer of
+  /// its reply, #422); one pane always gives it the focus.
+  final bool focusDetail = false,
+
   /// The preferred list width saved by an earlier run; null: the default.
   final double? listWidth,
 
@@ -149,14 +153,22 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
   }
 
   /// One pane only: the full-page detail takes the focus, not the list hidden under it.
-  /// Two panes leave the focus where it is (on the list's selected row).
-  void _focusDetail() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted || widget.detail == null || MediaQuery.sizeOf(context).width >= PostinoSize.breakpointListDetail) {
-      return;
+  /// Two panes leave the focus where it is (on the list's selected row), unless [wide] asks for the detail too
+  /// ([PostinoListDetailLayout.focusDetail]): then it goes in once the detail has something to focus ([frames] left
+  /// to wait: the fade-through builds it after the old one is gone).
+  // ponytail: a detail with nothing to focus for that long keeps the focus where it is.
+  void _focusDetail({bool wide = false, int frames = 60}) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || widget.detail == null) return;
+    if (MediaQuery.sizeOf(context).width >= PostinoSize.breakpointListDetail) {
+      if (!wide) return;
+      if (_detailFocus.traversalDescendants.isEmpty) {
+        if (frames > 0) _focusDetail(wide: true, frames: frames - 1);
+        return;
+      }
     }
     // The back button, named explicitly: the controls of the AppBar come first. A control scrolled
     // under the bar has a positive top, so position alone cannot tell it from the button.
-    // Without an AppBar (two panes never get here) the first on screen wins; a header scrolled
+    // Without an AppBar (two panes) the first on screen wins; a header scrolled
     // out above (negative top) is mounted but not on screen: skipped.
     final all = _detailFocus.traversalDescendants;
     final bar = all.where((n) => n.context?.findAncestorWidgetOfExactType<AppBar>() != null).toList();
@@ -172,7 +184,7 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
   void didUpdateWidget(PostinoListDetailLayout old) {
     super.didUpdateWidget(old);
     if (widget.detail != null && (old.detail == null || old.detailKey != widget.detailKey)) {
-      _focusDetail();
+      _focusDetail(wide: widget.focusDetail);
     }
     // The outgoing detail may still be on screen; older ones are gone.
     _detailKeys.removeWhere((k, _) => k != widget.detailKey && k != old.detailKey);
@@ -275,9 +287,12 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
             // The empty state has no Scaffold of its own: without a Material its Text gets the debug yellow underline.
             child: Material(
               type: MaterialType.transparency,
-              child: PostinoFadeThrough(
-                transitionKey: widget.detailKey ?? const _Empty(),
-                child: widget.detail != null ? _keyed(widget.detailKey, widget.detail!) : widget.empty,
+              child: Focus(
+                focusNode: _detailFocus,
+                child: PostinoFadeThrough(
+                  transitionKey: widget.detailKey ?? const _Empty(),
+                  child: widget.detail != null ? _keyed(widget.detailKey, widget.detail!) : widget.empty,
+                ),
               ),
             ),
           ),

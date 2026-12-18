@@ -51,7 +51,7 @@ class GraphSearch(final GraphHttp _graph, final GraphFolders _folders) {
       if (items.isNotEmpty) synced ??= {for (final f in await _folders.list()) f.id: f.labelId};
       for (final j in items) {
         final label = synced![j['parentFolderId']];
-        if (label == null) continue;
+        if (label == null || label == spamLabelId) continue;
         final m = parseGraphMessage(j, labelId: label);
         if (!graphSearchKeeps(query, m)) continue;
         conversations.add(m.conversationId);

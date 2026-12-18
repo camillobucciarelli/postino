@@ -318,6 +318,14 @@
     "errorEmptyLevel": "Ogni livello ha bisogno di un nome: niente «/» all'inizio, alla fine o doppie.",
     "errorDuplicate": "Esiste già un'Etichetta con questo nome."
   },
+  "notificheEtichette": {
+    "title": "Notifiche",
+    "page": "Impostazioni · $account",
+    "intro": "Scegli per quali Etichette ricevere una notifica quando arriva posta nuova su questo dispositivo.",
+    "labels": "Etichette",
+    "spam": "Spam",
+    "semantics": "$label, $account"
+  },
   "etichetteAutomatiche": {
     "title": "Etichette automatiche",
     "page": "Impostazioni · $account",

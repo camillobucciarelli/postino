@@ -24,6 +24,9 @@ class const PostinoSwitchRow({
 
   /// Chiamata con il nuovo valore; se nulla la riga è disabilitata.
   required final ValueChanged<bool>? onChanged,
+
+  /// What the screen reader says instead of [title], where the title alone does not tell the rows apart.
+  final String? semanticsLabel,
 }) extends StatelessWidget {
   /// Crea la riga con l'interruttore.
   this;
@@ -51,7 +54,11 @@ class const PostinoSwitchRow({
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: PostinoSpacing.s1,
                         children: [
-                          Text(title, style: PostinoText.label.copyWith(color: change == null ? c.inkDisabled : c.ink)),
+                          Text(
+                            title,
+                            semanticsLabel: semanticsLabel,
+                            style: PostinoText.label.copyWith(color: change == null ? c.inkDisabled : c.ink),
+                          ),
                           // Informational, so selectable and copiable (the reason of a failure, too); the title is a label.
                           if (description case final d?)
                             PostinoSelectable(

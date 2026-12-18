@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/auto_labels_repository.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/main.dart';
 
 import '../../../support/fake_mail_provider.dart';
@@ -48,6 +49,13 @@ void main() {
     a.deliver(msg('2', subject: 'Volo per Oporto', date: after, isRead: true, labelIds: const []));
     await sync();
     expect(a.labelCalls, [('2', _viaggi, true)]);
+  });
+
+  test('new mail in Spam stays there: no Etichetta (on Microsoft it would move it out)', () async {
+    await sync();
+    a.deliver(msg('2', subject: 'Volo per Oporto', date: after, labelIds: const [spamLabelId]));
+    await sync();
+    expect(a.labelCalls, isEmpty);
   });
 
   test('the model not ready: no Etichetta', () async {

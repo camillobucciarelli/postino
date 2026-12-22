@@ -10,6 +10,7 @@ import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/mail_sync.dart';
 import 'package:postino/design_system/design_system.dart';
+import 'package:postino/features/posta/presentation/conflicts_screen.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
 import 'package:routefly/routefly.dart';
@@ -72,6 +73,8 @@ void main() {
       unawaited(Routefly.navigate('/posta/a'));
       await tester.pumpAndSettle();
       expect(title(tester), '1 conflitto');
+      await openList(tester);
+      expect(tester.widget<ConflictsScreen>(find.byType(ConflictsScreen)).accountId, 'a');
     });
 
     testWidgets('no banner for another attribute changed elsewhere', (tester) async {

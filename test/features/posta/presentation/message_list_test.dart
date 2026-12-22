@@ -7,7 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:postino/app/posta/posta_routes.dart' show labelPath;
+import 'package:postino/app/route_paths.dart' show labelPath;
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/mail_action.dart' show readAttribute, starredAttribute;
 import 'package:postino/core/domain/message.dart';

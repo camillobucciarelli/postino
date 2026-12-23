@@ -3,21 +3,21 @@
 part of 'main.dart';
 
 List<RouteEntity> get routes => [
-  RouteEntity(key: '/conflitti', uri: Uri.parse('/conflitti'), routeBuilder: b0Builder),
-  RouteEntity(key: '/impostazioni', uri: Uri.parse('/impostazioni'), routeBuilder: b1Builder),
-  RouteEntity(
-    key: '/impostazioni/[accountId]/notifiche',
-    uri: Uri.parse('/impostazioni/[accountId]/notifiche'),
-    routeBuilder: b2Builder,
-  ),
+  RouteEntity(key: '/cerca', uri: Uri.parse('/cerca'), routeBuilder: b0Builder),
+  RouteEntity(key: '/conflitti', uri: Uri.parse('/conflitti'), routeBuilder: b1Builder),
   RouteEntity(
     key: '/impostazioni/[accountId]/etichette',
     uri: Uri.parse('/impostazioni/[accountId]/etichette'),
+    routeBuilder: b2Builder,
+  ),
+  RouteEntity(
+    key: '/impostazioni/[accountId]/notifiche',
+    uri: Uri.parse('/impostazioni/[accountId]/notifiche'),
     routeBuilder: b3Builder,
   ),
   RouteEntity(key: '/impostazioni/dispositivo', uri: Uri.parse('/impostazioni/dispositivo'), routeBuilder: b4Builder),
-  RouteEntity(key: '/impostazioni/scorrimento', uri: Uri.parse('/impostazioni/scorrimento'), routeBuilder: b5Builder),
-  RouteEntity(key: '/posta', uri: Uri.parse('/posta'), routeBuilder: b6Builder),
+  RouteEntity(key: '/impostazioni', uri: Uri.parse('/impostazioni'), routeBuilder: b5Builder),
+  RouteEntity(key: '/impostazioni/scorrimento', uri: Uri.parse('/impostazioni/scorrimento'), routeBuilder: b6Builder),
   RouteEntity(
     key: '/posta/[accountId]/bozza/[messageId]',
     parent: '/posta',
@@ -42,19 +42,20 @@ List<RouteEntity> get routes => [
     uri: Uri.parse('/posta/[accountId]'),
     routeBuilder: b10Builder,
   ),
-  RouteEntity(key: '/sezione', uri: Uri.parse('/sezione'), routeBuilder: b11Builder),
-  RouteEntity(key: '/cerca', uri: Uri.parse('/cerca'), routeBuilder: b12Builder),
+  RouteEntity(key: '/posta', uri: Uri.parse('/posta'), routeBuilder: b11Builder),
+  RouteEntity(key: '/sezione', uri: Uri.parse('/sezione'), routeBuilder: b12Builder),
 ];
 
 const routePaths = (
   path: '/',
+  cerca: '/cerca',
   conflitti: '/conflitti',
   impostazioni: (
     path: '/impostazioni',
     $accountId: (
       path: '/impostazioni/[accountId]',
-      notifiche: '/impostazioni/[accountId]/notifiche',
       etichette: '/impostazioni/[accountId]/etichette',
+      notifiche: '/impostazioni/[accountId]/notifiche',
     ),
     dispositivo: '/impostazioni/dispositivo',
     scorrimento: '/impostazioni/scorrimento',
@@ -72,5 +73,4 @@ const routePaths = (
     ),
   ),
   sezione: '/sezione',
-  cerca: '/cerca',
 );

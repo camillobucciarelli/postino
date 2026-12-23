@@ -5,7 +5,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-String _read(String path) => File(path).readAsStringSync();
+/// With `\n` line ends: a Windows checkout may have `\r\n`.
+String _read(String path) => File(path).readAsStringSync().replaceAll('\r\n', '\n');
 
 void main() {
   test("Store-Info.plist is Info.plist without Sparkle's SU* keys", () {

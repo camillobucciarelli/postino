@@ -88,7 +88,8 @@ void main() {
     final opened = h.links.opened.single;
     expect(opened.scheme, 'file');
     expect(opened.pathSegments.last, 'Contratto.pdf');
-    expect(h.fs.file(opened.toFilePath()).lengthSync(), 88 * 1024);
+    // The Harness has a POSIX file system on every host.
+    expect(h.fs.file(opened.toFilePath(windows: false)).lengthSync(), 88 * 1024);
 
     gmail.goOffline();
     await _tap(tester, _chip('Contratto.pdf'));

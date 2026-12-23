@@ -32,8 +32,8 @@ void main() {
     b = (await h.addAccount('b', color: 5))..deliver(msg('2', subject: 'Biglietti', fromName: 'Bea'));
     LocaleSettings.setLocaleSync(AppLocale.it);
     await tester.pumpWidget(TranslationProvider(child: const PostinoApp()));
-    await tester.pumpAndSettle();
-    // Routefly is global: a test that ended on another page must not leak it into the next.
+    // Routefly is global: a test that ended on another page must not leak it into the next. Before the app settles:
+    // an open Conversazione would mark its message as read.
     unawaited(Routefly.navigate('/posta'));
     await tester.pumpAndSettle();
   }

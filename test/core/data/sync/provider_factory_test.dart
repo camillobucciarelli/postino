@@ -21,7 +21,9 @@ import '../../../support/recorded_imap_server.dart';
 void main() {
   group('per-Provider choices', () {
     final g = GetIt.I;
-    setUp(() {
+    setUp(() async {
+      // The Harness of the other group leaves its registrations: the order of the tests must not matter.
+      await g.reset();
       g
         ..registerSingleton<SecureStore>(FakeSecureStore())
         ..registerSingleton<Clock>(FakeClock(DateTime.utc(2026, 11, 7)));

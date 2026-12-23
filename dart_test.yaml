@@ -2,3 +2,5 @@ tags:
   # Test contro il server GreenMail locale (test/support/greenmail_server.dart): avviano un processo Java.
   imap:
     timeout: 2x
+  # Leggono i pixel disegnati (golden e contrasto del testo): valgono solo sull'immagine macOS che registra i golden.
+  golden:

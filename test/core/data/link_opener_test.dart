@@ -30,8 +30,8 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(SystemLinkOpener.fileChannel, null));
 
   for (final (platform, fileWith) in [
-    (TargetPlatform.android, 'runner open /tmp/postino-attachments/x/Contratto.pdf'),
-    (TargetPlatform.iOS, 'open_filex /tmp/postino-attachments/x/Contratto.pdf'),
+    (TargetPlatform.android, 'runner open ${file.toFilePath()}'),
+    (TargetPlatform.iOS, 'open_filex ${file.toFilePath()}'),
     (TargetPlatform.macOS, 'url_launcher $file'),
     (TargetPlatform.windows, 'url_launcher $file'),
     (TargetPlatform.linux, 'url_launcher $file'),

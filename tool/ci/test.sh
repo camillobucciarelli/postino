@@ -10,6 +10,14 @@ if [ "${CI:-}" = true ]; then
   # Java mancante li fa fallire invece di saltarli.
   export POSTINO_REQUIRE_IMAP_SERVER=1
   export JAVA_HOME="${JAVA_HOME_17_X64:-${JAVA_HOME_17_arm64:-${JAVA_HOME:-}}}"
+  # Il jar una volta sola e con più tentativi: se manca, ogni file di test lo scarica per conto suo e Maven Central
+  # risponde 429. Il checksum lo verifica test/support/greenmail_server.dart, da cui viene la versione.
+  if [ "$*" != '--tags golden' ]; then
+    v=$(sed -n "s/^const greenmailVersion = '\(.*\)';.*/\1/p" test/support/greenmail_server.dart)
+    jar="greenmail-standalone-$v.jar"
+    curl -fsSL --retry 6 --retry-all-errors --create-dirs -o ".dart_tool/greenmail/$jar" \
+      "https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/$v/$jar"
+  fi
 fi
 
 # Di suo flutter lascia liberi due core: su un runner da 3 o 4 vuol dire uno o due file alla volta.

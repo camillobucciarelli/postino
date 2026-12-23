@@ -27,11 +27,6 @@ case "${1:?uso: build.sh android|ios|macos|windows|linux}" in
     # Sparkle slipping back in, fails here and not at release time.
     flutter build macos --release --flavor store
     tool/release/store_bundle_check.sh build/macos/Build/Products/Release-store/Postino.app
-    # Il motore HTML sul Mac (arm64, 256 KB di stack): il job `test` lo prova su Linux e `test-windows` su Windows.
-    cd packages/litehtml_flutter
-    flutter pub get
-    flutter test
-    test/native/stack_test.sh
     ;;
   windows)
     flutter build windows --release

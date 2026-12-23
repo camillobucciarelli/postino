@@ -11,13 +11,17 @@ if [ "${CI:-}" = true ]; then
   # Java mancante li fa fallire invece di saltarli.
   export POSTINO_REQUIRE_IMAP_SERVER=1
   export JAVA_HOME="${JAVA_HOME_17_X64:-${JAVA_HOME_17_arm64:-${JAVA_HOME:-}}}"
-  # Il jar una volta sola e con più tentativi: se manca, ogni file di test lo scarica per conto suo e Maven Central
-  # risponde 429. Il checksum lo verifica test/support/greenmail_server.dart, da cui viene la versione.
+  # Il jar una volta sola: se manca, ogni file di test lo scarica per conto suo. Prima dal mirror di Google, poi da
+  # Maven Central, che agli IP dei runner risponde spesso 429, anche per minuti. Il checksum lo verifica
+  # test/support/greenmail_server.dart, da cui viene la versione.
   if [ "$*" != '--tags golden' ]; then
     v=$(sed -n "s/^const greenmailVersion = '\(.*\)';.*/\1/p" test/support/greenmail_server.dart)
     jar="greenmail-standalone-$v.jar"
-    curl -fsSL --retry 6 --retry-all-errors --max-time 120 --create-dirs -o ".dart_tool/greenmail/$jar" \
-      "https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/$v/$jar"
+    scarica() {
+      curl -fsSL --retry "$1" --retry-all-errors --max-time 120 --create-dirs -o ".dart_tool/greenmail/$jar" \
+        "$2/com/icegreen/greenmail-standalone/$v/$jar"
+    }
+    scarica 3 https://maven-central.storage-download.googleapis.com/maven2 || scarica 6 https://repo1.maven.org/maven2
   fi
 fi
 
@@ -42,11 +46,10 @@ jobs=$(nproc 2> /dev/null || sysctl -n hw.ncpu)
 rc=0
 # shellcheck disable=SC2086 # un percorso per parola: nessuno contiene spazi
 flutter test --concurrency="$jobs" --test-randomize-ordering-seed=random "$@" $files || rc=$?
-# 79 vuol dire nessun test trovato: il Gate PR lo accetta per le app senza golden, ma Postino li ha.
-[ "$rc" -ne 79 ] || rc=1
 
-# Motore HTML (#383): i test compilano la libreria nativa per l'host. Non ha golden. Una volta sola: nella prima parte.
-if [ "$*" != '--tags golden' ] && [ "$shard" -eq 1 ]; then
+# Motore HTML (#383): i test compilano la libreria nativa per l'host. Una volta per sistema: nella prima parte di `test`
+# (Linux) e di `test-windows`, e insieme ai golden, l'unico job di test sul Mac (arm64, 256 KB di stack).
+if [ "$shard" -eq 1 ]; then
   cd packages/litehtml_flutter
   flutter pub get
   flutter test --test-randomize-ordering-seed=random || rc=$?
@@ -57,4 +60,6 @@ if [ "$*" != '--tags golden' ] && [ "$shard" -eq 1 ]; then
     Darwin) test/native/stack_test.sh || rc=$? ;;
   esac
 fi
+# 79 vuol dire nessun test trovato: il Gate PR lo accetta per le app senza golden, ma Postino li ha.
+[ "$rc" -ne 79 ] || rc=1
 exit "$rc"

@@ -63,6 +63,8 @@ class GreenmailServer._(
   static Future<GreenmailServer> _start(File jar) async {
     final ports = await _freePorts(3);
     final process = await Process.start(_java, [
+      // Il valore predefinito è 2 s per server: su un runner Windows carico non bastano.
+      '-Dgreenmail.startup.timeout=25000',
       '-Dgreenmail.imaps.hostname=$host',
       '-Dgreenmail.imaps.port=${ports[0]}',
       '-Dgreenmail.smtps.hostname=$host',

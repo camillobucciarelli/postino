@@ -22,10 +22,12 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # gitleaks elenca i commit della PR via API
-    uses: camillobucciarelli/officina/.github/workflows/pr.yml@35b127be339b182c5406c1f571172ba28f4b1fca # v1.2.0
+    uses: camillobucciarelli/officina/.github/workflows/pr.yml@8ff3a5b140af3281f0e8d761933f84c1f18927a6 # v1.3.0
     with:
       # test e test-windows in 3 parti: interi durano 12 e 17,5 minuti.
       test-shards: 3
+      # Per i native assets dell'host: l'hook di cnativeapi cerca GTK 3, X11 e Xi con pkg-config, litehtml vuole clang.
+      linux-packages: clang pkg-config libgtk-3-dev libx11-dev libxi-dev
       # L'immagine che registra i golden (update-goldens.yml).
       golden-runs-on: '"macos-26"'
 

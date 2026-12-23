@@ -77,7 +77,9 @@ class GreenmailServer._(
     process.stderr.transform(utf8.decoder).listen(output.write);
     final server = GreenmailServer._(process, ports[0], ports[1], ports[2]);
     final exited = process.exitCode.then((c) => 'GreenMail terminato con codice $c:\n$output');
-    for (var i = 0; i < 100; i++) {
+    // Meno del timeout dei test `imap` (60 s), così si legge questo errore e il lock si libera.
+    final elapsed = Stopwatch()..start();
+    while (elapsed.elapsed < const Duration(seconds: 30)) {
       final early = await Future.any<String?>([exited, Future.delayed(const Duration(milliseconds: 100))]);
       if (early != null) throw StateError(early);
       try {
@@ -90,7 +92,7 @@ class GreenmailServer._(
       }
     }
     process.kill();
-    throw StateError('GreenMail non è partito entro 10 s:\n$output');
+    throw StateError('GreenMail non è partito entro 30 s:\n$output');
   }
 
   String get _api => 'http://$host:$_apiPort/api';

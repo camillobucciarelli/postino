@@ -15,7 +15,7 @@ if [ "${CI:-}" = true ]; then
   if [ "$*" != '--tags golden' ]; then
     v=$(sed -n "s/^const greenmailVersion = '\(.*\)';.*/\1/p" test/support/greenmail_server.dart)
     jar="greenmail-standalone-$v.jar"
-    curl -fsSL --retry 6 --retry-all-errors --create-dirs -o ".dart_tool/greenmail/$jar" \
+    curl -fsSL --retry 6 --retry-all-errors --max-time 120 --create-dirs -o ".dart_tool/greenmail/$jar" \
       "https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/$v/$jar"
   fi
 fi
@@ -25,6 +25,8 @@ jobs=$(nproc 2> /dev/null || sysctl -n hw.ncpu)
 # Un fallimento non ferma i passi seguenti, così una PR li vede in un colpo solo.
 rc=0
 flutter test --concurrency="$jobs" --test-randomize-ordering-seed=random "$@" || rc=$?
+# 79 vuol dire nessun test trovato: il Gate PR lo accetta per le app senza golden, ma Postino li ha.
+[ "$rc" -ne 79 ] || rc=1
 
 # Motore HTML (#383): i test compilano la libreria nativa per l'host. Non ha golden.
 if [ "$*" != '--tags golden' ]; then

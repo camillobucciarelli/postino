@@ -22,9 +22,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # gitleaks elenca i commit della PR via API
-    # PROVVISORIO: commit del branch di camillobucciarelli/officina#11, non ancora una versione. Da sostituire con il
-    # commit della versione prima del merge.
-    uses: camillobucciarelli/officina/.github/workflows/pr.yml@785b9542fbd1f2ec23db56dc0a5c064203ac760e
+    uses: camillobucciarelli/officina/.github/workflows/pr.yml@98b6d24bea4c9831a0c7a2210d16e7366381542d # v1.1.0
     with:
       # test e test-windows in 3 parti: interi durano 12 e 17,5 minuti.
       test-shards: 3

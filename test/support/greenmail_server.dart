@@ -49,7 +49,19 @@ class GreenmailServer._(
   /// Scarica il jar se manca (verificando il checksum) e avvia il server; fallisce con un errore chiaro.
   static Future<GreenmailServer> start() async {
     final jar = await _jar();
-    final ports = [for (var i = 0; i < 3; i++) await _freePort()];
+    // Un server alla volta: fra la scelta delle porte libere e l'ascolto un altro file di test potrebbe prenderle, e un
+    // client IMAP connesso al server SMTP di un altro resta in attesa per sempre.
+    final lock = await File('${jar.parent.path}/start.lock').open(mode: FileMode.write);
+    try {
+      await lock.lock(FileLock.blockingExclusive);
+      return await _start(jar);
+    } finally {
+      await lock.close();
+    }
+  }
+
+  static Future<GreenmailServer> _start(File jar) async {
+    final ports = await _freePorts(3);
     final process = await Process.start(_java, [
       '-Dgreenmail.imaps.hostname=$host',
       '-Dgreenmail.imaps.port=${ports[0]}',
@@ -69,7 +81,9 @@ class GreenmailServer._(
       final early = await Future.any<String?>([exited, Future.delayed(const Duration(milliseconds: 100))]);
       if (early != null) throw StateError(early);
       try {
-        final ready = await server._http.get(Uri.parse('${server._api}/service/readiness'));
+        final ready = await server._http
+            .get(Uri.parse('${server._api}/service/readiness'))
+            .timeout(const Duration(seconds: 2));
         if (ready.statusCode == 200) return server;
       } on Exception {
         // Non ancora in ascolto.
@@ -112,11 +126,14 @@ http.Client _realClient() => HttpOverrides.runWithHttpOverrides(http.Client.new,
 
 class _RealHttp() extends HttpOverrides;
 
-Future<int> _freePort() async {
-  final s = await ServerSocket.bind(GreenmailServer.host, 0);
-  final port = s.port;
-  await s.close();
-  return port;
+/// Tenute aperte finché ci sono tutte: chiusa subito, la stessa porta potrebbe uscire due volte.
+Future<List<int>> _freePorts(int count) async {
+  final sockets = [for (var i = 0; i < count; i++) await ServerSocket.bind(GreenmailServer.host, 0)];
+  final ports = [for (final s in sockets) s.port];
+  for (final s in sockets) {
+    await s.close();
+  }
+  return ports;
 }
 
 Future<File> _jar() async {

@@ -11,13 +11,17 @@ if [ "${CI:-}" = true ]; then
   # Java mancante li fa fallire invece di saltarli.
   export POSTINO_REQUIRE_IMAP_SERVER=1
   export JAVA_HOME="${JAVA_HOME_17_X64:-${JAVA_HOME_17_arm64:-${JAVA_HOME:-}}}"
-  # Il jar una volta sola e con più tentativi: se manca, ogni file di test lo scarica per conto suo e Maven Central
-  # risponde 429. Il checksum lo verifica test/support/greenmail_server.dart, da cui viene la versione.
+  # Il jar una volta sola: se manca, ogni file di test lo scarica per conto suo. Prima dal mirror di Google, poi da
+  # Maven Central, che agli IP dei runner risponde spesso 429, anche per minuti. Il checksum lo verifica
+  # test/support/greenmail_server.dart, da cui viene la versione.
   if [ "$*" != '--tags golden' ]; then
     v=$(sed -n "s/^const greenmailVersion = '\(.*\)';.*/\1/p" test/support/greenmail_server.dart)
     jar="greenmail-standalone-$v.jar"
-    curl -fsSL --retry 6 --retry-all-errors --max-time 120 --create-dirs -o ".dart_tool/greenmail/$jar" \
-      "https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/$v/$jar"
+    scarica() {
+      curl -fsSL --retry "$1" --retry-all-errors --max-time 120 --create-dirs -o ".dart_tool/greenmail/$jar" \
+        "$2/com/icegreen/greenmail-standalone/$v/$jar"
+    }
+    scarica 3 https://maven-central.storage-download.googleapis.com/maven2 || scarica 6 https://repo1.maven.org/maven2
   fi
 fi
 

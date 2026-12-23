@@ -5,7 +5,8 @@ name: Update goldens
 # antialiasing un po' diversi (0,03-0,34% dei pixel). Questo workflow li rigenera su quel runner.
 #
 # Lancialo prima con `commit` spento: il riepilogo dice quante immagini questo runner disegna in modo
-# diverso. Con `commit` acceso fa un commit sul branch scelto; mai su main.
+# diverso. Con `commit` acceso fa un commit sul branch scelto; mai su main. Un push fatto con GITHUB_TOKEN non avvia
+# ci.yml: chiudi e riapri la PR, o fai un altro push, per avere `pr-ok` su quel commit.
 on:
   workflow_dispatch:
     inputs:

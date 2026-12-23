@@ -34,10 +34,7 @@ jobs:
           pub-cache: true
       - run: flutter pub get
       - name: Codegen
-        run: |
-          dart run routefly
-          dart run slang
-          dart run build_runner build
+        run: tool/ci/codegen.sh
       - name: Confronto con le immagini committate
         run: |
           set -o pipefail

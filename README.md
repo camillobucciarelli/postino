@@ -8,7 +8,7 @@ Postino è un client email multi-account scritto in Flutter.
 tool/ci/codegen.sh
 ```
 
-Lo script esegue in fila tre generatori e formatta il risultato: `routefly` rigenera le rotte da `lib/app`; `slang` rigenera le traduzioni (config in `slang.yaml`); `build_runner` rigenera la dependency injection (injectable). Il codice generato è committato.
+Lo script esegue in fila tre generatori e formatta il risultato: `routefly` rigenera le rotte da `lib/app` (tramite `tool/ci/routefly.dart`, che ne fissa l'ordine); `slang` rigenera le traduzioni (config in `slang.yaml`); `build_runner` rigenera la dependency injection (injectable). Il codice generato è committato.
 
 ## Android: flavor
 

@@ -3,34 +3,34 @@
 import 'package:flutter/widgets.dart';
 import 'package:routefly/routefly.dart';
 
-import 'app/cerca_page.dart' as a12;
-import 'app/conflitti_page.dart' as a0;
-import 'app/impostazioni/[accountId]/etichette_page.dart' as a3;
-import 'app/impostazioni/[accountId]/notifiche_page.dart' as a2;
+import 'app/cerca_page.dart' as a0;
+import 'app/conflitti_page.dart' as a1;
+import 'app/impostazioni/[accountId]/etichette_page.dart' as a2;
+import 'app/impostazioni/[accountId]/notifiche_page.dart' as a3;
 import 'app/impostazioni/dispositivo_page.dart' as a4;
-import 'app/impostazioni/impostazioni_page.dart' as a1;
-import 'app/impostazioni/scorrimento_page.dart' as a5;
+import 'app/impostazioni/impostazioni_page.dart' as a5;
+import 'app/impostazioni/scorrimento_page.dart' as a6;
 import 'app/posta/[accountId]/bozza/[messageId]_page.dart' as a7;
 import 'app/posta/[accountId]/conversazione/[conversationId]_page.dart' as a8;
 import 'app/posta/[accountId]/etichetta/[labelId]_page.dart' as a9;
 import 'app/posta/[accountId]_page.dart' as a10;
-import 'app/posta/posta_layout.dart' as a6;
-import 'app/sezione_page.dart' as a11;
+import 'app/posta/posta_layout.dart' as a11;
+import 'app/sezione_page.dart' as a12;
 
 Route b0Builder(BuildContext ctx, RouteSettings settings) =>
-    Routefly.defaultRouteBuilder(ctx, settings, const a0.ConflictsPage());
+    Routefly.defaultRouteBuilder(ctx, settings, const a0.SearchPage());
 Route b1Builder(BuildContext ctx, RouteSettings settings) =>
-    Routefly.defaultRouteBuilder(ctx, settings, const a1.ImpostazioniPage());
+    Routefly.defaultRouteBuilder(ctx, settings, const a1.ConflictsPage());
 Route b2Builder(BuildContext ctx, RouteSettings settings) =>
-    Routefly.defaultRouteBuilder(ctx, settings, const a2.NotificationLabelsPage());
+    Routefly.defaultRouteBuilder(ctx, settings, const a2.AutoLabelsPage());
 Route b3Builder(BuildContext ctx, RouteSettings settings) =>
-    Routefly.defaultRouteBuilder(ctx, settings, const a3.AutoLabelsPage());
+    Routefly.defaultRouteBuilder(ctx, settings, const a3.NotificationLabelsPage());
 Route b4Builder(BuildContext ctx, RouteSettings settings) =>
     Routefly.defaultRouteBuilder(ctx, settings, const a4.DevicePage());
 Route b5Builder(BuildContext ctx, RouteSettings settings) =>
-    Routefly.defaultRouteBuilder(ctx, settings, const a5.SwipePage());
+    Routefly.defaultRouteBuilder(ctx, settings, const a5.ImpostazioniPage());
 Route b6Builder(BuildContext ctx, RouteSettings settings) =>
-    Routefly.defaultRouteBuilder(ctx, settings, const a6.PostaLayout());
+    Routefly.defaultRouteBuilder(ctx, settings, const a6.SwipePage());
 Route b7Builder(BuildContext ctx, RouteSettings settings) =>
     Routefly.defaultRouteBuilder(ctx, settings, const a7.DraftPage());
 Route b8Builder(BuildContext ctx, RouteSettings settings) =>
@@ -40,6 +40,6 @@ Route b9Builder(BuildContext ctx, RouteSettings settings) =>
 Route b10Builder(BuildContext ctx, RouteSettings settings) =>
     Routefly.defaultRouteBuilder(ctx, settings, const a10.AccountPage());
 Route b11Builder(BuildContext ctx, RouteSettings settings) =>
-    Routefly.defaultRouteBuilder(ctx, settings, const a11.SectionPage());
+    Routefly.defaultRouteBuilder(ctx, settings, const a11.PostaLayout());
 Route b12Builder(BuildContext ctx, RouteSettings settings) =>
-    Routefly.defaultRouteBuilder(ctx, settings, const a12.SearchPage());
+    Routefly.defaultRouteBuilder(ctx, settings, const a12.SectionPage());

@@ -1,7 +1,7 @@
 name: Mutation
 
-# Mutation test (docs/agents/mutation-test.md), fuori dalle PR per non occupare l'unico runner: ogni notte su lib/ con
-# al più 600 mutanti, oppure a mano su tutta lib/ o sui percorsi in `path`.
+# Mutation test (docs/agents/mutation-test.md), fuori dalle PR: ogni notte su lib/ con al più 600 mutanti, oppure a mano
+# su tutta lib/ o sui percorsi in `path`.
 on:
   # 01:17 UTC (02:17 o 03:17 in Italia): finisce prima del mattino anche nel caso peggiore (~16 s a mutante).
   schedule:
@@ -23,16 +23,32 @@ concurrency:
 
 jobs:
   mutation:
-    runs-on: [self-hosted, macOS, ARM64]
-    # Tutta lib/ dura ~5 ore (stima in docs/agents/mutation-test.md); la notte, 600 mutanti, al più ~2 ore e 40.
-    timeout-minutes: 420
+    # Runner hosted (camillobucciarelli/officina#1): il Mac self-hosted resta solo per la firma e le release Apple.
+    # Linux come il job `test` di ci.yml: golden e contrasto del testo si saltano da soli (Platform.isMacOS).
+    runs-on: ubuntu-latest
+    # 360 minuti è il tetto dei runner hosted. Tutta lib/ dura ~5 ore (stima su Mac in docs/agents/mutation-test.md);
+    # la notte, 600 mutanti, al più ~2 ore e 40. Il report parziale si carica anche se il job va in timeout.
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
-      - name: Flutter matches .fvmrc
+      # I test `imap` avviano GreenMail con Java: senza, si saltano e i mutanti del codice IMAP sopravvivono.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      # Versione da .fvmrc, unica fonte; la action rifiuta anche flutter-version.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+          pub-cache: true
+      # `flutter test` compila i native assets per l'host: GTK 3, X11 e Xi via pkg-config, clang per litehtml.
+      # Stessi pacchetti del job `linux` di ci.yml.
+      - name: Linux build dependencies
         run: |
-          want=$(sed -n 's/.*"flutter"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .fvmrc)
-          have=$(flutter --version | sed -n 's/^Flutter \([^ ]*\).*/\1/p')
-          test "$want" = "$have" || { echo "Flutter $have on runner, $want pinned"; exit 1; }
+          sudo apt-get update -q
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev liblzma-dev \
+            libsecret-1-dev libjsoncpp-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libnotify-dev
       - run: flutter pub get
       - name: Mutation test
         env:

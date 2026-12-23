@@ -39,8 +39,11 @@ enum LaunchAtLogin {
         }
         do {
           if enabled {
-            try service.register()
-            // Turned off earlier in System Settings › Login Items: only the user can turn it on there.
+            // Turned off earlier in System Settings › Login Items: only the user can turn it on there. In that state
+            // register() may also throw: not a failure of its own.
+            do { try service.register() } catch {
+              guard service.status == .requiresApproval else { throw error }
+            }
             if service.status == .requiresApproval {
               SMAppService.openSystemSettingsLoginItems()
               result(FlutterError(code: "requires_approval", message: "Login Items", details: nil))

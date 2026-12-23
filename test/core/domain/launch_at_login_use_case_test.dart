@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/device_settings_store.dart';
 import 'package:postino/core/data/postino_database.dart';
+import 'package:postino/core/domain/launch_at_login_needs_approval.dart';
 import 'package:postino/core/domain/launch_at_login_use_case.dart';
 
 import '../../support/fake_platform.dart';
@@ -49,6 +50,14 @@ void main() {
     os.failure = null;
     await useCase.applyDefault();
     expect(os.enabled, isTrue);
+  });
+
+  test("turned off in the system's settings, the default is not asked again at the next run", () async {
+    os.failure = const LaunchAtLoginNeedsApproval();
+    await useCase.applyDefault();
+    await useCase.applyDefault();
+    expect(os.changes, [true]);
+    expect(await settings.launchAtLogin(), isFalse);
   });
 
   test('a run started at login is told apart from one started by the user, whatever the switch says (#239)', () async {

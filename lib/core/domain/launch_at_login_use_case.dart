@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import 'launch_at_login.dart';
+import 'launch_at_login_needs_approval.dart';
 import 'settings_repository.dart';
 
 /// Avvio al login, on by default (#38): the OS holds whether it is on, the Impostazioni del dispositivo remember
@@ -13,10 +14,15 @@ class LaunchAtLoginUseCase(final LaunchAtLogin _os, final SettingsRepository _se
   /// Whether this device can start Postino at login.
   bool get supported => _os.supported;
 
-  /// At startup: the first run turns it on. A failure leaves the default for the next run.
+  /// At startup: the first run turns it on. A failure leaves the default for the next run, except where the user
+  /// turned it off in the system's settings: that is their choice, and asking again would open them at every run.
   Future<void> applyDefault() async {
     if (!_os.supported || await _settings.launchAtLogin() != null) return;
-    await setEnabled(enabled: true);
+    try {
+      await setEnabled(enabled: true);
+    } on LaunchAtLoginNeedsApproval {
+      await _settings.setLaunchAtLogin(enabled: false);
+    }
   }
 
   /// Whether the avvio al login started this run (#239), whatever the switch says now. Unknown reads as a launch

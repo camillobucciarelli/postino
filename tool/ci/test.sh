@@ -4,7 +4,6 @@
 # Con TEST_SHARDS maggiore di 1 (input `test-shards` del gate) esegue solo la parte TEST_SHARD (da 1).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-tool/ci/linux_deps.sh
 
 if [ "${CI:-}" = true ]; then
   # I test `imap` avviano GreenMail (jar fissato e verificato, scaricato in .dart_tool/greenmail) con Java 17: in CI un

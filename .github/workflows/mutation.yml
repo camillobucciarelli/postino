@@ -24,7 +24,7 @@ concurrency:
 jobs:
   mutation:
     # Runner hosted (camillobucciarelli/officina#1): il Mac self-hosted resta solo per la firma e le release Apple.
-    # Linux come il job `test` di ci.yml: golden e contrasto del testo si saltano da soli (Platform.isMacOS).
+    # Linux come il job `gate / test` di ci.yml: golden e contrasto del testo si saltano da soli (Platform.isMacOS).
     runs-on: ubuntu-latest
     # 360 minuti è il tetto dei runner hosted. Tutta lib/ dura ~5 ore (stima su Mac in docs/agents/mutation-test.md);
     # la notte, 600 mutanti, al più ~2 ore e 40. Il report parziale si carica anche se il job va in timeout.
@@ -43,7 +43,7 @@ jobs:
           cache: true
           pub-cache: true
       # `flutter test` compila i native assets per l'host: GTK 3, X11 e Xi via pkg-config, clang per litehtml.
-      # Stessi pacchetti del job `linux` di ci.yml.
+      # Stessi pacchetti di tool/ci/linux_deps.sh.
       - name: Linux build dependencies
         run: |
           sudo apt-get update -q

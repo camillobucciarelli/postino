@@ -1,7 +1,7 @@
 name: Update goldens
 
-# I golden di test/design_system sono di riferimento solo per il runner che li confronta: il job `apple`
-# di ci.yml, su macos-26 hosted. Un altro Mac (anche quello dello sviluppatore) disegna testo e
+# I golden di test/design_system sono di riferimento solo per il runner che li confronta: il job
+# `gate / golden` di ci.yml, su macos-26 hosted. Un altro Mac (anche quello dello sviluppatore) disegna testo e
 # antialiasing un po' diversi (0,03-0,34% dei pixel). Questo workflow li rigenera su quel runner.
 #
 # Lancialo prima con `commit` spento: il riepilogo dice quante immagini questo runner disegna in modo
@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   goldens:
-    # Stessa immagine del job `apple` di ci.yml: cambiarla in un posto solo vuol dire golden rossi.
+    # Stessa immagine di `golden-runs-on` in ci.yml: cambiarla in un posto solo vuol dire golden rossi.
     runs-on: macos-26
     timeout-minutes: 30
     steps:

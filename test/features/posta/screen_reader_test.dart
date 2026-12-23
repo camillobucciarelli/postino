@@ -68,12 +68,6 @@ Future<void> _open(WidgetTester tester) async {
 
 Finder _in(String id, Finder f) => find.descendant(of: find.byKey(ValueKey('message-$id')), matching: f);
 
-Future<void> _guidelines(WidgetTester tester) async {
-  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-  // Real fonts only on macOS, as for the goldens.
-  if (Platform.isMacOS) await expectLater(tester, meetsGuideline(textContrastGuideline));
-}
-
 void main() {
   testWidgets('a row reads unread, sender, subject, count, preview, Stella, Account and date as one button', (
     tester,
@@ -88,7 +82,7 @@ void main() {
         hasTapAction: true,
       ),
     );
-    await _guidelines(tester);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     semantics.dispose();
   });
 
@@ -177,7 +171,22 @@ void main() {
     );
     expect(_in('r2', find.bySemanticsLabel('Immagine bloccata: Logo')), findsOneWidget);
     expect(_in('r2', find.bySemanticsLabel('Immagine bloccata')), findsOneWidget);
-    await _guidelines(tester);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     semantics.dispose();
   });
+
+  // It reads the rendered pixels, like the goldens: macOS only.
+  testWidgets(
+    'the text of the list and of a Conversazione has enough contrast',
+    tags: 'golden',
+    skip: !Platform.isMacOS,
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _start(tester);
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await _open(tester);
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      semantics.dispose();
+    },
+  );
 }

@@ -22,8 +22,12 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # gitleaks elenca i commit della PR via API
-    uses: camillobucciarelli/officina/.github/workflows/pr.yml@cd9fd115a68d6a8eeec0be78637b10a4bdc5d38f # v1.0.0
+    # PROVVISORIO: commit del branch di camillobucciarelli/officina#11, non ancora una versione. Da sostituire con il
+    # commit della versione prima del merge.
+    uses: camillobucciarelli/officina/.github/workflows/pr.yml@785b9542fbd1f2ec23db56dc0a5c064203ac760e
     with:
+      # test e test-windows in 3 parti: interi durano 12 e 17,5 minuti.
+      test-shards: 3
       # L'immagine che registra i golden (update-goldens.yml).
       golden-runs-on: '"macos-26"'
 

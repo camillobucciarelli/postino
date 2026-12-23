@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # I test del Gate PR condiviso (camillobucciarelli/officina): riceve `--exclude-tags golden` oppure `--tags golden`
 # e lo passa a `flutter test`. Gira su Linux, macOS e Windows (Git Bash).
+# Con TEST_SHARDS maggiore di 1 (input `test-shards` del gate) esegue solo la parte TEST_SHARD (da 1).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 tool/ci/linux_deps.sh
@@ -20,16 +21,32 @@ if [ "${CI:-}" = true ]; then
   fi
 fi
 
+shard=${TEST_SHARD:-1}
+shards=${TEST_SHARDS:-1}
+# Quali file: `flutter test` compila ogni file che riceve, anche se poi i tag ne scartano tutti i test.
+if [ "$*" = '--tags golden' ]; then
+  # Solo i file che hanno test con il tag: lo mettono `testComponentGoldens` (test/support/golden_grid.dart) o il test
+  # stesso. Un test con il tag in un file che non nomina né l'uno né l'altro non girerebbe in nessun job.
+  files=$(git grep -lE "golden_grid\.dart|tags: 'golden'" -- 'test/*_test.dart')
+elif [ "$shards" -gt 1 ]; then
+  # Un file ogni $shards dall'elenco ordinato: ogni file sta in una parte sola.
+  files=$(git ls-files -- 'test/*_test.dart' | sort | awk -v n="$shards" -v s="$shard" '(NR - 1) % n == s - 1')
+else
+  files=
+fi
+[ -z "$files" ] || echo "$(wc -l <<< "$files" | tr -d ' ') file di test"
+
 # Di suo flutter lascia liberi due core: su un runner da 3 o 4 vuol dire uno o due file alla volta.
 jobs=$(nproc 2> /dev/null || sysctl -n hw.ncpu)
 # Un fallimento non ferma i passi seguenti, così una PR li vede in un colpo solo.
 rc=0
-flutter test --concurrency="$jobs" --test-randomize-ordering-seed=random "$@" || rc=$?
+# shellcheck disable=SC2086 # un percorso per parola: nessuno contiene spazi
+flutter test --concurrency="$jobs" --test-randomize-ordering-seed=random "$@" $files || rc=$?
 # 79 vuol dire nessun test trovato: il Gate PR lo accetta per le app senza golden, ma Postino li ha.
 [ "$rc" -ne 79 ] || rc=1
 
-# Motore HTML (#383): i test compilano la libreria nativa per l'host. Non ha golden.
-if [ "$*" != '--tags golden' ]; then
+# Motore HTML (#383): i test compilano la libreria nativa per l'host. Non ha golden. Una volta sola: nella prima parte.
+if [ "$*" != '--tags golden' ] && [ "$shard" -eq 1 ]; then
   cd packages/litehtml_flutter
   flutter pub get
   flutter test --test-randomize-ordering-seed=random || rc=$?

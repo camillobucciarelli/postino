@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import '../../domain/launch_at_login.dart';
+import '../../domain/launch_at_login_needs_approval.dart';
 
 /// macOS (`SMAppService.mainApp`, from 13) and Windows (`HKCU\…\Run`): the runner answers on [channel].
 class ChannelLaunchAtLogin() implements LaunchAtLogin {
@@ -17,7 +18,14 @@ class ChannelLaunchAtLogin() implements LaunchAtLogin {
   Future<bool> isEnabled() async => await channel.invokeMethod<bool>('isEnabled') ?? false;
 
   @override
-  Future<void> setEnabled({required bool enabled}) => channel.invokeMethod<void>('setEnabled', enabled);
+  Future<void> setEnabled({required bool enabled}) async {
+    try {
+      await channel.invokeMethod<void>('setEnabled', enabled);
+    } on PlatformException catch (e) {
+      if (e.code == 'requires_approval') throw const LaunchAtLoginNeedsApproval();
+      rethrow;
+    }
+  }
 
   @override
   Future<bool> launchedAtLogin() async => await channel.invokeMethod<bool>('launchedAtLogin') ?? false;

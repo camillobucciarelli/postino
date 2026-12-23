@@ -4,5 +4,5 @@
 set -euo pipefail
 [ "${CI:-}" = true ] && [ "$(uname -s)" = Linux ] || exit 0
 sudo apt-get update -q
-sudo apt-get install -y -q clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev liblzma-dev \
-  libsecret-1-dev libjsoncpp-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libnotify-dev
+# Solo questi, non tutti quelli di `flutter build linux`: con un mirror apt lento il job `test` arriva al timeout.
+sudo apt-get install -y -q --no-install-recommends clang pkg-config libgtk-3-dev libx11-dev libxi-dev

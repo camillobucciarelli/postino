@@ -43,7 +43,7 @@ jobs:
           cache: true
           pub-cache: true
       # `flutter test` compila i native assets per l'host: GTK 3, X11 e Xi via pkg-config, clang per litehtml.
-      # Stessi pacchetti di tool/ci/linux_deps.sh.
+      # Stessi pacchetti del job `gate / build (linux)` di ci.yml.
       - name: Linux build dependencies
         run: |
           sudo apt-get update -q

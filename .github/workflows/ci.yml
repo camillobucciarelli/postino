@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # gitleaks elenca i commit della PR via API
-    uses: camillobucciarelli/officina/.github/workflows/pr.yml@98b6d24bea4c9831a0c7a2210d16e7366381542d # v1.1.0
+    uses: camillobucciarelli/officina/.github/workflows/pr.yml@35b127be339b182c5406c1f571172ba28f4b1fca # v1.2.0
     with:
       # test e test-windows in 3 parti: interi durano 12 e 17,5 minuti.
       test-shards: 3

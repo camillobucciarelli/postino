@@ -29,7 +29,7 @@ Il target, lo schema e le configurazioni `Release-store` di Runner e RunnerTests
 
 ## Conseguenze
 
-- Un file Swift nuovo va aggiunto a entrambi i target se lo usano anche i file condivisi: altrimenti la build dello Store non compila. Il job `apple` di `ci.yml` costruisce la variante Store e la passa a `store_bundle_check.sh`, quindi lo si scopre sulla PR e non al rilascio.
+- Un file Swift nuovo va aggiunto a entrambi i target se lo usano anche i file condivisi: altrimenti la build dello Store non compila. Il job `gate / build (macos)` di `ci.yml` (`tool/ci/build.sh`) costruisce la variante Store e la passa a `store_bundle_check.sh`, quindi lo si scopre sulla PR e non al rilascio.
 - Il DMG cambia solo per le due chiavi comuni del plist; framework, chiavi `SU*` ed entitlements sono identici.
 - Stesso bundle id e stesso team: DMG e Store condividono il container del sandbox e il gruppo del Data Protection Keychain, quindi chi passa dal DMG allo Store ritrova i dati.
 - Non c'è una configurazione `Debug-store`: la variante Store si prova solo in release (`flutter run --release --flavor store` o il bundle costruito).

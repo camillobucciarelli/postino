@@ -39,12 +39,11 @@ void main() {
 
   Future<void> start({List<String> ehlo = const ['AUTH PLAIN LOGIN'], String? Function(String)? answer}) async {
     server = await RecordedSmtpServer.start(ehlo: ehlo, answer: answer);
+    addTearDown(server.stop);
     final keychain = FakeSecureStore();
     await server.remember(keychain, _id, password: _password);
     sender = SmtpSender(_id, _user, keychain, connect: plainSmtpConnector);
   }
-
-  tearDown(() => server.stop());
 
   test('onAccepted runs after the message is accepted and before QUIT (#175)', () async {
     await start();

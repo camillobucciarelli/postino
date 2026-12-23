@@ -2,7 +2,7 @@
 /// (docs/agents/mutation-test.md).
 library;
 
-/// The generated files, as the `Format` step of ci.yml excludes them.
+/// The generated files.
 final _generated = RegExp(r'\.(g|freezed|config|route)\.dart$');
 
 /// Whether [path] (relative to the repository root) is hand-written Dart under `lib/`.

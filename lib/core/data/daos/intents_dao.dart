@@ -194,12 +194,13 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
       ).getSingleOrNull() !=
       null;
 
-  /// True when the message has an Etichetta dell'utente: one of the Account's labels (system ones are not there).
+  /// True when the message has an Etichetta dell'utente: one of the Account's labels (system ones are not there),
+  /// or Posticipati (#443), whose label id here is ours: what the user posticipated is organized too.
   Future<bool> hasUserLabel(String accountId, String messageId) async =>
       await customSelect(
-        'SELECT 1 FROM message_labels ml JOIN labels l ON l.account_id = ml.account_id AND l.id = ml.label_id '
-        'WHERE ml.account_id = ?1 AND ml.message_id = ?2 LIMIT 1',
-        variables: [Variable(accountId), Variable(messageId)],
+        'SELECT 1 FROM message_labels ml LEFT JOIN labels l ON l.account_id = ml.account_id AND l.id = ml.label_id '
+        'WHERE ml.account_id = ?1 AND ml.message_id = ?2 AND (l.id IS NOT NULL OR ml.label_id = ?3) LIMIT 1',
+        variables: [Variable(accountId), Variable(messageId), const Variable(snoozedLabelId)],
       ).getSingleOrNull() !=
       null;
 

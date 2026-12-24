@@ -56,9 +56,12 @@ class NotificationCleanup(
   /// Of [conversationIds], the notifications of a return with no message to read in the posta in arrivo.
   Future<Set<String>> _readReturned(String accountId, Iterable<String> conversationIds) async {
     final read = <String>{};
+    if (conversationIds.isEmpty) return read;
+    // None once the posta in arrivo of the Account does not notify any more.
+    final chosen = (await _settings.notificationLabels(accountId)).toSet().intersection(const {inboxLabelId});
     for (final id in conversationIds) {
       final unread = await _db.messagesDao.unreadLabels(accountId, await _db.messagesDao.messagesOf(accountId, id));
-      if (!unread.values.any((l) => notifiesIn(l, const {inboxLabelId}))) read.add(returnedNotificationId(id));
+      if (!unread.values.any((l) => notifiesIn(l, chosen))) read.add(returnedNotificationId(id));
     }
     return read;
   }

@@ -12,6 +12,7 @@ import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/notification_action.dart';
 import 'package:postino/core/domain/notification_action_use_case.dart';
+import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/core/domain/snoozed.dart';
 import 'package:postino/main.dart';
 
@@ -105,6 +106,44 @@ void main() {
     expect(await momenti(), isEmpty);
     expect(placement(a.message('old')), Placement.inbox);
     expect([for (final n in h.notifications.shown) n.messageId], ['reply']);
+  });
+
+  test('a reply found by a sync redone from scratch brings it back too', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a
+      ..deliver(msg('reply', conversationId: 't-old', date: DateTime.utc(2026, 3)))
+      ..expireCursors();
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), isEmpty);
+    expect(await momenti(), isEmpty);
+    expect(placement(a.message('old')), Placement.inbox);
+  });
+
+  test('a sync redone from scratch leaves what waits where it is, its older messages in arrivo too', () async {
+    a.deliver(msg('older', conversationId: 't-old', isRead: true, date: DateTime.utc(2025)));
+    await engine.syncAll();
+    await engine.act('a', ['old'], Snooze(until));
+    a.expireCursors();
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), ['old']);
+    expect(await momenti(), hasLength(1));
+  });
+
+  test('its notification goes once the posta in arrivo of the Account no longer notifies', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    expect(h.notifications.visibleMessages, ['ritorno:t-old']);
+    await getIt<SettingsRepository>().setNotificationLabel('a', inboxLabelId, enabled: false);
+    await engine.syncAll();
+    expect(h.notifications.visibleMessages, isEmpty);
+  });
+
+  test('what waits is organized by the user: the Etichettatura automatica leaves it alone', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    final dao = getIt<PostinoDatabase>().intentsDao;
+    expect(await dao.hasUserLabel('a', 'old'), isTrue);
+    expect(await dao.hasUserLabel('a', 'new'), isFalse);
   });
 
   test('taken out of Posticipati elsewhere before its momento: the momento goes, no notification', () async {

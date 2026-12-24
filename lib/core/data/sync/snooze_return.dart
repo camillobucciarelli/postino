@@ -60,6 +60,23 @@ class SnoozeReturn(
     return await due(account) || answered.isNotEmpty;
   }
 
+  /// Of a whole [snapshot], just applied, what may be a reply to a Conversazione that waits: nothing in it reads as new,
+  /// so what is in the posta in arrivo, newer than every message that waits.
+  Future<List<Message>> replies(String accountId, List<Message> snapshot) async {
+    final waits = await waiting(accountId);
+    final newest = <String, DateTime>{};
+    for (final m in snapshot) {
+      if (!(waits[m.conversationId]?.contains(m.messageId) ?? false)) continue;
+      final date = newest[m.conversationId];
+      if (date == null || m.date.isAfter(date)) newest[m.conversationId] = m.date;
+    }
+    return [
+      for (final m in snapshot)
+        if (m.labelIds.contains(inboxLabelId))
+          if (newest[m.conversationId] case final date? when m.date.isAfter(date)) m,
+    ];
+  }
+
   /// Brings back what is due now, offline too: the Provider hears of it at the replay, which drops it if it came back
   /// elsewhere first ([MailStore.returnedElsewhere]). True when something was.
   Future<bool> due(Account account) async {

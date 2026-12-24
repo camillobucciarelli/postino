@@ -16,14 +16,14 @@ enum UpdateCheck() {
   available,
 }
 
-/// Aggiornamenti di Postino: Sparkle on macOS (#122), with its own window; on Android and iOS (#287) the release's
-/// version file, read at most once a day, and a Banner while a newer version is not dismissed. The real ones in
-/// core/data, a fake in tests.
+/// Aggiornamenti di Postino: Sparkle on macOS (#122), with its own window; on Android, iOS (#287), Windows and
+/// Linux the release's version file, read at most once a day, and a Banner while a newer version is not dismissed. The
+/// real ones in core/data, a fake in tests.
 abstract interface class AppUpdater() {
   /// Interfaccia: nessuno stato da costruire.
   this;
 
-  /// False where Postino does not look for updates (Windows, Linux, a development build).
+  /// False where Postino does not look for updates (a Store variant, a development build).
   bool get supported;
 
   /// The newer version found and not dismissed; null otherwise, and always where the updater has its own window.

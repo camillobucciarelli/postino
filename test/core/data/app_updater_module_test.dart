@@ -1,5 +1,5 @@
-// The updater of each platform (#122, #287): Sparkle on macOS, the site on Android and iOS in a release build,
-// nothing elsewhere, nor in the Mac App Store (#325) and Google Play (#345) variants.
+// The updater of each platform (#122, #287): Sparkle on macOS, the site on Android, iOS, Windows and Linux in a
+// release build, nothing elsewhere, nor in the Mac App Store (#325) and Google Play (#345) variants.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +9,8 @@ import 'package:postino/core/data/app_updater_module.dart';
 import 'package:postino/core/data/desktop/channel_app_updater.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/site_app_updater.dart';
+import 'package:postino/core/domain/app_updater.dart';
+import 'package:postino/core/domain/result.dart';
 
 import '../../support/fake_platform.dart';
 
@@ -49,7 +51,12 @@ void main() {
     expect((u as SiteAppUpdater).feed.path, '/android/latest/version.json');
   });
 
-  for (final (platform, path) in [(TargetPlatform.android, 'android'), (TargetPlatform.iOS, 'ios')]) {
+  for (final (platform, path) in [
+    (TargetPlatform.android, 'android'),
+    (TargetPlatform.iOS, 'ios'),
+    (TargetPlatform.windows, 'windows'),
+    (TargetPlatform.linux, 'linux'),
+  ]) {
     test('${platform.name} reads its own version file on the site', () {
       final u = appUpdaterFor(platform, 1003000, client, db, clock);
       expect(u.supported, isTrue);
@@ -68,7 +75,15 @@ void main() {
     });
   }
 
-  for (final platform in [TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.fuchsia, null]) {
+  for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
+    test('${platform.name}: no version file on the site (404) is up to date, not an error', () async {
+      final u = appUpdaterFor(platform, 1003000, client, db, clock);
+      expect((await u.checkForUpdates() as Ok<UpdateCheck>).value, UpdateCheck.upToDate);
+      expect(u.available, isNull);
+    });
+  }
+
+  for (final platform in [TargetPlatform.fuchsia, null]) {
     test('${platform?.name ?? 'web'} looks for nothing', () async {
       final u = appUpdaterFor(platform, 1003000, client, db, clock);
       expect(u.supported, isFalse);

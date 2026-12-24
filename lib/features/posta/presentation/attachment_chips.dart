@@ -14,7 +14,7 @@ import 'attachment_actions.dart';
 /// The same name everywhere (chip, opened copy, Save As), with an extension from its type when it has none,
 /// so it opens in the right app (Android and open_filex pick the app by extension only); [safeFileName] strips bidi
 /// and invisible characters, so the chip shows the name the file gets (#75).
-String _name(Attachment a, Translations$conversazione$it t) => safeFileName(switch (a.name) {
+String attachmentName(Attachment a, Translations$conversazione$it t) => safeFileName(switch (a.name) {
   '' => '${t.attachmentUntitled}${a.fallbackExtension}',
   final n when !n.contains('.') => '$n${a.fallbackExtension}',
   final n => n,
@@ -29,7 +29,7 @@ List<PostinoAttachmentChip> attachmentChips(
   String locale,
 ) => [
   for (final a in body?.attachments ?? const <Attachment>[])
-    if ((actions.download(message.id, a.id), _name(a, t)) case (final d, final name))
+    if ((actions.download(message.id, a.id), attachmentName(a, t)) case (final d, final name))
       PostinoAttachmentChip(
         key: ValueKey('attachment-${message.id}-${a.id}'),
         name: name,

@@ -58,6 +58,18 @@ abstract final class PostinoIcons() {
   /// Freccia a sinistra.
   static const arrowLeft = PostinoIconData(['M20 12H4', 'M10 6l-6 6 6 6']);
 
+  /// Freccia a destra.
+  static const arrowRight = PostinoIconData(['M4 12h16', 'M14 6l6 6-6 6']);
+
+  /// Freccia in alto.
+  static const arrowUp = PostinoIconData(['M12 20V4', 'M6 10l6-6 6 6']);
+
+  /// Freccia in basso.
+  static const arrowDown = PostinoIconData(['M12 4v16', 'M6 14l6 6 6-6']);
+
+  /// Annulla l'ultima azione.
+  static const undo = PostinoIconData(['M8 5L4 9l4 4', 'M4 9h10a6 6 0 0 1 0 12h-3']);
+
   /// Chevron verso il basso.
   static const chevronDown = PostinoIconData(['M6 9.5l6 6 6-6']);
 

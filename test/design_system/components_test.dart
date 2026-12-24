@@ -364,7 +364,7 @@ final _components = <String, Widget Function()>{
       ),
     ],
   ),
-  // A section of the posta in arrivo (#366): with «Mostra tutti», and without.
+  // A section of the posta in arrivo (#366): with «Mostra tutti» and «Smista» (#442), and without.
   'section_header': () => const Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -375,6 +375,9 @@ final _components = <String, Widget Function()>{
         actionLabel: 'Mostra tutti',
         actionSemanticLabel: 'Mostra tutte le 12 Da leggere',
         onAction: _noop,
+        secondActionLabel: 'Smista',
+        secondActionSemanticLabel: 'Smista 12 conversazioni da leggere',
+        onSecondAction: _noop,
       ),
       PostinoSectionHeader(title: 'Letti', count: 2, semanticLabel: 'Letti, 2 conversazioni'),
     ],

@@ -44,6 +44,7 @@ List<RouteEntity> get routes => [
   ),
   RouteEntity(key: '/posta', uri: Uri.parse('/posta'), routeBuilder: b11Builder),
   RouteEntity(key: '/sezione', uri: Uri.parse('/sezione'), routeBuilder: b12Builder),
+  RouteEntity(key: '/smistamento', uri: Uri.parse('/smistamento'), routeBuilder: b13Builder),
 ];
 
 const routePaths = (
@@ -73,4 +74,5 @@ const routePaths = (
     ),
   ),
   sezione: '/sezione',
+  smistamento: '/smistamento',
 );

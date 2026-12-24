@@ -1,4 +1,4 @@
-// The Azioni of the swipes (#147): two voci of the Impostazioni di Postino, `swipe/left` and `swipe/right`.
+// The Azioni of the swipes (#147): one voce of the Impostazioni di Postino per direction, `swipe/<direction>`.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/postino_database.dart';
@@ -16,9 +16,14 @@ void main() {
   });
   tearDown(() => db.close());
 
-  test('nothing chosen reads the defaults: left Archivia, right Segna come letto', () async {
+  test('nothing chosen reads the defaults: left Archivia, right Segna come letto, up Stella, down Elimina', () async {
     expect(await store.watch().first, swipeActionsDefault);
-    expect(swipeActionsDefault, (left: SwipeAction.archive, right: SwipeAction.markRead));
+    expect(swipeActionsDefault, (
+      left: SwipeAction.archive,
+      right: SwipeAction.markRead,
+      up: SwipeAction.star,
+      down: SwipeAction.delete,
+    ));
   });
 
   test('each direction is kept on its own, and watch follows the changes', () async {
@@ -28,7 +33,12 @@ void main() {
     await store.set(SwipeDirection.right, SwipeAction.star);
     await store.set(SwipeDirection.left, SwipeAction.applyLabel);
     await pumpEventQueue();
-    expect(seen.last, (left: SwipeAction.applyLabel, right: SwipeAction.star));
+    expect(seen.last, (
+      left: SwipeAction.applyLabel,
+      right: SwipeAction.star,
+      up: SwipeAction.star,
+      down: SwipeAction.delete,
+    ));
     expect(await db.postinoSettingsDao.read('swipe/left'), '"applyLabel"');
   });
 

@@ -6,10 +6,10 @@ import 'package:flutter/widgets.dart';
 import '../../../core/domain/mail_action.dart';
 import '../../../core/domain/swipe_actions.dart';
 import '../../../design_system/design_system.dart';
-import '../../../i18n/strings.g.dart';
 import 'act_on_conversation.dart';
 import 'conversation_actions.dart';
 import 'conversation_labels.dart';
+import 'swipe_view.dart';
 
 /// Swiping a row of the list (#147): the Azione the Impostazioni bind to each direction, on the row's whole
 /// Conversazione, through the flow of #146 (same «Annulla»). «Applica Etichetta» opens the picker; closing it
@@ -44,40 +44,8 @@ class const RowSwipe({
   final void Function(PostinoSwipeSide side)? onSlideOut,
   required final Widget Function(Map<CustomSemanticsAction, VoidCallback> semanticActions) builder,
 }) extends StatelessWidget {
-  ({MailAction? action, PostinoSwipeAction shown}) _view(BuildContext context, SwipeAction choice) {
-    final t = context.t.azioni;
-    // In the Cestino both Archivia and Elimina are Ripristina (#372): it is the one Azione that takes the row away.
-    if (isTrash(view) && (choice == SwipeAction.archive || choice == SwipeAction.delete)) {
-      return (
-        action: const Restore(),
-        shown: (label: t.restore, icon: PostinoIcons.inbox, tone: PostinoSwipeTone.archive),
-      );
-    }
-    return switch (choice) {
-      SwipeAction.archive => (
-        action: const Archive(),
-        shown: (label: t.archive, icon: PostinoIcons.archive, tone: PostinoSwipeTone.archive),
-      ),
-      SwipeAction.delete => (
-        action: const Delete(),
-        shown: (label: t.delete, icon: PostinoIcons.trash, tone: PostinoSwipeTone.delete),
-      ),
-      SwipeAction.star => (
-        action: starred ? const Unstar() : const Star(),
-        shown: (label: starred ? t.unstar : t.star, icon: PostinoIcons.star, tone: PostinoSwipeTone.star),
-      ),
-      SwipeAction.markRead => (
-        action: read ? const MarkUnread() : const MarkRead(),
-        shown: read
-            ? (label: t.markUnread, icon: PostinoIcons.mail, tone: PostinoSwipeTone.read)
-            : (label: t.markRead, icon: PostinoIcons.mailOpen, tone: PostinoSwipeTone.read),
-      ),
-      SwipeAction.applyLabel => (
-        action: null,
-        shown: (label: t.applyLabel, icon: PostinoIcons.tag, tone: PostinoSwipeTone.label),
-      ),
-    };
-  }
+  SwipeView _view(BuildContext context, SwipeAction choice) =>
+      swipeView(context, choice, starred: starred, read: read, view: view);
 
   @override
   Widget build(BuildContext context) => Builder(

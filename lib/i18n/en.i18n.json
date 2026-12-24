@@ -95,6 +95,59 @@
     "showAllLabel": "Show all $n $title",
     "scopeAll": "all"
   },
+  "smistamento": {
+    "start": "Sort",
+    "startLabel": {
+      "one": "Sort $n unread conversation",
+      "other": "Sort $n unread conversations"
+    },
+    "progress": "$n of $total",
+    "progressBar": "Conversations sorted",
+    "exit": "Leave sorting",
+    "undo": "Undo last action",
+    "undone": "Undone",
+    "undoFailed": "Couldn't undo: the conversation is still in the Trash. Check your connection.",
+    "undoRetry": "Retry",
+    "skip": "Skip",
+    "reply": "Reply now",
+    "open": "Tap to read it all",
+    "attachments": "With attachments",
+    "loading": "Loading unread conversations",
+    "card": "$progress: $card",
+    "done": "Done for today",
+    "emptyTitle": "Nothing to sort",
+    "emptyBody": "There are no unread conversations.",
+    "back": "Back to mail",
+    "summary": {
+      "one": "$n conversation sorted.",
+      "other": "$n conversations sorted."
+    },
+    "summaryTime": {
+      "one": "$n conversation sorted in $minutes minutes.",
+      "other": "$n conversations sorted in $minutes minutes."
+    },
+    "outcomes": {
+      "archived": "Archived",
+      "read": "Marked as read",
+      "starred": "Starred",
+      "unstarred": "Unstarred",
+      "labelled": "Labeled",
+      "deleted": "Deleted",
+      "replied": "Replied",
+      "skipped": "Skipped"
+    },
+    "announce": {
+      "archived": "Archived",
+      "read": "Marked as read",
+      "starred": "Star added",
+      "unstarred": "Star removed",
+      "labelled": "Labels changed",
+      "deleted": "Deleted",
+      "replied": "Reply sent",
+      "skipped": "Skipped"
+    },
+    "next": "Conversation left the inbox"
+  },
   "conversazione": {
     "selectTitle": "Select a conversation",
     "selectBody": "Pick a conversation from the list to read it here.",
@@ -473,9 +526,11 @@
   },
   "scorrimento": {
     "title": "Swipe actions",
-    "intro": "Swiping a row of the list runs an Action. The choice applies to all Accounts.",
+    "intro": "Swiping a row of the list, or a card while sorting, runs an Action. The choice applies to all Accounts.",
     "left": "Swipe left",
     "right": "Swipe right",
+    "up": "Swipe up (sorting only)",
+    "down": "Swipe down (sorting only)",
     "markRead": "Mark as read/unread",
     "star": "Star"
   },

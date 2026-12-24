@@ -50,8 +50,8 @@ void main() {
     file = File('${dir.path}/postino-settings.json');
     a = PostinoDatabase.inMemory();
     b = PostinoDatabase.inMemory();
-    onA = SettingsFileExchange(a, backend: () => _DiskBackend(file));
-    onB = SettingsFileExchange(b, backend: () => _DiskBackend(file));
+    onA = SettingsFileExchange(a, FakeClock(t1), backend: () => _DiskBackend(file));
+    onB = SettingsFileExchange(b, FakeClock(t1), backend: () => _DiskBackend(file));
   });
   tearDown(() async {
     await a.close();
@@ -132,25 +132,59 @@ void main() {
   });
 
   test('a tombstone beats an older voce, and not a newer one', () async {
-    await b.postinoSettingsDao.write(_ada, _adaValue, at: t0);
-    put({_ada: voce(null, at: t0.millisecondsSinceEpoch - 1, deleted: true)});
+    await b.postinoSettingsDao.write('swipe/left', '"star"', at: t0);
+    put({'swipe/left': voce(null, at: t0.millisecondsSinceEpoch - 1, deleted: true)});
     expect(await import(onB), 0);
-    put({_ada: voce(null, at: t1.millisecondsSinceEpoch, deleted: true)});
+    put({'swipe/left': voce(null, at: t1.millisecondsSinceEpoch, deleted: true)});
     expect(await import(onB), 1);
-    expect(await b.postinoSettingsDao.read(_ada), isNull);
+    expect(await b.postinoSettingsDao.read('swipe/left'), isNull);
   });
 
-  test('an Account connected here with the sync off has no date: no removal in a file takes it away', () async {
-    const labels = 'auto_labels/gmail:ada@gmail.com';
-    await b.postinoSettingsDao.writeBeforeSync(_ada, _adaValue);
-    await b.postinoSettingsDao.write(labels, '{"L1":{"automatic":true}}', at: t0);
-    put({
-      _ada: voce(null, at: t1.millisecondsSinceEpoch, deleted: true),
-      labels: voce(null, at: t1.millisecondsSinceEpoch, deleted: true),
+  for (final (what, connect) in [
+    ('with the sync off, without a date', () => b.postinoSettingsDao.writeBeforeSync(_ada, _adaValue)),
+    ('with an older date', () => b.postinoSettingsDao.write(_ada, _adaValue, at: t0)),
+  ]) {
+    test('no removal in a file takes away an Account connected here $what', () async {
+      const labels = 'auto_labels/gmail:ada@gmail.com';
+      await connect();
+      await b.postinoSettingsDao.write(labels, '{"L1":{"automatic":true}}', at: t0);
+      put({
+        _ada: voce(null, at: t1.millisecondsSinceEpoch, deleted: true),
+        labels: voce(null, at: t1.millisecondsSinceEpoch, deleted: true),
+      });
+      expect(await import(onB), 0);
+      expect(await b.postinoSettingsDao.read(_ada), _adaValue);
+      expect(await b.postinoSettingsDao.read(labels), isNotNull);
     });
-    expect(await import(onB), 0);
-    expect(await b.postinoSettingsDao.read(_ada), _adaValue);
-    expect(await b.postinoSettingsDao.read(labels), isNotNull);
+  }
+
+  for (final (what, at) in [
+    ('negative', -1),
+    ('in the future', t1.add(const Duration(days: 1)).millisecondsSinceEpoch),
+    ('at the greatest integer', 0x7fffffffffffffff),
+  ]) {
+    test('a voce with a date $what is left out, and alone it is an error', () async {
+      put({'swipe/left': voce('star', at: at), 'swipe/right': voce('archive')});
+      expect(await import(onB), 1);
+      expect((await b.postinoSettingsDao.entries()).map((e) => e.key), ['swipe/right']);
+
+      put({'swipe/left': voce('star', at: at)});
+      expect(await onB.importFile(), isA<Err<int>>());
+      expect(await b.postinoSettingsDao.read('swipe/left'), isNull);
+    });
+  }
+
+  test('a voce from a clock slightly ahead is taken', () async {
+    put({'swipe/left': voce('star', at: t1.add(const Duration(minutes: 5)).millisecondsSinceEpoch)});
+    expect(await import(onB), 1);
+  });
+
+  test('a change here after an import wins over the file', () async {
+    put({'swipe/left': voce('star', at: 0x7fffffffffffffff), 'swipe/right': voce('star')});
+    await import(onB);
+    await b.postinoSettingsDao.write('swipe/left', '"archive"', at: t1);
+    await import(onB);
+    expect(await b.postinoSettingsDao.read('swipe/left'), '"archive"');
   });
 
   test('files of an older and of a newer schema are read, and never written', () async {
@@ -181,15 +215,19 @@ void main() {
   }
 
   test('backing out is passed on as it is', () async {
-    final x = SettingsFileExchange(b, backend: () => FakeSettingsBackend()..readFailure = const CancelledFailure());
+    final x = SettingsFileExchange(
+      b,
+      FakeClock(t1),
+      backend: () => FakeSettingsBackend()..readFailure = const CancelledFailure(),
+    );
     expect((await x.importFile() as Err<int>).failure, isA<CancelledFailure>());
   });
 
-  test('with the sync on, what was imported is uploaded to Drive', () async {
-    final drive = FakeSettingsBackend();
+  /// The sync of [b] with [drive], on.
+  Future<SettingsSync> syncOn(FakeSettingsBackend drive) async {
     final settings = DeviceSettingsStore(b);
     await settings.setSettingsSyncAccount('a1');
-    final sync = SettingsSync(
+    return SettingsSync(
       b,
       settings,
       FakeClock(t1),
@@ -199,6 +237,11 @@ void main() {
       AccountsLock(),
       backendFor: (_) => drive,
     );
+  }
+
+  test('with the sync on, what was imported is uploaded to Drive', () async {
+    final drive = FakeSettingsBackend();
+    final sync = await syncOn(drive);
     await sync.syncNow();
     put({'swipe/left': voce('archive')});
     await import(onB);
@@ -206,5 +249,20 @@ void main() {
     await sync.syncNow();
     expect(drive.entries().keys, ['swipe/left']);
     expect(await b.postinoSettingsDao.watchDirty().first, 0);
+  });
+
+  test('the removal in a file of an Account not here never reaches the other devices', () async {
+    final drive = FakeSettingsBackend()
+      ..file = sealedWith({
+        'schemaVersion': 3,
+        'entries': {_ada: voce(jsonDecode(_adaValue), at: t0.millisecondsSinceEpoch)},
+      });
+    final sync = await syncOn(drive);
+    put({_ada: voce(null, at: t1.millisecondsSinceEpoch, deleted: true)});
+    final changed = await import(onB);
+    await sync.syncNow();
+    expect((drive.entries()[_ada]! as Map)['deleted'], isFalse, reason: 'still connected on the other devices');
+    expect(await b.postinoSettingsDao.read(_ada), isNotNull);
+    expect(changed, 0, reason: 'a valid file with nothing to take, not an error');
   });
 }

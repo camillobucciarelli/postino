@@ -132,6 +132,9 @@ final class const Restore({
 
   @override
   Placement get wanted => Placement.inbox;
+
+  @override
+  List<Object?> get props => [...super.props, archivedToo];
 }
 
 /// Applica Etichetta.

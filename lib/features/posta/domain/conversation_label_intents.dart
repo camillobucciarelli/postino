@@ -94,6 +94,13 @@ class ConversationLabelIntents(final MailSync _sync, final InboxRepository _inbo
     if (desired?[labelId] == true) desired!.remove(labelId);
   }
 
+  /// Forgets what was chosen on the Etichette of [key] (the Annulla of the Sessione di smistamento, #442, puts them
+  /// back itself): a fetch still running brings none of it to the older messages.
+  void forgetAll(ConversationKey key) {
+    _heldAdds.removeWhere((k, _) => k.$1 == key);
+    _fetches[key]?.desired.clear();
+  }
+
   /// Takes [labelId] off the [messages] of [key] that have it; returns the token of its Annulla ([undoRemoval]),
   /// to [forget] when that Annulla is no longer offered. [view]: the view the [messages] are those of.
   Object remove(ConversationKey key, Iterable<Message> messages, String labelId, {String? view}) {

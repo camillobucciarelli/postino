@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -30,6 +31,9 @@ class const PostinoTriageDeck({
 
   /// L'Azione di ogni direzione.
   required final PostinoTriageActions actions,
+
+  /// Le Azioni senza una direzione, per nome: solo per lo screen reader.
+  final Map<String, VoidCallback> otherActions = const {},
 
   /// Chiamata al rilascio oltre la soglia e dallo screen reader; vero se la scheda se ne va.
   required final bool Function(PostinoTriageDirection direction) onAct,
@@ -61,6 +65,7 @@ class const PostinoTriageDeck({
     customSemanticsActions: {
       for (final MapEntry(key: direction, value: action) in actions.entries)
         CustomSemanticsAction(label: action.label): () => onAct(direction),
+      for (final MapEntry(key: label, value: act) in otherActions.entries) CustomSemanticsAction(label: label): act,
     },
     excludeSemantics: true,
     child: FocusableActionDetector(
@@ -209,6 +214,8 @@ class _DraggableState() extends State<_Draggable> {
       final still = PostinoMotion.of(context, PostinoMotion.swipeDismiss) == Duration.zero;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
+        // Two fingers on a trackpad scroll: they must never run an Azione. A drag with its button is the mouse's.
+        supportedDevices: {...PointerDeviceKind.values}..remove(PointerDeviceKind.trackpad),
         onTap: widget.onOpen,
         onPanUpdate: (d) => _update(d, size),
         onPanEnd: (_) => _release(size, act: true),

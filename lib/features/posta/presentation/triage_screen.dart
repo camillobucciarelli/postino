@@ -16,17 +16,16 @@ import '../../../core/domain/swipe_actions_repository.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/inbox_sections.dart';
-import '../domain/reply_draft_use_case.dart';
-import '../domain/reply_kind.dart';
 import '../domain/triage_passed.dart';
 import '../domain/triage_session.dart';
 import 'conversation_actions.dart';
-import 'conversation_labels.dart';
 import 'posta_shortcuts.dart';
 import 'swipe_view.dart';
 import 'triage_act.dart';
 import 'triage_conversation_card.dart';
 import 'triage_end.dart';
+import 'triage_outcome_view.dart';
+import 'triage_over.dart';
 
 /// The Sessione di smistamento (#442): what is da leggere of [accountId], or of the Posta unificata (null), one
 /// Conversazione at a time as a card. The four swipes, the arrows and the buttons run the Azioni of the Impostazioni;
@@ -47,7 +46,7 @@ class const TriageScreen({
   State<TriageScreen> createState() => _TriageScreenState();
 }
 
-class _TriageScreenState() extends State<TriageScreen> {
+class _TriageScreenState() extends State<TriageScreen> with TriageOver {
   final _inbox = GetIt.I<InboxRepository>();
   final _passed = GetIt.I<TriagePassed>();
   final _clock = GetIt.I<Clock>();
@@ -57,13 +56,14 @@ class _TriageScreenState() extends State<TriageScreen> {
   });
   late final _swipes = streamSignal(() => GetIt.I<SwipeActionsRepository>().watch());
   late final _cursor = ListCursor()
-    ..move = _move
     ..act = _onLetter
-    ..reply = _reply
-    ..labels = _label
+    ..reply = reply
+    ..labels = openLabels
     ..undo = _undo;
-  final _card = FocusNode(debugLabel: 'scheda');
-  final _cardKey = GlobalKey();
+  @override
+  final card = FocusNode(debugLabel: 'scheda');
+  @override
+  final cardKey = GlobalKey();
 
   /// Null until the first list comes; then its cards stay.
   TriageSession? _session;
@@ -73,16 +73,13 @@ class _TriageScreenState() extends State<TriageScreen> {
   /// The attachments known here of the card with this message.
   ({String messageId, List<Attachment> attachments})? _details;
 
-  /// The picker, the composer or the Conversazione is opening or open: no Azione meanwhile.
-  bool _busy = false;
-
   @override
   void dispose() {
     // To the end: the next Sessione starts over from what is still da leggere.
     if (_session case final s? when s.current == null) _passed.clear();
     _entries.dispose();
     _swipes.dispose();
-    _card.dispose();
+    card.dispose();
     super.dispose();
   }
 
@@ -91,13 +88,14 @@ class _TriageScreenState() extends State<TriageScreen> {
 
   bool _still(InboxEntry e) => _live(e)?.unread ?? false;
 
-  /// The card in front, as it is now.
-  InboxEntry? get _current => switch (_session?.current) {
+  @override
+  InboxEntry? get current => switch (_session?.current) {
     final e? => _live(e) ?? e,
     null => null,
   };
 
-  void _pass(TriageOutcome outcome, Future<void> Function() undo) {
+  @override
+  void pass(TriageOutcome outcome, Future<void> Function() undo) {
     final session = _session!;
     final entry = session.current!;
     if (outcome.staysUnread) _passed.add(entry);
@@ -112,29 +110,35 @@ class _TriageScreenState() extends State<TriageScreen> {
         still: _still,
       );
     });
-    _arrived(triageOutcomeSpoken(context.t.smistamento, outcome));
+    _arrived(triageOutcomeView(context.t.smistamento, outcome).spoken);
+  }
+
+  @override
+  void stepOver() {
+    setState(() => _session!.stepOver(still: _still));
+    _arrived(context.t.smistamento.next);
   }
 
   /// Another card is in front, or the end: says so, after [what] was done.
   void _arrived(String what) {
     final t = context.t.smistamento;
     final session = _session!;
-    final entry = _current;
+    final entry = current;
     if (entry == null) _elapsed ??= _clock.now().difference(session.startedAt);
     final next = entry == null ? t.done : t.card(progress: _progress(session), card: triageCardLabel(context, entry));
     unawaited(SemanticsService.sendAnnouncement(View.of(context), '$what. $next', Directionality.of(context)));
     // A button of the summary may have had it.
-    if (entry != null) _card.requestFocus();
+    if (entry != null) card.requestFocus();
   }
 
   String _progress(TriageSession s) => context.t.smistamento.progress(n: s.number, total: s.cards.length);
 
   void _run(MailAction action) {
-    final entry = _current;
-    if (entry == null || _busy) return;
-    final act = TriageAct(entry.account.id, entry.message.conversationId, action);
+    final entry = current;
+    if (entry == null || busy) return;
+    final act = TriageAct(entry.account, entry.message.conversationId, action);
     final applied = act.apply();
-    _pass(
+    pass(
       switch (action) {
         Archive() => TriageOutcome.archived,
         Delete() => TriageOutcome.deleted,
@@ -160,11 +164,11 @@ class _TriageScreenState() extends State<TriageScreen> {
 
   /// The Azione of [direction]; true when the card goes at once (not for Applica Etichetta, which opens the picker).
   bool _go(PostinoTriageDirection direction) {
-    final entry = _current;
-    if (entry == null || _busy) return false;
+    final entry = current;
+    if (entry == null || busy) return false;
     final action = _view(_choice(direction), entry).action;
     if (action == null) {
-      _label();
+      openLabels();
       return false;
     }
     _run(action);
@@ -172,90 +176,24 @@ class _TriageScreenState() extends State<TriageScreen> {
   }
 
   void _onLetter(PostaAction letter) {
-    final entry = _current;
+    final entry = current;
     if (entry == null) return;
     final action = mailActionFor(letter, starred: isStarred(entry), view: inboxLabelId);
     if (action != null && action is! MarkUnread) _run(action);
   }
 
-  void _move(int delta) {
-    if (delta > 0) _skip();
-  }
-
   void _skip() {
-    if (_current != null && !_busy) _pass(TriageOutcome.skipped, () async {});
+    if (current != null && !busy) pass(TriageOutcome.skipped, () async {});
   }
 
   void _undo() {
-    if (_busy) return;
+    if (busy) return;
     final undo = _session?.back();
     if (undo == null) return;
     unawaited(undo());
     setState(() => _elapsed = null);
     _arrived(context.t.smistamento.undone);
   }
-
-  /// [open]s something over the card in front; no other starts meanwhile.
-  Future<void> _over(Future<void> Function(InboxEntry entry) open) async {
-    final entry = _current;
-    if (entry == null || _busy) return;
-    setState(() => _busy = true);
-    try {
-      await open(entry);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  /// Applica Etichetta: the picker over the card; closed with a change, on to the next one.
-  void _label() => unawaited(
-    _over((entry) async {
-      final (a, c) = keyOf(entry);
-      final before = await messagesOf(a, c, view: inboxLabelId);
-      final anchor = _cardKey.currentContext;
-      if (!mounted || anchor == null || !anchor.mounted) return;
-      await openLabelPicker(
-        anchor,
-        accountId: a,
-        conversationId: c,
-        labelsAreFolders: entry.account.provider.labelsAreFolders,
-        returnFocus: _card,
-        view: inboxLabelId,
-        snackbarContext: context,
-      );
-      final after = await messagesOf(a, c);
-      if (mounted && labelsChanged(before, after)) _pass(TriageOutcome.labelled, () => undoLabels(a, c, before));
-    }),
-  );
-
-  /// Rispondi ora: a Bozza as from the open Conversazione, in the composer; after Invia the Conversazione is read, and
-  /// on to the next one. Closed without sending, the card is still there.
-  void _reply() => unawaited(
-    _over((entry) async {
-      final (a, c) = keyOf(entry);
-      final drafts = GetIt.I<ReplyDraftUseCase>();
-      final messages = await _inbox.watchConversation(a, c, view: inboxLabelId).first;
-      if (messages.isEmpty) return;
-      final source = await drafts.source(a, c, messages, ReplyKind.reply, self: entry.account.address);
-      if (!mounted) return;
-      final id = await drafts.save(entry.account, source);
-      if (id == null || !mounted || !await widget.onOpenDraft(a, id, from: c) || !mounted) return;
-      final read = TriageAct(a, c, const MarkRead());
-      final applied = read.apply();
-      _pass(TriageOutcome.replied, () => applied.then((_) => read.undo()));
-    }),
-  );
-
-  /// «Leggi tutto»: back from it the card is the same, or the next one when the Conversazione left the posta in arrivo.
-  void _open() => unawaited(
-    _over((entry) async {
-      final (a, c) = keyOf(entry);
-      await widget.onOpenConversation(a, c);
-      if (!mounted || (await messagesOf(a, c)).any((m) => m.labelIds.contains(inboxLabelId)) || !mounted) return;
-      setState(() => _session!.stepOver(still: _still));
-      _arrived(context.t.smistamento.next);
-    }),
-  );
 
   Future<void> _loadDetails(InboxEntry entry) async {
     final (a, c) = keyOf(entry);
@@ -274,13 +212,14 @@ class _TriageScreenState() extends State<TriageScreen> {
     child: CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): widget.onExit,
+        // One card per press: a key held down must not run through them (in the lists `j` does).
+        const SingleActivator(LogicalKeyboardKey.keyJ, includeRepeats: false): _skip,
         for (final (key, d) in const [
           (LogicalKeyboardKey.arrowLeft, PostinoTriageDirection.left),
           (LogicalKeyboardKey.arrowRight, PostinoTriageDirection.right),
           (LogicalKeyboardKey.arrowUp, PostinoTriageDirection.up),
           (LogicalKeyboardKey.arrowDown, PostinoTriageDirection.down),
         ])
-          // One card per press: a key held down must not run through them.
           SingleActivator(key, includeRepeats: false): () => _go(d),
       },
       child: Focus(
@@ -292,17 +231,22 @@ class _TriageScreenState() extends State<TriageScreen> {
     ),
   );
 
+  TriageSession _start(List<InboxEntry> list) {
+    // The page had the focus while the list was loading: Enter must open the first card too.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !busy) card.requestFocus();
+    });
+    return TriageSession(TriageSession.deck(list, passed: _passed.contains), startedAt: _clock.now());
+  }
+
   Widget _content(BuildContext context) {
     final t = context.t.smistamento;
     final list = _entries.value.value;
     // Read here, so the card follows them.
     _swipes.value;
     if (list == null) return Center(child: PostinoSpinner(label: t.loading));
-    final session = _session ??= TriageSession(
-      TriageSession.deck(list, passed: _passed.contains),
-      startedAt: _clock.now(),
-    );
-    final entry = _current;
+    final session = _session ??= _start(list);
+    final entry = current;
     if (entry != null && _details?.messageId != entry.message.id) unawaited(_loadDetails(entry));
     final total = session.cards.length;
     return Column(
@@ -329,16 +273,23 @@ class _TriageScreenState() extends State<TriageScreen> {
   Widget _deck(BuildContext context, TriageSession session, InboxEntry entry) {
     final t = context.t.smistamento;
     final actions = {for (final d in PostinoTriageDirection.values) d: _view(_choice(d), entry).shown};
+    final chosen = {for (final d in PostinoTriageDirection.values) _choice(d)};
     return PostinoTriageLayout(
       card: PostinoTriageDeck(
-        key: _cardKey,
+        key: cardKey,
         cardKey: keyOf(entry),
-        focusNode: _card,
+        focusNode: card,
         behind: session.behind,
         semanticLabel: t.card(progress: _progress(session), card: triageCardLabel(context, entry)),
         actions: actions,
+        otherActions: {
+          for (final c in SwipeAction.values)
+            if (!chosen.contains(c))
+              if (_view(c, entry) case (:final action, :final shown))
+                shown.label: action == null ? openLabels : () => _run(action),
+        },
         onAct: _go,
-        onOpen: _open,
+        onOpen: openWhole,
         onArmed: (d) => setState(() => _armed = d),
         builder: (toward, {required armed}) => triageConversationCard(
           context,
@@ -355,7 +306,7 @@ class _TriageScreenState() extends State<TriageScreen> {
         skipLabel: t.skip,
         onSkip: _skip,
         replyLabel: t.reply,
-        onReply: _reply,
+        onReply: reply,
       ),
     );
   }

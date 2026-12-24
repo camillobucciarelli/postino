@@ -32,15 +32,7 @@ class _ConversationPageState() extends State<_ConversationPage> {
   final _cursor = ListCursor();
 
   void _escape() {
-    final focus = primaryFocus?.context;
-    if (focus != null) {
-      final clear = Actions.maybeFind<PostinoClearSelectionIntent>(focus);
-      if (clear != null && clear.isEnabled(const PostinoClearSelectionIntent())) {
-        Actions.invoke(focus, const PostinoClearSelectionIntent());
-        return;
-      }
-    }
-    widget.onClose();
+    if (!clearPostinoSelection()) widget.onClose();
   }
 
   @override

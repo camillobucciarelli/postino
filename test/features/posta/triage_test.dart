@@ -2,18 +2,22 @@
 // within and after its window, the Conversazione and the answer opened over it.
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/mail_sync.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/swipe_actions.dart';
 import 'package:postino/core/domain/swipe_actions_repository.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/composizione/presentation/composer_view.dart';
 import 'package:postino/features/posta/presentation/conversation_view.dart';
+import 'package:postino/features/posta/presentation/triage_messages.dart';
 import 'package:postino/features/posta/presentation/triage_screen.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
@@ -26,15 +30,29 @@ import '../../support/system_back.dart';
 late Harness _h;
 late SystemBack _system;
 
+/// An answer in Inviati, in the Conversazione of the first card.
+final _reply = msg(
+  's',
+  conversationId: 't-1',
+  isRead: true,
+  labelIds: [sentLabelId],
+  date: DateTime.utc(2026, 10, 1, 9),
+);
+
 /// Da leggere `1..3` (1 the oldest) and a read one in the Account `a1`, one da leggere (the oldest of all) in `a2`.
-Future<FakeMailProvider> _start(WidgetTester tester, {Size size = const Size(420, 900), String? accountId}) async {
+Future<FakeMailProvider> _start(
+  WidgetTester tester, {
+  Size size = const Size(420, 900),
+  String? accountId,
+  ProviderKind provider = ProviderKind.gmail,
+}) async {
   _system = SystemBack.install(tester);
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   _h = await Harness.create();
-  final p = await _h.addAccount('a1');
+  final p = await _h.addAccount('a1', provider: provider);
   for (var i = 1; i <= 3; i++) {
     p.deliver(msg('$i', subject: 'Oggetto $i', fromName: 'Ada $i', date: DateTime.utc(2026, 10, 1, 9, i)));
   }
@@ -94,6 +112,30 @@ Future<void> _windowOver(WidgetTester tester) async {
   _h.clock.advance(PostinoMotion.undoWindow);
   await tester.pump(PostinoMotion.undoWindow + const Duration(seconds: 1));
   await _settle(tester);
+}
+
+/// More mail for the Conversazione of the first card, synced here.
+Future<void> _more(
+  WidgetTester tester,
+  FakeMailProvider p,
+  List<Message> messages, {
+  List<String> gone = const [],
+}) async {
+  gone.forEach(p.removeRemotely);
+  messages.forEach(p.deliver);
+  unawaited(getIt<MailSync>().syncAll());
+  await _settle(tester);
+}
+
+Future<Map<String, List<String>>> _labels(WidgetTester tester) async => {
+  for (final m in (await tester.runAsync(() => messagesOf('a1', 't-1')))!) m.id: m.labelIds,
+};
+
+Future<void> _pickViaggi(WidgetTester tester) async {
+  await _key(tester, LogicalKeyboardKey.keyL, character: 'l');
+  await tester.tap(find.descendant(of: find.byType(PostinoLabelPicker), matching: find.text('Viaggi')));
+  await _settle(tester);
+  await _key(tester, LogicalKeyboardKey.escape);
 }
 
 void main() {
@@ -226,12 +268,158 @@ void main() {
     });
   }
 
+  testWidgets('in the Conversazione the first Esc clears a selection, the second closes it', (tester) async {
+    await _start(tester, accountId: 'a1');
+    await _key(tester, LogicalKeyboardKey.enter);
+    final body = find.descendant(
+      of: find.byType(ConversationView),
+      matching: find.textContaining('Corpo di 1', findRichText: true),
+    );
+    final from = tester.getTopLeft(body.first);
+    final drag = await tester.startGesture(from + const Offset(2, 5), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await drag.moveTo(from + const Offset(60, 5));
+    await tester.pump();
+    await drag.up();
+    await _settle(tester);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.byType(ConversationView), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.byType(ConversationView), findsNothing);
+  });
+
   testWidgets('archived from the Conversazione, the next card is in front', (tester) async {
     await _start(tester, accountId: 'a1');
     await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.byType(ConversationView), findsOneWidget, reason: 'Enter opens the first card too');
     await _key(tester, LogicalKeyboardKey.keyE, character: 'e');
     expect(find.byType(ConversationView), findsNothing);
     expect(_subject, 'Oggetto 2');
+  });
+
+  for (final late in [false, true]) {
+    testWidgets('Elimina in the Conversazione counts, and Annulla brings the card back (late: $late)', (tester) async {
+      await _start(tester, accountId: 'a1');
+      await _key(tester, LogicalKeyboardKey.enter);
+      await _key(tester, LogicalKeyboardKey.digit3, character: '#');
+      expect(find.byType(PostinoSnackbar), findsNothing, reason: 'one Annulla, that of the Sessione');
+      await _tap(tester, 'skip');
+      await _tap(tester, 'skip');
+      expect(find.text('Eliminate'), findsOneWidget);
+      if (late) await _windowOver(tester);
+      for (final _ in [1, 2, 3]) {
+        await _tap(tester, 'undo');
+      }
+      expect(_subject, 'Oggetto 1');
+      expect((await _labels(tester))['1'], contains(inboxLabelId));
+    });
+  }
+
+  testWidgets('a key held down is one Azione, j too', (tester) async {
+    await _start(tester, accountId: 'a1');
+    for (final (key, character, next) in const [
+      (LogicalKeyboardKey.keyJ, 'j', 'Oggetto 2'),
+      (LogicalKeyboardKey.arrowLeft, null, 'Oggetto 3'),
+    ]) {
+      await tester.sendKeyDownEvent(key, character: character);
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyRepeatEvent(key, character: character);
+      }
+      await tester.sendKeyUpEvent(key);
+      await _settle(tester);
+      expect(_subject, next);
+    }
+  });
+
+  testWidgets('two fingers on a trackpad run no Azione', (tester) async {
+    await _start(tester, accountId: 'a1');
+    final pan = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+    final at = tester.getCenter(find.byType(PostinoTriageCard));
+    await pan.panZoomStart(at);
+    for (var i = 1; i <= 15; i++) {
+      await pan.panZoomUpdate(at, pan: Offset(0, 20.0 * i));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await pan.panZoomEnd();
+    await _settle(tester);
+    expect(_subject, 'Oggetto 1');
+  });
+
+  testWidgets('Annulla after the window takes the Stella off, and puts one taken off back', (tester) async {
+    final p = await _start(tester, accountId: 'a1');
+    await _more(tester, p, [msg('2', subject: 'Oggetto 2', date: DateTime.utc(2026, 10, 1, 9, 2), isStarred: true)]);
+    await _tap(tester, 'up');
+    await _tap(tester, 'up');
+    await _windowOver(tester);
+    expect({for (final c in p.actionCalls) c.$1: c.$2}, {'1': const Star(), '2': const Unstar()});
+    await _tap(tester, 'undo');
+    await _tap(tester, 'undo');
+    expect({for (final c in p.actionCalls.skip(2)) c.$1: c.$2}, {'1': const Unstar(), '2': const Star()});
+  });
+
+  testWidgets('Annulla of Elimina: a reply in Inviati does not come to the posta in arrivo', (tester) async {
+    final p = await _start(tester, accountId: 'a1');
+    await _more(tester, p, [_reply]);
+    await _tap(tester, 'down');
+    await _windowOver(tester);
+    await _tap(tester, 'undo');
+    expect(await _labels(tester), {
+      '1': [inboxLabelId],
+      's': [sentLabelId],
+    });
+  });
+
+  testWidgets('with folders, a late Annulla puts a reply back in Inviati', (tester) async {
+    final p = await _start(tester, accountId: 'a1', provider: ProviderKind.imap);
+    await _more(tester, p, [_reply]);
+    await _tap(tester, 'down');
+    await _windowOver(tester);
+    // The server moved it: another id, and the folder it was in is nowhere to be read.
+    await _more(
+      tester,
+      p,
+      [
+        msg('t', conversationId: 't-1', messageId: _reply.messageId, isRead: true, labelIds: [trashLabelId]),
+      ],
+      gone: ['s'],
+    );
+    await _tap(tester, 'undo');
+    await _settle(tester);
+    expect(
+      [
+        for (final c in p.actionCalls)
+          if (c.$1 == 't') c.$2,
+      ],
+      [const Archive(), const ApplyLabel(sentLabelId)],
+    );
+    expect((await _labels(tester))['t'], [sentLabelId]);
+  });
+
+  testWidgets('Annulla of Archivia finds the archived copy, not the one in Inviati of the same mail', (tester) async {
+    final p = await _start(tester, accountId: 'a1', provider: ProviderKind.imap);
+    final date = DateTime.utc(2026, 10, 1, 9, 1);
+    Message copy(String id, List<String> labels) =>
+        msg(id, conversationId: 't-1', messageId: '<1@example.com>', isRead: true, labelIds: labels, date: date);
+    await _more(tester, p, [
+      copy('A', [sentLabelId]),
+    ]);
+    await _tap(tester, 'left');
+    await _windowOver(tester);
+    await _more(tester, p, [copy('B', const [])], gone: ['1']);
+    await _tap(tester, 'undo');
+    expect(await _labels(tester), {
+      'A': [sentLabelId],
+      'B': [inboxLabelId],
+    });
+  });
+
+  testWidgets('the summary says how long it took', (tester) async {
+    await _start(tester, accountId: 'a1');
+    await _tap(tester, 'right');
+    await _tap(tester, 'right');
+    _h.clock.advance(const Duration(minutes: 5));
+    await _tap(tester, 'right');
+    expect(find.text('3 conversazioni smistate in 5 minuti.'), findsOneWidget);
   });
 
   testWidgets('Rispondi ora: closed without sending the card stays', (tester) async {
@@ -251,6 +439,9 @@ void main() {
     expect(_subject, 'Oggetto 2');
     await _windowOver(tester);
     expect(p.actionCalls.map((c) => (c.$1, c.$2)), contains(('1', const MarkRead())));
+    await _tap(tester, 'undo');
+    expect(_subject, 'Oggetto 1');
+    expect(p.actionCalls.map((c) => (c.$1, c.$2)), contains(('1', const MarkUnread())));
   });
 
   testWidgets('Etichette: closed with no change the card stays', (tester) async {
@@ -261,13 +452,48 @@ void main() {
     expect(_subject, 'Oggetto 1');
   });
 
+  testWidgets('Etichette: messages in the Cestino, or fetched by the picker, are no change', (tester) async {
+    final p = await _start(tester, accountId: 'a1');
+    await _more(tester, p, [
+      msg('cestino', conversationId: 't-1', isRead: true, labelIds: [trashLabelId, 'Label_12']),
+    ]);
+    p.deliverOutsideWindow(msg('vecchio', conversationId: 't-1', isRead: true, labelIds: ['Label_12']));
+    await _key(tester, LogicalKeyboardKey.keyL, character: 'l');
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(await _labels(tester), contains('vecchio'));
+    expect(_subject, 'Oggetto 1');
+  });
+
+  testWidgets('Etichette: Annulla while the picker still fetches, the Etichetta does not come back', (tester) async {
+    final p = await _start(tester, accountId: 'a1');
+    p.deliverOutsideWindow(msg('vecchio', conversationId: 't-1', isRead: true));
+    final fetching = p.holdConversation = Completer<void>();
+    await _pickViaggi(tester);
+    expect(_subject, 'Oggetto 2');
+    await _tap(tester, 'undo');
+    fetching.complete();
+    await _settle(tester);
+    await _windowOver(tester);
+    final labels = await _labels(tester);
+    expect(labels, hasLength(2));
+    expect(labels.values.expand((l) => l), isNot(contains('Label_12')));
+  });
+
+  testWidgets('Etichette: Annulla reaches the older messages the picker fetched', (tester) async {
+    final p = await _start(tester, accountId: 'a1');
+    p.deliverOutsideWindow(msg('vecchio', conversationId: 't-1', isRead: true));
+    await _pickViaggi(tester);
+    await _windowOver(tester);
+    expect((await _labels(tester))['vecchio'], contains('Label_12'));
+    await _tap(tester, 'undo');
+    await _windowOver(tester);
+    expect((await _labels(tester)).values.expand((l) => l), isNot(contains('Label_12')));
+  });
+
   testWidgets('Etichette: a change goes on, and Annulla takes the Etichetta off again', (tester) async {
     final p = await _start(tester, accountId: 'a1');
     Set<String> changed() => {for (final c in p.actionCalls) '${c.$1} ${c.$2}'};
-    await _key(tester, LogicalKeyboardKey.keyL, character: 'l');
-    await tester.tap(find.descendant(of: find.byType(PostinoLabelPicker), matching: find.text('Viaggi')));
-    await _settle(tester);
-    await _key(tester, LogicalKeyboardKey.escape);
+    await _pickViaggi(tester);
     expect(_subject, 'Oggetto 2');
     await _windowOver(tester);
     expect(changed(), {'1 ${const ApplyLabel('Label_12')}'});
@@ -288,6 +514,13 @@ void main() {
     );
     await _settle(tester);
     expect(_subject, 'Oggetto 2');
+    // Not on a swipe by default, still there by name.
+    tester.semantics.customAction(
+      find.semantics.byLabel(RegExp('^2 di 3: Ada 2')),
+      const CustomSemanticsAction(label: 'Applica Etichetta'),
+    );
+    await _settle(tester);
+    expect(find.byType(PostinoLabelPicker), findsOneWidget);
     semantics.dispose();
   });
 

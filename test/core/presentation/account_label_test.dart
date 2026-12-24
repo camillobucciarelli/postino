@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/domain/account.dart';
+import 'package:postino/features/impostazioni/presentation/settings_index_view.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
 import 'package:routefly/routefly.dart';
@@ -80,7 +81,14 @@ void main() {
     await _start(tester);
     await tester.tap(find.byKey(const ValueKey('drawer-impostazioni')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('settings-auto-labels-$_imap')));
+    final entry = find.byKey(const ValueKey('settings-auto-labels-$_imap'));
+    await tester.scrollUntilVisible(
+      entry,
+      100,
+      scrollable: find.descendant(of: find.byType(SettingsIndexView), matching: find.byType(Scrollable)).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
     await tester.pumpAndSettle();
     expect(find.text('Impostazioni · ada@acme.com · IMAP'), findsOneWidget);
   });

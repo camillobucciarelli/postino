@@ -8,5 +8,6 @@ String notificationActionLabel(Translations t, NotificationAction? action) => sw
   NotificationAction.markRead => t.azioni.markRead,
   NotificationAction.star => t.azioni.star,
   NotificationAction.delete => t.azioni.delete,
+  NotificationAction.snooze => t.azioni.snoozeTomorrow,
   null => t.impostazioni.notificationActionNone,
 };

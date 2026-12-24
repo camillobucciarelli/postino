@@ -77,6 +77,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$scorrimento$en scorrimento = _Translations$scorrimento$en._(_root);
 	@override late final _Translations$passwordForm$en passwordForm = _Translations$passwordForm$en._(_root);
 	@override late final _Translations$accounts$en accounts = _Translations$accounts$en._(_root);
+	@override late final _Translations$posticipa$en posticipa = _Translations$posticipa$en._(_root);
 }
 
 // Path: sidebar
@@ -714,6 +715,9 @@ class _Translations$azioni$en extends Translations$azioni$it {
 	@override String get more => 'More actions';
 	@override String get applyLabel => 'Apply Label';
 	@override String get shiftKey => 'Shift';
+	@override String get snooze => 'Snooze';
+	@override String get snoozeChange => 'Change time';
+	@override String get snoozeTomorrow => 'Snooze until tomorrow';
 }
 
 // Path: scorrimento
@@ -793,6 +797,43 @@ class _Translations$accounts$en extends Translations$accounts$it {
 	@override String get removeCancel => 'Cancel';
 }
 
+// Path: posticipa
+class _Translations$posticipa$en extends Translations$posticipa$it {
+	_Translations$posticipa$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get label => 'Snoozed';
+	@override String get emptyTitle => 'No snoozed conversations';
+	@override String get emptyBody => 'When you snooze one, it waits here until its time.';
+	@override String get title => 'Snooze until…';
+	@override String get close => 'Close without snoozing';
+	@override String get tonight => 'This evening';
+	@override String get tomorrowNight => 'Tomorrow evening';
+	@override String get tomorrow => 'Tomorrow';
+	@override String get monday => 'Monday';
+	@override String get pick => 'Pick a date…';
+	@override String get pickTitle => 'Pick a date and time';
+	@override String get confirm => 'Snooze';
+	@override String get cancel => 'Cancel';
+	@override String get past => 'That time has already passed: pick a later one.';
+	@override String get notInInbox => 'You can snooze only a conversation that is in the inbox.';
+	@override String today({required Object time}) => 'today at ${time}';
+	@override String tomorrowAt({required Object time}) => 'tomorrow at ${time}';
+	@override String dayAt({required Object day, required Object time}) => '${day} at ${time}';
+	@override String done({required Object when}) => 'Snoozed until ${when}';
+	@override String until({required Object when}) => 'Back ${when}';
+	@override String get returned => 'Snoozed';
+	@override String get settingsTitle => 'Snooze times';
+	@override String get settingsIntro => 'When a snoozed conversation comes back. The times apply to every account, and to the notification button too. The ones already snoozed keep their time.';
+	@override String get morning => 'Morning';
+	@override String morningUse({required Object time}) => '${time} · Tomorrow and Monday';
+	@override String get evening => 'Evening';
+	@override String eveningUse({required Object time}) => '${time} · This evening and Tomorrow evening';
+	@override String get dismiss => 'Close';
+}
+
 // Path: smistamento.outcomes
 class _Translations$smistamento$outcomes$en extends Translations$smistamento$outcomes$it {
 	_Translations$smistamento$outcomes$en._(TranslationsEn root) : this._root = root, super.internal(root);
@@ -808,6 +849,7 @@ class _Translations$smistamento$outcomes$en extends Translations$smistamento$out
 	@override String get deleted => 'Deleted';
 	@override String get replied => 'Replied';
 	@override String get skipped => 'Skipped';
+	@override String get snoozed => 'Snoozed';
 }
 
 // Path: smistamento.announce
@@ -825,6 +867,7 @@ class _Translations$smistamento$announce$en extends Translations$smistamento$ann
 	@override String get deleted => 'Deleted';
 	@override String get replied => 'Reply sent';
 	@override String get skipped => 'Skipped';
+	@override String get snoozed => 'Snoozed';
 }
 
 // Path: etichetteAutomatiche.model
@@ -884,6 +927,7 @@ class _Translations$conflitti$values$en extends Translations$conflitti$values$it
 	@override String get trash => 'in the Trash';
 	@override String labeled({required Object name}) => 'labelled ${name}';
 	@override String unlabeled({required Object name}) => 'not labelled ${name}';
+	@override String get snoozed => 'snoozed';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -987,6 +1031,7 @@ extension on TranslationsEn {
 			'smistamento.outcomes.deleted' => 'Deleted',
 			'smistamento.outcomes.replied' => 'Replied',
 			'smistamento.outcomes.skipped' => 'Skipped',
+			'smistamento.outcomes.snoozed' => 'Snoozed',
 			'smistamento.announce.archived' => 'Archived',
 			'smistamento.announce.read' => 'Marked as read',
 			'smistamento.announce.starred' => 'Star added',
@@ -995,6 +1040,7 @@ extension on TranslationsEn {
 			'smistamento.announce.deleted' => 'Deleted',
 			'smistamento.announce.replied' => 'Reply sent',
 			'smistamento.announce.skipped' => 'Skipped',
+			'smistamento.announce.snoozed' => 'Snoozed',
 			'smistamento.next' => 'Conversation left the inbox',
 			'conversazione.selectTitle' => 'Select a conversation',
 			'conversazione.selectBody' => 'Pick a conversation from the list to read it here.',
@@ -1297,6 +1343,7 @@ extension on TranslationsEn {
 			'conflitti.values.trash' => 'in the Trash',
 			'conflitti.values.labeled' => ({required Object name}) => 'labelled ${name}',
 			'conflitti.values.unlabeled' => ({required Object name}) => 'not labelled ${name}',
+			'conflitti.values.snoozed' => 'snoozed',
 			'azioni.archive' => 'Archive',
 			'azioni.delete' => 'Delete',
 			'azioni.restore' => 'Restore',
@@ -1312,6 +1359,9 @@ extension on TranslationsEn {
 			'azioni.more' => 'More actions',
 			'azioni.applyLabel' => 'Apply Label',
 			'azioni.shiftKey' => 'Shift',
+			'azioni.snooze' => 'Snooze',
+			'azioni.snoozeChange' => 'Change time',
+			'azioni.snoozeTomorrow' => 'Snooze until tomorrow',
 			'scorrimento.title' => 'Swipe actions',
 			'scorrimento.intro' => 'Swiping a row of the list, or a card while sorting, runs an Action. The choice applies to all Accounts.',
 			'scorrimento.left' => 'Swipe left',
@@ -1362,6 +1412,34 @@ extension on TranslationsEn {
 			'accounts.removeSyncedNote' => 'The Account and its access are removed from all paired devices.',
 			'accounts.removeConfirm' => 'Remove',
 			'accounts.removeCancel' => 'Cancel',
+			'posticipa.label' => 'Snoozed',
+			'posticipa.emptyTitle' => 'No snoozed conversations',
+			'posticipa.emptyBody' => 'When you snooze one, it waits here until its time.',
+			'posticipa.title' => 'Snooze until…',
+			'posticipa.close' => 'Close without snoozing',
+			'posticipa.tonight' => 'This evening',
+			'posticipa.tomorrowNight' => 'Tomorrow evening',
+			'posticipa.tomorrow' => 'Tomorrow',
+			'posticipa.monday' => 'Monday',
+			'posticipa.pick' => 'Pick a date…',
+			'posticipa.pickTitle' => 'Pick a date and time',
+			'posticipa.confirm' => 'Snooze',
+			'posticipa.cancel' => 'Cancel',
+			'posticipa.past' => 'That time has already passed: pick a later one.',
+			'posticipa.notInInbox' => 'You can snooze only a conversation that is in the inbox.',
+			'posticipa.today' => ({required Object time}) => 'today at ${time}',
+			'posticipa.tomorrowAt' => ({required Object time}) => 'tomorrow at ${time}',
+			'posticipa.dayAt' => ({required Object day, required Object time}) => '${day} at ${time}',
+			'posticipa.done' => ({required Object when}) => 'Snoozed until ${when}',
+			'posticipa.until' => ({required Object when}) => 'Back ${when}',
+			'posticipa.returned' => 'Snoozed',
+			'posticipa.settingsTitle' => 'Snooze times',
+			'posticipa.settingsIntro' => 'When a snoozed conversation comes back. The times apply to every account, and to the notification button too. The ones already snoozed keep their time.',
+			'posticipa.morning' => 'Morning',
+			'posticipa.morningUse' => ({required Object time}) => '${time} · Tomorrow and Monday',
+			'posticipa.evening' => 'Evening',
+			'posticipa.eveningUse' => ({required Object time}) => '${time} · This evening and Tomorrow evening',
+			'posticipa.dismiss' => 'Close',
 			_ => null,
 		};
 	}

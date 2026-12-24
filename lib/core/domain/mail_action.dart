@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// Where a Messaggio lives: the attribute Archivia, Elimina and Ripristina change.
+/// Where a Messaggio lives: the attribute Archivia, Elimina, Ripristina and Posticipa change.
 enum Placement() {
   /// Nella posta in arrivo.
   inbox,
@@ -10,6 +10,9 @@ enum Placement() {
 
   /// Nel Cestino.
   trash,
+
+  /// Nell'Etichetta Posticipati, in attesa del suo momento di ritorno (#443).
+  snoozed,
 }
 
 /// An Azione v1 on a Messaggio (ADR 0008): the attribute it changes and the value the user wants for it.
@@ -34,7 +37,7 @@ const readAttribute = 'read';
 /// The attribute of [Star] and [Unstar].
 const starredAttribute = 'starred';
 
-/// The attribute of [Archive], [Delete] and [Restore].
+/// The attribute of [Archive], [Delete], [Restore] and [Snooze].
 const placementAttribute = 'placement';
 
 /// The attribute of [ApplyLabel] and [RemoveLabel] for the Etichetta [labelId].
@@ -118,10 +121,30 @@ final class const Delete() extends MailAction {
   Placement get wanted => Placement.trash;
 }
 
-/// Ripristina (#372): from the Cestino back to the Posta in arrivo.
+/// Posticipa (#443): out of the posta in arrivo into Posticipati until its moment. Only messages in the posta in arrivo
+/// move: a reply in Inviati stays where it is.
+final class const Snooze([
+  /// Il momento di ritorno della Conversazione; null in un'Azione riletta dalla coda, che non lo conserva: sta nelle
+  /// Impostazioni di Postino (ADR 0004).
+  final DateTime? until,
+]) extends MailAction {
+  /// Crea l'Azione.
+  this;
+
+  @override
+  String get attribute => placementAttribute;
+
+  @override
+  Placement get wanted => Placement.snoozed;
+
+  @override
+  List<Object?> get props => [...super.props, until];
+}
+
+/// Ripristina (#372, #443): from the Cestino or from Posticipati back to the Posta in arrivo.
 // ponytail: always the inbox, the folder it came from is not stored; store it if users miss it.
 final class const Restore({
-  /// Anche un messaggio archiviato, non solo uno nel Cestino: l'Annulla di un'Archivia già partita (#442).
+  /// Anche un messaggio archiviato, non solo uno nel Cestino o in Posticipati: l'Annulla di un'Archivia già partita (#442).
   final bool archivedToo = false,
 }) extends MailAction {
   /// Crea l'Azione.

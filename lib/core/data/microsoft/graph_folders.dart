@@ -24,6 +24,12 @@ class GraphFolders(final GraphHttp _graph) {
   /// IMAP: its new mail can notify (#413).
   static const _unsynced = {trashLabelId, _outbox};
 
+  /// The id of the folder Posticipati (#443), once looked up; null inside when there is none.
+  ({String? id})? _snoozed;
+
+  /// The folder Posticipati of the Account; null when there is none yet.
+  Future<String?> snoozedId() async => (_snoozed ??= (id: (await _named(snoozedLabelName))?.id)).id;
+
   static const _query = {'includeHiddenFolders': 'false', r'$select': 'id,displayName,childFolderCount'};
 
   /// The system Etichetta id by Graph folder id.
@@ -32,6 +38,8 @@ class GraphFolders(final GraphHttp _graph) {
 
   /// Every synced folder, depth first, the inbox first: its page is the first the user sees.
   Future<List<GraphFolder>> list() async {
+    // Created, renamed or deleted elsewhere since.
+    _snoozed = null;
     final system = await _systemIds();
     final out = <GraphFolder>[];
     Future<void> walk(String? parentId, String parentPath) async {
@@ -71,6 +79,7 @@ class GraphFolders(final GraphHttp _graph) {
 
   /// A top-level folder; idempotent on the name: one that already exists (`ErrorFolderExists`) is returned.
   Future<Label> create(String name) async {
+    if (isSnoozedName(name)) _snoozed = null;
     try {
       final f = await _graph.send('POST', 'mailFolders', body: {'displayName': name});
       return Label(id: f['id'] as String, name: f['displayName'] as String? ?? name, kind: LabelKind.cartella);

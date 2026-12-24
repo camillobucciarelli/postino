@@ -92,7 +92,7 @@ class TriageAct(final Account account, final String conversationId, final MailAc
     MarkRead() => was.isRead ? null : const MarkUnread(),
     Star() => was.isStarred ? null : const Unstar(),
     Unstar() => was.isStarred ? const Star() : null,
-    Archive() => was.labelIds.contains(inboxLabelId) ? const Restore(archivedToo: true) : null,
+    Archive() || Snooze() => was.labelIds.contains(inboxLabelId) ? const Restore(archivedToo: true) : null,
     // A reply in Inviati, or an archived message, leaves the Cestino without coming to the posta in arrivo; then, on
     // a Provider with folders, back to its own ([backToFolders]).
     Delete() => was.labelIds.contains(inboxLabelId) ? const Restore(archivedToo: true) : const Archive(),

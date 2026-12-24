@@ -46,6 +46,12 @@ class NewMailNotifier(
     ];
   }
 
+  /// Shows the notification of a Conversazione posticipata that came back (#443), with its latest unread [message], if
+  /// the posta in arrivo of the Account notifies.
+  Future<void> notifyReturned(Account account, Message message) async {
+    if (notifiesIn(message.labelIds, await _settings.notificationLabels(account.id))) await notify(account, [message]);
+  }
+
   /// Shows a notification for each of [messages] (from [fresh]) but those of the Conversazione on screen, oldest
   /// first: the batch comes in no order (Gmail fills it as its fetches complete), and the newest goes on top. The
   /// Account's summary goes first, once: Android sheds the updates that follow a burst of posts.
@@ -77,12 +83,12 @@ class NewMailNotifier(
             },
             subject: m.subject,
             preview: m.snippet,
-            // Archivia takes a message out of the inbox: elsewhere it would do nothing (#413).
+            // Archivia and Posticipa take a message out of the inbox: elsewhere they would do nothing (#413).
             actions: m.labelIds.contains(inboxLabelId)
                 ? actions
                 : [
                     for (final a in actions)
-                      if (a != NotificationAction.archive) a,
+                      if (a != NotificationAction.archive && a != NotificationAction.snooze) a,
                   ],
           ),
         ),

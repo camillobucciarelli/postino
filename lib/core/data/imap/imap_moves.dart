@@ -1,6 +1,7 @@
 import 'package:enough_mail/enough_mail.dart' show ImapClient, ImapException, MessageSequence;
 
 import '../../domain/mail_action.dart';
+import '../../domain/message.dart';
 import '../../domain/result.dart';
 import 'imap_failure.dart';
 import 'imap_flags.dart';
@@ -13,12 +14,16 @@ import 'imap_session.dart';
 /// are created when the Account has none.
 class ImapMoves(final ImapSession _session, final Future<ImapFolder> Function(ImapClient c, String name) _ensure) {
   /// The folder for [placement] among [folders]: the inbox, the Cestino (created as «Trash» if missing) or the
-  /// archive (`\Archive`, iCloud's «Archive», else «Archivio» created at the first Archivia).
+  /// archive (`\Archive`, iCloud's «Archive», else «Archivio» created at the first Archivia); Posticipati by its
+  /// name, created at the first Posticipa.
   Future<ImapFolder> folderFor(ImapClient c, List<ImapFolder> folders, Placement placement) async {
+    if (placement == Placement.snoozed) {
+      return folders.where((f) => f.isSnoozed).firstOrNull ?? await _ensure(c, snoozedLabelName);
+    }
     final (role, name) = switch (placement) {
       Placement.inbox => (FolderRole.inbox, 'INBOX'),
       Placement.trash => (FolderRole.trash, 'Trash'),
-      Placement.archive => (FolderRole.archive, 'Archivio'),
+      Placement.archive || Placement.snoozed => (FolderRole.archive, 'Archivio'),
     };
     return folders.where((f) => f.role == role).firstOrNull ?? await _ensure(c, name);
   }

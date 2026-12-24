@@ -19,5 +19,5 @@ Postino è usato dall'autore e da pochi tester (meno di 100), senza pubblicazion
 
 - Le notifiche di nuova posta su mobile sono in ritardo o inaffidabili: dipendono dal fetch in background pianificato dal sistema operativo: su iOS è il sistema a decidere quando eseguirlo, senza frequenza garantita, e se l'utente chiude forzatamente l'app non arriva nessuna notifica.
 - Il desktop compensa restando attivo nella tray / barra dei menu con connessioni aperte.
-- Una Posticipa torna nella posta in arrivo solo quando uno dei dispositivi dell'utente è in esecuzione dopo il momento scelto.
+- Una Posticipa torna nella posta in arrivo solo quando uno dei dispositivi dell'utente è in esecuzione dopo il momento scelto. Con le Impostazioni di Postino su Drive la riporta il primo dispositivo in esecuzione; senza, solo quello che l'ha posticipata, perché solo lì si conosce il momento ([ADR 0004](0004-impostazioni-su-drive.md)).
 - Un server push potrà essere aggiunto in seguito senza rifare il resto.

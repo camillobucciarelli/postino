@@ -14,13 +14,14 @@ import '../domain/reply_draft_use_case.dart';
 import '../domain/reply_kind.dart';
 import '../domain/triage_session.dart';
 import 'conversation_labels.dart';
+import 'snooze_picker.dart';
 import 'triage_act.dart';
 import 'triage_labels.dart';
 import 'triage_messages.dart';
 import 'triage_screen.dart';
 
-/// What the Sessione di smistamento opens over the card in front, one at a time: the picker of the Etichette, the
-/// composer and the whole Conversazione. Closed, the card is still there, or the next one when it is done with.
+/// What the Sessione di smistamento opens over the card in front, one at a time: the pickers of the Etichette
+/// and of Posticipa, the composer and the whole Conversazione. Closed, the card is still there, or the next one when it is done with.
 mixin TriageOver on State<TriageScreen> {
   /// Whether something is opening or open over the card: no Azione meanwhile.
   bool busy = false;
@@ -78,6 +79,19 @@ mixin TriageOver on State<TriageScreen> {
     }),
   );
 
+  /// Posticipa (#443): the picker over the card; with a momento chosen, on to the next one.
+  void openSnooze() => unawaited(
+    _over((entry) async {
+      final anchor = cardKey.currentContext;
+      if (anchor == null) return;
+      final until = await pickSnooze(anchor, returnFocus: card);
+      if (until == null || !mounted) return;
+      final act = TriageAct(entry.account, entry.message.conversationId, Snooze(until));
+      final applied = act.apply();
+      pass(TriageOutcome.snoozed, () => applied.then((_) => act.undo()));
+    }),
+  );
+
   /// Rispondi ora: a Bozza as from the open Conversazione, in the composer; after Invia the Conversazione is read, and
   /// on to the next one. Closed without sending, the card is still there.
   void reply() => unawaited(
@@ -114,8 +128,13 @@ mixin TriageOver on State<TriageScreen> {
       if (!deleted && account.provider.labelsAreFolders && labelsChanged(labelledFrom(a, c, before), after, own: own)) {
         return _passOver(TriageOutcome.labelled, () => undoLabels(account, c, before));
       }
-      final act = TriageAct.done(account, c, deleted ? const Delete() : const Archive(), before: before, after: after);
-      _passOver(deleted ? TriageOutcome.deleted : TriageOutcome.archived, act.undo);
+      final snoozed = after.any((m) => m.labelIds.contains(snoozedLabelId));
+      final (action, outcome) = deleted
+          ? (const Delete(), TriageOutcome.deleted)
+          : snoozed
+          ? (const Snooze(), TriageOutcome.snoozed)
+          : (const Archive(), TriageOutcome.archived);
+      _passOver(outcome, TriageAct.done(account, c, action, before: before, after: after).undo);
     }),
   );
 }

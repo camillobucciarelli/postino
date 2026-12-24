@@ -9,10 +9,11 @@ import '../../../design_system/design_system.dart';
 import 'act_on_conversation.dart';
 import 'conversation_actions.dart';
 import 'conversation_labels.dart';
+import 'snooze_row.dart';
 import 'swipe_view.dart';
 
 /// Swiping a row of the list (#147): the Azione the Impostazioni bind to each direction, on the row's whole
-/// Conversazione, through the flow of #146 (same «Annulla»). «Applica Etichetta» opens the picker; closing it
+/// Conversazione, through the flow of #146 (same «Annulla»). «Applica Etichetta» and «Posticipa» open their picker; closing it
 /// without a choice leaves the row as it was. [builder] makes the row, with the same two Azioni as semantic actions
 /// (VoiceOver «azioni»), since a swipe is pointer only.
 class const RowSwipe({
@@ -56,6 +57,11 @@ class const RowSwipe({
         if (action != null) {
           return actOnRow(row, accountId, conversationId, action, onOpenAct: onOpenAct, view: view);
         }
+        if (choice == SwipeAction.snooze) {
+          return unawaited(
+            snoozeRow(row, accountId, conversationId, returnFocus: focusNode, onOpenAct: onOpenAct, view: view),
+          );
+        }
         unawaited(
           openLabelPicker(
             row,
@@ -77,7 +83,7 @@ class const RowSwipe({
         onSwipe: (side) {
           final choice = side == PostinoSwipeSide.left ? actions.left : actions.right;
           final action = _view(row, choice).action;
-          final out = action != null && leavesList(action);
+          final out = action != null && leavesList(action, view);
           if (out) onSlideOut?.call(side);
           run(choice);
           return out;

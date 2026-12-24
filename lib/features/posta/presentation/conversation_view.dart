@@ -34,7 +34,7 @@ import 'posta_shortcuts.dart';
 /// Rispondi, Rispondi a tutti and Inoltra (#37): the bars act on the last message, the menu of each message on that
 /// one, `r`/`a`/`f` through [cursor] on the last; each saves a Bozza with the Citazione ([ReplyDraftUseCase]) and
 /// opens it ([onOpenDraft]). Routing is the caller's ([onBack], [onOpenDraft]).
-/// The Azioni (#369): below 900, Stella, letto/non letto and Etichette on top, and fixed at the bottom Archivia,
+/// The Azioni (#369): below 900, Posticipa, Stella, letto/non letto and Etichette on top, and fixed at the bottom Archivia,
 /// Elimina, Inoltra, Rispondi a tutti and Rispondi; from 900 all of them in one bar on top.
 class const ConversationView({
   super.key,
@@ -94,12 +94,14 @@ class _ConversationViewState()
   /// show under the Conversazione, which outlives the button (it may leave the bar while the picker is open).
   final _labelsKey = GlobalKey();
   final _labelsFocus = FocusNode(debugLabel: 'Etichette');
-  final _moreFocus = FocusNode(debugLabel: 'Altre azioni');
-  final _barKey = GlobalKey();
+  @override
+  final moreFocus = FocusNode(debugLabel: 'Altre azioni');
+  @override
+  final barKey = GlobalKey();
 
   void _openLabels() {
     final button = _labelsKey.currentContext;
-    final anchor = button ?? _barKey.currentContext;
+    final anchor = button ?? barKey.currentContext;
     if (anchor == null) return;
     unawaited(
       openLabelPicker(
@@ -107,7 +109,7 @@ class _ConversationViewState()
         accountId: widget.accountId,
         conversationId: widget.conversationId,
         labelsAreFolders: _account?.provider.labelsAreFolders ?? false,
-        returnFocus: button != null ? _labelsFocus : _moreFocus,
+        returnFocus: button != null ? _labelsFocus : moreFocus,
         view: widget.view,
         snackbarContext: context,
       ),
@@ -261,7 +263,7 @@ class _ConversationViewState()
     }
     _attachments.dispose();
     _labelsFocus.dispose();
-    _moreFocus.dispose();
+    moreFocus.dispose();
     super.dispose();
   }
 
@@ -285,6 +287,9 @@ class _ConversationViewState()
             onLabels: _openLabels,
             labelsKey: _labelsKey,
             labelsFocus: _labelsFocus,
+            onSnooze: snoozable ? openSnooze : null,
+            snoozeKey: snoozeKey,
+            snoozeFocus: snoozeFocus,
             onReply: _reply,
             onReplyAll: _replyAll,
             onForward: _forward,
@@ -292,23 +297,23 @@ class _ConversationViewState()
     return PostinoSinglePaneLayout(
       // Beside the list (two panes) there is nothing to go back to: Esc closes it, no button.
       appBar: PostinoAppBar(
-        key: _barKey,
+        key: barKey,
         title: '',
         onBack: wide && !widget.alone ? null : widget.onBack,
         toolbar: b == null
             ? null
             : PostinoActionBar(
                 moreLabel: context.t.azioni.more,
-                moreFocusNode: _moreFocus,
+                moreFocusNode: moreFocus,
                 alignEnd: !wide,
                 groups: wide
                     ? [
-                        [b.archive, ?b.delete],
+                        [b.archive, ?b.delete, ?b.snooze],
                         [b.star, b.read, b.labels],
                         [b.forward, b.replyAll, b.reply],
                       ]
                     : [
-                        [b.star, b.read, b.labels],
+                        [?b.snooze, b.star, b.read, b.labels],
                       ],
               ),
       ),

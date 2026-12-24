@@ -17,6 +17,7 @@ String conflictValue(Translations$conflitti$values$it v, String attribute, Objec
       (starredAttribute, _) => v.unstarred,
       (placementAttribute, Placement.archive) => v.archive,
       (placementAttribute, Placement.trash) => v.trash,
+      (placementAttribute, Placement.snoozed) => v.snoozed,
       (placementAttribute, _) => v.inbox,
       (_, true) => v.labeled(name: labelName),
       _ => v.unlabeled(name: labelName),

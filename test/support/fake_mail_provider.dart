@@ -180,6 +180,9 @@ class FakeMailProvider() implements MailProvider {
   SyncBatch? lastIncremental;
 
   // --- simulation ---
+  /// The message [id] as the Provider has it now.
+  Message message(String id) => _messages[id]!;
+
   /// Gives message [messageId] an attachment [name] holding [bytes]; its id is `att-<name>`.
   Attachment attach(String messageId, String name, List<int> bytes, {String? mimeType}) {
     final a = Attachment(id: 'att-$name', name: name, size: bytes.length, mimeType: mimeType);
@@ -606,6 +609,8 @@ Object valueOf(Message m, String attribute) => switch (attribute) {
         ? Placement.trash
         : m.labelIds.contains(inboxLabelId)
         ? Placement.inbox
+        : m.labelIds.contains(snoozedLabelId)
+        ? Placement.snoozed
         : Placement.archive,
   _ => m.labelIds.contains(labelIdOf(attribute)),
 };
@@ -623,9 +628,10 @@ Message withValue(Message m, String attribute, Object value) {
     placementAttribute => copyOf(
       m,
       labelIds: [
-        ...m.labelIds.where((l) => l != inboxLabelId && l != trashLabelId),
+        ...m.labelIds.where((l) => l != inboxLabelId && l != trashLabelId && l != snoozedLabelId),
         if (value == Placement.inbox) inboxLabelId,
         if (value == Placement.trash) trashLabelId,
+        if (value == Placement.snoozed) snoozedLabelId,
       ],
     ),
     _ => copyOf(m, labelIds: label(labelIdOf(attribute)!, on: value == true)),

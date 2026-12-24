@@ -63,13 +63,18 @@ class PostinoSettingsDao(super.attachedDatabase)
   });
 
   /// Tombstones for every synced voce of [accountId], present here or not: the removal reaches every device. Its
-  /// OAuth voci, one per client, are those here; one not here yet goes as a tombstone with the next file written.
+  /// OAuth voci, one per client, and its momenti di ritorno (#443) are those here; one not here yet goes as a
+  /// tombstone with the next file written.
   Future<void> tombstoneAccount(String accountId, {required DateTime at}) => transaction(() async {
     final clients = [
       for (final r in await readPrefixWithTombstones('${credentialsKey(accountId)}/'))
         if (!r.deleted) r.key,
     ];
-    for (final key in [...accountSettingKeys(accountId), ...clients]) {
+    final snoozes = [
+      for (final r in await readPrefixWithTombstones('$snoozeSettingPrefix$accountId/'))
+        if (!r.deleted) r.key,
+    ];
+    for (final key in [...accountSettingKeys(accountId), ...clients, ...snoozes]) {
       await write(key, null, at: at);
     }
   });

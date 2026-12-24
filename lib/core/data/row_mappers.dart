@@ -2,6 +2,7 @@ import '../domain/account.dart';
 import '../domain/inbox_repository.dart' show InboxEntry;
 import '../domain/message.dart';
 import 'postino_database.dart';
+import 'snoozed_json.dart';
 
 /// Database rows to domain values, shared by the stores.
 Account accountOf(AccountRow r) =>
@@ -28,12 +29,13 @@ Message messageOf(MessageRow r, [List<String> labelIds = const [inboxLabelId], S
   hasAttachments: r.hasAttachments,
 );
 
-/// One row per Conversazione of [rows] (message, its Account, label ids and whether the view shows it), which come
+/// One row per Conversazione of [rows] (message, its Account, label ids, whether the view shows it and its voce of
+/// Posticipa), which come
 /// newest first: the first of each Conversazione is its latest message, and keeps the order. The row is made of the
 /// messages the view shows only (`MessagesDao.inView`), as the Conversazione opened from it.
 // ponytail: grouped in Dart over every message of the listed Conversazioni; a GROUP BY if big inboxes get slow.
-List<InboxEntry> inboxEntriesOf(List<(AccountRow, MessageRow, List<String>, bool)> rows) {
-  final groups = <(String, String), List<(AccountRow, MessageRow, List<String>, bool)>>{};
+List<InboxEntry> inboxEntriesOf(List<(AccountRow, MessageRow, List<String>, bool, String?)> rows) {
+  final groups = <(String, String), List<(AccountRow, MessageRow, List<String>, bool, String?)>>{};
   // What the Conversazione opened from the view shows; its place too follows its latest message shown.
   for (final r in rows) {
     if (r.$4) (groups[(r.$1.id, r.$2.conversationId)] ??= []).add(r);
@@ -46,8 +48,44 @@ List<InboxEntry> inboxEntriesOf(List<(AccountRow, MessageRow, List<String>, bool
         message: messageOf(g.first.$2, {for (final r in g) ...r.$3}.toList()),
         count: g.length,
         unread: g.any((r) => !r.$2.isRead),
+        snoozed: decodeSnoozed(g.first.$5),
       ),
   ];
+}
+
+/// [entries] of the view [labelId] in its order: they come by the date of their latest message, but a Conversazione
+/// posticipata (#443) is in the posta in arrivo at the time it came back, and in Posticipati by its momento di
+/// ritorno, the nearest first (one with none, posticipata on a device that does not share it, last).
+List<InboxEntry> inOrderOf(String labelId, List<InboxEntry> entries) {
+  if (labelId == inboxLabelId && entries.any((e) => e.snoozed?.returnedAt != null)) {
+    DateTime at(InboxEntry e) => switch (e.snoozed?.returnedAt) {
+      final back? when back.isAfter(e.message.date) => back,
+      _ => e.message.date,
+    };
+    return _sorted(entries, (a, b) => at(b).compareTo(at(a)));
+  }
+  if (labelId != snoozedLabelId) return entries;
+  return _sorted(
+    entries,
+    (a, b) => switch ((a.snoozed?.until, b.snoozed?.until)) {
+      (null, null) => 0,
+      (null, _) => 1,
+      (_, null) => -1,
+      (final x?, final y?) => x.compareTo(y),
+    },
+  );
+}
+
+/// `List.sort` is not stable: ties keep the order they came in.
+List<InboxEntry> _sorted(List<InboxEntry> entries, int Function(InboxEntry a, InboxEntry b) by) {
+  final order = [...entries.indexed]
+    ..sort(
+      (a, b) => switch (by(a.$2, b.$2)) {
+        0 => a.$1 - b.$1,
+        final c => c,
+      },
+    );
+  return [for (final (_, e) in order) e];
 }
 
 /// The addresses a row keeps one per line.

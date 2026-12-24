@@ -95,6 +95,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$scorrimento$it scorrimento = Translations$scorrimento$it.internal(_root);
 	late final Translations$passwordForm$it passwordForm = Translations$passwordForm$it.internal(_root);
 	late final Translations$accounts$it accounts = Translations$accounts$it.internal(_root);
+	late final Translations$posticipa$it posticipa = Translations$posticipa$it.internal(_root);
 }
 
 // Path: sidebar
@@ -1462,6 +1463,15 @@ class Translations$azioni$it {
 
 	/// it: 'Maiusc'
 	String get shiftKey => 'Maiusc';
+
+	/// it: 'Posticipa'
+	String get snooze => 'Posticipa';
+
+	/// it: 'Cambia momento'
+	String get snoozeChange => 'Cambia momento';
+
+	/// it: 'Posticipa a domani'
+	String get snoozeTomorrow => 'Posticipa a domani';
 }
 
 // Path: scorrimento
@@ -1641,6 +1651,99 @@ class Translations$accounts$it {
 	String get removeCancel => 'Annulla';
 }
 
+// Path: posticipa
+class Translations$posticipa$it {
+	Translations$posticipa$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Posticipati'
+	String get label => 'Posticipati';
+
+	/// it: 'Nessuna Conversazione posticipata'
+	String get emptyTitle => 'Nessuna Conversazione posticipata';
+
+	/// it: 'Quando ne posticipi una, aspetta qui fino al suo momento.'
+	String get emptyBody => 'Quando ne posticipi una, aspetta qui fino al suo momento.';
+
+	/// it: 'Posticipa fino a…'
+	String get title => 'Posticipa fino a…';
+
+	/// it: 'Chiudi senza posticipare'
+	String get close => 'Chiudi senza posticipare';
+
+	/// it: 'Stasera'
+	String get tonight => 'Stasera';
+
+	/// it: 'Domani sera'
+	String get tomorrowNight => 'Domani sera';
+
+	/// it: 'Domani'
+	String get tomorrow => 'Domani';
+
+	/// it: 'Lunedì'
+	String get monday => 'Lunedì';
+
+	/// it: 'Scegli data…'
+	String get pick => 'Scegli data…';
+
+	/// it: 'Scegli data e ora'
+	String get pickTitle => 'Scegli data e ora';
+
+	/// it: 'Posticipa'
+	String get confirm => 'Posticipa';
+
+	/// it: 'Annulla'
+	String get cancel => 'Annulla';
+
+	/// it: 'Questo momento è già passato: scegline uno futuro.'
+	String get past => 'Questo momento è già passato: scegline uno futuro.';
+
+	/// it: 'Puoi posticipare solo una Conversazione che è nella posta in arrivo.'
+	String get notInInbox => 'Puoi posticipare solo una Conversazione che è nella posta in arrivo.';
+
+	/// it: 'oggi alle $time'
+	String today({required Object time}) => 'oggi alle ${time}';
+
+	/// it: 'domani alle $time'
+	String tomorrowAt({required Object time}) => 'domani alle ${time}';
+
+	/// it: '$day alle $time'
+	String dayAt({required Object day, required Object time}) => '${day} alle ${time}';
+
+	/// it: 'Posticipata a $when'
+	String done({required Object when}) => 'Posticipata a ${when}';
+
+	/// it: 'Torna $when'
+	String until({required Object when}) => 'Torna ${when}';
+
+	/// it: 'Posticipata'
+	String get returned => 'Posticipata';
+
+	/// it: 'Orari di Posticipa'
+	String get settingsTitle => 'Orari di Posticipa';
+
+	/// it: 'Quando torna una Conversazione posticipata. Gli orari valgono per tutti gli Account, anche per il pulsante della notifica. Quelle già posticipate tengono il loro momento.'
+	String get settingsIntro => 'Quando torna una Conversazione posticipata. Gli orari valgono per tutti gli Account, anche per il pulsante della notifica. Quelle già posticipate tengono il loro momento.';
+
+	/// it: 'Mattina'
+	String get morning => 'Mattina';
+
+	/// it: '$time · Domani e Lunedì'
+	String morningUse({required Object time}) => '${time} · Domani e Lunedì';
+
+	/// it: 'Sera'
+	String get evening => 'Sera';
+
+	/// it: '$time · Stasera e Domani sera'
+	String eveningUse({required Object time}) => '${time} · Stasera e Domani sera';
+
+	/// it: 'Chiudi'
+	String get dismiss => 'Chiudi';
+}
+
 // Path: smistamento.outcomes
 class Translations$smistamento$outcomes$it {
 	Translations$smistamento$outcomes$it.internal(this._root);
@@ -1672,6 +1775,9 @@ class Translations$smistamento$outcomes$it {
 
 	/// it: 'Saltate'
 	String get skipped => 'Saltate';
+
+	/// it: 'Posticipate'
+	String get snoozed => 'Posticipate';
 }
 
 // Path: smistamento.announce
@@ -1705,6 +1811,9 @@ class Translations$smistamento$announce$it {
 
 	/// it: 'Saltata'
 	String get skipped => 'Saltata';
+
+	/// it: 'Posticipata'
+	String get snoozed => 'Posticipata';
 }
 
 // Path: etichetteAutomatiche.model
@@ -1828,6 +1937,9 @@ class Translations$conflitti$values$it {
 
 	/// it: 'senza l'etichetta $name'
 	String unlabeled({required Object name}) => 'senza l\'etichetta ${name}';
+
+	/// it: 'posticipato'
+	String get snoozed => 'posticipato';
 }
 
 /// The flat map containing all translations for locale <it>.
@@ -1931,6 +2043,7 @@ extension on Translations {
 			'smistamento.outcomes.deleted' => 'Eliminate',
 			'smistamento.outcomes.replied' => 'Risposte',
 			'smistamento.outcomes.skipped' => 'Saltate',
+			'smistamento.outcomes.snoozed' => 'Posticipate',
 			'smistamento.announce.archived' => 'Archiviata',
 			'smistamento.announce.read' => 'Segnata come letta',
 			'smistamento.announce.starred' => 'Stella aggiunta',
@@ -1939,6 +2052,7 @@ extension on Translations {
 			'smistamento.announce.deleted' => 'Eliminata',
 			'smistamento.announce.replied' => 'Risposta inviata',
 			'smistamento.announce.skipped' => 'Saltata',
+			'smistamento.announce.snoozed' => 'Posticipata',
 			'smistamento.next' => 'Conversazione uscita dalla posta in arrivo',
 			'conversazione.selectTitle' => 'Seleziona una Conversazione',
 			'conversazione.selectBody' => 'Scegli una Conversazione dalla lista per leggerla qui.',
@@ -2241,6 +2355,7 @@ extension on Translations {
 			'conflitti.values.trash' => 'nel Cestino',
 			'conflitti.values.labeled' => ({required Object name}) => 'con l\'etichetta ${name}',
 			'conflitti.values.unlabeled' => ({required Object name}) => 'senza l\'etichetta ${name}',
+			'conflitti.values.snoozed' => 'posticipato',
 			'azioni.archive' => 'Archivia',
 			'azioni.delete' => 'Elimina',
 			'azioni.restore' => 'Ripristina',
@@ -2256,6 +2371,9 @@ extension on Translations {
 			'azioni.more' => 'Altre azioni',
 			'azioni.applyLabel' => 'Applica Etichetta',
 			'azioni.shiftKey' => 'Maiusc',
+			'azioni.snooze' => 'Posticipa',
+			'azioni.snoozeChange' => 'Cambia momento',
+			'azioni.snoozeTomorrow' => 'Posticipa a domani',
 			'scorrimento.title' => 'Azioni per scorrimento',
 			'scorrimento.intro' => 'Scorrendo una riga della lista, o una scheda dello smistamento, si esegue un\'Azione. La scelta vale per tutti gli Account.',
 			'scorrimento.left' => 'Scorrimento a sinistra',
@@ -2306,6 +2424,34 @@ extension on Translations {
 			'accounts.removeSyncedNote' => 'L\'Account e il suo accesso vengono rimossi da tutti i dispositivi abbinati.',
 			'accounts.removeConfirm' => 'Rimuovi',
 			'accounts.removeCancel' => 'Annulla',
+			'posticipa.label' => 'Posticipati',
+			'posticipa.emptyTitle' => 'Nessuna Conversazione posticipata',
+			'posticipa.emptyBody' => 'Quando ne posticipi una, aspetta qui fino al suo momento.',
+			'posticipa.title' => 'Posticipa fino a…',
+			'posticipa.close' => 'Chiudi senza posticipare',
+			'posticipa.tonight' => 'Stasera',
+			'posticipa.tomorrowNight' => 'Domani sera',
+			'posticipa.tomorrow' => 'Domani',
+			'posticipa.monday' => 'Lunedì',
+			'posticipa.pick' => 'Scegli data…',
+			'posticipa.pickTitle' => 'Scegli data e ora',
+			'posticipa.confirm' => 'Posticipa',
+			'posticipa.cancel' => 'Annulla',
+			'posticipa.past' => 'Questo momento è già passato: scegline uno futuro.',
+			'posticipa.notInInbox' => 'Puoi posticipare solo una Conversazione che è nella posta in arrivo.',
+			'posticipa.today' => ({required Object time}) => 'oggi alle ${time}',
+			'posticipa.tomorrowAt' => ({required Object time}) => 'domani alle ${time}',
+			'posticipa.dayAt' => ({required Object day, required Object time}) => '${day} alle ${time}',
+			'posticipa.done' => ({required Object when}) => 'Posticipata a ${when}',
+			'posticipa.until' => ({required Object when}) => 'Torna ${when}',
+			'posticipa.returned' => 'Posticipata',
+			'posticipa.settingsTitle' => 'Orari di Posticipa',
+			'posticipa.settingsIntro' => 'Quando torna una Conversazione posticipata. Gli orari valgono per tutti gli Account, anche per il pulsante della notifica. Quelle già posticipate tengono il loro momento.',
+			'posticipa.morning' => 'Mattina',
+			'posticipa.morningUse' => ({required Object time}) => '${time} · Domani e Lunedì',
+			'posticipa.evening' => 'Sera',
+			'posticipa.eveningUse' => ({required Object time}) => '${time} · Stasera e Domani sera',
+			'posticipa.dismiss' => 'Chiudi',
 			_ => null,
 		};
 	}

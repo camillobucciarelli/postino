@@ -28,6 +28,7 @@ import 'sync/on_demand_fetcher.dart';
 import 'sync/outbox_sender.dart';
 import 'sync/provider_factory.dart';
 import 'sync/queue_replay.dart';
+import 'sync/snooze_return.dart';
 import 'sync/sync_hold.dart';
 import 'sync/sync_owner.dart';
 import 'sync/sync_phase.dart';
@@ -87,6 +88,7 @@ class SyncEngine(
     _connectivity,
     _status,
     _clock,
+    SnoozeReturn(_store, _newMail, _clock),
   );
   late final _triggers = SyncTriggers(
     _store,
@@ -299,13 +301,14 @@ class SyncEngine(
     // Applied here at once: a message no longer unread in the inbox loses its notification (#238).
     final touched = messageIds.toSet();
     if (hold == null) {
-      await _store.queue(accountId, messageIds, action);
+      await _store.act(accountId, messageIds, action, at: _clock.now());
       _cleanInQueue(accountId, touched);
       // One replay for all of them: with a rate limit each would wait out the transport's backoff again.
       if (!replay) return;
       return _replay.ifActive(accountId);
     }
-    await _store.queue(accountId, messageIds, action, heldUntil: _clock.now().add(hold));
+    final now = _clock.now();
+    await _store.act(accountId, messageIds, action, at: now, heldUntil: now.add(hold));
     _cleanInQueue(accountId, touched);
     late final StreamSubscription<void> timer;
     timer = _clock.every(hold).listen((_) {

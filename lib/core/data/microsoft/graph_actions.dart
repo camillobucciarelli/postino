@@ -12,7 +12,7 @@ import 'graph_place.dart';
 
 /// The Azioni on Graph (ADR 0008): the message is read once (flags, folder, etag), compared with the expected and
 /// the wanted value, and written only if needed. Letto and Stella are written with `If-Match` on the etag; Archivia,
-/// Elimina, Ripristina and the Etichette (folders) are a move. Failures are thrown as [OAuthFailed].
+/// Elimina, Ripristina, Posticipa and the Etichette (folders) are a move. Failures are thrown as [OAuthFailed].
 class GraphActions(
   final GraphFolders _folders,
   final GraphLookup _lookup,
@@ -53,13 +53,15 @@ class GraphActions(
     return messageId == null ? null : _lookup.byInternetMessageId(messageId);
   }
 
-  /// The value of the attribute of [action] at [at]: a folder that is neither the inbox nor the Cestino is archived.
+  /// The value of the attribute of [action] at [at]: a folder that is neither the inbox, the Cestino nor
+  /// Posticipati is archived.
   Future<Object> _value(GraphPlace at, MailAction action) async => switch (action) {
     MarkRead() || MarkUnread() => at.isRead,
     Star() || Unstar() => at.flagged,
-    Archive() || Delete() || Restore() => switch (await _folders.labelOf(at.folderId)) {
+    Archive() || Delete() || Restore() || Snooze() => switch (await _folders.labelOf(at.folderId)) {
       inboxLabelId => Placement.inbox,
       trashLabelId => Placement.trash,
+      final id when id == await _folders.snoozedId() => Placement.snoozed,
       _ => Placement.archive,
     },
     ApplyLabel(:final labelId) || RemoveLabel(:final labelId) => await _folders.labelOf(at.folderId) == labelId,
@@ -72,6 +74,8 @@ class GraphActions(
         return _flags.write(at, action);
       case Archive():
         await _moves.move(at.id, GraphMoves.archive);
+      case Snooze():
+        await _moves.snooze(at.id);
       case Delete():
         await _moves.move(at.id, GraphMoves.trash);
       case ApplyLabel(:final labelId):

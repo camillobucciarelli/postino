@@ -10,13 +10,14 @@ import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'snooze_words.dart';
 
 /// An «Annulla» on screen: when it ends, and whether the user took it.
 class UndoOffer(final DateTime until) {
   bool taken = false;
 }
 
-/// Applies [action] to [messageIds] (a whole Conversazione) here at once. Archivia, Elimina and Ripristina are held for
+/// Applies [action] to [messageIds] (a whole Conversazione) here at once. Archivia, Elimina, Ripristina and Posticipa are held for
 /// `undoWindow` behind «Annulla» under [context]'s messenger: within it nothing leaves the device. Annulla takes back
 /// the ids [messageIds] holds then, so a caller may add the ones it acts on later.
 UndoOffer? actOnConversation(BuildContext context, String accountId, List<String> messageIds, MailAction action) {
@@ -25,6 +26,9 @@ UndoOffer? actOnConversation(BuildContext context, String accountId, List<String
     Archive() => t.archived,
     Delete() => t.deleted,
     Restore() => t.restored,
+    Snooze(:final until?) => context.t.posticipa.done(
+      when: snoozeMoment(context.t, until, GetIt.I<Clock>().now(), Localizations.localeOf(context).languageCode),
+    ),
     _ => null,
   };
   final sync = GetIt.I<MailSync>();

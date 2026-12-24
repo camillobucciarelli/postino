@@ -4,6 +4,7 @@ import 'account.dart';
 import 'conflict.dart';
 import 'draft_conflict.dart';
 import 'message.dart';
+import 'snoozed.dart';
 
 /// A Conversazione in a list: its latest [message], how many messages it has, and whether any is unread.
 class const InboxEntry({
@@ -21,12 +22,15 @@ class const InboxEntry({
 
   /// Send state of an Inviati row (queued, offline, failed): spoken with the row, not only shown in its preview.
   final String? status,
+
+  /// The momento di ritorno of a Conversazione posticipata (#443), and when it came back (null while it waits).
+  final Snoozed? snoozed,
 }) extends Equatable {
   /// Crea una riga di elenco.
   this;
 
   @override
-  List<Object?> get props => [message, account, count, unread, status];
+  List<Object?> get props => [message, account, count, unread, status, snoozed];
 }
 
 /// A message of an open Conversazione, with its body once downloaded.

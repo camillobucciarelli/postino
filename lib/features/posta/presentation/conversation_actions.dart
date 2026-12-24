@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/domain/mail_action.dart';
-import '../../../core/domain/message.dart' show trashLabelId;
+import '../../../core/domain/message.dart' show snoozedLabelId, trashLabelId;
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'posta_shortcuts.dart';
@@ -12,8 +12,19 @@ typedef ConversationAction = ({MailAction action, String label, PostinoIconData 
 /// Whether [view] is the Cestino: Archivia gives way to Ripristina, and Elimina is not offered (#372).
 bool isTrash(String? view) => view == trashLabelId;
 
-/// The Azioni of a Conversazione, in order (#146): Archivia, Elimina (in the Cestino of [view] Ripristina only), then
-/// Stella and letto/non letto as toggles of [starred] (a message has the Stella) and [read] (every message is read).
+/// Whether [view] is Posticipati (#443).
+bool isSnoozed(String? view) => view == snoozedLabelId;
+
+/// Whether what [view] shows is out of the posta in arrivo for now: Ripristina brings it back, in place of Archivia.
+bool comesBack(String? view) => isTrash(view) || isSnoozed(view);
+
+/// The name of Posticipa: in Posticipati it changes the momento.
+String snoozeLabel(BuildContext context, String? view) =>
+    isSnoozed(view) ? context.t.azioni.snoozeChange : context.t.azioni.snooze;
+
+/// The Azioni of a Conversazione, in order (#146): Archivia (Ripristina where [view] [comesBack]), Elimina (none in the
+/// Cestino), then Stella and letto/non letto as toggles of [starred] (a message has the Stella) and [read] (every
+/// message is read). Posticipa asks when first: it is not among them ([snoozeLabel]).
 List<ConversationAction> conversationActions(
   BuildContext context, {
   required bool starred,
@@ -22,12 +33,10 @@ List<ConversationAction> conversationActions(
 }) {
   final t = context.t.azioni;
   return [
-    if (isTrash(view))
-      (action: const Restore(), label: t.restore, icon: PostinoIcons.inbox)
-    else ...[
-      (action: const Archive(), label: t.archive, icon: PostinoIcons.archive),
-      (action: const Delete(), label: t.delete, icon: PostinoIcons.trash),
-    ],
+    comesBack(view)
+        ? (action: const Restore(), label: t.restore, icon: PostinoIcons.inbox)
+        : (action: const Archive(), label: t.archive, icon: PostinoIcons.archive),
+    if (!isTrash(view)) (action: const Delete(), label: t.delete, icon: PostinoIcons.trash),
     starred
         ? (action: const Unstar(), label: t.unstar, icon: PostinoIcons.star)
         : (action: const Star(), label: t.star, icon: PostinoIcons.star),
@@ -37,10 +46,10 @@ List<ConversationAction> conversationActions(
   ];
 }
 
-/// The Azione of a shortcut; [starred]: the Conversazione has the Stella, so `s` takes it off. In the Cestino of
-/// [view] `e` is Ripristina and `#` nothing.
+/// The Azione of a shortcut; [starred]: the Conversazione has the Stella, so `s` takes it off. `e` is
+/// Ripristina where [view] [comesBack], and `#` nothing in the Cestino.
 MailAction? mailActionFor(PostaAction action, {required bool starred, required String? view}) => switch (action) {
-  PostaAction.archive => isTrash(view) ? const Restore() : const Archive(),
+  PostaAction.archive => comesBack(view) ? const Restore() : const Archive(),
   PostaAction.delete => isTrash(view) ? null : const Delete(),
   PostaAction.star => starred ? const Unstar() : const Star(),
   PostaAction.markRead => const MarkRead(),
@@ -48,5 +57,7 @@ MailAction? mailActionFor(PostaAction action, {required bool starred, required S
   _ => null,
 };
 
-/// Archivia, Elimina and Ripristina take the Conversazione out of the list: the selection moves on.
-bool leavesList(MailAction action) => action is Archive || action is Delete || action is Restore;
+/// Archivia, Elimina, Ripristina and Posticipa take the Conversazione out of the list of [view]: the selection moves on.
+/// In Posticipati, Posticipa only changes its momento.
+bool leavesList(MailAction action, String? view) =>
+    action is Archive || action is Delete || action is Restore || action is Snooze && !isSnoozed(view);

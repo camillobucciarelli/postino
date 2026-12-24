@@ -1,7 +1,7 @@
 ---
 status: Accettato
 date: 2026-11-05
-updated: 2026-11-15
+updated: 2026-12-24
 ---
 
 # Sincronizzazione delle Impostazioni di Postino su un Account scelto
@@ -19,7 +19,9 @@ Le Impostazioni di Postino si sincronizzano in un solo file, `postino-settings.j
 
 **Unione.** Per ogni chiave vince `updatedAt` maggiore, a parità il `deviceId` maggiore (un id casuale stabile del dispositivo, in `device_settings`). A parità esatta di entrambi (le voci migrate con valori diversi su due dispositivi hanno `updatedAt` 0 e `deviceId` vuoto) vince la copia remota: il secondo dispositivo adotta il valore già caricato dal primo e smette di ricaricare. I tombstone partecipano come le altre voci: scrivere null non cancella la riga ma lascia un tombstone, così una copia più vecchia non resuscita la voce. Una scrittura locale non va mai indietro nel tempo rispetto alla copia che sostituisce. Le voci scritte prima della sincronizzazione (migrazione allo schema 16 del database) hanno `updatedAt` 0 e restano da caricare: entrano nel file solo se manca la voce, e non sovrascrivono mai una copia già sincronizzata da un altro dispositivo.
 
-**Elenco chiuso.** Entrano nel file solo le voci con un prefisso dell'elenco (oggi `auto_labels/<accountId>`, `accounts/<accountId>` e `swipe/`: `swipe/left`, `swipe/right` e, solo per la Sessione di smistamento, `swipe/up` e `swipe/down`, l'Azione di ciascuna direzione di scorrimento, uguale per tutti gli Account e quindi senza tombstone alla rimozione di un Account); le Impostazioni del dispositivo mai. Le voci fuori elenco scritte da un Postino più nuovo restano nel file ma non si applicano in locale.
+**Elenco chiuso.** Entrano nel file solo le voci con un prefisso dell'elenco (oggi `auto_labels/<accountId>`, `accounts/<accountId>`, `snooze/`, `snooze_times/` e `swipe/`: `swipe/left`, `swipe/right` e, solo per la Sessione di smistamento, `swipe/up` e `swipe/down`, l'Azione di ciascuna direzione di scorrimento, uguale per tutti gli Account e quindi senza tombstone alla rimozione di un Account); le Impostazioni del dispositivo mai. Le voci fuori elenco scritte da un Postino più nuovo restano nel file ma non si applicano in locale.
+
+**Posticipa (#443).** `snooze/<accountId>/<conversationId>` è il momento di ritorno di una Conversazione, `{"until":ms}`; quando torna, il dispositivo che l'ha riportata aggiunge `"returnedAt":ms`, che dà il segno «Posticipata» e dopo 7 giorni diventa un tombstone. Quali messaggi attendono lo dice solo l'Etichetta Posticipati sul Provider: un momento senza messaggi in Posticipati non fa nulla, un messaggio in Posticipati senza momento resta lì finché l'utente non lo ripristina. Rimuovere un Account scrive i tombstone dei suoi momenti. `snooze_times/morning` e `snooze_times/evening` sono gli orari offerti, in minuti dalla mezzanotte, uguali per tutti gli Account.
 
 **Account collegati.** Ogni Account è la voce `accounts/<accountId>` con valore `{"address":"…","provider":"gmail","color":<indice della palette>,"position":<int>}`; mai lo stato, mai credenziali o token. La lettura è tollerante: una voce malformata o con un Provider sconosciuto si ignora, i campi sconosciuti pure.
 

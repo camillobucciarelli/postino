@@ -8,9 +8,10 @@ import '../../../i18n/strings.g.dart';
 import 'act_on_conversation.dart';
 import 'conversation_actions.dart';
 import 'conversation_labels.dart';
+import 'snooze_row.dart';
 
 /// The context menu of a row of the list (right click, Menu key, Maiusc+F10): the Azioni on the row's whole
-/// Conversazione (#146) and «Etichette…», which opens the picker; on closing, the focus goes back to [focusNode].
+/// Conversazione (#146) Posticipa and «Etichette…», which open their picker; on closing, the focus goes back to [focusNode].
 class const RowMenu({
   super.key,
   required final String accountId,
@@ -42,6 +43,15 @@ class const RowMenu({
       items: [
         for (final a in conversationActions(context, starred: starred, read: read, view: view))
           PostinoMenuItem(label: a.label, icon: a.icon, onPressed: () => _act(context, a.action)),
+        if (!isTrash(view))
+          PostinoMenuItem(
+            key: ValueKey('row-snooze-$accountId-$messageId'),
+            label: snoozeLabel(context, view),
+            icon: PostinoIcons.clock,
+            onPressed: () => unawaited(
+              snoozeRow(row, accountId, conversationId, returnFocus: focusNode, onOpenAct: onOpenAct, view: view),
+            ),
+          ),
         PostinoMenuItem(
           key: ValueKey('row-labels-$accountId-$messageId'),
           label: context.t.selettoreEtichette.menuItem,

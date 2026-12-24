@@ -16,12 +16,16 @@ import 'outbox_store.dart';
 import 'postino_database.dart';
 import 'row_mappers.dart';
 import 'search_index.dart';
+import 'snooze_store.dart';
 
 /// A voce of the offline queue, decoded: `expected` null forces the write.
 typedef QueuedAction = ({String messageId, MailAction action, Object? expected});
 
 @lazySingleton
 class MailStore(final PostinoDatabase _db) implements InboxRepository {
+  /// The momenti di ritorno of the Conversazioni posticipate (#443).
+  late final snoozes = SnoozeStore(_db);
+
   Future<void> addAccount(Account a) => _db.accountsDao.upsert(a);
 
   Future<List<Account>> accounts() async => [for (final r in await _db.accountsDao.byPosition()) accountOf(r)];
@@ -143,8 +147,9 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   @override
   Stream<List<InboxEntry>> watchMessages(String accountId, String labelId) => _entries(accountId, labelId);
 
-  Stream<List<InboxEntry>> _entries(String? accountId, String labelId) =>
-      _db.messagesDao.watchMessages(accountId: accountId, labelId: labelId).map(inboxEntriesOf);
+  Stream<List<InboxEntry>> _entries(String? accountId, String labelId) => _db.messagesDao
+      .watchMessages(accountId: accountId, labelId: labelId)
+      .map((rows) => inOrderOf(labelId, inboxEntriesOf(rows)));
 
   @override
   Stream<List<ConversationMessage>> watchConversation(String accountId, String conversationId, {String? view}) => _db
@@ -181,9 +186,26 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   Future<void> queue(String accountId, Iterable<String> messageIds, MailAction action, {DateTime? heldUntil}) =>
       _db.intentsDao.queue(accountId, messageIds, action, heldUntil: heldUntil?.millisecondsSinceEpoch);
 
-  /// Annulla of a «trattenuta» Azione: out of the queue, the messages back as they were. False when none was held.
+  /// An Azione of the user at [at]: [queue], and the momento di ritorno it sets or clears (#443), in one transaction.
+  Future<void> act(
+    String accountId,
+    Iterable<String> messageIds,
+    MailAction action, {
+    required DateTime at,
+    DateTime? heldUntil,
+  }) => _db.transaction(() async {
+    await queue(accountId, messageIds, action, heldUntil: heldUntil);
+    await snoozes.queued(accountId, messageIds, action, at: at, heldUntil: heldUntil);
+  });
+
+  /// Annulla of a «trattenuta» Azione: out of the queue, the messages and their momento di ritorno back as they were.
+  /// False when none was held.
   Future<bool> cancelHeld(String accountId, Iterable<String> messageIds, MailAction action, DateTime now) =>
-      _db.intentsDao.cancelHeld(accountId, messageIds, action, now: now.millisecondsSinceEpoch);
+      _db.transaction(() async {
+        final held = await _db.intentsDao.cancelHeld(accountId, messageIds, action, now: now.millisecondsSinceEpoch);
+        // A Posticipa on what waits already changes its momento only: nothing of it is in the queue.
+        return await snoozes.cancelled(accountId, messageIds, action, now: now) || held;
+      });
 
   /// The Account's voci to replay at [now], decoded; the «trattenute» ones wait for their deadline.
   Future<List<QueuedAction>> pendingActions(String accountId, DateTime now) async => [

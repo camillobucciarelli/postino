@@ -145,6 +145,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
       switch (action) {
         Archive() => TriageOutcome.archived,
         Delete() => TriageOutcome.deleted,
+        Snooze() => TriageOutcome.snoozed,
         Star() => TriageOutcome.starred,
         Unstar() => TriageOutcome.unstarred,
         _ => TriageOutcome.read,
@@ -165,22 +166,27 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     PostinoTriageDirection.down => SwipeDirection.down,
   });
 
-  /// The Azione of [direction]; true when the card goes at once (not for Applica Etichetta, which opens the picker).
+  /// The Azione of [direction]; true when the card goes at once (not for the ones that open a picker, [_ask]).
   bool _go(PostinoTriageDirection direction) {
     final entry = current;
     if (entry == null || busy) return false;
-    final action = _view(_choice(direction), entry).action;
+    final choice = _choice(direction);
+    final action = _view(choice, entry).action;
     if (action == null) {
-      openLabels();
+      _ask(choice);
       return false;
     }
     _run(action);
     return true;
   }
 
+  /// The picker [choice] needs before it acts.
+  void _ask(SwipeAction choice) => choice == SwipeAction.snooze ? openSnooze() : openLabels();
+
   void _onLetter(PostaAction letter) {
     final entry = current;
     if (entry == null) return;
+    if (letter == PostaAction.snooze) return openSnooze();
     final action = mailActionFor(letter, starred: isStarred(entry), view: inboxLabelId);
     if (action != null && action is! MarkUnread) _run(action);
   }
@@ -286,7 +292,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
           for (final c in SwipeAction.values)
             if (!chosen.contains(c))
               if (_view(c, entry) case (:final action, :final shown))
-                shown.label: action == null ? openLabels : () => _run(action),
+                shown.label: action == null ? () => _ask(c) : () => _run(action),
         },
         onAct: _go,
         onOpen: openWhole,

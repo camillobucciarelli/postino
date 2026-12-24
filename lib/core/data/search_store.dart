@@ -20,7 +20,7 @@ class SearchStore(final PostinoDatabase _db) implements SearchRepository {
         // Every row of a search already counts: search_dao keeps only the visible messages.
         _db.searchDao
             .watchConversations(query, match: match, found: f)
-            .map((rows) => inboxEntriesOf([for (final (a, m, l) in rows) (a, m, l, true)]));
+            .map((rows) => inboxEntriesOf([for (final (a, m, l) in rows) (a, m, l, true, null)]));
     return found == null ? rows(const {}) : switchLatest(found, rows);
   }
 }

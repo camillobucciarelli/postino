@@ -20,6 +20,7 @@ class ImpostazioniPage extends StatelessWidget {
     onBack: () => goBackOrToPosta(context),
     onOpenDevice: () => unawaited(Routefly.push<void>(routePaths.impostazioni.dispositivo)),
     onOpenSwipe: () => unawaited(Routefly.push<void>(routePaths.impostazioni.scorrimento)),
+    onOpenSnoozeTimes: () => unawaited(Routefly.push<void>(routePaths.impostazioni.posticipa)),
     onReportProblem: reportProblem,
     onAddAccount: () => unawaited(showAddAccountDialog(context)),
     onOpenAutoLabels: (accountId) => unawaited(Routefly.push<void>(autoLabelsPath(accountId))),

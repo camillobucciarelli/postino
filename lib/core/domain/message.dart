@@ -166,6 +166,15 @@ const trashLabelId = 'TRASH';
 /// Provider-side id of the Spam label: a message there is in no view (no Spam view yet), not in the inbox.
 const spamLabelId = 'SPAM';
 
+/// The id Posticipati (#443) has here, whatever its Provider calls it: the database stores this one on its messages.
+const snoozedLabelId = 'SNOOZED';
+
+/// The name of Posticipati on every Provider, in every language: the devices of one mailbox find each other's.
+const snoozedLabelName = 'Posticipati';
+
+/// Whether an Etichetta or folder named [name] is Posticipati.
+bool isSnoozedName(String name) => name.toLowerCase() == snoozedLabelName.toLowerCase();
+
 /// Intestazioni di un messaggio ricevuto o sincronizzato; il corpo sta in [MessageBody].
 class const Message({
   /// Provider-side id.

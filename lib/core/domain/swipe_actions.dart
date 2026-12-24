@@ -15,6 +15,9 @@ enum SwipeAction() {
 
   /// Applica Etichetta: opens the picker.
   applyLabel,
+
+  /// Posticipa (#443): opens the picker of the momento di ritorno.
+  snooze,
 }
 
 /// Which way the row or the card is dragged: the Azione a swipe in that direction runs.

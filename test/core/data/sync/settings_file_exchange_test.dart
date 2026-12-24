@@ -223,11 +223,11 @@ void main() {
     expect((await x.importFile() as Err<int>).failure, isA<CancelledFailure>());
   });
 
-  test('with the sync on, what was imported is uploaded to Drive', () async {
-    final drive = FakeSettingsBackend();
+  /// The sync of [b] with [drive], on.
+  Future<SettingsSync> syncOn(FakeSettingsBackend drive) async {
     final settings = DeviceSettingsStore(b);
     await settings.setSettingsSyncAccount('a1');
-    final sync = SettingsSync(
+    return SettingsSync(
       b,
       settings,
       FakeClock(t1),
@@ -237,6 +237,11 @@ void main() {
       AccountsLock(),
       backendFor: (_) => drive,
     );
+  }
+
+  test('with the sync on, what was imported is uploaded to Drive', () async {
+    final drive = FakeSettingsBackend();
+    final sync = await syncOn(drive);
     await sync.syncNow();
     put({'swipe/left': voce('archive')});
     await import(onB);
@@ -244,5 +249,20 @@ void main() {
     await sync.syncNow();
     expect(drive.entries().keys, ['swipe/left']);
     expect(await b.postinoSettingsDao.watchDirty().first, 0);
+  });
+
+  test('the removal in a file of an Account not here never reaches the other devices', () async {
+    final drive = FakeSettingsBackend()
+      ..file = sealedWith({
+        'schemaVersion': 3,
+        'entries': {_ada: voce(jsonDecode(_adaValue), at: t0.millisecondsSinceEpoch)},
+      });
+    final sync = await syncOn(drive);
+    put({_ada: voce(null, at: t1.millisecondsSinceEpoch, deleted: true)});
+    final changed = await import(onB);
+    await sync.syncNow();
+    expect((drive.entries()[_ada]! as Map)['deleted'], isFalse, reason: 'still connected on the other devices');
+    expect(await b.postinoSettingsDao.read(_ada), isNotNull);
+    expect(changed, 0, reason: 'a valid file with nothing to take, not an error');
   });
 }

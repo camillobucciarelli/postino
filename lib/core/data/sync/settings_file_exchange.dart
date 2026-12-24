@@ -53,16 +53,13 @@ class SettingsFileExchange(
           if (entries.isEmpty && (doc.entries.isNotEmpty || doc.skipped > 0)) {
             return const Err(UnexpectedFailure('no readable voce'));
           }
-          // Together, so an Account connected in the meantime is seen before a tombstone is taken.
-          return await _db.transaction(() async {
-            final local = await _entries();
-            final won = [
-              for (final e in wonSettings(local, mergeSettings(local, entries)))
-                if (_inFile(e.key) && !_removesAccount(e, local)) e,
-            ];
-            await _db.postinoSettingsDao.applyRemote(won, dirty: true);
-            return Ok(won.length);
-          });
+          final local = await _entries();
+          final won = [
+            for (final e in wonSettings(local, mergeSettings(local, entries)))
+              if (_inFile(e.key) && !_removesAccount(e)) e,
+          ];
+          await _db.postinoSettingsDao.applyRemote(won, dirty: true);
+          return Ok(won.length);
       }
     } on Object catch (e, s) {
       debugPrint('[settings] import failed: ${e.runtimeType}');
@@ -79,15 +76,9 @@ class SettingsFileExchange(
   /// How far ahead of this clock a voce may be dated: past it, the date is not a real one and would win every merge.
   static const _clockTolerance = Duration(minutes: 5);
 
-  /// Whether [e] is a tombstone of an Account connected here, whatever the dates (ADR 0016): taking it would delete the
-  /// Account's mail, Bozze and credentials without asking. The Account stays.
-  static bool _removesAccount(SettingsEntry e, Map<String, SettingsEntry> local) {
-    if (!e.deleted) return false;
-    final prefix = accountSettingPrefixes.where(e.key.startsWith).firstOrNull;
-    if (prefix == null) return false;
-    final account = local['$accountsSettingPrefix${e.key.substring(prefix.length)}'];
-    return account != null && !account.deleted;
-  }
+  /// Whether [e] is a tombstone of a voce of an Account, never taken from a file (ADR 0016): it would delete the
+  /// Account's mail, Bozze and credentials without asking, here or, once uploaded, on the other devices.
+  static bool _removesAccount(SettingsEntry e) => e.deleted && accountSettingPrefixes.any(e.key.startsWith);
 
   /// Never a credential: the file is in clear, and here their voci only hold fingerprints.
   static bool _inFile(String key) => isSyncedSetting(key) && !key.startsWith(credentialsSettingPrefix);

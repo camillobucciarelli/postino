@@ -233,9 +233,11 @@ void main() {
     expect(prepareHtml('$xhtml<p>Ciao</p>', allowRemote: false).html, startsWith(xhtml));
   });
 
-  test('a doctype id cannot smuggle markup past the cleaning', () {
-    const html = "<!DOCTYPE html PUBLIC 'a\"><img src=\"https://tracker.example/p.png\">'><p>Ciao</p>";
-    expect(prepareHtml(html, allowRemote: false).html, isNot(contains('<img')));
+  test('a quote inside a doctype id does not break the doctype, and what follows is cleaned as usual', () {
+    const html = "<!DOCTYPE html PUBLIC 'a\"b'><p>Ciao</p>";
+    expect(prepareHtml(html, allowRemote: false).html, startsWith('<!DOCTYPE html PUBLIC "ab"><html>'));
+    const early = "<!DOCTYPE html PUBLIC 'a\"><img src=\"https://tracker.example/p.png\">'>";
+    expect(prepareHtml(early, allowRemote: false).html, isNot(contains('tracker.example')));
   });
 
   test('the parts keep the doctype: litehtml picks its layout rules by it', () {

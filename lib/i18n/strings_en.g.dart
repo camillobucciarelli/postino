@@ -458,6 +458,21 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get syncRegenerateNote => 'If the settings on Drive can be read, they are merged with this device\'s first. If they cannot (key lost or file damaged), they are replaced by this device\'s: what was on Drive and is not here is lost.';
 	@override String get syncRegenerateConfirm => 'Regenerate';
 	@override String get syncRegenerateCancel => 'Cancel';
+	@override String get fileSection => 'Export and import';
+	@override String get fileExport => 'Export settings…';
+	@override String get fileExportSubtitle => 'Save Postino\'s settings to a file';
+	@override String get fileImport => 'Import settings…';
+	@override String get fileImportSubtitle => 'Merges an exported file into this device\'s settings';
+	@override String get fileBody => 'The file is not encrypted: it holds the Accounts\' addresses and the automatic labels, never passwords or sign-ins. After the import, new Accounts must be reconnected.';
+	@override String get fileExported => 'Settings exported';
+	@override String get fileExportFailed => 'Export failed. Try again.';
+	@override String fileImported({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		zero: 'Nothing to import: the settings here are already up to date',
+		one: '${n} entry imported',
+		other: '${n} entries imported',
+	);
+	@override String get fileImportFailed => 'Import failed';
+	@override String get fileImportFailedBody => 'The file cannot be read or holds no Postino settings. This device\'s settings have not changed.';
 }
 
 // Path: segnalazione
@@ -1036,6 +1051,17 @@ extension on TranslationsEn {
 			'impostazioni.syncRegenerateNote' => 'If the settings on Drive can be read, they are merged with this device\'s first. If they cannot (key lost or file damaged), they are replaced by this device\'s: what was on Drive and is not here is lost.',
 			'impostazioni.syncRegenerateConfirm' => 'Regenerate',
 			'impostazioni.syncRegenerateCancel' => 'Cancel',
+			'impostazioni.fileSection' => 'Export and import',
+			'impostazioni.fileExport' => 'Export settings…',
+			'impostazioni.fileExportSubtitle' => 'Save Postino\'s settings to a file',
+			'impostazioni.fileImport' => 'Import settings…',
+			'impostazioni.fileImportSubtitle' => 'Merges an exported file into this device\'s settings',
+			'impostazioni.fileBody' => 'The file is not encrypted: it holds the Accounts\' addresses and the automatic labels, never passwords or sign-ins. After the import, new Accounts must be reconnected.',
+			'impostazioni.fileExported' => 'Settings exported',
+			'impostazioni.fileExportFailed' => 'Export failed. Try again.',
+			'impostazioni.fileImported' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Nothing to import: the settings here are already up to date', one: '${n} entry imported', other: '${n} entries imported', ), 
+			'impostazioni.fileImportFailed' => 'Import failed',
+			'impostazioni.fileImportFailedBody' => 'The file cannot be read or holds no Postino settings. This device\'s settings have not changed.',
 			'segnalazione.action' => 'Report a problem',
 			'segnalazione.subject' => 'Problem in Postino',
 			'segnalazione.intro' => 'Describe here what went wrong. Below is Postino\'s error log: it has no passwords or tokens, read it before sending.',

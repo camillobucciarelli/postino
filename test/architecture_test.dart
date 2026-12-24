@@ -115,7 +115,8 @@ List<String> violations(String file, String source) {
     if (file.startsWith('core/data/') &&
         file != 'core/data/sync/settings_backend_factory.dart' &&
         !file.startsWith('core/data/gmail/') &&
-        t.endsWith('core/data/gmail/drive_settings_backend.dart')) {
+        (t.endsWith('core/data/gmail/drive_settings_backend.dart') ||
+            t.endsWith('core/data/sync/file_settings_backend.dart'))) {
       bad('only the settings backend factory may import a concrete SettingsBackend');
     }
   }
@@ -281,6 +282,12 @@ void main() {
     test('the settings sync may not import the Drive backend', () {
       expect(
         violations('core/data/settings_sync.dart', "import 'gmail/drive_settings_backend.dart';"),
+        contains(contains('only the settings backend factory')),
+      );
+    });
+    test('the exchange with the file may not import the file backend', () {
+      expect(
+        violations('core/data/sync/settings_file_exchange.dart', "import 'file_settings_backend.dart';"),
         contains(contains('only the settings backend factory')),
       );
     });

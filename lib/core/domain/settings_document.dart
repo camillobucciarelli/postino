@@ -11,6 +11,9 @@ class const SettingsDocument({
 
   /// Le voci che si sono decodificate, per chiave.
   required final Map<String, SettingsEntry> entries,
+
+  /// How many voci of the file did not decode.
+  final int skipped = 0,
 }) {
   /// Crea il documento.
   this;
@@ -55,12 +58,8 @@ Result<SettingsDocument> decodeSettings(String json) {
   }
   // Without the voci it is not a settings document: read as empty, the next write would wipe it.
   if (doc['entries'] case final Map<String, Object?> raw) {
-    return Ok(
-      SettingsDocument(
-        schemaVersion: version,
-        entries: {for (final MapEntry(:key, :value) in raw.entries) key: ?_entry(key, value)},
-      ),
-    );
+    final entries = {for (final MapEntry(:key, :value) in raw.entries) key: ?_entry(key, value)};
+    return Ok(SettingsDocument(schemaVersion: version, entries: entries, skipped: raw.length - entries.length));
   }
   return const Err(UnexpectedFailure('settings document without entries'));
 }

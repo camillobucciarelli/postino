@@ -36,7 +36,10 @@ Future<void> _run(WidgetTester tester) async {
 Future<void> _openPage(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('drawer-impostazioni')));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('settings-swipe')));
+  final swipe = find.byKey(const ValueKey('settings-swipe'));
+  await tester.ensureVisible(swipe);
+  await tester.pumpAndSettle();
+  await tester.tap(swipe);
   await tester.pumpAndSettle();
 }
 

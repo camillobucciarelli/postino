@@ -6,9 +6,13 @@ class FakeReportSharer() implements ReportSharer {
 
   /// While set, a share throws it: the sheet could not open.
   Exception? failure;
+
+  /// The user's answer to the sheet: false backs out.
+  bool completes = true;
   @override
-  Future<void> share({required String text, required String name, required String subject}) async {
+  Future<bool> share({required String text, required String name, required String subject}) async {
     if (failure case final f?) throw f;
-    shared.add((text, name, subject));
+    if (completes) shared.add((text, name, subject));
+    return completes;
   }
 }

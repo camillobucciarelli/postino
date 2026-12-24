@@ -64,19 +64,25 @@ abstract interface class FileSaver() {
 
   /// Asks where to save the file at [path], suggesting [name], and copies it there; nothing if the user backs out.
   Future<void> save(String path, String name);
+
+  /// Asks where to save [text], suggesting [name], and writes it there; false if the user backs out.
+  Future<bool> saveText(String text, String name);
 }
 
 /// A file the user picked: its `name`, `size` in bytes and `read`, to call at once (on Android and iOS what was picked is
 /// not a stable path).
 typedef PickedFile = ({String name, int size, Future<Uint8List> Function() read});
 
-/// The system's file picker (#416): several files of any type.
+/// The system's file picker (#416): files of any type.
 abstract interface class FilePicker() {
   /// Interfaccia: nessuno stato da costruire.
   this;
 
   /// The files the user picks; empty if they back out.
   Future<List<PickedFile>> pick();
+
+  /// The one file the user picks; null if they back out.
+  Future<PickedFile?> pickOne();
 }
 
 /// Keeps the outbox going after the user leaves the app (#36): iOS background task, Android WorkManager one-shot, nothing on desktop.

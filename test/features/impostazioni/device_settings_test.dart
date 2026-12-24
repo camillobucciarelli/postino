@@ -229,7 +229,7 @@ void main() {
       final h = await _start(tester, supported: false, updates: true);
       h.updater
         ..answer = const Ok(UpdateCheck.available)
-        ..found = (version: '9.9.9', url: Uri.parse('https://example.org/p.apk'));
+        ..found = (version: '9.9.9', build: 9009009, url: Uri.parse('https://example.org/p.apk'));
       await _openSettings(tester);
       expect(find.byKey(const ValueKey('update-banner')), findsNothing);
       await tester.tap(_updates);

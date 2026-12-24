@@ -1,7 +1,8 @@
 import 'result.dart';
 
-/// A version of Postino newer than the one installed (#287): its number for the Banner, and where to get it.
-typedef AppUpdate = ({String version, Uri url});
+/// A version of Postino newer than the one installed (#287): its number for the Banner, its build (two builds may
+/// share a version: a beta and its release), and where to get it.
+typedef AppUpdate = ({String version, int build, Uri url});
 
 /// What «Cerca aggiornamenti» found; a site that could not be read (no network, a bad answer) is an [Err].
 enum UpdateCheck() {

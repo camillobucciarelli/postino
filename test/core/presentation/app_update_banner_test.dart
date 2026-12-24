@@ -13,7 +13,7 @@ import 'package:routefly/routefly.dart';
 import '../../support/harness.dart';
 
 final _banner = find.byKey(const ValueKey('update-banner'));
-final _update = (version: '1.3.0', url: Uri.parse('https://example.org/Postino.apk'));
+final _update = (version: '1.3.0', build: 1003000, url: Uri.parse('https://example.org/Postino.apk'));
 
 Future<Harness> _start(WidgetTester tester, {double textScale = 1}) async {
   tester.view

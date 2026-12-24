@@ -75,13 +75,13 @@ void main() {
       await u.checkForUpdates();
       await u.checkForUpdates();
       await pumpEventQueue();
-      expect(shown, [(version: '1.3.0', url: _apk)]);
+      expect(shown, [(version: '1.3.0', build: 1003000, url: _apk)]);
     });
 
     test('newer: available, named by its version', () async {
       final u = updater();
       expect(await _check(u), UpdateCheck.available);
-      expect(u.available, (version: '1.3.0', url: _apk));
+      expect(u.available, (version: '1.3.0', build: 1003000, url: _apk));
     });
 
     for (final (name, build) in [('the same', _installed), ('older', _installed - 1)]) {
@@ -239,6 +239,19 @@ void main() {
       expect(again.available?.version, '1.3.0');
     });
 
+    test(
+      'a release installed over a beta within the day asks its own channel, and never shows the beta found',
+      () async {
+        final beta = Uri.parse('https://postino.example/android/beta-latest/version.json');
+        await updater(feed: beta).checkDaily();
+        reply = () => http.Response(_file(build: _installed), 200);
+        final release = updater();
+        await release.checkDaily();
+        expect(requests.map((r) => r.url), [beta, _feed]);
+        expect(release.available, isNull);
+      },
+    );
+
     test('a clock moved back counts as a day gone', () async {
       final u = updater();
       await u.checkDaily();
@@ -281,6 +294,16 @@ void main() {
       clock.advance(const Duration(days: 1));
       await u.checkDaily();
       expect(u.available?.version, '1.4.0');
+    });
+
+    test('a newer build of the same version shows again: a beta after a beta, or the release after it', () async {
+      final u = updater();
+      await u.checkDaily();
+      await u.dismiss();
+      reply = () => http.Response(_file(build: 1003001), 200);
+      clock.advance(const Duration(days: 1));
+      await u.checkDaily();
+      expect(u.available?.build, 1003001);
     });
 
     test('«Cerca aggiornamenti» shows it again', () async {

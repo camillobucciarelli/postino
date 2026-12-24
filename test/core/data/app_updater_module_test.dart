@@ -58,6 +58,11 @@ void main() {
       expect(u.fallback, Uri.parse('https://postino.camillobucciarelli.dev/guida/index.html'));
     });
 
+    test('${platform.name}: a beta build reads the beta channel', () {
+      final u = appUpdaterFor(platform, 1003001, client, db, clock, beta: true);
+      expect((u as SiteAppUpdater).feed.path, '/$path/beta-latest/version.json');
+    });
+
     test('${platform.name}: a development build (no build number) looks for nothing', () {
       expect(appUpdaterFor(platform, 0, client, db, clock).supported, isFalse);
     });

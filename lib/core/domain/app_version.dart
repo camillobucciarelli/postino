@@ -9,9 +9,9 @@ class const AppVersion({
   /// Crea la versione.
   this;
 
-  /// What this build was compiled with: POSTINO_VERSION (X.Y.Z of version.sh) and POSTINO_BUILD (build_number.sh).
+  /// What this build was compiled with: APP_VERSION (X.Y.Z) and APP_BUILD, officina's names for every app.
   const AppVersion.installed()
-    : this(version: const String.fromEnvironment('POSTINO_VERSION'), build: const int.fromEnvironment('POSTINO_BUILD'));
+    : this(version: const String.fromEnvironment('APP_VERSION'), build: const int.fromEnvironment('APP_BUILD'));
 
   /// A development build has no version to show: the release sets it.
   bool get isDevelopment => version.isEmpty;

@@ -9,7 +9,7 @@ import '../domain/result.dart';
 import 'daos/device_settings_dao.dart';
 import 'version_file.dart';
 
-/// Android and iOS (#287): reads the release's `<platform>/latest/version.json` on the site ([newerVersion]); a build
+/// Android and iOS (#287): reads its channel's `<platform>/<alias>/version.json` on the site ([newerVersion]); a build
 /// above the [installed] one is [available] until dismissed. The request carries nothing of the user: a fixed HTTPS
 /// URL, no redirect followed (the same principle as `httpsOnly`), aborted after a short timeout. Any failure leaves
 /// things as they are and is never logged: no Banner, no error.
@@ -21,7 +21,7 @@ class SiteAppUpdater(
   /// The version file of this platform.
   required final Uri feed,
 
-  /// This build's number (`--dart-define=POSTINO_BUILD`, the release's build_number.sh).
+  /// This build's number (`--dart-define=APP_BUILD`).
   required final int installed,
 
   /// Opens a URL outside Postino (the browser, the App Store); false when nothing can.
@@ -34,8 +34,9 @@ class SiteAppUpdater(
   /// TestFlight one ([newerVersion]) mean no update, not an error.
   final bool storeOnly = false,
 }) implements AppUpdater {
-  static const _checkedKey = 'update_checked';
-  static const _foundKey = 'update_found';
+  /// Of this [feed] only: a release installed over a beta within the day never shows the beta its channel had found.
+  String get _checkedKey => 'update_checked:${feed.path}';
+  String get _foundKey => 'update_found:${feed.path}';
   static const _dismissedKey = 'update_dismissed';
   static const _day = Duration(days: 1);
 
@@ -96,8 +97,8 @@ class SiteAppUpdater(
   Future<void> dismiss() async {
     final update = _available;
     if (update == null) return;
-    await _settings.write(_dismissedKey, update.version);
-    _show(null, dismissed: update.version);
+    await _settings.write(_dismissedKey, '${update.build}');
+    _show(null, dismissed: '${update.build}');
   }
 
   @override
@@ -133,7 +134,7 @@ class SiteAppUpdater(
   }
 
   void _show(AppUpdate? update, {required String? dismissed}) {
-    final shown = update?.version == dismissed ? null : update;
+    final shown = update == null || '${update.build}' == dismissed ? null : update;
     if (shown == _available) return;
     _available = shown;
     _changes.add(shown);

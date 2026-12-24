@@ -128,6 +128,13 @@ void main() {
     expect(asked, isFalse);
   });
 
+  for (final (loopback, setting) in [(false, 'GOOGLE_CLIENT_ID'), (true, 'GOOGLE_DESKTOP_CLIENT_ID')]) {
+    test('the missing setting is the one of this platform: $setting', () async {
+      final r = await consent(client: const GoogleClient(''), loopback: loopback).run();
+      expect((r as Err<Object?>).failure, isA<ConfigurationFailure>().having((f) => f.setting, 'setting', setting));
+    });
+  }
+
   test('closing the browser is a CancelledFailure', () async {
     final r = await consent(browser: (_) => throw PlatformException(code: 'CANCELED')).run();
     expect(r, isA<Err<Object?>>().having((e) => e.failure, 'failure', isA<CancelledFailure>()));

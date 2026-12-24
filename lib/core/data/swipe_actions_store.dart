@@ -7,23 +7,25 @@ import '../domain/swipe_actions.dart';
 import '../domain/swipe_actions_repository.dart';
 import 'postino_database.dart';
 
-/// The voci `swipe/left` and `swipe/right` of the Impostazioni di Postino (ADR 0016): each holds the name of the
-/// Azione as a JSON string. A missing, removed or unknown value reads as the default.
+/// The voci `swipe/left`, `swipe/right`, `swipe/up` and `swipe/down` of the Impostazioni di Postino (ADR 0016): each
+/// holds the name of the Azione as a JSON string. A missing, removed or unknown value reads as the default.
 @LazySingleton(as: SwipeActionsRepository)
 class SwipeActionsStore(final PostinoDatabase _db, final Clock _clock) implements SwipeActionsRepository {
   static String _key(SwipeDirection d) => 'swipe/${d.name}';
 
   @override
   Stream<SwipeActions> watch() => _db.postinoSettingsDao.watchPrefix('swipe/').map((rows) {
-    SwipeAction of(SwipeDirection d, SwipeAction fallback) {
+    SwipeAction of(SwipeDirection d) {
       final raw = rows.where((r) => r.key == _key(d)).firstOrNull?.value;
       final name = raw == null ? null : _decode(raw);
-      return SwipeAction.values.where((a) => a.name == name).firstOrNull ?? fallback;
+      return SwipeAction.values.where((a) => a.name == name).firstOrNull ?? swipeActionsDefault.of(d);
     }
 
     return (
-      left: of(SwipeDirection.left, swipeActionsDefault.left),
-      right: of(SwipeDirection.right, swipeActionsDefault.right),
+      left: of(SwipeDirection.left),
+      right: of(SwipeDirection.right),
+      up: of(SwipeDirection.up),
+      down: of(SwipeDirection.down),
     );
   });
 

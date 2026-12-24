@@ -120,7 +120,10 @@ final class const Delete() extends MailAction {
 
 /// Ripristina (#372): from the Cestino back to the Posta in arrivo.
 // ponytail: always the inbox, the folder it came from is not stored; store it if users miss it.
-final class const Restore() extends MailAction {
+final class const Restore({
+  /// Anche un messaggio archiviato, non solo uno nel Cestino: l'Annulla di un'Archivia già partita (#442).
+  final bool archivedToo = false,
+}) extends MailAction {
   /// Crea l'Azione.
   this;
 

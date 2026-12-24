@@ -96,6 +96,15 @@ void main() {
     },
   );
 
+  test('Ripristina asked for the archived ones too: the Annulla of an Archivia already gone (#442)', () async {
+    await engine.act('a', ['1'], const Archive());
+    await engine.syncAll();
+    await engine.act('a', ['1'], const Restore(archivedToo: true));
+    await engine.syncAll();
+    expect(placement(await here('1')), Placement.inbox);
+    expect(placement(await there('1')), Placement.inbox);
+  });
+
   group('changed elsewhere', () {
     test('the same attribute: a Conflitto, the local version stays and the voce is not retried', () async {
       a.goOffline();

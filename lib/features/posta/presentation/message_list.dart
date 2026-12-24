@@ -58,6 +58,9 @@ class const MessageList({
   /// The posta in arrivo (#366): Da leggere, Contrassegnate and Letti; «Mostra tutti» calls it with its section.
   final void Function(InboxSection section)? onShowAll,
 
+  /// «Smista» on Da leggere (#442): starts a Sessione di smistamento.
+  final VoidCallback? onTriage,
+
   /// Only this section of the posta in arrivo, all of it and without heading (the screen of «Mostra tutti»).
   final InboxSection? section,
 }) extends StatefulWidget {
@@ -394,7 +397,15 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
         itemBuilder: (context, i) {
           final item = shown![i];
           final entry = item.entry;
-          if (entry == null) return sectionHeading(context, item, motion: _motion, onShowAll: widget.onShowAll);
+          if (entry == null) {
+            return sectionHeading(
+              context,
+              item,
+              motion: _motion,
+              onShowAll: widget.onShowAll,
+              onTriage: widget.onTriage,
+            );
+          }
           final key = keyOf(entry);
           final ik = itemKey(item);
           PostinoMessageTile tile(FocusNode? node, [Map<CustomSemanticsAction, VoidCallback>? semanticActions]) =>

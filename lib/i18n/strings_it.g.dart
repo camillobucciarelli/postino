@@ -77,6 +77,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$syncStatus$it syncStatus = Translations$syncStatus$it.internal(_root);
 	late final Translations$list$it list = Translations$list$it.internal(_root);
 	late final Translations$sezioni$it sezioni = Translations$sezioni$it.internal(_root);
+	late final Translations$smistamento$it smistamento = Translations$smistamento$it.internal(_root);
 	late final Translations$conversazione$it conversazione = Translations$conversazione$it.internal(_root);
 	late final Translations$composizione$it composizione = Translations$composizione$it.internal(_root);
 	late final Translations$bozze$it bozze = Translations$bozze$it.internal(_root);
@@ -364,6 +365,87 @@ class Translations$sezioni$it {
 
 	/// it: 'tutti'
 	String get scopeAll => 'tutti';
+}
+
+// Path: smistamento
+class Translations$smistamento$it {
+	Translations$smistamento$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Smista'
+	String get start => 'Smista';
+
+	/// it: '(one) {Smista $n conversazione da leggere} (other) {Smista $n conversazioni da leggere}'
+	String startLabel({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
+		one: 'Smista ${n} conversazione da leggere',
+		other: 'Smista ${n} conversazioni da leggere',
+	);
+
+	/// it: '$n di $total'
+	String progress({required Object n, required Object total}) => '${n} di ${total}';
+
+	/// it: 'Conversazioni smistate'
+	String get progressBar => 'Conversazioni smistate';
+
+	/// it: 'Esci dallo smistamento'
+	String get exit => 'Esci dallo smistamento';
+
+	/// it: 'Annulla ultima azione'
+	String get undo => 'Annulla ultima azione';
+
+	/// it: 'Annullato'
+	String get undone => 'Annullato';
+
+	/// it: 'Salta'
+	String get skip => 'Salta';
+
+	/// it: 'Rispondi ora'
+	String get reply => 'Rispondi ora';
+
+	/// it: 'Tocca per leggere tutto'
+	String get open => 'Tocca per leggere tutto';
+
+	/// it: 'Con allegati'
+	String get attachments => 'Con allegati';
+
+	/// it: 'Caricamento delle conversazioni da leggere'
+	String get loading => 'Caricamento delle conversazioni da leggere';
+
+	/// it: '$progress: $card'
+	String card({required Object progress, required Object card}) => '${progress}: ${card}';
+
+	/// it: 'Fatto per oggi'
+	String get done => 'Fatto per oggi';
+
+	/// it: 'Niente da smistare'
+	String get emptyTitle => 'Niente da smistare';
+
+	/// it: 'Non ci sono conversazioni da leggere.'
+	String get emptyBody => 'Non ci sono conversazioni da leggere.';
+
+	/// it: 'Torna alla posta'
+	String get back => 'Torna alla posta';
+
+	/// it: '(one) {$n conversazione smistata.} (other) {$n conversazioni smistate.}'
+	String summary({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
+		one: '${n} conversazione smistata.',
+		other: '${n} conversazioni smistate.',
+	);
+
+	/// it: '(one) {$n conversazione smistata in $minutes minuti.} (other) {$n conversazioni smistate in $minutes minuti.}'
+	String summaryTime({required num n, required Object minutes}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
+		one: '${n} conversazione smistata in ${minutes} minuti.',
+		other: '${n} conversazioni smistate in ${minutes} minuti.',
+	);
+
+	late final Translations$smistamento$outcomes$it outcomes = Translations$smistamento$outcomes$it.internal(_root);
+	late final Translations$smistamento$announce$it announce = Translations$smistamento$announce$it.internal(_root);
+
+	/// it: 'Conversazione uscita dalla posta in arrivo'
+	String get next => 'Conversazione uscita dalla posta in arrivo';
 }
 
 // Path: conversazione
@@ -1387,14 +1469,20 @@ class Translations$scorrimento$it {
 	/// it: 'Azioni per scorrimento'
 	String get title => 'Azioni per scorrimento';
 
-	/// it: 'Scorrendo una riga della lista si esegue un'Azione. La scelta vale per tutti gli Account.'
-	String get intro => 'Scorrendo una riga della lista si esegue un\'Azione. La scelta vale per tutti gli Account.';
+	/// it: 'Scorrendo una riga della lista, o una scheda dello smistamento, si esegue un'Azione. La scelta vale per tutti gli Account.'
+	String get intro => 'Scorrendo una riga della lista, o una scheda dello smistamento, si esegue un\'Azione. La scelta vale per tutti gli Account.';
 
 	/// it: 'Scorrimento a sinistra'
 	String get left => 'Scorrimento a sinistra';
 
 	/// it: 'Scorrimento a destra'
 	String get right => 'Scorrimento a destra';
+
+	/// it: 'Scorrimento in alto (solo nello smistamento)'
+	String get up => 'Scorrimento in alto (solo nello smistamento)';
+
+	/// it: 'Scorrimento in basso (solo nello smistamento)'
+	String get down => 'Scorrimento in basso (solo nello smistamento)';
 
 	/// it: 'Segna come letto/non letto'
 	String get markRead => 'Segna come letto/non letto';
@@ -1545,6 +1633,72 @@ class Translations$accounts$it {
 
 	/// it: 'Annulla'
 	String get removeCancel => 'Annulla';
+}
+
+// Path: smistamento.outcomes
+class Translations$smistamento$outcomes$it {
+	Translations$smistamento$outcomes$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Archiviate'
+	String get archived => 'Archiviate';
+
+	/// it: 'Segnate come lette'
+	String get read => 'Segnate come lette';
+
+	/// it: 'Con Stella'
+	String get starred => 'Con Stella';
+
+	/// it: 'Senza Stella'
+	String get unstarred => 'Senza Stella';
+
+	/// it: 'Con Etichetta'
+	String get labelled => 'Con Etichetta';
+
+	/// it: 'Eliminate'
+	String get deleted => 'Eliminate';
+
+	/// it: 'Risposte'
+	String get replied => 'Risposte';
+
+	/// it: 'Saltate'
+	String get skipped => 'Saltate';
+}
+
+// Path: smistamento.announce
+class Translations$smistamento$announce$it {
+	Translations$smistamento$announce$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Archiviata'
+	String get archived => 'Archiviata';
+
+	/// it: 'Segnata come letta'
+	String get read => 'Segnata come letta';
+
+	/// it: 'Stella aggiunta'
+	String get starred => 'Stella aggiunta';
+
+	/// it: 'Stella tolta'
+	String get unstarred => 'Stella tolta';
+
+	/// it: 'Etichette cambiate'
+	String get labelled => 'Etichette cambiate';
+
+	/// it: 'Eliminata'
+	String get deleted => 'Eliminata';
+
+	/// it: 'Risposta inviata'
+	String get replied => 'Risposta inviata';
+
+	/// it: 'Saltata'
+	String get skipped => 'Saltata';
 }
 
 // Path: etichetteAutomatiche.model
@@ -1742,6 +1896,42 @@ extension on Translations {
 			'sezioni.showAll' => 'Mostra tutti',
 			'sezioni.showAllLabel' => ({required Object n, required Object title}) => 'Mostra tutte le ${n} ${title}',
 			'sezioni.scopeAll' => 'tutti',
+			'smistamento.start' => 'Smista',
+			'smistamento.startLabel' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: 'Smista ${n} conversazione da leggere', other: 'Smista ${n} conversazioni da leggere', ), 
+			'smistamento.progress' => ({required Object n, required Object total}) => '${n} di ${total}',
+			'smistamento.progressBar' => 'Conversazioni smistate',
+			'smistamento.exit' => 'Esci dallo smistamento',
+			'smistamento.undo' => 'Annulla ultima azione',
+			'smistamento.undone' => 'Annullato',
+			'smistamento.skip' => 'Salta',
+			'smistamento.reply' => 'Rispondi ora',
+			'smistamento.open' => 'Tocca per leggere tutto',
+			'smistamento.attachments' => 'Con allegati',
+			'smistamento.loading' => 'Caricamento delle conversazioni da leggere',
+			'smistamento.card' => ({required Object progress, required Object card}) => '${progress}: ${card}',
+			'smistamento.done' => 'Fatto per oggi',
+			'smistamento.emptyTitle' => 'Niente da smistare',
+			'smistamento.emptyBody' => 'Non ci sono conversazioni da leggere.',
+			'smistamento.back' => 'Torna alla posta',
+			'smistamento.summary' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${n} conversazione smistata.', other: '${n} conversazioni smistate.', ), 
+			'smistamento.summaryTime' => ({required num n, required Object minutes}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${n} conversazione smistata in ${minutes} minuti.', other: '${n} conversazioni smistate in ${minutes} minuti.', ), 
+			'smistamento.outcomes.archived' => 'Archiviate',
+			'smistamento.outcomes.read' => 'Segnate come lette',
+			'smistamento.outcomes.starred' => 'Con Stella',
+			'smistamento.outcomes.unstarred' => 'Senza Stella',
+			'smistamento.outcomes.labelled' => 'Con Etichetta',
+			'smistamento.outcomes.deleted' => 'Eliminate',
+			'smistamento.outcomes.replied' => 'Risposte',
+			'smistamento.outcomes.skipped' => 'Saltate',
+			'smistamento.announce.archived' => 'Archiviata',
+			'smistamento.announce.read' => 'Segnata come letta',
+			'smistamento.announce.starred' => 'Stella aggiunta',
+			'smistamento.announce.unstarred' => 'Stella tolta',
+			'smistamento.announce.labelled' => 'Etichette cambiate',
+			'smistamento.announce.deleted' => 'Eliminata',
+			'smistamento.announce.replied' => 'Risposta inviata',
+			'smistamento.announce.skipped' => 'Saltata',
+			'smistamento.next' => 'Conversazione uscita dalla posta in arrivo',
 			'conversazione.selectTitle' => 'Seleziona una Conversazione',
 			'conversazione.selectBody' => 'Scegli una Conversazione dalla lista per leggerla qui.',
 			'conversazione.to' => ({required Object recipients}) => 'a ${recipients}',
@@ -2059,9 +2249,11 @@ extension on Translations {
 			'azioni.applyLabel' => 'Applica Etichetta',
 			'azioni.shiftKey' => 'Maiusc',
 			'scorrimento.title' => 'Azioni per scorrimento',
-			'scorrimento.intro' => 'Scorrendo una riga della lista si esegue un\'Azione. La scelta vale per tutti gli Account.',
+			'scorrimento.intro' => 'Scorrendo una riga della lista, o una scheda dello smistamento, si esegue un\'Azione. La scelta vale per tutti gli Account.',
 			'scorrimento.left' => 'Scorrimento a sinistra',
 			'scorrimento.right' => 'Scorrimento a destra',
+			'scorrimento.up' => 'Scorrimento in alto (solo nello smistamento)',
+			'scorrimento.down' => 'Scorrimento in basso (solo nello smistamento)',
 			'scorrimento.markRead' => 'Segna come letto/non letto',
 			'scorrimento.star' => 'Stella',
 			'passwordForm.icloudTitle' => 'Collega iCloud',

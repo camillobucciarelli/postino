@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../atoms/postino_icon.dart';
-import '../tokens/postino_icons.dart';
+import '../tokens/postino_swipe_tone.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
@@ -16,27 +16,6 @@ enum PostinoSwipeSide() {
   /// Il dito va a destra.
   right,
 }
-
-/// The colour an Azione takes once armed.
-enum PostinoSwipeTone() {
-  /// Archivia.
-  archive,
-
-  /// Elimina.
-  delete,
-
-  /// Segna come letto/non letto.
-  read,
-
-  /// Stella.
-  star,
-
-  /// Applica Etichetta.
-  label,
-}
-
-/// What a swipe shows behind the row: the Azione's label, icon and tone.
-typedef PostinoSwipeAction = ({String label, PostinoIconData icon, PostinoSwipeTone tone});
 
 /// A row that follows a horizontal drag and shows the Azione of that direction behind it (SwipeActions): neutral
 /// until the drag passes `PostinoSize.swipeThreshold`, then in the Azione's colour; past it the row resists
@@ -143,15 +122,7 @@ class _PostinoSwipeRowState() extends State<PostinoSwipeRow> {
   Widget _behind(PostinoColors c, PostinoSwipeSide side) {
     final action = side == PostinoSwipeSide.left ? widget.left : widget.right;
     final armed = (_dragging && _armed) || _gone != null;
-    final bg = !armed
-        ? c.swipeNeutralBg
-        : switch (action.tone) {
-            PostinoSwipeTone.archive => c.swipeArchiveBg,
-            PostinoSwipeTone.delete => c.swipeDeleteBg,
-            PostinoSwipeTone.read || PostinoSwipeTone.label => c.swipeReadBg,
-            PostinoSwipeTone.star => c.swipeStarBg,
-          };
-    final fg = !armed ? c.swipeFgIdle : (action.tone == PostinoSwipeTone.star ? c.swipeStarFg : c.swipeFg);
+    final (bg, fg) = armed ? c.swipe(action.tone) : (c.swipeNeutralBg, c.swipeFgIdle);
     return Positioned.fill(
       child: ExcludeSemantics(
         child: ColoredBox(

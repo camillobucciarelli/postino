@@ -95,6 +95,57 @@
     "showAllLabel": "Mostra tutte le $n $title",
     "scopeAll": "tutti"
   },
+  "smistamento": {
+    "start": "Smista",
+    "startLabel": {
+      "one": "Smista $n conversazione da leggere",
+      "other": "Smista $n conversazioni da leggere"
+    },
+    "progress": "$n di $total",
+    "progressBar": "Conversazioni smistate",
+    "exit": "Esci dallo smistamento",
+    "undo": "Annulla ultima azione",
+    "undone": "Annullato",
+    "skip": "Salta",
+    "reply": "Rispondi ora",
+    "open": "Tocca per leggere tutto",
+    "attachments": "Con allegati",
+    "loading": "Caricamento delle conversazioni da leggere",
+    "card": "$progress: $card",
+    "done": "Fatto per oggi",
+    "emptyTitle": "Niente da smistare",
+    "emptyBody": "Non ci sono conversazioni da leggere.",
+    "back": "Torna alla posta",
+    "summary": {
+      "one": "$n conversazione smistata.",
+      "other": "$n conversazioni smistate."
+    },
+    "summaryTime": {
+      "one": "$n conversazione smistata in $minutes minuti.",
+      "other": "$n conversazioni smistate in $minutes minuti."
+    },
+    "outcomes": {
+      "archived": "Archiviate",
+      "read": "Segnate come lette",
+      "starred": "Con Stella",
+      "unstarred": "Senza Stella",
+      "labelled": "Con Etichetta",
+      "deleted": "Eliminate",
+      "replied": "Risposte",
+      "skipped": "Saltate"
+    },
+    "announce": {
+      "archived": "Archiviata",
+      "read": "Segnata come letta",
+      "starred": "Stella aggiunta",
+      "unstarred": "Stella tolta",
+      "labelled": "Etichette cambiate",
+      "deleted": "Eliminata",
+      "replied": "Risposta inviata",
+      "skipped": "Saltata"
+    },
+    "next": "Conversazione uscita dalla posta in arrivo"
+  },
   "conversazione": {
     "selectTitle": "Seleziona una Conversazione",
     "selectBody": "Scegli una Conversazione dalla lista per leggerla qui.",
@@ -473,9 +524,11 @@
   },
   "scorrimento": {
     "title": "Azioni per scorrimento",
-    "intro": "Scorrendo una riga della lista si esegue un'Azione. La scelta vale per tutti gli Account.",
+    "intro": "Scorrendo una riga della lista, o una scheda dello smistamento, si esegue un'Azione. La scelta vale per tutti gli Account.",
     "left": "Scorrimento a sinistra",
     "right": "Scorrimento a destra",
+    "up": "Scorrimento in alto (solo nello smistamento)",
+    "down": "Scorrimento in basso (solo nello smistamento)",
     "markRead": "Segna come letto/non letto",
     "star": "Stella"
   },

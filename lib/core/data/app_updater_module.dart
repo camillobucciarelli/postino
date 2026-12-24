@@ -15,8 +15,8 @@ import 'store_flavor.dart';
 /// The site the release publishes to (release.yml).
 const _site = 'https://postino.camillobucciarelli.dev';
 
-/// The updater of this platform: Sparkle on macOS (#122), the site's version file on Android and iOS (#287) in a
-/// release build; Windows and Linux are left for later. The Mac App Store (#325) and Google Play (#345) variants
+/// The updater of this platform: Sparkle on macOS (#122), the site's version file on Android and iOS (#287),
+/// Windows and Linux (officina#8) in a release build. The Mac App Store (#325) and Google Play (#345) variants
 /// (`--flavor store`) have none: the Store updates them.
 @module
 abstract class AppUpdaterModule() {
@@ -52,17 +52,20 @@ AppUpdater appUpdaterFor(
 }) => switch (platform) {
   TargetPlatform.macOS || TargetPlatform.android when isStoreFlavor(flavor) => const _Unsupported(),
   TargetPlatform.macOS => const ChannelAppUpdater(),
-  TargetPlatform.android || TargetPlatform.iOS when build > 0 => SiteAppUpdater(
+  TargetPlatform.android ||
+  TargetPlatform.iOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux when build > 0 => SiteAppUpdater(
     client,
     db.deviceSettingsDao,
     clock,
-    feed: Uri.parse(
-      '$_site/${platform == TargetPlatform.iOS ? 'ios' : 'android'}/${beta ? 'beta-latest' : 'latest'}/version.json',
-    ),
+    feed: Uri.parse('$_site/${platform!.name.toLowerCase()}/${beta ? 'beta-latest' : 'latest'}/version.json'),
     installed: build,
     launch: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
     fallback: Uri.parse('$_site/guida/index.html'),
     storeOnly: platform == TargetPlatform.iOS,
+    // Not published by every release: release.yml writes no version file for them.
+    mayBeMissing: platform == TargetPlatform.windows || platform == TargetPlatform.linux,
   ),
   _ => const _Unsupported(),
 };

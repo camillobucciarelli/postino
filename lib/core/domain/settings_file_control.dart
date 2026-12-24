@@ -9,7 +9,8 @@ abstract interface class SettingsFileControl() {
   /// Writes the Impostazioni where the user picks; a [CancelledFailure] if they back out.
   Future<Result<void>> exportFile();
 
-  /// Merges the file the user picks into the Impostazioni here, by the rules of the sync, and never writes it: how many
-  /// voci changed here. A [CancelledFailure] if they back out; on any other failure nothing changed here.
+  /// Merges the file the user picks into the Impostazioni here, by the rules of the sync but never removing an Account,
+  /// and never writes it: how many voci changed here. A [CancelledFailure] if they back out; on any other failure
+  /// nothing changed here.
   Future<Result<int>> importFile();
 }

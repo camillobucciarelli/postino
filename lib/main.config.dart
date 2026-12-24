@@ -49,18 +49,18 @@ import 'package:postino/core/data/sync/auto_labeler.dart' as _i95;
 import 'package:postino/core/data/sync/new_mail_notifier.dart' as _i27;
 import 'package:postino/core/data/sync/notification_cleanup.dart' as _i555;
 import 'package:postino/core/data/sync/periodic_schedule.dart' as _i190;
-import 'package:postino/core/data/sync/settings_file_exchange.dart' as _i834;
+import 'package:postino/core/data/sync/settings_file_exchange.dart' as _i833;
 import 'package:postino/core/data/sync/sync_key_store.dart' as _i167;
 import 'package:postino/core/data/sync_engine.dart' as _i893;
 import 'package:postino/core/data/trusted_senders_store.dart' as _i412;
 import 'package:postino/core/domain/accounts_repository.dart' as _i382;
 import 'package:postino/core/domain/app_menu.dart' as _i247;
-import 'package:postino/core/domain/app_updater.dart' as _i833;
+import 'package:postino/core/domain/app_updater.dart' as _i834;
 import 'package:postino/core/domain/app_window.dart' as _i853;
 import 'package:postino/core/domain/attachment_repository.dart' as _i278;
 import 'package:postino/core/domain/auto_labels_repository.dart' as _i205;
 import 'package:postino/core/domain/connection_tester.dart' as _i967;
-import 'package:postino/core/domain/contacts_repository.dart' as _i787;
+import 'package:postino/core/domain/contacts_repository.dart' as _i788;
 import 'package:postino/core/domain/device_attachments.dart' as _i418;
 import 'package:postino/core/domain/error_log.dart' as _i346;
 import 'package:postino/core/domain/google_consent.dart' as _i902;
@@ -85,7 +85,7 @@ import 'package:postino/core/domain/screen_guard.dart' as _i616;
 import 'package:postino/core/domain/search_repository.dart' as _i71;
 import 'package:postino/core/domain/send_failures.dart' as _i866;
 import 'package:postino/core/domain/server_discovery.dart' as _i221;
-import 'package:postino/core/domain/settings_file_control.dart' as _i788;
+import 'package:postino/core/domain/settings_file_control.dart' as _i787;
 import 'package:postino/core/domain/settings_repository.dart' as _i307;
 import 'package:postino/core/domain/settings_sync_account_use_case.dart'
     as _i114;
@@ -333,7 +333,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i307.SettingsRepository>(),
       ),
     );
-    gh.lazySingleton<_i833.AppUpdater>(
+    gh.lazySingleton<_i787.SettingsFileControl>(
+      () => _i833.SettingsFileExchange(
+        gh<_i1028.PostinoDatabase>(),
+        gh<_i398.Clock>(),
+      ),
+    );
+    gh.lazySingleton<_i834.AppUpdater>(
       () => appUpdaterModule.appUpdater(
         gh<_i519.Client>(),
         gh<_i1028.PostinoDatabase>(),
@@ -347,7 +353,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i398.Clock>(),
       ),
     );
-    gh.lazySingleton<_i787.ContactsRepository>(
+    gh.lazySingleton<_i788.ContactsRepository>(
       () =>
           _i863.ContactsStore(gh<_i1028.PostinoDatabase>(), gh<_i398.Clock>()),
     );
@@ -364,9 +370,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i205.AutoLabelsRepository>(),
         gh<_i96.ModelDownload>(),
       ),
-    );
-    gh.lazySingleton<_i788.SettingsFileControl>(
-      () => _i834.SettingsFileExchange(gh<_i1028.PostinoDatabase>()),
     );
     gh.lazySingleton<_i418.DeviceAttachments>(
       () => _i877.DeviceAttachmentFiles(gh<_i696.AttachmentStorage>()),

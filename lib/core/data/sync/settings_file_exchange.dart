@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../domain/platform_services.dart';
 import '../../domain/result.dart';
 import '../../domain/settings_backend.dart';
 import '../../domain/settings_document.dart';
@@ -16,7 +17,8 @@ import 'settings_backend_factory.dart';
 /// with «Sincronizza su…» on it reaches the other devices; the Accounts follow through the `AccountsSettingsMirror`.
 @LazySingleton(as: SettingsFileControl)
 class SettingsFileExchange(
-  final PostinoDatabase _db, {
+  final PostinoDatabase _db,
+  final Clock _clock, {
   @ignoreParam final SettingsBackend Function() _backend = settingsFileBackend,
 }) implements SettingsFileControl {
   @override
@@ -42,14 +44,19 @@ class SettingsFileExchange(
         case Err(:final failure):
           return Err(failure);
         case Ok(value: final doc):
-          // Never «already up to date» for a file nothing could be read of.
-          if (doc.entries.isEmpty && doc.skipped > 0) {
+          final latest = _clock.now().add(_clockTolerance).millisecondsSinceEpoch;
+          final entries = {
+            for (final MapEntry(:key, value: e) in doc.entries.entries)
+              if (e.updatedAt >= 0 && e.updatedAt <= latest) key: e,
+          };
+          // Never «already up to date» for a file nothing could be taken from.
+          if (entries.isEmpty && (doc.entries.isNotEmpty || doc.skipped > 0)) {
             return const Err(UnexpectedFailure('no readable voce'));
           }
           final local = await _entries();
           final won = [
-            for (final e in wonSettings(local, mergeSettings(local, doc.entries)))
-              if (_inFile(e.key) && !_removesUndated(e, local)) e,
+            for (final e in wonSettings(local, mergeSettings(local, entries)))
+              if (_inFile(e.key) && !_removesAccount(e)) e,
           ];
           await _db.postinoSettingsDao.applyRemote(won, dirty: true);
           return Ok(won.length);
@@ -66,16 +73,12 @@ class SettingsFileExchange(
       if (_inFile(e.key)) e.key: e,
   };
 
-  /// Whether [e] is the tombstone of an Account connected here with the sync off, whose voce has no date (updatedAt 0,
-  /// ADR 0016): the removal may well be older than the connection, and taking it would delete the Account's mail,
-  /// Bozze and credentials. The Account stays.
-  static bool _removesUndated(SettingsEntry e, Map<String, SettingsEntry> local) {
-    if (!e.deleted) return false;
-    final prefix = accountSettingPrefixes.where(e.key.startsWith).firstOrNull;
-    if (prefix == null) return false;
-    final account = local['$accountsSettingPrefix${e.key.substring(prefix.length)}'];
-    return account != null && !account.deleted && account.updatedAt == 0;
-  }
+  /// How far ahead of this clock a voce may be dated: past it, the date is not a real one and would win every merge.
+  static const _clockTolerance = Duration(minutes: 5);
+
+  /// Whether [e] is a tombstone of a voce of an Account, never taken from a file (ADR 0016): it would delete the
+  /// Account's mail, Bozze and credentials without asking, here or, once uploaded, on the other devices.
+  static bool _removesAccount(SettingsEntry e) => e.deleted && accountSettingPrefixes.any(e.key.startsWith);
 
   /// Never a credential: the file is in clear, and here their voci only hold fingerprints.
   static bool _inFile(String key) => isSyncedSetting(key) && !key.startsWith(credentialsSettingPrefix);

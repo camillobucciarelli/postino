@@ -25,11 +25,19 @@ class IntentReplayer(
   /// The Provider rate-limited the Account: no sync nor send before the deadline.
   required final void Function(String accountId, DateTime until) _pause,
 
+  /// Whether the network is up: a call made then may have reached the Provider even if its answer did not come.
+  required final bool Function() _online,
+
   /// The Account is being removed (#174): nothing more goes to its Provider.
   required final bool Function(String accountId) _removed,
 }) {
   /// `pause` tells the engine the Provider rate-limited the Account.
   this;
+
+  /// The Azioni sent whose answer was lost, by Account and message: one already applied at the next try is ours, not
+  /// another device's.
+  // ponytail: in memory, so an app killed between the call and its answer forgets it; a column on the voce if it shows.
+  final _unanswered = <(String, String, String)>{};
 
   /// A Bozza edited within [draftDebounce] waits for its timer, unless [flush] (leaving the composer, reconnection).
   Future<void> replay(String accountId, MailProvider provider, {bool flush = false}) async {
@@ -50,9 +58,11 @@ class IntentReplayer(
       if (_removed(accountId)) return false;
       final q = await _store.currentAction(accountId, captured);
       if (q == null) continue;
+      final sent = (accountId, q.messageId, q.action.attribute);
+      final ours = _unanswered.remove(sent);
       switch (await provider.applyAction(q.messageId, q.action, expected: q.expected)) {
         // A Posticipa this device brought back (#443), brought back or moved elsewhere meanwhile: the Provider's wins.
-        case Ok(value: ActionApplied(already: true)) when await _store.returnedElsewhere(accountId, q):
+        case Ok(value: ActionApplied(already: true)) when !ours && await _store.returnedElsewhere(accountId, q):
           continue;
         case Ok(value: ActionConflict(:final providerValue))
             when await _store.returnedElsewhere(accountId, q, providerValue: providerValue):
@@ -69,6 +79,7 @@ class IntentReplayer(
           _log.failure('action replay $accountId', f);
           await _store.actionRejected(accountId, q);
         case Err(:final failure):
+          if (ours || _online()) _unanswered.add(sent);
           debugPrint('[sync] $accountId: action replay failed, $failure');
           _log.failure('action replay $accountId', failure);
           // Rate limited: the Account waits for the deadline, as after a sync or a send.

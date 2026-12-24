@@ -35,7 +35,7 @@ class SnoozeReturn(
     final accountId = account.id;
     final now = _clock.now();
     final waits = await waiting(accountId);
-    final momenti = await _momenti(accountId, now, {...waits.keys, ...before.keys}, online: true);
+    final momenti = await _store.snoozes.of(accountId);
     for (final MapEntry(key: conversationId, value: headers) in before.entries) {
       final snoozed = momenti[conversationId];
       if (snoozed == null || waits.containsKey(conversationId)) continue;
@@ -57,18 +57,17 @@ class SnoozeReturn(
       // The reply is what is new, and it notifies itself.
       await _store.snoozes.set(accountId, conversationId, null, at: now);
     }
-    return await due(account, online: true, momenti: momenti) || answered.isNotEmpty;
+    return await due(account) || answered.isNotEmpty;
   }
 
   /// Brings back what is due now, offline too: the Provider hears of it at the replay, which drops it if it came back
   /// elsewhere first ([MailStore.returnedElsewhere]). True when something was.
-  Future<bool> due(Account account, {required bool online, Map<String, Snoozed>? momenti}) async {
+  Future<bool> due(Account account) async {
     final accountId = account.id;
     final now = _clock.now();
     final waits = await waiting(accountId);
     var any = false;
-    for (final MapEntry(key: conversationId, value: snoozed)
-        in (momenti ?? await _momenti(accountId, now, waits.keys.toSet(), online: online)).entries) {
+    for (final MapEntry(key: conversationId, value: snoozed) in (await _store.snoozes.of(accountId)).entries) {
       if (waits.containsKey(conversationId)) {
         if (!snoozed.isDue(now)) continue;
         final newest = (await _restore(accountId, conversationId)).last;
@@ -91,18 +90,13 @@ class SnoozeReturn(
   /// Tells the other devices what came back, now: a background task ends before the next cycle of the Impostazioni.
   Future<void> share() => _settings.syncNow().timeout(settingsWithin, onTimeout: () {});
 
-  /// The momenti of the Account. When one of [conversationIds] is due, those of the other devices first: it may have
-  /// come back there already, or have another momento.
-  Future<Map<String, Snoozed>> _momenti(
-    String accountId,
-    DateTime now,
-    Set<String> conversationIds, {
-    required bool online,
-  }) async {
-    final here = await _store.snoozes.of(accountId);
-    if (!online || !conversationIds.any((id) => here[id]?.isDue(now) ?? false)) return here;
-    await share();
-    return _store.snoozes.of(accountId);
+  /// Before a batch: when something that waits is due, the momenti of the other devices first. It may have come back
+  /// there already, or have another momento.
+  Future<void> refresh(String accountId) async {
+    final now = _clock.now();
+    final momenti = await _store.snoozes.of(accountId);
+    if (!momenti.values.any((s) => s.isDue(now))) return;
+    if ((await waiting(accountId)).keys.any((id) => momenti[id]?.isDue(now) ?? false)) await share();
   }
 
   /// The messages in Posticipati back to the posta in arrivo, queued; their ids, the oldest first.

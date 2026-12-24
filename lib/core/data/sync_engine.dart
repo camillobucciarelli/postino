@@ -72,7 +72,15 @@ class SyncEngine(
     pause: _gate.pause,
   );
   late final _replay = QueueReplay(
-    IntentReplayer(_store, _outboxStore, _clock, _log, pause: _gate.pause, removed: _gate.removed),
+    IntentReplayer(
+      _store,
+      _outboxStore,
+      _clock,
+      _log,
+      pause: _gate.pause,
+      online: () => _connectivity.isOnline,
+      removed: _gate.removed,
+    ),
     _outbox,
     _gate,
     _queue,

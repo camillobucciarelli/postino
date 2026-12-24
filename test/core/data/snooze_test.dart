@@ -150,11 +150,38 @@ void main() {
     expect((await momenti())['t-old'], Snoozed(until: until));
   });
 
+  test('posticipata and due both offline: da leggere once online, with its notification', () async {
+    a.goOffline();
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    a.goOnline();
+    await engine.syncAll();
+    await engine.syncAll();
+    expect(a.message('old').isRead, isFalse);
+    expect((await view(inboxLabelId)).first.unread, isTrue);
+    expect(h.notifications.visibleMessages, ['ritorno:t-old']);
+  });
+
+  test('a return whose answer was lost is still ours: da leggere', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    a.loseAnswer = true;
+    await engine.syncAll();
+    expect(placement(a.message('old')), Placement.inbox);
+    expect(a.message('old').isRead, isTrue, reason: 'the replay stopped there');
+    await engine.syncAll();
+    expect(a.message('old').isRead, isFalse);
+    expect(h.notifications.visibleMessages, ['ritorno:t-old']);
+  });
+
   test('brought back offline, but back and read elsewhere first: stays read, no Conflitto', () async {
     await engine.act('a', ['old'], Snooze(until));
     a.goOffline();
+    h.connectivity.online = false;
     h.clock.advance(const Duration(days: 1));
     await engine.syncAll();
+    h.connectivity.online = true;
     a
       ..goOnline()
       ..deliver(copyOf(a.message('old'), labelIds: const [inboxLabelId], isRead: true));
@@ -171,8 +198,10 @@ void main() {
     await engine.syncAll();
     await engine.act('a', ['old', 'old2'], Snooze(until));
     a.goOffline();
+    h.connectivity.online = false;
     h.clock.advance(const Duration(days: 1));
     await engine.syncAll();
+    h.connectivity.online = true;
     a
       ..goOnline()
       ..deliver(copyOf(a.message('old'), labelIds: const []))
@@ -211,11 +240,13 @@ void main() {
     );
     final back = SnoozeReturn(store, getIt<NewMailNotifier>(), h.clock, settings);
     final account = (await store.accounts()).single;
-    expect(await back.due(account, online: true), isFalse);
+    await back.refresh('a');
+    expect(await back.due(account), isFalse);
     expect(settings.cycles, 1);
     expect(await ids(snoozedLabelId), ['old']);
     h.clock.advance(const Duration(days: 1));
-    expect(await back.due(account, online: true), isFalse);
+    await back.refresh('a');
+    expect(await back.due(account), isFalse);
     expect(settings.cycles, 1, reason: 'nothing due: the Impostazioni are not asked');
   });
 

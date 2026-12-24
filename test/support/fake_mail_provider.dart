@@ -509,6 +509,9 @@ class FakeMailProvider() implements MailProvider {
     return created;
   });
 
+  /// The next Azione is applied, but its answer is lost.
+  bool loseAnswer = false;
+
   /// The conditional write of ADR 0008: applied when the attribute has [expected] or the wanted value already (or
   /// [expected] is null, or the Azione is Elimina), a Conflitto otherwise; the old `setRead`/`setLabel` hooks
   /// ([holdRead], [failSetRead], [readCalls], [setLabelFailure], [labelCalls]) still see the read and Etichette ones.
@@ -541,6 +544,10 @@ class FakeMailProvider() implements MailProvider {
       _old[messageId] = changed;
     } else {
       deliver(changed);
+    }
+    if (loseAnswer) {
+      loseAnswer = false;
+      return const Err(OfflineFailure());
     }
     return Ok(ActionApplied(already: current == action.wanted));
   }

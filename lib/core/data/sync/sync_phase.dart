@@ -150,6 +150,8 @@ class SyncPhase(
         final fresh = await _newMail.fresh(account, unknown);
         // The messages the batch touched, the removed ones too (#238).
         final touched = full ? stale : {for (final m in value.messages) m.id, ...value.removedMessageIds};
+        // Before the commit, which must stay short (iOS, #213).
+        await _snoozes.refresh(accountId);
         final posticipate = await _snoozes.waiting(accountId);
         var returned = false;
         // The cursor is saved here, from the complete batch: pages alone never save it.
@@ -192,8 +194,9 @@ class SyncPhase(
           committing.remove(committed);
         }
         if (returned) {
-          await _replay.beforeSync(accountId, provider);
+          // First, so a device that sees the move already knows why.
           await _snoozes.share();
+          await _replay.beforeSync(accountId, provider);
         }
         debugPrint(
           '[sync] $accountId: ${full ? 'initial' : 'incremental'} sync end, '
@@ -213,7 +216,7 @@ class SyncPhase(
         _streaks[accountId] = (failed: failed, logged: streak.logged || log);
         if (failure is RateLimitFailure) _pause(account, failure);
         // Offline what is due comes back all the same (#443).
-        if (failure is OfflineFailure) await _snoozes.due(account, online: false);
+        if (failure is OfflineFailure) await _snoozes.due(account);
         if (failure is AuthFailure) {
           // Its cause, by Provider: the Account's id holds its address (#353).
           _log.record(failure, context: 'sync ${account.provider.name}, da ricollegare');

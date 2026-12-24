@@ -254,7 +254,8 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   /// not marked da leggere again, as the user may have read it where it came back first.
   Future<bool> returnedElsewhere(String accountId, QueuedAction q, {Object? providerValue}) =>
       _db.transaction(() async {
-        if (q.action is! Restore) return false;
+        // Posticipata here without reaching the Provider, it never left the posta in arrivo: nobody brought it back.
+        if (q.action is! Restore || q.expected != Placement.snoozed) return false;
         final conversationId = await _db.messagesDao.conversationOf(accountId, q.messageId);
         if (conversationId == null) return false;
         if ((await snoozes.of(accountId))[conversationId]?.returnedAt == null) return false;

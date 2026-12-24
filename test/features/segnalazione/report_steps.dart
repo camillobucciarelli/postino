@@ -37,7 +37,10 @@ Future<void> start(WidgetTester tester, {bool account = true, bool crash = false
 Future<void> fromSettings(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('drawer-impostazioni')));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('settings-report-problem')));
+  final report = find.byKey(const ValueKey('settings-report-problem'));
+  await tester.ensureVisible(report);
+  await tester.pumpAndSettle();
+  await tester.tap(report);
   await tester.pumpAndSettle();
   await tester.runAsync(pumpEventQueue);
   await tester.pumpAndSettle();

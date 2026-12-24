@@ -9,13 +9,20 @@ import '../domain/platform_services.dart';
 import '../domain/report_sharer.dart';
 import 'report_sharer.dart';
 
-Future<void> _sharePlus(String path, String subject) async {
-  await SharePlus.instance.share(
+/// Shares the file at [path] through share_plus; false when the sheet was closed. [share] stands for the plugin.
+@visibleForTesting
+Future<bool> sharePlusFile(
+  String path,
+  String subject, {
+  Future<ShareResult> Function(ShareParams params)? share,
+}) async {
+  final result = await (share ?? SharePlus.instance.share)(
     ShareParams(
-      files: [XFile(path, mimeType: 'text/plain')],
+      files: [XFile(path, mimeType: path.endsWith('.json') ? 'application/json' : 'text/plain')],
       subject: subject,
     ),
   );
+  return result.status != ShareResultStatus.dismissed;
 }
 
 @module
@@ -36,7 +43,12 @@ abstract class ReportSharerModule() {
     final linux = !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
     return SystemReportSharer.open(
       fs.directory('$temp/postino-report'),
-      linux ? (path, _) => saver.save(path, path.split('/').last) : _sharePlus,
+      linux
+          ? (path, _) async {
+              await saver.save(path, path.split('/').last);
+              return true;
+            }
+          : sharePlusFile,
     );
   }
 }

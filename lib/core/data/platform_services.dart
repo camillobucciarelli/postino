@@ -176,6 +176,14 @@ class SystemFileSaver() implements FileSaver {
     final to = await getSaveLocation(suggestedName: name);
     if (to != null) await const LocalFileSystem().file(path).copy(to.path);
   }
+
+  @override
+  Future<bool> saveText(String text, String name) async {
+    final to = await getSaveLocation(suggestedName: name);
+    if (to == null) return false;
+    await const LocalFileSystem().file(to.path).writeAsString(text, flush: true);
+    return true;
+  }
 }
 
 /// The system file picker (file_selector, #416): on Android the Storage Access Framework, so no permission is asked.
@@ -183,6 +191,12 @@ class SystemFileSaver() implements FileSaver {
 class SystemFilePicker() implements FilePicker {
   @override
   Future<List<PickedFile>> pick() async => [for (final f in await openFiles()) await pickedFileOf(f)];
+
+  @override
+  Future<PickedFile?> pickOne() async => switch (await openFile()) {
+    final f? => await pickedFileOf(f),
+    null => null,
+  };
 }
 
 /// [f] as picked. One whose size cannot be read stays in the list and fails at its read, so the others are kept and

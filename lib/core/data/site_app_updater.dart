@@ -127,7 +127,10 @@ class SiteAppUpdater(
       final request = http.AbortableRequest('GET', feed, abortTrigger: deadline.future)..followRedirects = false;
       final response = await http.Response.fromStream(await _http.send(request));
       // A redirect comes back as it is, and is refused here like any other status.
-      if ((storeOnly || mayBeMissing) && response.statusCode == 404) return null;
+      if ((storeOnly || mayBeMissing) && response.statusCode == 404) {
+        await _settings.write(_foundKey, null);
+        return null;
+      }
       if (response.statusCode != 200) throw http.ClientException('status ${response.statusCode}', feed);
       final update = newerVersion(response.body, installed: installed, storeOnly: storeOnly);
       await _settings.write(_foundKey, response.body);

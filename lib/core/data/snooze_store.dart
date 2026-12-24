@@ -80,6 +80,40 @@ class SnoozeStore(final PostinoDatabase _db) {
       .postinoSettingsDao
       .write(snoozeKey(accountId, conversationId), snoozed == null ? null : encodeSnoozed(snoozed), at: at);
 
+  /// The return of [snoozed] is concluded: the Provider moved it, or refused to. Written as of the return, so a momento
+  /// chosen since, here or elsewhere, wins.
+  Future<void> concluded(String accountId, String conversationId, Snoozed snoozed) => set(
+    accountId,
+    conversationId,
+    Snoozed(until: snoozed.until, returnedAt: snoozed.returnedAt, moved: true),
+    at: snoozed.returnedAt!,
+  );
+
+  /// Concludes the returns the Provider has: nothing of the Conversazione waits, nor is queued or in a Conflitto. True
+  /// when there was one.
+  Future<bool> settle(String accountId) async {
+    final waits = await waiting(accountId);
+    var any = false;
+    for (final MapEntry(key: id, value: snoozed) in (await of(accountId)).entries) {
+      if (snoozed.returnedAt == null || snoozed.moved || waits.containsKey(id)) continue;
+      final messages = await _db
+          .customSelect(
+            'SELECT id FROM messages WHERE account_id = ?1 AND conversation_id = ?2',
+            variables: [Variable(accountId), Variable(id)],
+          )
+          .get();
+      if (messages.isEmpty) continue;
+      var open = false;
+      for (final m in messages) {
+        open = open || await _db.intentsDao.touches(accountId, m.read<String>('id'));
+      }
+      if (open) continue;
+      await concluded(accountId, id, snoozed);
+      any = true;
+    }
+    return any;
+  }
+
   /// The Conversazioni of the Account with a message in Posticipati, with the Message-ID of those messages: their
   /// ids change as they move on IMAP.
   Future<Map<String, Set<String>>> waiting(String accountId) async {

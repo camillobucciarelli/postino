@@ -127,6 +127,9 @@ class FakeMailProvider() implements MailProvider {
   /// While set, an Etichetta Azione answers it even though the syncs work: a passing replay failure or a refusal.
   Failure? setLabelFailure;
 
+  /// While set, a placement Azione answers it.
+  Failure? placementFailure;
+
   /// Every Etichetta Azione that reached the Provider, refused ones too: (message id, label id, add).
   final labelCalls = <(String, String, bool)>[];
 
@@ -532,6 +535,7 @@ class FakeMailProvider() implements MailProvider {
       labelCalls.add((messageId, labelId, action.wanted == true));
       if (setLabelFailure case final f?) return Err(f);
     }
+    if (placementFailure case final f? when action.attribute == placementAttribute) return Err(f);
     final old = _old[messageId];
     final m = _messages[messageId] ?? old;
     if (m == null) return const Ok(ActionMessageGone());

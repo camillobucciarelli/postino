@@ -163,7 +163,6 @@ class SyncPhase(
             account,
             posticipate,
             full ? await _snoozes.replies(accountId, value.messages) : unknown,
-            full: full,
           );
           await _cleanup.clean(accountId, touched);
           await _cleanup.cleanReturned(accountId);
@@ -202,6 +201,7 @@ class SyncPhase(
           // First, so a device that sees the move already knows why.
           await _snoozes.share();
           await _replay.beforeSync(accountId, provider);
+          await _snoozes.settled(accountId);
         }
         debugPrint(
           '[sync] $accountId: ${full ? 'initial' : 'incremental'} sync end, '

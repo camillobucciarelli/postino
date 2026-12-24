@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/snooze_store.dart';
+import 'package:postino/core/data/snoozed_json.dart';
 import 'package:postino/core/data/sync/new_mail_notifier.dart';
 import 'package:postino/core/data/sync/snooze_return.dart';
 import 'package:postino/core/data/sync_engine.dart';
@@ -12,6 +13,7 @@ import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/notification_action.dart';
 import 'package:postino/core/domain/notification_action_use_case.dart';
+import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/core/domain/snoozed.dart';
 import 'package:postino/main.dart';
@@ -29,6 +31,8 @@ void main() {
   Future<List<InboxEntry>> view(String label) => getIt<InboxRepository>().watchMessages('a', label).first;
   Future<List<String>> ids(String label) async => [for (final e in await view(label)) e.message.id];
   Future<Map<String, Snoozed>> momenti() => SnoozeStore(getIt<PostinoDatabase>()).of('a');
+  Future<List<PostinoSettingRow>> rows() =>
+      getIt<PostinoDatabase>().postinoSettingsDao.readPrefixWithTombstones(snoozeKey('a', ''));
   Placement placement(Message m) => valueOf(m, placementAttribute) as Placement;
 
   setUp(() async {
@@ -62,7 +66,7 @@ void main() {
     await engine.syncAll();
     final top = (await view(inboxLabelId)).first;
     expect((top.message.id, top.unread), ('old', true));
-    expect(top.snoozed, Snoozed(until: until, returnedAt: h.clock.now()));
+    expect(top.snoozed, Snoozed(until: until, returnedAt: h.clock.now(), moved: true));
     expect(await ids(snoozedLabelId), isEmpty);
     expect([for (final n in h.notifications.shown) n.messageId], ['ritorno:t-old']);
     expect(placement(a.message('old')), Placement.inbox);
@@ -169,12 +173,46 @@ void main() {
     h.clock.advance(const Duration(days: 1));
     await engine.syncAll();
     a.deliver(copyOf(a.message('old'), labelIds: const [snoozedLabelId]));
+    a.expireCursors();
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), ['old']);
+    final back = (await rows()).single.updatedAt;
+    h.clock.advance(const Duration(hours: 1));
     await engine.syncAll();
     expect(await momenti(), isEmpty);
+    expect((await rows()).single.updatedAt, back + 1, reason: 'a momento chosen since on another device wins');
     h.clock.advance(const Duration(hours: 1));
     await engine.syncAll();
     expect(await ids(snoozedLabelId), ['old']);
     expect(h.notifications.shown, hasLength(1));
+  });
+
+  test('first seen here after a return stopped midway: finished, not taken for put back by the user', () async {
+    final now = h.clock.now();
+    await SnoozeStore(getIt<PostinoDatabase>()).set(
+      'a',
+      't-late',
+      Snoozed(until: now, returnedAt: now),
+      at: now,
+    );
+    h.clock.advance(const Duration(minutes: 11));
+    a.deliver(msg('late', isRead: true, labelIds: const [snoozedLabelId]));
+    await engine.syncAll();
+    expect(placement(a.message('late')), Placement.inbox);
+    expect(h.notifications.visibleMessages, ['ritorno:t-late']);
+  });
+
+  test('a return the Provider refuses is tried, and notified, once', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.placementFailure = const RejectedFailure('OVERQUOTA');
+    h.clock.advance(const Duration(days: 1));
+    for (var i = 0; i < 4; i++) {
+      await engine.syncAll();
+      h.clock.advance(const Duration(minutes: 11));
+    }
+    expect(await ids(snoozedLabelId), ['old']);
+    expect(h.notifications.shown, hasLength(1));
+    expect(a.actionCalls.where((c) => c.$2 is Restore), hasLength(1));
   });
 
   test('taken out of Posticipati elsewhere before its momento: the momento goes, no notification', () async {

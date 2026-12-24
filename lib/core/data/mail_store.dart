@@ -269,8 +269,14 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
       });
 
   /// The Provider refused the voce: it leaves the queue and the change is undone here.
-  Future<void> actionRejected(String accountId, QueuedAction q) =>
-      _db.intentsDao.rejected(accountId, q.messageId, q.action.attribute, encodeValue(q.action.wanted));
+  Future<void> actionRejected(String accountId, QueuedAction q) async {
+    await _db.intentsDao.rejected(accountId, q.messageId, q.action.attribute, encodeValue(q.action.wanted));
+    if (q.action is! Restore) return;
+    // The return of a Conversazione posticipata (#443) is tried once: refused, it would be again.
+    final conversationId = await _db.messagesDao.conversationOf(accountId, q.messageId);
+    final snoozed = (await snoozes.of(accountId))[conversationId];
+    if (snoozed?.returnedAt != null) await snoozes.concluded(accountId, conversationId!, snoozed!);
+  }
 
   @override
   Stream<List<Conflict>> watchConflicts({String? accountId}) => _db.conflictsDao

@@ -239,6 +239,19 @@ void main() {
       expect(again.available?.version, '1.3.0');
     });
 
+    test(
+      'a release installed over a beta within the day asks its own channel, and never shows the beta found',
+      () async {
+        final beta = Uri.parse('https://postino.example/android/beta-latest/version.json');
+        await updater(feed: beta).checkDaily();
+        reply = () => http.Response(_file(build: _installed), 200);
+        final release = updater();
+        await release.checkDaily();
+        expect(requests.map((r) => r.url), [beta, _feed]);
+        expect(release.available, isNull);
+      },
+    );
+
     test('a clock moved back counts as a day gone', () async {
       final u = updater();
       await u.checkDaily();

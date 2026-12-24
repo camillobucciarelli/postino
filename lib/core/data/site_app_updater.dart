@@ -34,8 +34,9 @@ class SiteAppUpdater(
   /// TestFlight one ([newerVersion]) mean no update, not an error.
   final bool storeOnly = false,
 }) implements AppUpdater {
-  static const _checkedKey = 'update_checked';
-  static const _foundKey = 'update_found';
+  /// Of this [feed] only: a release installed over a beta within the day never shows the beta its channel had found.
+  String get _checkedKey => 'update_checked:${feed.path}';
+  String get _foundKey => 'update_found:${feed.path}';
   static const _dismissedKey = 'update_dismissed';
   static const _day = Duration(days: 1);
 

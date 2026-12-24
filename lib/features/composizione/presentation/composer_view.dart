@@ -94,7 +94,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
         _subject.text = value.subject;
         ops = htmlToDelta(value.body);
         _opened = value;
-        attachments = value.attachments;
+        openAttachments(value.attachments);
         _saved = true;
       // A new Bozza: its Message-ID is already ours.
       case Err(failure: NotFoundFailure()):
@@ -137,6 +137,9 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     );
   }
 
+  /// The last save, which may still run when the composition closes.
+  Future<void> _saving = Future.value();
+
   @override
   Future<void> save() async {
     final c = _controller;
@@ -150,7 +153,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
       return;
     }
     if (!_saved) setState(() => _saved = true);
-    await _sync.saveDraft(_from, m);
+    await (_saving = _sync.saveDraft(_from, m));
   }
 
   // Set while the engine prepares the message: a second Invia would queue it twice.
@@ -201,6 +204,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
   void dispose() {
     // Leaving the composition, whichever way (Chiudi, Esc, indietro, another view): the Bozza syncs now.
     unawaited(_sync.flushDrafts(_from));
+    unawaited(closeAttachments(_saving));
     for (final s in _subs) {
       unawaited(s.cancel());
     }

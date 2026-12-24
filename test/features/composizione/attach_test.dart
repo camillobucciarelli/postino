@@ -379,6 +379,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  _onMac('a composition closed during a copy leaves no copy behind', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    final gate = Completer<void>();
+    await _attach(tester, [_held('lento.bin', gate)]);
+    await tester.tap(find.byTooltip('Chiudi'));
+    await _settle(tester);
+    gate.complete();
+    await _settle(tester);
+    expect(_copies, isEmpty);
+  });
+
+  _onMac('a Bozza deleted elsewhere while open keeps its files for the next edit; closed without one, they go', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _write(tester);
+    final id = _openId();
+    await _attach(tester, [
+      pickedFile('a.txt', [1]),
+    ]);
+    Future<void> dropped() async {
+      await tester.runAsync(() => GetIt.I<PostinoDatabase>().draftsDao.remove(_id, id));
+      await _settle(tester);
+    }
+
+    await dropped();
+    expect(_copies, hasLength(1));
+    await tester.enterText(_field('Oggetto'), 'Di nuovo');
+    await _settle(tester);
+    expect(await _localNames(tester, id), ['a.txt']);
+
+    await dropped();
+    await tester.tap(find.byTooltip('Chiudi'));
+    await _settle(tester);
+    expect(_copies, isEmpty);
+  });
+
   _onMac('the sender cannot change while a file is being copied', (tester) async {
     await _start(tester);
     await tester.tap(find.text('Scrivi'));

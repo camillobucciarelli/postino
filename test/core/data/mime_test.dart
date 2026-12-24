@@ -7,8 +7,10 @@ import 'package:file/memory.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:postino/core/data/attachment_cache.dart';
+import 'package:postino/core/data/attachment_key_store.dart';
 import 'package:postino/core/data/device_attachment_files.dart';
 import 'package:postino/core/data/mime.dart';
+import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/domain/device_attachments.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
@@ -37,8 +39,12 @@ void main() {
   setUp(() async {
     fetched.clear();
     final fs = MemoryFileSystem();
+    final db = PostinoDatabase.inMemory();
+    addTearDown(db.close);
     files = DeviceAttachmentFiles(
       await AttachmentStorage.open(fs.directory('/c'), fs.directory('/t'), fs.directory('/d')),
+      AttachmentKeyStore(FakeSecureStore()),
+      db,
     );
     GetIt.I.registerSingleton<DeviceAttachments>(files);
   });

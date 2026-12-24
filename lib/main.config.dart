@@ -18,6 +18,7 @@ import 'package:postino/core/data/accounts_service.dart' as _i413;
 import 'package:postino/core/data/accounts_settings_mirror.dart' as _i400;
 import 'package:postino/core/data/app_updater_module.dart' as _i671;
 import 'package:postino/core/data/attachment_cache.dart' as _i696;
+import 'package:postino/core/data/attachment_key_store.dart' as _i142;
 import 'package:postino/core/data/auto_labels_store.dart' as _i452;
 import 'package:postino/core/data/channel_immediate_notifications.dart'
     as _i103;
@@ -232,6 +233,9 @@ extension GetItInjectableX on _i174.GetIt {
       ),
       registerFor: {_prod},
     );
+    gh.lazySingleton<_i142.AttachmentKeyStore>(
+      () => _i142.AttachmentKeyStore(gh<_i398.SecureStore>()),
+    );
     gh.singleton<_i902.GoogleConsent>(
       () => _i1009.GoogleWebConsent(
         gh<_i519.Client>(),
@@ -283,6 +287,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i71.SearchRepository>(
       () => _i934.SearchStore(gh<_i1028.PostinoDatabase>()),
+    );
+    gh.lazySingleton<_i418.DeviceAttachments>(
+      () => _i877.DeviceAttachmentFiles(
+        gh<_i696.AttachmentStorage>(),
+        gh<_i142.AttachmentKeyStore>(),
+        gh<_i1028.PostinoDatabase>(),
+      ),
     );
     gh.lazySingleton<_i307.SettingsRepository>(
       () => _i207.DeviceSettingsStore(gh<_i1028.PostinoDatabase>()),
@@ -374,9 +385,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i705.MailSync>(
       () => syncModule.mailSync(gh<_i893.SyncEngine>()),
     );
-    gh.lazySingleton<_i418.DeviceAttachments>(
-      () => _i877.DeviceAttachmentFiles(gh<_i696.AttachmentStorage>()),
-    );
     gh.factory<_i166.LaunchAtLoginUseCase>(
       () => _i166.LaunchAtLoginUseCase(
         gh<_i462.LaunchAtLogin>(),
@@ -409,22 +417,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i398.Clock>(),
       ),
     );
+    gh.lazySingleton<_i278.AttachmentRepository>(
+      () => _i696.AttachmentCache(
+        gh<_i705.MailSync>(),
+        gh<_i142.AttachmentKeyStore>(),
+        gh<_i398.Clock>(),
+        gh<_i696.AttachmentStorage>(),
+      ),
+    );
     gh.factory<_i510.ReplyDraftUseCase>(
       () => _i510.ReplyDraftUseCase(
         gh<_i705.MailSync>(),
         gh<_i845.InboxRepository>(),
       ),
-    );
-    gh.lazySingleton<_i278.AttachmentRepository>(
-      () => _i696.AttachmentCache(
-        gh<_i705.MailSync>(),
-        gh<_i398.SecureStore>(),
-        gh<_i398.Clock>(),
-        gh<_i696.AttachmentStorage>(),
-      ),
-    );
-    gh.lazySingleton<_i355.SettingsSyncControl>(
-      () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
     );
     gh.lazySingleton<_i400.AccountsSettingsMirror>(
       () => _i400.AccountsSettingsMirror(
@@ -466,6 +471,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i382.AccountsRepository>(),
         gh<_i307.SettingsRepository>(),
       ),
+    );
+    gh.lazySingleton<_i355.SettingsSyncControl>(
+      () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
     );
     gh.factory<_i51.ProviderSearchUseCase>(
       () => _i51.ProviderSearchUseCase(

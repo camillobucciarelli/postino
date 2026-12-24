@@ -80,7 +80,12 @@ class const PostinoTriageCard({
               children: [
                 _Band(account: account, name: accountName, time: time),
                 Expanded(
-                  child: Opacity(opacity: action == null ? 1 : .45, child: _body(context, c)),
+                  // Under the stamp, while the finger drags, the message is only its backdrop (the design system dims it
+                  // to 45%, below AA): nothing to read there, for the screen reader either.
+                  child: ExcludeSemantics(
+                    excluding: action != null,
+                    child: Opacity(opacity: action == null ? 1 : .45, child: _body(context, c)),
+                  ),
                 ),
               ],
             ),

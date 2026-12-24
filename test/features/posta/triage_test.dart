@@ -468,6 +468,56 @@ void main() {
     expect(p.actionCalls.last.$2.wanted, Placement.inbox);
   });
 
+  testWidgets('leaving the Sessione takes away the «Riprova» of an Annulla that failed', (tester) async {
+    final p = await _start(tester, accountId: 'a1', provider: ProviderKind.microsoft);
+    await _tap(tester, 'down');
+    await _windowOver(tester);
+    await _more(tester, p, [], gone: ['1']);
+    p.goOffline();
+    await _tap(tester, 'undo');
+    expect(find.text('Riprova'), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.byType(TriageScreen), findsNothing);
+    expect(find.textContaining('Annullamento non riuscito'), findsNothing);
+  });
+
+  test('two copies of a mail that moved are told apart by their place', () {
+    Message copy(String id, List<String> labels) => msg(id, messageId: '<1@example.com>', labelIds: labels);
+    final before = [
+      copy('1', [inboxLabelId]),
+      copy('A', [sentLabelId]),
+    ];
+    Map<String, String> found(List<Message> now) => messagesNow(before, now).map((id, m) => MapEntry(id, m.id));
+    expect(
+      found([
+        copy('x', []),
+        copy('y', [inboxLabelId]),
+      ]),
+      {'1': 'y', 'A': 'x'},
+    );
+    expect(
+      found([
+        copy('x', [sentLabelId]),
+        copy('y', []),
+      ]),
+      {'1': 'y', 'A': 'x'},
+    );
+    expect(
+      found([
+        copy('x', [trashLabelId]),
+        copy('y', [trashLabelId]),
+      ]).values,
+      unorderedEquals(['x', 'y']),
+    );
+    expect(
+      found([
+        copy('x', [trashLabelId]),
+      ]),
+      hasLength(1),
+    );
+  });
+
   testWidgets('an Azione right after Annulla does not cross with it', (tester) async {
     await _start(tester, accountId: 'a1');
     await _tap(tester, 'left');

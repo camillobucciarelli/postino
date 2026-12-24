@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:get_it/get_it.dart';
 
 import '../../../core/domain/account.dart';
@@ -14,17 +15,26 @@ Future<List<Message>> messagesOf(String accountId, String conversationId, {Strin
 
 /// Those of [before] still here, by id, as they are among [now], each a message of its own. A Provider with folders
 /// gives a moved message a new id: the Message-ID stays, but another may share it (the copy in Inviati of a mail to
-/// oneself).
+/// oneself), so the one in the same place goes first.
 Map<String, Message> messagesNow(List<Message> before, List<Message> now) {
   final left = {for (final m in now) m.id: m};
-  final found = {for (final was in before) was.id: ?left.remove(was.id)};
-  for (final was in before) {
-    if (found.containsKey(was.id)) continue;
-    final moved = left.values.where((m) => m.messageId == was.messageId).firstOrNull;
-    if (moved != null) found[was.id] = left.remove(moved.id)!;
+  final found = <String, Message>{};
+  for (final same in <bool Function(Message was, Message m)>[
+    (was, m) => m.id == was.id,
+    (was, m) => m.messageId == was.messageId && setEquals(m.labelIds.toSet(), was.labelIds.toSet()),
+    (was, m) => m.messageId == was.messageId && _inInbox(m) == _inInbox(was),
+    (was, m) => m.messageId == was.messageId,
+  ]) {
+    for (final was in before) {
+      if (found.containsKey(was.id)) continue;
+      final m = left.values.where((m) => same(was, m)).firstOrNull;
+      if (m != null) found[was.id] = left.remove(m.id)!;
+    }
   }
   return found;
 }
+
+bool _inInbox(Message m) => m.labelIds.contains(inboxLabelId);
 
 /// The ids of the Etichette of the user in the Account.
 Future<Set<String>> ownLabels(String accountId) async => {
@@ -38,7 +48,7 @@ Future<Set<String>> ownLabels(String accountId) async => {
 Future<void> backToFolders(Account account, String conversationId, List<Message> before) async {
   final away = [
     for (final m in before)
-      if (!m.labelIds.contains(inboxLabelId)) m,
+      if (!_inInbox(m)) m,
   ];
   final sync = GetIt.I<MailSync>();
   if (!account.provider.labelsAreFolders || away.isEmpty || !await sync.refresh()) return;

@@ -1,0 +1,267 @@
+{
+ "name": "Postino",
+ "base": "https://postino.camillobucciarelli.dev/",
+ "root": "it",
+ "ui": "lib/i18n/{}.i18n.json",
+ "langs": {
+  "it": {
+   "name": "Italiano"
+  },
+  "en": {
+   "name": "English"
+  }
+ },
+ "text": {
+  "it": {
+   "skip": "Salta al contenuto",
+   "nav": "Principale",
+   "features": "Funzioni",
+   "guides": "Guide",
+   "guides_lead": "Che cosa fa Postino e come si usa, un compito alla volta.",
+   "privacy": "Privacy",
+   "privacy_policy": "Informativa sulla privacy",
+   "support": "Supporto",
+   "download": "Scarica",
+   "language": "Lingua",
+   "tagline": "Un client di posta che riunisce tutti i tuoi Account email in un unico posto.",
+   "footer": "Piè di pagina",
+   "licence": "Licenza AGPL-3.0",
+   "coffee": "Offrimi un caffè",
+   "source": "Codice sorgente",
+   "help": "Aiuto",
+   "prev_next": "Guida precedente e successiva",
+   "prev": "Precedente",
+   "next": "Successiva"
+  },
+  "en": {
+   "skip": "Skip to content",
+   "nav": "Main",
+   "features": "Features",
+   "guides": "Guides",
+   "guides_lead": "What Postino does and how to use it, one task at a time.",
+   "privacy": "Privacy",
+   "privacy_policy": "Privacy policy",
+   "support": "Support",
+   "download": "Download",
+   "language": "Language",
+   "tagline": "An email client that brings all your email accounts together in one place.",
+   "footer": "Footer",
+   "licence": "AGPL-3.0 licence",
+   "coffee": "Buy me a coffee",
+   "source": "Source code",
+   "help": "Help",
+   "prev_next": "Previous and next guide",
+   "prev": "Previous",
+   "next": "Next"
+  }
+ },
+ "pages": {
+  "index": {
+   "it": [
+    "Postino: la tua posta, tutta in un posto",
+    "Postino è un client di posta per macOS e Android che riunisce Gmail, Outlook.com, Microsoft 365, iCloud e IMAP in una Posta unificata, con la posta cifrata sul dispositivo."
+   ],
+   "en": [
+    "Postino: all your email in one place",
+    "Postino is an email client for macOS and Android that brings Gmail, Outlook.com, Microsoft 365, iCloud and IMAP together in a Unified Inbox, with your mail encrypted on your device."
+   ]
+  },
+  "download": {
+   "it": [
+    "Scaricare Postino",
+    "Scarica Postino per macOS, Android, iPhone e iPad."
+   ],
+   "en": [
+    "Download Postino",
+    "Download Postino for macOS, Android, iPhone and iPad."
+   ]
+  },
+  "beta/download": {
+   "it": [
+    "Postino beta: build di prova",
+    "Build di prova di Postino per macOS, Android, Windows e Linux."
+   ],
+   "en": [
+    "Postino beta: test build",
+    "Test builds of Postino for macOS, Android, Windows and Linux."
+   ]
+  },
+  "support": {
+   "it": [
+    "Postino: supporto",
+    "Domande frequenti e contatti di Postino.",
+    "Supporto"
+   ],
+   "en": [
+    "Postino: support",
+    "Frequently asked questions and contacts for Postino.",
+    "Support"
+   ]
+  },
+  "privacy": {
+   "it": [
+    "Postino: informativa sulla privacy",
+    "Quali dati tratta Postino, dove restano e con chi parla l'app.",
+    "Informativa sulla privacy"
+   ],
+   "en": [
+    "Postino: privacy policy",
+    "What data Postino handles, where it stays and who the app talks to.",
+    "Privacy policy"
+   ]
+  }
+ },
+ "guides": [
+  {
+   "it": "Per iniziare",
+   "en": "Get started",
+   "guides": [
+    {
+     "slug": "features",
+     "it": [
+      "Che cosa fa Postino",
+      "L'elenco delle funzioni, ognuna con il link alla sua guida.",
+      "Funzioni"
+     ],
+     "en": [
+      "Everything Postino does",
+      "A list of the features, each with a link to its guide.",
+      "Features"
+     ]
+    },
+    {
+     "slug": "install",
+     "it": [
+      "Installare e aggiornare Postino",
+      "Come installare l'app su Mac, Android, iPhone e iPad e tenerla aggiornata.",
+      "Installare e aggiornare"
+     ],
+     "en": [
+      "Install and update Postino",
+      "How to install the app on Mac, Android, iPhone and iPad, and keep it up to date.",
+      "Install and update"
+     ]
+    },
+    {
+     "slug": "connect-accounts",
+     "it": [
+      "Collegare i tuoi Account",
+      "Aggiungi Gmail, Outlook, iCloud o una casella IMAP, ricollegala o rimuovila.",
+      "Collegare gli Account"
+     ],
+     "en": [
+      "Connect your accounts",
+      "Add Gmail, Outlook, iCloud or an IMAP mailbox, sign in again or remove it.",
+      "Connect accounts"
+     ]
+    }
+   ]
+  },
+  {
+   "it": "Ogni giorno",
+   "en": "Every day",
+   "guides": [
+    {
+     "slug": "read",
+     "it": [
+      "Leggere la posta",
+      "La Posta unificata, le Conversazioni, gli allegati e le immagini bloccate."
+     ],
+     "en": [
+      "Read your mail",
+      "All inboxes, conversations, attachments and blocked images."
+     ]
+    },
+    {
+     "slug": "actions",
+     "it": [
+      "Archiviare, eliminare e contrassegnare",
+      "Le Azioni sui messaggi, lo scorrimento e come annullare.",
+      "Gestire i messaggi"
+     ],
+     "en": [
+      "Archive, delete and star",
+      "Actions on messages, swiping and how to undo.",
+      "Manage messages"
+     ]
+    },
+    {
+     "slug": "labels",
+     "it": [
+      "Usare le Etichette",
+      "Assegna le Etichette a mano o lascia che Postino lo faccia per i messaggi nuovi."
+     ],
+     "en": [
+      "Use labels",
+      "Add labels by hand, or let Postino do it for new messages."
+     ]
+    },
+    {
+     "slug": "write-and-send",
+     "it": [
+      "Scrivere e inviare",
+      "Nuovi messaggi, risposte, allegati, Bozze e invio da annullare."
+     ],
+     "en": [
+      "Write and send",
+      "New messages, replies, attachments, drafts and undo send."
+     ]
+    },
+    {
+     "slug": "search",
+     "it": [
+      "Cercare un messaggio",
+      "La Ricerca sul dispositivo e sul Provider, con tutti i filtri."
+     ],
+     "en": [
+      "Search for a message",
+      "Search on the device and at the provider, with all the filters."
+     ]
+    }
+   ]
+  },
+  {
+   "it": "Impostare",
+   "en": "Set up",
+   "guides": [
+    {
+     "slug": "notifications",
+     "it": [
+      "Impostare le notifiche",
+      "Scegli per quali messaggi ricevere un avviso e quali pulsanti mostra.",
+      "Notifiche"
+     ],
+     "en": [
+      "Set up notifications",
+      "Choose which messages alert you and which buttons the alert shows.",
+      "Notifications"
+     ]
+    },
+    {
+     "slug": "sync-devices",
+     "it": [
+      "Usare Postino su più dispositivi",
+      "Tieni uguali Account e Impostazioni e abbina un nuovo dispositivo.",
+      "Più dispositivi"
+     ],
+     "en": [
+      "Use Postino on more than one device",
+      "Keep accounts and settings the same, and pair a new device.",
+      "More than one device"
+     ]
+    },
+    {
+     "slug": "shortcuts",
+     "it": [
+      "Scorciatoie da tastiera",
+      "Tutti i tasti per leggere, ordinare e scrivere."
+     ],
+     "en": [
+      "Keyboard shortcuts",
+      "All the keys to read, sort and write."
+     ]
+    }
+   ]
+  }
+ ]
+}

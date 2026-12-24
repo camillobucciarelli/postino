@@ -1,6 +1,6 @@
 # Scheda App Store · italiano
 
-Testi da incollare in App Store Connect, localizzazione **Italiano**. Tra parentesi il limite di Apple, in caratteri (la verifica è nella tabella di [README.md](README.md)). Descrive solo ciò che l'app fa oggi (verificato in `lib/features/`, in `lib/i18n/it.i18n.json` e nel sito `docs/download/`); le affermazioni non verificabili sono elencate in [README.md](README.md).
+Testi da incollare in App Store Connect, localizzazione **Italiano**. Tra parentesi il limite di Apple, in caratteri (la verifica è nella tabella di [README.md](README.md)). Descrive solo ciò che l'app fa oggi (verificato in `lib/features/`, in `lib/i18n/it.i18n.json` e nel sito `site/`); le affermazioni non verificabili sono elencate in [README.md](README.md).
 
 ## Nome (30)
 

@@ -1,7 +1,9 @@
 #!/bin/bash
 # Checks the website (#173, #254), hand-written files that release.yml publishes at the bucket root: the product page
 # in Italian (index.html) and English (en/index.html), with the __VERSION__ placeholder the workflow replaces; the
-# privacy policy (privacy.html, en/privacy.html); sito.css and the local fonts with their OFL licenses; the invitees'
+# privacy policy (privacy.html, en/privacy.html); the download pages of the shared release (officina), which release.yml
+# does not publish yet: download.html and beta/download.html, each also under en/, with __VERSION__ and __BUILD__, the
+# beta one noindex; sito.css and the local fonts with their OFL licenses; the invitees'
 # guide, served as guida/index.html with the same sito.css. Logo and favicon are assets/brand's own files, published
 # under brand/.
 # Each page: its lang, the switch to its twin in the other language (hreflang), the stylesheet, the «Buy me a coffee»
@@ -17,7 +19,7 @@
 # Usage: download_check.sh [site dir] [guide]
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-dir=${1:-$root/docs/download}
+dir=${1:-$root/site}
 guide=${2:-$root/docs/guida-invitati/index.html}
 site=postino.camillobucciarelli.dev
 ok=1
@@ -48,6 +50,15 @@ product() { # <file> <site root, relative>
   has "$dir/$1" "<meta property=\"og:image\" content=\"https://$site/og.png\">"
   has "$dir/$1" '<meta name="twitter:card" content="summary_large_image">'
   [ -s "$dir/og.png" ] || fail "$dir/og.png: missing or empty (tool/brand_icons.sh)"
+}
+download() { # <file> <bucket root, relative> <alias> <platform:ext>...
+  local file=$dir/$1 root=$2 alias=$3 p
+  shift 3
+  has "$file" __BUILD__
+  for p in "$@"; do
+    has "$file" "href=\"$root${p%%:*}/__VERSION__/Postino-__VERSION__.${p#*:}\""
+    has "$file" "href=\"$root${p%%:*}/$alias/Postino.${p#*:}\""
+  done
 }
 links() { # <file> <its path on the bucket> [the mail link allowed there]
   local base path url host frag img attr target
@@ -95,7 +106,19 @@ links() { # <file> <its path on the bucket> [the mail link allowed there]
       mailto:*) [ "$url" = "${3:-}" ] || fail "$1: mail link $url"; continue ;;
       "https://$site/"*) path=${url#https://"$site"/} ;;
       *:* | //*) fail "$1: external or unknown link $url"; continue ;;
-      *) path="$base/$url"; path=${path#./}; path=${path/#en\/..\//}; path=${path/#guida\/..\//} ;;
+      *)
+        path="$base/$url"
+        path=${path#./}
+        while [[ $path =~ ^(.*/)?[a-z]+/\.\./(.*)$ ]]; do path=${BASH_REMATCH[1]}${BASH_REMATCH[2]}; done
+        ;;
+    esac
+    # Windows and Linux are released on the beta channel only (officina#8), whose files only the beta pages name.
+    case $2:$path in
+      *beta/download.html:*/beta-latest/Postino.* | *beta/download.html:*/__VERSION__/Postino-__VERSION__.*)
+        case ${path%%/*}:${path#*/Postino} in
+          macos:*.dmg | android:*.apk | windows:*.zip | linux:*.tar.gz) continue ;;
+        esac
+        ;;
     esac
     case $path in
       guida/index.html | macos/latest/Postino.dmg | android/latest/Postino.apk) ;;
@@ -120,6 +143,16 @@ page privacy.html it en en/privacy.html ''
 page en/privacy.html en it ../privacy.html ../
 page support.html it en en/support.html ''
 page en/support.html en it ../support.html ../
+page download.html it en en/download.html ''
+page en/download.html en it ../download.html ../
+page beta/download.html it en ../en/beta/download.html ../
+page en/beta/download.html en it ../../beta/download.html ../../
+download download.html '' latest macos:dmg android:apk
+download en/download.html ../ latest macos:dmg android:apk
+download beta/download.html ../ beta-latest macos:dmg android:apk windows:zip linux:tar.gz
+download en/beta/download.html ../../ beta-latest macos:dmg android:apk windows:zip linux:tar.gz
+for f in download.html en/download.html; do has "$dir/$f" 'href="beta/download.html"'; done
+for f in beta/download.html en/beta/download.html; do has "$dir/$f" '<meta name="robots" content="noindex">'; done
 product index.html ''
 product en/index.html ../
 has "$dir/privacy.html" 'href="index.html"'
@@ -129,7 +162,7 @@ for f in index.html en/index.html privacy.html en/privacy.html; do has "$dir/$f"
 # The privacy contact is the address the guide already publishes, and only that.
 contact=$(grep -oE 'mailto:[^"]+' "$guide" | sort -u || true)
 [ "$(printf '%s\n' "$contact" | grep -c .)" = 1 ] || fail "$guide: not exactly one mail address: $contact"
-for f in index.html en/index.html; do links "$dir/$f" "$f"; done
+for f in index.html en/index.html download.html en/download.html beta/download.html en/beta/download.html; do links "$dir/$f" "$f"; done
 for f in privacy.html en/privacy.html support.html en/support.html; do
   links "$dir/$f" "$f" "$contact"
   has "$dir/$f" "<a href=\"$contact\">${contact#mailto:}</a>"

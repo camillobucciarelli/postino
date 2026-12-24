@@ -45,7 +45,7 @@ Rasterizza con `rsvg-convert` se installato, altrimenti con `sips` (di serie su 
 - Linux: nessuna icona. Il runner GTK non ne imposta una e non c'è pacchetto (`.desktop` e icone hicolor): da fare
   quando Linux avrà una distribuzione.
 - Lockup: `assets/brand/lockup.svg` e `lockup-dark.svg`, composti da `icon.svg`/`mark.svg` e `wordmark.svg`.
-- Open Graph (#268): `docs/download/og.png`, 1200×630 senza alfa, gradiente del tile con `lockup-dark.svg` centrato.
+- Open Graph (#268): `site/og.png`, 1200×630 senza alfa, gradiente del tile con `lockup-dark.svg` centrato.
   Le pagine prodotto lo nominano in `og:image` (URL assoluto, `twitter:card` `summary_large_image`), `release.yml`
   (job `site`) lo pubblica alla radice del bucket e `download_check.sh` controlla meta e file.
 
@@ -61,7 +61,7 @@ fallback PNG dello script diventerebbe codice morto. Decisione aperta in #268.
 
 Il fondo adattivo Android (`drawable/ic_launcher_background.xml`) e il verderame dello splash (`values/colors.xml`, `LaunchScreen.storyboard`) sono scritti a mano: se cambiano i colori in `assets/brand/`, aggiornarli.
 
-Il sito (`docs/download/`) usa questi stessi file: `release.yml` (job `site`) pubblica `icon.svg` (logo) e `icon-small.svg` (favicon) in `brand/` sul bucket, senza copie.
+Il sito (`site/`) usa questi stessi file: `release.yml` (job `site`) pubblica `icon.svg` (logo) e `icon-small.svg` (favicon) in `brand/` sul bucket, senza copie.
 
 Splash nativo: statico, la busta chiusa (`mark-closed.svg`) su verderame, identica al fotogramma a 0 ms dell'animazione, così il passaggio all'animazione non ha salti. Se cambia la posa a 0 ms del painter, aggiornare `mark-closed.svg` (il golden `brand_mark_closed` lo mostra). macOS non ha launch screen.
 

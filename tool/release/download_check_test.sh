@@ -5,7 +5,7 @@
 # disclosure without their rel (while a page without the ML Kit link passes), another page of an allowed host, a mail link other than the guide's privacy contact, wrong
 # lang, missing switch to the twin, lost download or footer link, missing font or license, lost Open Graph meta or
 # a missing or empty og.png, a placeholder on a page
-# published as it is, broken markup, and the same slips in the guide. Since #364: a #fragment with no such id (on this
+# published as it is, broken markup, a slip in the download pages, and the same slips in the guide. Since #364: a #fragment with no such id (on this
 # page, another page or the guide), an empty one or one on a file that is not a page, an <img> without alt or size, a
 # file in img/ or icone/ of a type release.yml does not upload, an icon that loads or runs something, an HTML5 tag the
 # check does not know, a page published by the site job (privacy, support, guide) linking an id of another page, an <img> wrapped over two lines without alt; while a fragment to an existing id (also of the
@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-site=docs/download
+site=site
 guide=docs/guida-invitati/index.html
 
 tool/release/download_check.sh "$site" "$guide" > /dev/null || { echo "the real site should pass"; exit 1; }
@@ -108,6 +108,15 @@ passes "another clean icon" icone/nuova.svg cp:icone/check.svg
 fails "an HTML5 tag the check does not know" support.html 's|</main>|<aside>x</aside></main>|'
 passes "the HTML5 tags the check knows" support.html 's|</main>|<section><nav><header>x</header></nav></section></main>|'
 passes "a link to an id of the guide" index.html 's|<li><a href="guida/index.html">Guida</a>|<li><a href="guida/index.html#macos">Guida</a>|' 's|<h2>macOS</h2>|<h2 id="macos">macOS</h2>|'
+# The download pages of the shared release.
+fails "beta page gone" beta/download.html rm
+fails "beta page without noindex" en/beta/download.html 's|<meta name="robots" content="noindex">||'
+fails "beta link gone from the download page" download.html 's|href="beta/download.html"|href="index.html"|'
+fails "build number gone" en/download.html 's|__BUILD__||'
+fails "a beta file on the public page" download.html 's|macos/latest/Postino.dmg" download>|macos/beta-latest/Postino.dmg" download>x</a> <a href="&|'
+fails "Windows on the public page" download.html 's|<ul class="versioni">|&<li><a href="windows/__VERSION__/Postino-__VERSION__.zip">x</a></li>|'
+fails "wrong extension on the beta page" beta/download.html 's|<ul class="versioni">|&<li><a href="../linux/beta-latest/Postino.zip">x</a></li>|'
+fails "beta page linking one folder too high" en/beta/download.html 's|<a href="../privacy.html">|<a href="../../../privacy.html">|'
 fails "guide without its mail address" guide 's|<a href="mailto:[^"]*">([^<]*)</a>|\1|g; s|mailto:||g'
 fails "guide with a third-party font" guide 's|</head>|<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree"></head>|'
 fails "guide with a missing stylesheet" guide 's|href="../sito.css"|href="../stile.css"|'

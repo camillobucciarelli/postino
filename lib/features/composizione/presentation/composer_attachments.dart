@@ -63,6 +63,17 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
     }
   }
 
+  /// Runs [send] with the copies held: closing the composition meanwhile does not delete what it still reads.
+  Future<R> sendingAttachments<R>(Future<R> Function() send) async {
+    final sent = attachments;
+    _files.hold(sent);
+    try {
+      return await send();
+    } finally {
+      await _files.release(sent);
+    }
+  }
+
   int _total(ForwardedAttachment added) => attachments.fold(added.attachment.size, (sum, a) => sum + a.attachment.size);
 
   Future<void> _attach() async {
@@ -87,13 +98,13 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
       final added = await _files.add(file);
       // Closed meanwhile: no Bozza will name the copy.
       if (!mounted) {
-        if (added case Ok(:final value)) await _files.remove(value);
+        if (added case Ok(:final value)) await _files.release([value]);
         return;
       }
       switch (added) {
         case Ok(:final value) when limit != null && estimatedMimeBytes(_total(value), body) > limit:
           // It grew after the check: the copy goes, the file counts as over the limit.
-          await _files.remove(value);
+          await _files.release([value]);
           tooLarge.add(t.quotedName(name: safeFileName(file.name)));
         case Ok(:final value):
           setState(() => attachments = [...attachments, value]);
@@ -116,6 +127,6 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
     if (sending) return;
     setState(() => attachments = [...attachments]..remove(a));
     await save();
-    await _files.remove(a);
+    await _files.release([a]);
   }
 }

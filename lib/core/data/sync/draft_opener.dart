@@ -17,8 +17,10 @@ class DraftOpener(
   Future<Result<OutgoingMessage>> open(Account account, String messageId, MailProvider provider) async {
     // ponytail: no guard on a queued Message-ID; the Bozze list hides it (watchAll) and Inviati reopens through cancelSend.
     final accountId = account.id;
-    final local = await _outbox.localDraft(accountId, messageId);
     final remote = await _outbox.remoteDraft(accountId, messageId);
+    // Last, with nothing awaited between it and the composition that holds its files from the device (#416): a Bozza
+    // deleted elsewhere meanwhile is not found, never opened without them.
+    final local = await _outbox.localDraft(accountId, messageId);
     // The local copy, unless the Provider has a newer one and nothing here is waiting to go:
     // then it was edited elsewhere since, and the Provider's version is taken over.
     // ponytail: by the device clock against the Provider's date; a clock far ahead keeps the local copy.

@@ -29,7 +29,7 @@ NO ACCOUNT, NO TRACKING, NO PURCHASES
 - No Postino account and no sign-up. Google and Microsoft are only mail providers the user connects, not a way to log in to Postino.
 - No ads, no analytics, no tracking, no automatic crash collection, no push-notification server. New-mail notifications are created on the device by checking the mailbox in the background.
 - No in-app purchases or subscriptions.
-- Mail and credentials stay on the device: the local database is encrypted (SQLCipher) and its key, and the account tokens/passwords, are in the system Keychain. Files attached to drafts are kept as encrypted copies in the app's folder while a draft needs them.
+- Mail and credentials stay on the device: the local database is encrypted (SQLCipher) and its key, and the account tokens/passwords, are in the system Keychain. Files attached to drafts are kept as encrypted copies in the app's folder while a draft needs them (copies made by version 1.7.0 or earlier stay unencrypted until deleted).
 - "Report a problem" (Settings) only prepares an email draft with an error log that the user reads and decides whether to send.
 
 PRIVACY POLICY

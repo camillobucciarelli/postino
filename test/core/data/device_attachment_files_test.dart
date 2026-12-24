@@ -126,13 +126,29 @@ void main() {
     expect(await files.bytes('../attachments/x'), isErr<UnexpectedFailure>());
   });
 
-  test('remove deletes the copy of a device file and leaves a forwarded one alone', () async {
+  test('remove deletes the copy of a device file and leaves alone a forwarded one and one in use', () async {
     final a = await add('x');
     await files.remove(ForwardedAttachment('m-1', a.attachment));
-    expect(copies(), hasLength(1));
     await files.remove(a);
+    expect(copies(), hasLength(1), reason: 'its composition is open');
+    await files.release([a]);
     expect(copies(), isEmpty);
-    await files.remove(a);
+    drafts().childFile(_old).writeAsStringSync('di prima');
+    const old = ForwardedAttachment(null, Attachment(id: _old, name: 'v', size: 8, mimeType: 'text/plain'));
+    await files.remove(old);
+    expect(copies(), isEmpty);
+    await files.remove(old);
+  });
+
+  test('a copy given up by one composition stays for another open one, even without its Bozza', () async {
+    final a = await saved('b', '<y>');
+    files
+      ..hold([a])
+      ..hold([a]);
+    await files.release([a]);
+    await db.draftsDao.remove('b', '<y>');
+    await pumpEventQueue();
+    expect(copies(), [a.attachment.id]);
   });
 
   test('remove leaves a copy a saved Bozza still names', () async {

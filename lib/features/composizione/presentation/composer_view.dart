@@ -181,7 +181,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     }
     if (sending || attaching) return;
     setState(() => sending = true);
-    final r = await _sync.send(_from, m);
+    final r = await sendingAttachments(() => _sync.send(_from, m));
     // The composer may be gone (Chiudi while preparing): onQueued belongs to the layout, which guards itself.
     if (r case Ok(:final value)) {
       widget.onQueued(_from, widget.messageId, value);

@@ -16,7 +16,7 @@ abstract interface class DeviceAttachments() {
   /// The bytes of the copy [id]; an [UnexpectedFailure] once it is gone (never NotFound: that would drop the Bozza).
   Future<Result<Uint8List>> bytes(String id);
 
-  /// Deletes the copy of [attachment] unless a saved Bozza names it, if it is a file from the device; a forwarded one
+  /// Deletes the copy of [attachment] unless a saved Bozza or an open composition uses it, if it is a file from the device; a forwarded one
   /// has none. Never throws.
   Future<void> remove(ForwardedAttachment attachment);
 
@@ -24,7 +24,8 @@ abstract interface class DeviceAttachments() {
   /// holds its own.
   void hold(Iterable<ForwardedAttachment> attachments);
 
-  /// The composition closed, its last save written: deletes the copies nothing uses any more. Never throws.
+  /// The composition closed or gave these up, its last save written: deletes the copies nothing uses any more. Never
+  /// throws.
   Future<void> release(Iterable<ForwardedAttachment> attachments);
 
   /// From here a copy goes as soon as no Bozza names it. In the app only: a background isolate does not see the open

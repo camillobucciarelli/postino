@@ -69,10 +69,9 @@ class DeviceAttachmentFiles(final AttachmentStorage _storage, final AttachmentKe
   Future<void> remove(ForwardedAttachment attachment) async {
     final id = attachment.attachment.id;
     if (!attachment.fromDevice || !_id.hasMatch(id)) return;
-    _held.remove(id);
     try {
-      // Moved to another Bozza meanwhile (Annulla gives it a new Message-ID), or not saved without it.
-      if ((await _db.draftsDao.deviceAttachmentIds()).contains(id)) return;
+      // Moved to another Bozza meanwhile (Annulla gives it a new Message-ID), or open in a composition.
+      if (_held.containsKey(id) || (await _db.draftsDao.deviceAttachmentIds()).contains(id)) return;
       await _delete(_storage.drafts.childFile(id));
     } on Object catch (e) {
       debugPrint('[attachments] device copy left, ${e.runtimeType}');
@@ -110,7 +109,6 @@ class DeviceAttachmentFiles(final AttachmentStorage _storage, final AttachmentKe
   }
 
   /// Deletes the copies that neither a Bozza nor an open composition uses.
-  // ponytail: a Bozza deleted elsewhere in the instant between its reading and [hold] opens without its files.
   Future<void> _sweep() async {
     try {
       // Before the Bozze are read: a composition closed meanwhile has just saved its own.

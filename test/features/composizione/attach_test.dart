@@ -422,6 +422,36 @@ void main() {
     expect(_copies, isEmpty);
   });
 
+  _onMac('closed while Invia prepares a message whose Bozza went elsewhere, its files are still read', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    final id = _openId();
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await _settle(tester);
+      }
+    }
+
+    // The first one is decrypted in an isolate: the second is read only after the composition closed.
+    await _attach(tester, [
+      pickedFile('grande.bin', Uint8List(8 << 20)),
+      pickedFile('nota.txt', utf8.encode('ciao')),
+    ]);
+    await until(() => _copies.length == 2 && _button(tester, 'Invia').onPressed != null);
+    await tester.runAsync(() => GetIt.I<PostinoDatabase>().draftsDao.remove(_id, id));
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Invia'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Chiudi'));
+    await _settle(tester);
+    await until(() => _copies.isEmpty);
+    h.clock.advance(PostinoMotion.undoWindow);
+    await until(() => provider.sentRaw.isNotEmpty);
+    expect(provider.sentRaw.single, contains('nota.txt'));
+    expect(_copies, isEmpty);
+  });
+
   _onMac('the sender cannot change while a file is being copied', (tester) async {
     await _start(tester);
     await tester.tap(find.text('Scrivi'));

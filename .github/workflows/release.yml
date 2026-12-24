@@ -134,7 +134,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: tool/release/download_check.sh
+      # `site`, which it waits for, has already checked this commit with download_check.sh.
+      - run: tool/ci/site.sh
       - name: Upload the download page to R2
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -162,7 +163,6 @@ jobs:
               fi
             fi
           fi
-          # download_check.sh, above, built the site in build/site.
           for page in download.html en/download.html index.html en/index.html; do
             sed "s/__VERSION__/$version/g" "build/site/$page" > build/page.html
             tool/release/r2_upload.sh build/page.html "$page" 'text/html; charset=utf-8' 'public, max-age=300'

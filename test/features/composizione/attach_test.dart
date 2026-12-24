@@ -434,10 +434,7 @@ void main() {
     }
 
     // The first one is decrypted in an isolate: the second is read only after the composition closed.
-    await _attach(tester, [
-      pickedFile('grande.bin', Uint8List(8 << 20)),
-      pickedFile('nota.txt', utf8.encode('ciao')),
-    ]);
+    await _attach(tester, [pickedFile('grande.bin', Uint8List(8 << 20)), pickedFile('nota.txt', utf8.encode('ciao'))]);
     await until(() => _copies.length == 2 && _button(tester, 'Invia').onPressed != null);
     await tester.runAsync(() => GetIt.I<PostinoDatabase>().draftsDao.remove(_id, id));
     await _settle(tester);

@@ -69,7 +69,7 @@ void main() {
 
   test('a copy gone fails as Unexpected: never NotFound, which would drop the Bozza', () async {
     final local = okValue(await files.add(pickedFile('nota.txt', [1])));
-    await files.remove(local);
+    await files.release([local]);
     expect(await renderMimeFetching(message([local]), DateTime.utc(2026), fetch), isErr<UnexpectedFailure>());
   });
 }

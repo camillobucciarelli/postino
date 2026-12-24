@@ -47,7 +47,7 @@ Postino su iPhone e iPad passa da TestFlight, l'app di Apple per provare le app 
 
 ### Aggiornare Postino su iOS
 
-Le versioni nuove arrivano da sole: TestFlight ti manda una notifica e Postino mostra in cima alla posta «È disponibile Postino…», il cui «Aggiorna» apre TestFlight. Puoi anche aprire TestFlight e toccare «Aggiorna» accanto a Postino. Account e posta restano.
+Le versioni nuove arrivano da TestFlight, che ti manda una notifica. Puoi anche aprire TestFlight e toccare «Aggiorna» accanto a Postino. Account e posta restano.
 
 ### I build di TestFlight scadono dopo 90 giorni
 

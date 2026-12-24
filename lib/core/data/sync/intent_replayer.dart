@@ -51,6 +51,12 @@ class IntentReplayer(
       final q = await _store.currentAction(accountId, captured);
       if (q == null) continue;
       switch (await provider.applyAction(q.messageId, q.action, expected: q.expected)) {
+        // A Posticipa this device brought back (#443), brought back or moved elsewhere meanwhile: the Provider's wins.
+        case Ok(value: ActionApplied(already: true)) when await _store.returnedElsewhere(accountId, q):
+          continue;
+        case Ok(value: ActionConflict(:final providerValue))
+            when await _store.returnedElsewhere(accountId, q, providerValue: providerValue):
+          continue;
         // Gone from the Provider: the voce is dropped in silence.
         case Ok(value: ActionApplied() || ActionMessageGone()) || Err(failure: NotFoundFailure()):
           await _store.actionDone(accountId, q);

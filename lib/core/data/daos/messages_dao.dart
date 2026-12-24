@@ -4,6 +4,7 @@ import '../../domain/mail_provider.dart';
 import '../../domain/message.dart';
 import '../../domain/synced_settings.dart';
 import '../postino_database.dart';
+import '../row_mappers.dart' show ListedMessage;
 import '../search_index.dart';
 import '../tables/accounts_table.dart';
 import '../tables/bodies_table.dart';
@@ -220,10 +221,7 @@ class MessagesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDataba
   /// of every Account, or only of [accountId], with each message's label ids and whether the view shows it ([inView]:
   /// a message in the Cestino is not part of its Conversazione's row in the inbox). Grouping is the caller's.
   /// With what the voce of its Posticipa says (#443), if it has one.
-  Stream<List<(AccountRow, MessageRow, List<String>, bool, String?)>> watchMessages({
-    String? accountId,
-    String labelId = inboxLabelId,
-  }) {
+  Stream<List<ListedMessage>> watchMessages({String? accountId, String labelId = inboxLabelId}) {
     final m = messages;
     final a = accounts;
     final t = alias(messages, 't');
@@ -250,11 +248,11 @@ class MessagesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDataba
       (rows) => [
         for (final r in rows)
           (
-            r.readTable(a),
-            r.readTable(m),
-            r.read(labelIds)?.split('\n') ?? const [],
-            r.read(counts) ?? true,
-            r.read(_snooze),
+            account: r.readTable(a),
+            message: r.readTable(m),
+            labelIds: r.read(labelIds)?.split('\n') ?? const [],
+            shown: r.read(counts) ?? true,
+            snoozed: r.read(_snooze),
           ),
       ],
     );

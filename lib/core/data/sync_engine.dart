@@ -15,6 +15,7 @@ import '../domain/platform_services.dart';
 import '../domain/provider_search_page.dart';
 import '../domain/result.dart';
 import '../domain/search_query.dart';
+import '../domain/settings_sync_control.dart';
 import '../domain/sync_status.dart';
 import 'mail_store.dart';
 import 'sync/account_gate.dart';
@@ -51,6 +52,7 @@ class SyncEngine(
   final NotificationCleanup _cleanup,
   final AutoLabeler _labeler,
   final ErrorLog _log,
+  final SettingsSyncControl _settings,
 ) implements MailSync {
   late final _gate = AccountGate(_store, _clock);
   final _queue = AccountQueue();
@@ -88,7 +90,7 @@ class SyncEngine(
     _connectivity,
     _status,
     _clock,
-    SnoozeReturn(_store, _newMail, _clock),
+    SnoozeReturn(_store, _newMail, _clock, _settings),
   );
   late final _triggers = SyncTriggers(
     _store,

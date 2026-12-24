@@ -38,8 +38,6 @@ class GraphFolders(final GraphHttp _graph) {
 
   /// Every synced folder, depth first, the inbox first: its page is the first the user sees.
   Future<List<GraphFolder>> list() async {
-    // Created, renamed or deleted elsewhere since.
-    _snoozed = null;
     final system = await _systemIds();
     final out = <GraphFolder>[];
     Future<void> walk(String? parentId, String parentPath) async {
@@ -56,6 +54,7 @@ class GraphFolders(final GraphHttp _graph) {
     }
 
     await walk(null, '');
+    _snoozed = (id: out.where((f) => isSnoozedName(f.label?.name ?? '')).firstOrNull?.id);
     return [...out.where((f) => f.labelId == inboxLabelId), ...out.where((f) => f.labelId != inboxLabelId)];
   }
 

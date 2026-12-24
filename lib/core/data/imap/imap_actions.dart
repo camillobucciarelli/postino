@@ -35,7 +35,7 @@ class ImapActions(
       if (at == null) return const ActionMessageGone();
       final current = _value(at, action);
       // Already as wanted: nothing to write.
-      if (current == action.wanted) return const ActionApplied();
+      if (current == action.wanted) return const ActionApplied(already: true);
       // Elimina never conflicts. Another folder or flag changed is another attribute: not a Conflitto.
       if (expected != null && current != expected && action is! Delete) {
         // Found under another id (moved elsewhere): the Conflitto is kept under it.

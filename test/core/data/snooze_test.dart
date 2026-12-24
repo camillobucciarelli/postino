@@ -1,7 +1,10 @@
 // Posticipa (#443) on the seam of the fake Provider: the real database, sync engine, queue and voci under it.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/snooze_store.dart';
+import 'package:postino/core/data/sync/new_mail_notifier.dart';
+import 'package:postino/core/data/sync/snooze_return.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/mail_action.dart';
@@ -13,6 +16,7 @@ import 'package:postino/core/domain/snoozed.dart';
 import 'package:postino/main.dart';
 
 import '../../support/fake_mail_provider.dart';
+import '../../support/fake_settings_sync_control.dart';
 import '../../support/harness.dart';
 
 void main() {
@@ -59,12 +63,25 @@ void main() {
     expect((top.message.id, top.unread), ('old', true));
     expect(top.snoozed, Snoozed(until: until, returnedAt: h.clock.now()));
     expect(await ids(snoozedLabelId), isEmpty);
-    expect([for (final n in h.notifications.shown) n.messageId], ['old']);
+    expect([for (final n in h.notifications.shown) n.messageId], ['ritorno:t-old']);
     expect(placement(a.message('old')), Placement.inbox);
     expect(a.message('old').isRead, isFalse);
 
     await engine.syncAll();
     expect(h.notifications.shown, hasLength(1), reason: 'once');
+  });
+
+  test('the sign goes a week after the return', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(hours: 20));
+    await engine.syncAll();
+    h.clock.advance(const Duration(days: 6));
+    await engine.syncAll();
+    expect((await view(inboxLabelId)).first.snoozed, isNotNull);
+    h.clock.advance(const Duration(days: 2));
+    await engine.syncAll();
+    expect(await momenti(), isEmpty);
+    expect((await view(inboxLabelId)).map((e) => e.snoozed), everyElement(isNull));
   });
 
   test('due while offline: back here at the next poll, on the Provider once online', () async {
@@ -105,10 +122,101 @@ void main() {
     await engine.act('a', ['old'], Snooze(until));
     h.clock.advance(const Duration(days: 1));
     a.deliver(copyOf(a.message('old'), labelIds: const [inboxLabelId], isRead: false));
+    await SnoozeStore(getIt<PostinoDatabase>()).set(
+      'a',
+      't-old',
+      Snoozed(until: until, returnedAt: h.clock.now()),
+      at: h.clock.now(),
+    );
     final calls = a.actionCalls.length;
     await engine.syncAll();
-    expect([for (final n in h.notifications.shown) n.messageId], ['old']);
+    expect([for (final n in h.notifications.shown) n.messageId], ['ritorno:t-old']);
     expect(a.actionCalls, hasLength(calls));
+  });
+
+  test('due and moved elsewhere, not said to be back: no notification, the momento stays', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    a.deliver(copyOf(a.message('old'), labelIds: const [], isRead: false));
+    await engine.syncAll();
+    expect(h.notifications.shown, isEmpty);
+    expect(await momenti(), hasLength(1));
+  });
+
+  test('no longer stored here is not moved elsewhere: the momento stays', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.removeRemotely('old');
+    await engine.syncAll();
+    expect((await momenti())['t-old'], Snoozed(until: until));
+  });
+
+  test('brought back offline, but back and read elsewhere first: stays read, no Conflitto', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.goOffline();
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    a
+      ..goOnline()
+      ..deliver(copyOf(a.message('old'), labelIds: const [inboxLabelId], isRead: true));
+    await engine.syncAll();
+    expect(a.message('old').isRead, isTrue);
+    expect((await view(inboxLabelId)).firstWhere((e) => e.message.id == 'old').unread, isFalse);
+    expect(await getIt<PostinoDatabase>().select(getIt<PostinoDatabase>().conflicts).get(), isEmpty);
+    expect(await getIt<PostinoDatabase>().select(getIt<PostinoDatabase>().intents).get(), isEmpty);
+    expect(h.notifications.visibleMessages, isEmpty);
+  });
+
+  test('brought back offline, but archived elsewhere first: the Provider wins, no Conflitto', () async {
+    a.deliver(msg('old2', conversationId: 't-old', isRead: true, date: DateTime.utc(2026, 1, 2)));
+    await engine.syncAll();
+    await engine.act('a', ['old', 'old2'], Snooze(until));
+    a.goOffline();
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    a
+      ..goOnline()
+      ..deliver(copyOf(a.message('old'), labelIds: const []))
+      ..deliver(copyOf(a.message('old2'), labelIds: const []));
+    await engine.syncAll();
+    for (final id in ['old', 'old2']) {
+      expect(placement(a.message(id)), Placement.archive);
+      expect(a.message(id).isRead, isTrue);
+    }
+    expect(await ids(inboxLabelId), ['new']);
+    expect(h.notifications.visibleMessages, isEmpty);
+    expect(await getIt<PostinoDatabase>().select(getIt<PostinoDatabase>().conflicts).get(), isEmpty);
+  });
+
+  test('its notification outlives a new id of the message (IMAP), and goes once it is read', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    a
+      ..removeRemotely('old')
+      ..deliver(msg('moved', conversationId: 't-old'));
+    await engine.syncAll();
+    expect(h.notifications.visibleMessages, contains('ritorno:t-old'));
+    await engine.act('a', ['moved'], const MarkRead());
+    await engine.syncAll();
+    expect(h.notifications.visibleMessages, isEmpty);
+  });
+
+  test('due here, but put off again on another device: waits for the new momento', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    final later = until.add(const Duration(days: 3));
+    h.clock.advance(const Duration(days: 1));
+    final store = getIt<MailStore>();
+    final settings = FakeSettingsSyncControl(
+      onSync: () => store.snoozes.set('a', 't-old', Snoozed(until: later), at: h.clock.now()),
+    );
+    final back = SnoozeReturn(store, getIt<NewMailNotifier>(), h.clock, settings);
+    final account = (await store.accounts()).single;
+    expect(await back.due(account, online: true), isFalse);
+    expect(settings.cycles, 1);
+    expect(await ids(snoozedLabelId), ['old']);
+    h.clock.advance(const Duration(days: 1));
+    expect(await back.due(account, online: true), isFalse);
+    expect(settings.cycles, 1, reason: 'nothing due: the Impostazioni are not asked');
   });
 
   test('a momento that came before the move waits for it', () async {
@@ -203,6 +311,8 @@ void main() {
       ),
     );
     expect(await ids(snoozedLabelId), unorderedEquals(['p', 'q']));
+    final settled = await getIt<MailStore>().settledMessage('a', 'q');
+    expect(settled!.labelIds, ['Label_9'], reason: 'the changes Gmail reports are on its own id');
     expect(await getIt<InboxRepository>().watchLabels('a').first, isEmpty, reason: 'a place, not an Etichetta');
     expect(await getIt<InboxRepository>().watchAllLabels().first, isEmpty);
   });

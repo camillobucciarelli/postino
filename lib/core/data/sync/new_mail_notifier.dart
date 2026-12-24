@@ -18,6 +18,10 @@ import 'provider_factory.dart' show moveChangesId;
 /// the Account's queue for good.
 const notificationWithin = Duration(seconds: 15);
 
+/// The id of the notification of a Conversazione that came back (#443): not its message's, which changes on IMAP as the
+/// message goes back to the posta in arrivo, after the notification.
+String returnedNotificationId(String conversationId) => 'ritorno:$conversationId';
+
 /// Notifies the new mail an incremental sync brings (#39): the unread messages in the Etichette chosen for their
 /// Account (#413, the inbox by default) that were not in the database before it, except those of the Conversazione on
 /// screen. The initial sync never notifies. One notification per message (#238), in its Account's group.
@@ -49,13 +53,15 @@ class NewMailNotifier(
   /// Shows the notification of a Conversazione posticipata that came back (#443), with its latest unread [message], if
   /// the posta in arrivo of the Account notifies.
   Future<void> notifyReturned(Account account, Message message) async {
-    if (notifiesIn(message.labelIds, await _settings.notificationLabels(account.id))) await notify(account, [message]);
+    if (!notifiesIn(message.labelIds, await _settings.notificationLabels(account.id))) return;
+    await notify(account, [message], idOf: (m) => returnedNotificationId(m.conversationId));
   }
 
   /// Shows a notification for each of [messages] (from [fresh]) but those of the Conversazione on screen, oldest
   /// first: the batch comes in no order (Gmail fills it as its fetches complete), and the newest goes on top. The
   /// Account's summary goes first, once: Android sheds the updates that follow a burst of posts.
-  Future<void> notify(Account account, List<Message> messages) async {
+  /// [idOf]: the id of its notification, the message's unless said.
+  Future<void> notify(Account account, List<Message> messages, {String Function(Message m) idOf = _idOf}) async {
     final accountId = account.id;
     final notified = [
       for (final m in messages)
@@ -65,7 +71,7 @@ class NewMailNotifier(
     final actions = buttonsOf(await _settings.notificationActions());
     final answered = await _safely(
       accountId,
-      () => _notifications.summarize(accountId, account.address, [for (final m in notified) m.id]),
+      () => _notifications.summarize(accountId, account.address, [for (final m in notified) idOf(m)]),
     );
     // An OS that does not answer one call will not answer the next: the sync does not wait once per message.
     if (!answered) return;
@@ -75,7 +81,7 @@ class NewMailNotifier(
         () => _notifications.show(
           MailNotification(
             conversation: (accountId: accountId, conversationId: m.conversationId),
-            messageId: m.id,
+            messageId: idOf(m),
             accountAddress: account.address,
             sender: switch (m.fromName) {
               final name? when name.isNotEmpty => name,
@@ -96,6 +102,8 @@ class NewMailNotifier(
       if (!answered) return;
     }
   }
+
+  static String _idOf(Message m) => m.id;
 
   /// A notification the OS refuses does not stop the next ones nor the sync; false when the OS did not answer at all.
   static Future<bool> _safely(String accountId, Future<void> Function() post) async {

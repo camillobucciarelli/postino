@@ -17,15 +17,19 @@ class ImapMoves(final ImapSession _session, final Future<ImapFolder> Function(Im
   /// archive (`\Archive`, iCloud's «Archive», else «Archivio» created at the first Archivia); Posticipati by its
   /// name, created at the first Posticipa.
   Future<ImapFolder> folderFor(ImapClient c, List<ImapFolder> folders, Placement placement) async {
-    if (placement == Placement.snoozed) {
-      return folders.where((f) => f.isSnoozed).firstOrNull ?? await _ensure(c, snoozedLabelName);
-    }
-    final (role, name) = switch (placement) {
-      Placement.inbox => (FolderRole.inbox, 'INBOX'),
-      Placement.trash => (FolderRole.trash, 'Trash'),
-      Placement.archive || Placement.snoozed => (FolderRole.archive, 'Archivio'),
+    bool isTheOne(ImapFolder f) => switch (placement) {
+      Placement.inbox => f.role == FolderRole.inbox,
+      Placement.trash => f.role == FolderRole.trash,
+      Placement.archive => f.role == FolderRole.archive,
+      Placement.snoozed => f.isSnoozed,
     };
-    return folders.where((f) => f.role == role).firstOrNull ?? await _ensure(c, name);
+    final name = switch (placement) {
+      Placement.inbox => 'INBOX',
+      Placement.trash => 'Trash',
+      Placement.archive => 'Archivio',
+      Placement.snoozed => snoozedLabelName,
+    };
+    return folders.where(isTheOne).firstOrNull ?? await _ensure(c, name);
   }
 
   /// Moves [at] to [target]: `UID MOVE`, or without MOVE COPY, `\Deleted` and EXPUNGE of that UID.

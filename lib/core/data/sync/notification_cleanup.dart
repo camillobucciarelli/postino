@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../domain/message.dart';
 import '../../domain/notification_labels.dart';
 import '../../domain/notifications.dart';
 import '../../domain/settings_repository.dart';
 import '../daos/messages_dao_notifications.dart';
 import '../postino_database.dart';
-import 'new_mail_notifier.dart' show notificationWithin;
+import '../snooze_store.dart';
+import 'new_mail_notifier.dart' show notificationWithin, returnedNotificationId;
 
 /// Removes the notifications that no longer hold anything to read (#238): a message's, once it is no longer unread in
 /// an Etichetta that notifies (#413: read, moved or deleted, elsewhere or here, or the Etichetta switched off),
@@ -41,6 +43,26 @@ class NotificationCleanup(
   Future<void> cleanConversation(String accountId, String conversationId) =>
       _safely(accountId, () async => _clean(accountId, await _db.messagesDao.messagesOf(accountId, conversationId)));
 
+  /// At a sync: the notifications of the Conversazioni that came back (#443) with nothing left to read, the ones whose
+  /// messages went included.
+  Future<void> cleanReturned(String accountId) => _safely(accountId, () async {
+    final read = await _readReturned(accountId, [
+      for (final MapEntry(:key, :value) in (await SnoozeStore(_db).of(accountId)).entries)
+        if (value.returnedAt != null) key,
+    ]);
+    if (read.isNotEmpty) await _notifications.cancel(accountId, read).timeout(notificationWithin);
+  });
+
+  /// Of [conversationIds], the notifications of a return with no message to read in the posta in arrivo.
+  Future<Set<String>> _readReturned(String accountId, Iterable<String> conversationIds) async {
+    final read = <String>{};
+    for (final id in conversationIds) {
+      final unread = await _db.messagesDao.unreadLabels(accountId, await _db.messagesDao.messagesOf(accountId, id));
+      if (!unread.values.any((l) => notifiesIn(l, const {inboxLabelId}))) read.add(returnedNotificationId(id));
+    }
+    return read;
+  }
+
   /// At a sync: the notifications of the Etichette switched off since the last one go.
   Future<void> cleanTurnedOff(String accountId) => _safely(accountId, () async {
     final off = await _settings.turnedOffNotificationLabels(accountId);
@@ -58,7 +80,10 @@ class NotificationCleanup(
       for (final MapEntry(:key, :value) in unread.entries)
         if (notifiesIn(value, chosen)) key,
     };
-    await _notifications.cancel(accountId, messageIds.difference(kept)).timeout(notificationWithin);
+    final conversations = {for (final id in messageIds) ?await _db.messagesDao.conversationOf(accountId, id)};
+    await _notifications
+        .cancel(accountId, {...messageIds.difference(kept), ...await _readReturned(accountId, conversations)})
+        .timeout(notificationWithin);
   }
 
   /// A failed cleanup leaves notifications behind, never stops the sync.

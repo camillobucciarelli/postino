@@ -29,26 +29,27 @@ Message messageOf(MessageRow r, [List<String> labelIds = const [inboxLabelId], S
   hasAttachments: r.hasAttachments,
 );
 
-/// One row per Conversazione of [rows] (message, its Account, label ids, whether the view shows it and its voce of
-/// Posticipa), which come
-/// newest first: the first of each Conversazione is its latest message, and keeps the order. The row is made of the
+/// A message as a view lists it: its Account, its label ids, whether the view shows it, and the voce of its Posticipa.
+typedef ListedMessage = ({AccountRow account, MessageRow message, List<String> labelIds, bool shown, String? snoozed});
+
+/// One row per Conversazione of [rows], which come newest first: the first of each Conversazione is its latest message, and keeps the order. The row is made of the
 /// messages the view shows only (`MessagesDao.inView`), as the Conversazione opened from it.
 // ponytail: grouped in Dart over every message of the listed Conversazioni; a GROUP BY if big inboxes get slow.
-List<InboxEntry> inboxEntriesOf(List<(AccountRow, MessageRow, List<String>, bool, String?)> rows) {
-  final groups = <(String, String), List<(AccountRow, MessageRow, List<String>, bool, String?)>>{};
+List<InboxEntry> inboxEntriesOf(List<ListedMessage> rows) {
+  final groups = <(String, String), List<ListedMessage>>{};
   // What the Conversazione opened from the view shows; its place too follows its latest message shown.
   for (final r in rows) {
-    if (r.$4) (groups[(r.$1.id, r.$2.conversationId)] ??= []).add(r);
+    if (r.shown) (groups[(r.account.id, r.message.conversationId)] ??= []).add(r);
   }
   return [
     for (final g in groups.values)
       InboxEntry(
-        account: accountOf(g.first.$1),
+        account: accountOf(g.first.account),
         // The Conversazione's labels: those of any of its messages shown.
-        message: messageOf(g.first.$2, {for (final r in g) ...r.$3}.toList()),
+        message: messageOf(g.first.message, {for (final r in g) ...r.labelIds}.toList()),
         count: g.length,
-        unread: g.any((r) => !r.$2.isRead),
-        snoozed: decodeSnoozed(g.first.$5),
+        unread: g.any((r) => !r.message.isRead),
+        snoozed: decodeSnoozed(g.first.snoozed),
       ),
   ];
 }

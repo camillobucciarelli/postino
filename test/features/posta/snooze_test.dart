@@ -188,6 +188,18 @@ void main() {
     expect(_toast(tester), 'Posticipata a ven 30 ott alle 11:00');
   });
 
+  testWidgets('a time already past is refused, and the row stays', (tester) async {
+    await _start(tester);
+    await _menu(tester, 'm1', 'Posticipa');
+    await _tap(tester, _choice('Scegli data…'));
+    await _tap(tester, find.text('OK'));
+    // Today at 11:00, but the picker stayed open past it.
+    h.clock.advance(const Duration(hours: 2));
+    await _tap(tester, find.text('OK'));
+    expect(_row('m1'), findsOneWidget);
+    expect(_toast(tester), contains('passato'));
+  });
+
   testWidgets('in Posticipati: Ripristina and Cambia momento, no Archivia', (tester) async {
     await _start(tester);
     unawaited(getIt<SyncEngine>().act('a1', ['m1'], Snooze(_tomorrow)));

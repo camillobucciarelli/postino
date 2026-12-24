@@ -81,6 +81,7 @@ void main() {
     final before = DateTime.utc(2026, 11, 6);
     for (final account in ['gmail:ada@gmail.com', 'gmail:bob@gmail.com']) {
       await db.postinoSettingsDao.write('auto_labels/$account', '{}', at: before);
+      await db.postinoSettingsDao.write('snooze/$account/t1', '{}', at: before);
     }
     final uploaded = await db.postinoSettingsDao.entries();
     await db.postinoSettingsDao.markClean(uploaded);
@@ -89,6 +90,8 @@ void main() {
 
     final rows = {for (final r in await db.select(db.postinoSettings).get()) r.key: r};
     expect(rows['auto_labels/gmail:ada@gmail.com']?.deleted, isTrue);
+    expect(rows['snooze/gmail:ada@gmail.com/t1']?.deleted, isTrue, reason: 'its momenti di ritorno (#443)');
+    expect(rows['snooze/gmail:bob@gmail.com/t1']?.deleted, isFalse);
     expect(rows['auto_labels/gmail:ada@gmail.com']?.dirty, isTrue, reason: 'the tombstone goes to the other devices');
     expect(rows['auto_labels/gmail:bob@gmail.com']?.value, '{}');
     expect(rows['auto_labels/gmail:bob@gmail.com']?.dirty, isFalse);

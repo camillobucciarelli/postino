@@ -542,7 +542,7 @@ class FakeMailProvider() implements MailProvider {
     } else {
       deliver(changed);
     }
-    return const Ok(ActionApplied());
+    return Ok(ActionApplied(already: current == action.wanted));
   }
 
   /// Results per page of [search]: small, so the pages show.

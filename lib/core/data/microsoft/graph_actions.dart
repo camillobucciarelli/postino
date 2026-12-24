@@ -31,7 +31,7 @@ class GraphActions(
       if (at == null) return const ActionMessageGone();
       final current = await _value(at, action);
       // Already as wanted: nothing to write.
-      if (current == action.wanted) return const ActionApplied();
+      if (current == action.wanted) return const ActionApplied(already: true);
       // Elimina never conflicts. Another folder or flag changed is another attribute: not a Conflitto.
       if (expected != null && current != expected && action is! Delete) {
         return ActionConflict(current, movedTo: at.id == messageId ? null : at.id);

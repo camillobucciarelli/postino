@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
+import 'package:intl/intl.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/snooze_times.dart';
@@ -32,7 +33,8 @@ class _SnoozeTimesViewState() extends State<SnoozeTimesView> {
     if (chosen != null) await set(chosen);
   }
 
-  String _written(int minutes) => '${'${minutes ~/ 60}'.padLeft(2, '0')}:${'${minutes % 60}'.padLeft(2, '0')}';
+  String _written(int minutes) =>
+      DateFormat.Hm(Localizations.localeOf(context).languageCode).format(DateTime(2000, 1, 1, 0, minutes));
 
   @override
   Widget build(BuildContext context) => EscapeToGoBack(

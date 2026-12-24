@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/message.dart';
@@ -9,6 +8,7 @@ import '../../../core/domain/snooze_times.dart';
 import '../../../core/domain/snooze_times_repository.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'snooze_words.dart';
 
 /// Whether a Conversazione with [messages] can be posticipata: one is in the posta in arrivo, or waits already.
 bool canSnooze(Iterable<Message> messages) =>
@@ -38,7 +38,7 @@ Future<DateTime?> pickSnooze(BuildContext anchor, {FocusNode? returnFocus}) asyn
   if (!anchor.mounted) return null;
   final t = anchor.t.posticipa;
   final clock = GetIt.I<Clock>();
-  final hm = DateFormat.Hm(Localizations.localeOf(anchor).languageCode);
+  final locale = Localizations.localeOf(anchor).languageCode;
   final choice = await showPostinoPopover<({DateTime? until})>(
     anchor,
     label: t.title,
@@ -56,7 +56,7 @@ Future<DateTime?> pickSnooze(BuildContext anchor, {FocusNode? returnFocus}) asyn
               SnoozeChoice.tomorrow => t.tomorrow,
               SnoozeChoice.monday => t.monday,
             },
-            time: hm.format(until),
+            time: snoozeTime(until, clock.now(), locale),
             onTap: () => Navigator.of(context).pop((until: until)),
           ),
         PostinoSnoozeOption(

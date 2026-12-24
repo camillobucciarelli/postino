@@ -80,17 +80,21 @@ class SnoozeStore(final PostinoDatabase _db) {
       .postinoSettingsDao
       .write(snoozeKey(accountId, conversationId), snoozed == null ? null : encodeSnoozed(snoozed), at: at);
 
-  /// The Conversazioni of the Account with a message in Posticipati.
-  Future<Set<String>> waiting(String accountId) async => {
+  /// The Conversazioni of the Account with a message in Posticipati, with the Message-ID of those messages: their
+  /// ids change as they move on IMAP.
+  Future<Map<String, Set<String>>> waiting(String accountId) async {
+    final out = <String, Set<String>>{};
     for (final r
         in await _db
             .customSelect(
-              'SELECT DISTINCT m.conversation_id AS c $_waitingFrom',
+              'SELECT m.conversation_id AS c, m.message_id AS h $_waitingFrom',
               variables: [Variable(accountId), const Variable(snoozedLabelId), const Variable(trashLabelId)],
             )
-            .get())
-      r.read<String>('c'),
-  };
+            .get()) {
+      (out[r.read<String>('c')] ??= {}).add(r.read<String>('h'));
+    }
+    return out;
+  }
 
   Future<bool> _waits(String accountId, String conversationId) async =>
       (await _db

@@ -101,7 +101,11 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
     if (await _db.intentsDao.touches(accountId, id)) return null;
     final r = await _db.messagesDao.watchOne(accountId, id).first;
     if (r == null || withBody && !await _db.bodiesDao.has(accountId, id)) return null;
-    return messageOf(r.$1, r.$2);
+    // As the Provider names it: the changes it reports are on its own ids, Posticipati included (#443).
+    final snoozedId = r.$2.contains(snoozedLabelId)
+        ? (await _db.labelsDao.all(accountId)).where((l) => isSnoozedName(l.name)).firstOrNull?.id
+        : null;
+    return messageOf(r.$1, [for (final l in r.$2) l == snoozedLabelId ? snoozedId ?? l : l]);
   });
 
   /// The messages of [messages] the Account does not have yet.
@@ -244,6 +248,24 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
         encodeValue(provider),
         movedTo: movedTo,
       );
+
+  /// Whether [q] was the return of a Conversazione posticipata (#443), not an Azione of the user. Then nothing of it
+  /// goes on: the message is where the Provider has it ([providerValue], when not in the posta in arrivo), and it is
+  /// not marked da leggere again, as the user may have read it where it came back first.
+  Future<bool> returnedElsewhere(String accountId, QueuedAction q, {Object? providerValue}) =>
+      _db.transaction(() async {
+        if (q.action is! Restore) return false;
+        final conversationId = await _db.messagesDao.conversationOf(accountId, q.messageId);
+        if (conversationId == null) return false;
+        if ((await snoozes.of(accountId))[conversationId]?.returnedAt == null) return false;
+        await actionDone(accountId, q);
+        const unread = MarkUnread();
+        await _db.intentsDao.rejected(accountId, q.messageId, unread.attribute, encodeValue(unread.wanted));
+        if (providerValue != null) {
+          await _db.attributesDao.write(accountId, q.messageId, placementAttribute, encodeValue(providerValue));
+        }
+        return true;
+      });
 
   /// The Provider refused the voce: it leaves the queue and the change is undone here.
   Future<void> actionRejected(String accountId, QueuedAction q) =>

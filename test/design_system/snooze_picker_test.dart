@@ -1,5 +1,7 @@
 // The picker of Posticipa (#443): goldens, one tap, the keyboard, and the text at 200%.
 // ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,6 +78,38 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(taken, ['Stasera', 'Lunedì', 'Scegli data…']);
+  });
+
+  testWidgets('on iOS the day and the time are one wheel, with its two buttons', (tester) async {
+    DateTime? chosen;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PostinoTheme.light().copyWith(platform: TargetPlatform.iOS),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => chosen = await showPostinoDateTimePicker(
+              context,
+              initial: DateTime(2026, 10, 28, 11),
+              title: 'Quando deve tornare?',
+              confirmLabel: 'Posticipa',
+              cancelLabel: 'Annulla',
+            ),
+            child: const Text('apri'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('apri'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
+    expect(chosen, isNull);
+    await tester.tap(find.text('apri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Posticipa'));
+    await tester.pumpAndSettle();
+    expect(chosen, DateTime(2026, 10, 28, 11));
   });
 
   testWidgets('at 200% the choices are one under the other, whole', (tester) async {

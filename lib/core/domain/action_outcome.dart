@@ -4,8 +4,11 @@ sealed class const ActionOutcome() {
   this;
 }
 
-/// Applicata: the Provider had the expected value, or already the wanted one.
-final class const ActionApplied() extends ActionOutcome {
+/// Applicata: the Provider had the expected value, or [already] the wanted one and nothing was written.
+final class const ActionApplied({
+  /// The Provider had the wanted value before the Azione: nothing was written.
+  final bool already = false,
+}) extends ActionOutcome {
   /// Crea l'esito.
   this;
 }

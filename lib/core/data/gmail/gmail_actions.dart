@@ -27,7 +27,7 @@ class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
         : null;
     final current = _value(labels, action, snoozedId);
     // Already as wanted: nothing to write.
-    if (current == action.wanted) return const ActionApplied();
+    if (current == action.wanted) return const ActionApplied(already: true);
     // Elimina never conflicts.
     if (expected != null && current != expected && action is! Delete) return ActionConflict(current);
     try {

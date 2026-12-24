@@ -17,6 +17,16 @@ String snoozeMoment(Translations t, DateTime until, DateTime now, String locale)
   return t.posticipa.dayAt(day: day, time: time);
 }
 
+/// The time of a choice of the picker, seen at [now]; with its day when it is a week away or more: on a Sunday, «Lunedì»
+/// is not tomorrow.
+String snoozeTime(DateTime until, DateTime now, String locale) {
+  final d = until.toLocal();
+  final n = now.toLocal();
+  final time = DateFormat.Hm(locale).format(d);
+  final days = DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(n.year, n.month, n.day)).inDays;
+  return days < 7 ? time : '${DateFormat.MMMd(locale).format(d)}, $time';
+}
+
 /// The sign of a Conversazione posticipata in a list: that it came back, or when it does.
 String snoozeSign(Translations t, Snoozed snoozed, DateTime now, String locale) => snoozed.returnedAt != null
     ? t.posticipa.returned

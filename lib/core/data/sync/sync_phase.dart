@@ -159,6 +159,7 @@ class SyncPhase(
           await _newMail.notify(account, fresh);
           returned = await _snoozes.afterSync(account, posticipate, unknown);
           await _cleanup.clean(accountId, touched);
+          await _cleanup.cleanReturned(accountId);
           await _cleanup.cleanTurnedOff(accountId);
           // Not awaited: its replay goes through the Account's queue, which this sync holds until it ends.
           if (!autoLabel) {
@@ -190,7 +191,10 @@ class SyncPhase(
         } finally {
           committing.remove(committed);
         }
-        if (returned) await _replay.beforeSync(accountId, provider);
+        if (returned) {
+          await _replay.beforeSync(accountId, provider);
+          await _snoozes.share();
+        }
         debugPrint(
           '[sync] $accountId: ${full ? 'initial' : 'incremental'} sync end, '
           '${value.messages.length} messages, ${value.removedMessageIds.length} removed',
@@ -209,7 +213,7 @@ class SyncPhase(
         _streaks[accountId] = (failed: failed, logged: streak.logged || log);
         if (failure is RateLimitFailure) _pause(account, failure);
         // Offline what is due comes back all the same (#443).
-        if (failure is OfflineFailure) await _snoozes.due(account);
+        if (failure is OfflineFailure) await _snoozes.due(account, online: false);
         if (failure is AuthFailure) {
           // Its cause, by Provider: the Account's id holds its address (#353).
           _log.record(failure, context: 'sync ${account.provider.name}, da ricollegare');

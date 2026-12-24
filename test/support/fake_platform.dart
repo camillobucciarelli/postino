@@ -151,6 +151,9 @@ class FakeFilePicker() implements FilePicker {
     if (failure case final f?) throw f;
     return next;
   }
+
+  @override
+  Future<PickedFile?> pickOne() async => (await pick()).firstOrNull;
 }
 
 /// A picked file named [name] holding [bytes].
@@ -187,6 +190,16 @@ class FakeFileSaver() implements FileSaver {
       if (!await d.future) return;
     }
     saved.add((path, name));
+  }
+
+  /// The texts saved, with the name suggested.
+  final texts = <(String text, String name)>[];
+  @override
+  Future<bool> saveText(String text, String name) async {
+    if (failure case final f?) throw f;
+    if (dialog case final d? when !await d.future) return false;
+    texts.add((text, name));
+    return true;
   }
 }
 

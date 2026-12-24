@@ -22,7 +22,9 @@ Il client ID non sta nel repository: si passa all'avvio, altrimenti l'onboarding
 flutter run --dart-define=GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com
 ```
 
-Su iOS, Android e macOS serve un client di tipo iOS (callback sullo schema `com.googleusercontent.apps.<id>`); su Windows e Linux un client "App desktop", con in più `--dart-define=GOOGLE_CLIENT_SECRET=<secret>` (callback su `http://localhost:53682`).
+Su iOS, Android e macOS serve un client di tipo iOS (callback sullo schema `com.googleusercontent.apps.<id>`); su Windows e Linux un client "App desktop", passato con `--dart-define=GOOGLE_DESKTOP_CLIENT_ID=<id>` e `--dart-define=GOOGLE_DESKTOP_CLIENT_SECRET=<secret>` (callback su `http://localhost:53682`).
+
+Tutte le chiavi stanno in `.env.dart.define.example.json`: copiato in `.env.dart.define.json` (ignorato da git) con i valori veri, basta `flutter run --dart-define-from-file=.env.dart.define.json`. L'app sceglie da sola il client della piattaforma.
 
 ## Client OAuth di Microsoft
 

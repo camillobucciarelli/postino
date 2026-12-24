@@ -220,7 +220,7 @@ jobs:
           have=$(flutter --version | sed -n 's/^Flutter \([^ ]*\).*/\1/p')
           test "$want" = "$have" || { echo "Flutter $have on runner, $want pinned"; exit 1; }
       # Generated code is committed (checked by ci.yml), so no codegen here.
-      # macOS uses the iOS-type client: ID only, no GOOGLE_CLIENT_SECRET (README).
+      # macOS uses the iOS-type client: ID only, no secret (README).
       # The build number (CFBundleVersion, what Sparkle compares) grows with the version: build_number.sh.
       - name: flutter build macos --release
         env:
@@ -229,8 +229,8 @@ jobs:
         run: |
           build=$(tool/release/build_number.sh "$VERSION")
           flutter build macos --release --build-number="$build" --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
-            --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" --dart-define=POSTINO_BUILD="$build" \
-            --dart-define=POSTINO_VERSION="$VERSION"
+            --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" --dart-define=APP_BUILD="$build" \
+            --dart-define=APP_VERSION="$VERSION" --dart-define=APP_CHANNEL=release
       - name: Developer ID certificate in a job keychain
         env:
           MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
@@ -363,7 +363,7 @@ jobs:
           build=$(tool/release/build_number.sh "$VERSION")
           flutter build macos --release --flavor store --build-number="$build" \
             --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" \
-            --dart-define=POSTINO_BUILD="$build" --dart-define=POSTINO_VERSION="$VERSION"
+            --dart-define=APP_BUILD="$build" --dart-define=APP_VERSION="$VERSION" --dart-define=APP_CHANNEL=release
       - run: tool/release/store_bundle_check.sh "$APP"
       - name: Mac App Store certificates in a job keychain
         env:
@@ -466,11 +466,11 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           # versionCode grows with the version (build_number.sh), as the macOS build number; pubspec's "+1" is fixed.
-          # POSTINO_BUILD is the same number for the app, which compares it with the site's version.json (#287).
+          # APP_BUILD is the same number for the app, which compares it with the site's version.json (#287).
           build=$(tool/release/build_number.sh "$VERSION")
           flutter build apk --release --flavor site --build-number="$build" --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
-            --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" --dart-define=POSTINO_BUILD="$build" \
-            --dart-define=POSTINO_VERSION="$VERSION"
+            --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" --dart-define=APP_BUILD="$build" \
+            --dart-define=APP_VERSION="$VERSION" --dart-define=APP_CHANNEL=release
       # Last use of the keystore: it goes now, and even when an earlier step failed.
       - name: Delete the upload keystore
         if: always()
@@ -562,7 +562,7 @@ jobs:
           build=$(tool/release/build_number.sh "$VERSION")
           flutter build appbundle --release --flavor store --build-number="$build" \
             --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" \
-            --dart-define=POSTINO_BUILD="$build" --dart-define=POSTINO_VERSION="$VERSION"
+            --dart-define=APP_BUILD="$build" --dart-define=APP_VERSION="$VERSION" --dart-define=APP_CHANNEL=release
       # Last use of the keystore: it goes now, and even when an earlier step failed.
       - name: Delete the upload keystore
         if: always()
@@ -629,8 +629,8 @@ jobs:
         run: |
           build=$(tool/release/build_number.sh "$VERSION")
           flutter build ios --config-only --release --build-number="$build" --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
-            --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" --dart-define=POSTINO_BUILD="$build" \
-            --dart-define=POSTINO_VERSION="$VERSION"
+            --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" --dart-define=APP_BUILD="$build" \
+            --dart-define=APP_VERSION="$VERSION" --dart-define=APP_CHANNEL=release
       - name: Archive and export the IPA
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -682,16 +682,17 @@ jobs:
       # Generated code is committed (checked by ci.yml), so no codegen here.
       - name: flutter build windows --release
         env:
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+          GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
           MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
         run: |
           test -n "$MICROSOFT_CLIENT_ID" || { echo "::error::Secret MICROSOFT_CLIENT_ID is not set"; exit 1; }
-          test -n "$GOOGLE_CLIENT_ID" || echo "::warning::GOOGLE_DESKTOP_CLIENT_ID is not set: no Gmail Account can connect"
+          test -n "$GOOGLE_DESKTOP_CLIENT_ID" || echo "::warning::GOOGLE_DESKTOP_CLIENT_ID is not set: no Gmail Account can connect"
           build=$(tool/release/build_number.sh "$VERSION")
-          flutter build windows --release --build-number="$build" --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
-            --dart-define=GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" \
-            --dart-define=POSTINO_BUILD="$build" --dart-define=POSTINO_VERSION="$VERSION"
+          flutter build windows --release --build-number="$build" \
+            --dart-define=GOOGLE_DESKTOP_CLIENT_ID="$GOOGLE_DESKTOP_CLIENT_ID" \
+            --dart-define=GOOGLE_DESKTOP_CLIENT_SECRET="$GOOGLE_DESKTOP_CLIENT_SECRET" --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" \
+            --dart-define=APP_BUILD="$build" --dart-define=APP_VERSION="$VERSION" --dart-define=APP_CHANNEL=release
       - run: tool/release/windows_runtime_check.sh build/windows/x64/runner/Release
       # The archive unpacks into Postino-<version>\ (7-Zip is on the Windows runner).
       - name: Postino-<version>.zip
@@ -729,16 +730,17 @@ jobs:
             libsecret-1-dev libjsoncpp-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libnotify-dev
       - name: flutter build linux --release
         env:
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+          GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
           MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
         run: |
           test -n "$MICROSOFT_CLIENT_ID" || { echo "::error::Secret MICROSOFT_CLIENT_ID is not set"; exit 1; }
-          test -n "$GOOGLE_CLIENT_ID" || echo "::warning::GOOGLE_DESKTOP_CLIENT_ID is not set: no Gmail Account can connect"
+          test -n "$GOOGLE_DESKTOP_CLIENT_ID" || echo "::warning::GOOGLE_DESKTOP_CLIENT_ID is not set: no Gmail Account can connect"
           build=$(tool/release/build_number.sh "$VERSION")
-          flutter build linux --release --build-number="$build" --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
-            --dart-define=GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" \
-            --dart-define=POSTINO_BUILD="$build" --dart-define=POSTINO_VERSION="$VERSION"
+          flutter build linux --release --build-number="$build" \
+            --dart-define=GOOGLE_DESKTOP_CLIENT_ID="$GOOGLE_DESKTOP_CLIENT_ID" \
+            --dart-define=GOOGLE_DESKTOP_CLIENT_SECRET="$GOOGLE_DESKTOP_CLIENT_SECRET" --dart-define=MICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID" \
+            --dart-define=APP_BUILD="$build" --dart-define=APP_VERSION="$VERSION" --dart-define=APP_CHANNEL=release
       # The archive unpacks into Postino-<version>/, executable bits kept.
       - name: Postino-<version>.tar.gz
         run: |

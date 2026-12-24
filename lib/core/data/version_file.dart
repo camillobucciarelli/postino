@@ -14,7 +14,7 @@ AppUpdate? newerVersion(String body, {required int installed, bool storeOnly = f
       if (storeOnly && uri.isScheme('itms-beta')) return null;
       throw const FormatException('url');
     }
-    return build > installed ? (version: version, url: uri) : null;
+    return build > installed ? (version: version, build: build, url: uri) : null;
   }
   throw const FormatException('version file');
 }

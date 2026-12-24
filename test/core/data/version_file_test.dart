@@ -13,7 +13,7 @@ String _file({String version = '1.3.0', Object build = 1003000, String? url}) =>
 
 void main() {
   test('a newer build: its version and url', () {
-    expect(newerVersion(_file(), installed: _installed), (version: '1.3.0', url: _apk));
+    expect(newerVersion(_file(), installed: _installed), (version: '1.3.0', build: 1003000, url: _apk));
   });
 
   for (final (name, build) in [('the same', _installed), ('an older', _installed - 1)]) {

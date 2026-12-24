@@ -23,11 +23,14 @@ abstract class AppUpdaterModule() {
   @LazySingleton(env: [Environment.prod])
   AppUpdater appUpdater(http.Client client, PostinoDatabase db, Clock clock) => appUpdaterFor(
     kIsWeb ? null : defaultTargetPlatform,
-    // This build's number, set by the release (build_number.sh); 0 in a development build, which checks nothing.
-    const int.fromEnvironment('POSTINO_BUILD'),
+    // This build's number, set by the release; 0 in a development build, which checks nothing.
+    const int.fromEnvironment('APP_BUILD'),
     client,
     db,
     clock,
+    // As for appFlavor: the analyzer sees no --dart-define.
+    // ignore: avoid_redundant_argument_values
+    beta: const String.fromEnvironment('APP_CHANNEL') == 'beta',
     // The analyzer sees appFlavor without --flavor (null), the redundant default.
     // ignore: avoid_redundant_argument_values
     flavor: appFlavor,
@@ -36,7 +39,8 @@ abstract class AppUpdaterModule() {
 
 /// The updater of [platform] (null on the web) for the build numbered [build]. The store [flavor] has none on macOS
 /// and Android: `--flavor store`, which an Xcode build passes as the scheme's name, `Store`. The APK from the site is
-/// `--flavor site`, as any other flavor.
+/// `--flavor site`, as any other flavor. A [beta] build follows the beta channel's version file, `beta-latest`; any
+/// other build follows the releases, `latest`.
 AppUpdater appUpdaterFor(
   TargetPlatform? platform,
   int build,
@@ -44,6 +48,7 @@ AppUpdater appUpdaterFor(
   PostinoDatabase db,
   Clock clock, {
   String? flavor,
+  bool beta = false,
 }) => switch (platform) {
   TargetPlatform.macOS || TargetPlatform.android when isStoreFlavor(flavor) => const _Unsupported(),
   TargetPlatform.macOS => const ChannelAppUpdater(),
@@ -51,7 +56,9 @@ AppUpdater appUpdaterFor(
     client,
     db.deviceSettingsDao,
     clock,
-    feed: Uri.parse('$_site/${platform == TargetPlatform.iOS ? 'ios' : 'android'}/latest/version.json'),
+    feed: Uri.parse(
+      '$_site/${platform == TargetPlatform.iOS ? 'ios' : 'android'}/${beta ? 'beta-latest' : 'latest'}/version.json',
+    ),
     installed: build,
     launch: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
     fallback: Uri.parse('$_site/guida/index.html'),

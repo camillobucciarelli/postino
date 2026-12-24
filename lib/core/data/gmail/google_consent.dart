@@ -32,7 +32,7 @@ class GoogleWebConsent(
   @override
   Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false}) async {
     if (_client.id.isEmpty) {
-      return const Err(ConfigurationFailure('GOOGLE_CLIENT_ID'));
+      return Err(ConfigurationFailure(_loopback ? 'GOOGLE_DESKTOP_CLIENT_ID' : 'GOOGLE_CLIENT_ID'));
     }
     // iOS/Android/macOS: the reversed client ID is the callback scheme Google accepts.
     final scheme = _loopback

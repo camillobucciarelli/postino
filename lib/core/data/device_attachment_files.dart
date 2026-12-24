@@ -111,9 +111,10 @@ class DeviceAttachmentFiles(final AttachmentStorage _storage, final AttachmentKe
   /// Deletes the copies that neither a Bozza nor an open composition uses.
   Future<void> _sweep() async {
     try {
-      // Before the Bozze are read: a composition closed meanwhile has just saved its own.
-      final held = {..._held.keys};
       final files = await _storage.drafts.list().toList();
+      // After the files, so every one listed was held by then; before the Bozze, so a composition closed meanwhile has
+      // saved its own.
+      final held = {..._held.keys};
       final named = await _db.draftsDao.deviceAttachmentIds();
       for (final f in files) {
         final id = f.basename;

@@ -29,7 +29,7 @@ NO ACCOUNT, NO TRACKING, NO PURCHASES
 - No Postino account and no sign-up. Google and Microsoft are only mail providers the user connects, not a way to log in to Postino.
 - No ads, no analytics, no tracking, no automatic crash collection, no push-notification server. New-mail notifications are created on the device by checking the mailbox in the background.
 - No in-app purchases or subscriptions.
-- Mail and credentials stay on the device: the local database is encrypted (SQLCipher) and its key, and the account tokens/passwords, are in the system Keychain.
+- Mail and credentials stay on the device: the local database is encrypted (SQLCipher) and its key, and the account tokens/passwords, are in the system Keychain. Files attached to drafts are temporarily copied, unencrypted, in the app's folder.
 - "Report a problem" (Settings) only prepares an email draft with an error log that the user reads and decides whether to send.
 
 PRIVACY POLICY
@@ -44,7 +44,7 @@ camillo@bucciarelli.dev
 - Il passo 1 usa i testi inglesi dell'app («Other IMAP», «Add Account», «Set up the servers manually», «Connect», «Sync to…», «Automatic labels»): verificati in `lib/i18n/en.i18n.json`.
 - L'account demo non è Gmail perché, finché #42 non si chiude, il revisore non potrebbe completare l'accesso senza l'avviso di Google.
 - Il campo *Sign-in required* di App Store Connect va su **Sì** e porta le credenziali dell'account IMAP.
-- Il testo sopra è quello incollato in App Store Connect il 16/11/2026: senza il blocco facoltativo sull'account Outlook, per stare nei 4000 caratteri.
+- Il testo sopra è quello incollato in App Store Connect il 16/11/2026: senza il blocco facoltativo sull'account Outlook, per stare nei 4000 caratteri. La frase sui file allegati alle Bozze (#416) è successiva: va incollata con il prossimo invio.
 - Il link all'informativa nelle Impostazioni c'è (#323 è unita).
 
 ## Variante macOS (incollata nel record macOS)

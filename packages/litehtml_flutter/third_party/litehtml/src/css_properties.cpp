@@ -257,6 +257,8 @@ void litehtml::css_properties::compute(const html_tag* el, const document::ptr& 
 		// PATCH postino: css_value (ereditato) resta senza text_scale, che si applica una volta sola.
 		font_metrics unscaled = m_font_metrics;
 		unscaled.font_size = font_size;
+		unscaled.x_height = unscaled.x_height / text_scale;
+		unscaled.ch_width = unscaled.ch_width / text_scale;
 		m_line_height.css_value = (float) doc->to_pixels(m_line_height.css_value, unscaled, font_size);
 		m_line_height.computed_value = m_line_height.css_value.val() * text_scale;
 	}

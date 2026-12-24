@@ -154,6 +154,14 @@ void main() {
       expect(_lay(gutters, needed, mediaWidth: 360, imageWidth: 360).contentWidth, needed);
     });
 
+    test('una tabella position:fixed non allarga né allunga il documento', () {
+      const fixed =
+          '<table style="position:fixed;left:1000px;top:900px" width="100" height="100"><tr><td>x</td></tr></table>';
+      final laid = _lay('<p>testo</p>$fixed', 360);
+      expect(laid.contentWidth, 360);
+      expect(laid.height, lessThan(100));
+    });
+
     test('un indirizzo lungo va a capo invece di allargare', () {
       expect(_lay('https://example.com/${'abc123' * 20}', 200).contentWidth, 200);
     });
@@ -238,6 +246,13 @@ void main() {
       addTearDown(doc.dispose);
       doc.layout(220);
       expect(doc.content().plainText, 'Comunicazione');
+    });
+
+    test('un’interlinea in ch o ex si ingrandisce una volta sola', () {
+      for (final unit in ['ch', 'ex']) {
+        double height(double scale) => _lay('<div style="line-height:4$unit">x</div>', 300, textScale: scale).height;
+        expect(height(2), closeTo(height(1) * 2, 1), reason: unit);
+      }
     });
 
     test('ingrandito, una parola più larga della colonna va a capo e si copia intera', () {
@@ -330,6 +345,29 @@ void main() {
         for (var x = 10; x < 60; x++) (x, 2),
       ]);
       expect(row, everyElement(_red));
+    });
+
+    test('uno sfondo acceso da una media query usa la misura dell’immagine già caricata', () async {
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder)
+        ..drawRect(const ui.Rect.fromLTWH(0, 0, 5, 10), ui.Paint()..color = const ui.Color(_red))
+        ..drawRect(const ui.Rect.fromLTWH(5, 0, 5, 10), ui.Paint()..color = const ui.Color(_blue));
+      final tile = await recorder.endRecording().toImage(10, 10);
+      final doc = LitehtmlDocument(
+        '<!DOCTYPE html><style>body{margin:0}img{display:block}'
+        '@media (min-width:500px){div{background:url(a)}}</style><div style="height:50px"></div><img src="a">',
+        300,
+      );
+      addTearDown(doc.dispose);
+      doc
+        ..layout(300)
+        ..setImage('a', tile)
+        ..layout(600);
+      final picture = doc.record();
+      final image = await picture.toImage(100, 50);
+      final bytes = (await image.toByteData())!;
+      int red(int x) => bytes.getUint8((5 * 100 + x) * 4);
+      expect([red(2), red(7), red(92), red(97)], [255, 0, 255, 0]);
     });
 
     test('un bordo tratteggiato lascia vuoti', () async {

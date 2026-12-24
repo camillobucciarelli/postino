@@ -168,8 +168,9 @@ public:
   // Dimensione naturale arrivata dal caricamento; true se cambia il layout.
   // Uno sfondo cambia solo il disegno.
   bool set_image_size(const std::string &src, float w, float h) {
-    auto bg = backgrounds_.find(src);
-    if (bg != backgrounds_.end()) bg->second = size(w, h);
+    // Anche se per ora è solo un <img>: una media query può farne uno sfondo, e
+    // non si richiede due volte.
+    backgrounds_[src] = size(w, h);
     auto it = img_sizes_.find(src);
     if (it == img_sizes_.end()) return false;
     if (it->second.width == w && it->second.height == h) return false;

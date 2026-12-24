@@ -734,8 +734,11 @@ void litehtml::render_item::get_redraw_box(litehtml::position& pos, pixel_t x /*
     }
 }
 
-void litehtml::render_item::calc_document_size(litehtml::size& sz, pixel_t x /*= 0*/, pixel_t y /*= 0*/)
+void litehtml::render_item::calc_document_size(litehtml::size& doc_size, pixel_t x /*= 0*/, pixel_t y /*= 0*/)
 {
+    // PATCH postino: un elemento fixed, con tutto quello che contiene, non allarga il documento.
+    litehtml::size outside;
+    litehtml::size& sz = src_el()->css().get_position() == element_position_fixed ? outside : doc_size;
 	if(css().get_display() != display_inline && css().get_display() != display_table_row)
 	{
 		if(is_visible())

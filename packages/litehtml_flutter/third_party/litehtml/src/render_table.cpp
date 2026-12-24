@@ -482,8 +482,10 @@ std::shared_ptr<litehtml::render_item> litehtml::render_item_table::init()
 
 // PATCH postino: le celle hanno la posizione relativa alla tabella, non alla riga: il giro generico si ferma alle righe
 // e una cella che sporge non allargherebbe il documento.
-void litehtml::render_item_table::calc_document_size(litehtml::size& sz, pixel_t x, pixel_t y)
+void litehtml::render_item_table::calc_document_size(litehtml::size& doc_size, pixel_t x, pixel_t y)
 {
+    litehtml::size outside;
+    litehtml::size& sz = src_el()->css().get_position() == element_position_fixed ? outside : doc_size;
     render_item::calc_document_size(sz, x, y);
     if (!m_grid || !is_visible() || src_el()->css().get_overflow() != overflow_visible) return;
     for (int row = 0; row < m_grid->rows_count(); row++)

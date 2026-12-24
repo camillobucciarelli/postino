@@ -30,7 +30,8 @@ Layout delle email, verificate confrontando le stesse email con Chrome a 360 e 7
 - src/render_item.cpp: la larghezza di una tabella comprende padding e bordi; height, min-height e
   max-height in % di un'altezza non nota valgono auto, dentro una cella con height in px usano quella;
   src/document.cpp: il documento non è alto quanto la viewport.
-- src/render_table.cpp, src/render_item.cpp: le celle che sporgono contano nella larghezza del documento.
+- src/render_table.cpp, src/render_item.cpp: le celle che sporgono contano nella larghezza del documento;
+  il contenuto di un elemento position:fixed no.
 - src/render_image.cpp: un'immagine senza spazio si riduce in proporzione.
 - src/document.cpp, include/litehtml/master_css.h: le tabelle non ereditano il testo solo in quirks mode;
   <hr> grigio.

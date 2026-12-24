@@ -9,10 +9,11 @@ import '../domain/result.dart';
 import 'daos/device_settings_dao.dart';
 import 'version_file.dart';
 
-/// Android and iOS (#287): reads its channel's `<platform>/<alias>/version.json` on the site ([newerVersion]); a build
-/// above the [installed] one is [available] until dismissed. The request carries nothing of the user: a fixed HTTPS
-/// URL, no redirect followed (the same principle as `httpsOnly`), aborted after a short timeout. Any failure leaves
-/// things as they are and is never logged: no Banner, no error.
+/// Android and iOS (#287), Windows and Linux (officina#8): reads its channel's
+/// `<platform>/<alias>/version.json` on the site ([newerVersion]); a build above the [installed] one is [available]
+/// until dismissed. The request carries nothing of the user: a fixed HTTPS URL, no redirect followed (the same
+/// principle as `httpsOnly`), aborted after a short timeout. Any failure leaves things as they are and is never logged:
+/// no Banner, no error.
 class SiteAppUpdater(
   final http.Client _http,
   final DeviceSettingsDao _settings,
@@ -33,6 +34,9 @@ class SiteAppUpdater(
   /// iOS (#323): the file is published only once the app is on the App Store, so a missing file (404) and the legacy
   /// TestFlight one ([newerVersion]) mean no update, not an error.
   final bool storeOnly = false,
+
+  /// Windows and Linux: no file (404) means no update, not an error.
+  final bool mayBeMissing = false,
 }) implements AppUpdater {
   /// Of this [feed] only: a release installed over a beta within the day never shows the beta its channel had found.
   String get _checkedKey => 'update_checked:${feed.path}';
@@ -123,7 +127,10 @@ class SiteAppUpdater(
       final request = http.AbortableRequest('GET', feed, abortTrigger: deadline.future)..followRedirects = false;
       final response = await http.Response.fromStream(await _http.send(request));
       // A redirect comes back as it is, and is refused here like any other status.
-      if (storeOnly && response.statusCode == 404) return null;
+      if ((storeOnly || mayBeMissing) && response.statusCode == 404) {
+        await _settings.write(_foundKey, null);
+        return null;
+      }
       if (response.statusCode != 200) throw http.ClientException('status ${response.statusCode}', feed);
       final update = newerVersion(response.body, installed: installed, storeOnly: storeOnly);
       await _settings.write(_foundKey, response.body);

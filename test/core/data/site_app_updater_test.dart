@@ -252,6 +252,16 @@ void main() {
       },
     );
 
+    test('a file gone (404) takes back what it had announced, after a restart too', () async {
+      await updater(storeOnly: true).checkForUpdates();
+      reply = () => http.Response('', 404);
+      await updater(storeOnly: true).checkForUpdates();
+      final again = updater(storeOnly: true);
+      await again.checkDaily();
+      expect(requests, hasLength(2));
+      expect(again.available, isNull);
+    });
+
     test('a clock moved back counts as a day gone', () async {
       final u = updater();
       await u.checkDaily();

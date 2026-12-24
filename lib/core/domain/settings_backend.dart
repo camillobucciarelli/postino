@@ -1,6 +1,6 @@
 import 'result.dart';
 
-/// Where the file of the Impostazioni di Postino lives (ADR 0016): Drive today, an export/import file tomorrow. It
+/// Where the file of the Impostazioni di Postino lives (ADR 0016): Drive, or a file the user keeps (#143). It
 /// moves the file as text and never sees the Chiave di sincronizzazione (ADR 0019): the sealing is `SettingsSync`'s.
 abstract interface class SettingsBackend() {
   /// Interfaccia: nessuno stato da costruire.

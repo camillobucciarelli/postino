@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="{{lang}}"{{data}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+{{robots}}<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="https://postino.camillobucciarelli.dev/og.png">
+<meta property="og:image:alt" content="Postino">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{url}}">
+{{alternates}}
+<link rel="icon" type="image/svg+xml" href="~/brand/icon-small.svg">
+<link rel="stylesheet" href="~/sito.css">
+<script src="~/site.js"></script>
+</head>
+<body class="sito">
+<a class="salta" href="#contenuto">{{skip}}</a>
+<header class="testata">
+<div class="wrap">
+<a class="marchio" href="@/index.html"><img src="~/brand/icon.svg" width="36" height="36" alt="">Postino</a>
+<nav aria-label="{{nav}}">
+<ul>
+  <li><a href="@/index.html"{{current_index}}>{{features}}</a></li>
+  <li><a href="@/guides/index.html"{{current_guides}}>{{guides}}</a></li>
+  <li><a href="@/privacy.html"{{current_privacy}}>{{privacy}}</a></li>
+  <li><a href="@/support.html"{{current_support}}>{{support}}</a></li>
+</ul>
+</nav>
+<div class="lang">
+<button type="button" class="lang-button" popovertarget="lang-menu" aria-label="{{language}}: {{lang_name}}"><span class="icona i-globo" aria-hidden="true"></span><span>{{lang_name}}</span><span class="icona i-giu" aria-hidden="true"></span></button>
+<ul id="lang-menu" class="lang-menu" popover aria-label="{{language}}">
+{{lang_links}}
+</ul>
+</div>
+<a class="pulsante scarica-testata" href="@/download.html"{{current_download}}>{{download}}</a>
+</div>
+</header>
+
+<main id="contenuto">
+{{body}}
+</main>
+
+<footer class="piede">
+<div class="wrap">
+<div><span class="marchio-piede">Postino</span><span class="nota">{{tagline}}</span></div>
+<nav aria-label="{{footer}}">
+<ul>
+  <li><a href="@/guides/index.html">{{guides}}</a></li>
+  <li><a href="@/download.html">{{download}}</a></li>
+  <li><a href="@/support.html">{{support}}</a></li>
+  <li><a href="@/privacy.html">{{privacy}}</a></li>
+  <li><a href="https://github.com/camillobucciarelli/postino" rel="noopener noreferrer">{{source}}</a></li>
+  <li><a href="https://github.com/camillobucciarelli/postino/blob/main/LICENSE" rel="noopener noreferrer">{{licence}}</a></li>
+  <li><a href="https://buymeacoffee.com/camillobucciarelli" rel="noopener noreferrer">{{coffee}}</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

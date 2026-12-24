@@ -934,6 +934,43 @@ class Translations$impostazioni$it {
 
 	/// it: 'Annulla'
 	String get syncRegenerateCancel => 'Annulla';
+
+	/// it: 'Esporta e importa'
+	String get fileSection => 'Esporta e importa';
+
+	/// it: 'Esporta Impostazioni…'
+	String get fileExport => 'Esporta Impostazioni…';
+
+	/// it: 'Salva le Impostazioni di Postino in un file'
+	String get fileExportSubtitle => 'Salva le Impostazioni di Postino in un file';
+
+	/// it: 'Importa Impostazioni…'
+	String get fileImport => 'Importa Impostazioni…';
+
+	/// it: 'Unisce un file esportato alle Impostazioni di questo dispositivo'
+	String get fileImportSubtitle => 'Unisce un file esportato alle Impostazioni di questo dispositivo';
+
+	/// it: 'Il file non è cifrato: contiene gli indirizzi degli Account e le Etichette automatiche, mai password o accessi. Dopo l'importazione gli Account nuovi vanno ricollegati.'
+	String get fileBody => 'Il file non è cifrato: contiene gli indirizzi degli Account e le Etichette automatiche, mai password o accessi. Dopo l\'importazione gli Account nuovi vanno ricollegati.';
+
+	/// it: 'Impostazioni esportate'
+	String get fileExported => 'Impostazioni esportate';
+
+	/// it: 'Esportazione non riuscita. Riprova.'
+	String get fileExportFailed => 'Esportazione non riuscita. Riprova.';
+
+	/// it: '(zero) {Nessuna voce da importare: le Impostazioni qui sono già aggiornate} (one) {Importata $n voce} (other) {Importate $n voci}'
+	String fileImported({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
+		zero: 'Nessuna voce da importare: le Impostazioni qui sono già aggiornate',
+		one: 'Importata ${n} voce',
+		other: 'Importate ${n} voci',
+	);
+
+	/// it: 'Importazione non riuscita'
+	String get fileImportFailed => 'Importazione non riuscita';
+
+	/// it: 'Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate.'
+	String get fileImportFailedBody => 'Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate.';
 }
 
 // Path: segnalazione
@@ -1877,6 +1914,17 @@ extension on Translations {
 			'impostazioni.syncRegenerateNote' => 'Se le Impostazioni su Drive si leggono, prima vengono unite a quelle di questo dispositivo. Se non si leggono (chiave persa o file danneggiato), vengono sostituite da quelle di questo dispositivo: quello che c\'era su Drive e non è qui va perso.',
 			'impostazioni.syncRegenerateConfirm' => 'Rigenera',
 			'impostazioni.syncRegenerateCancel' => 'Annulla',
+			'impostazioni.fileSection' => 'Esporta e importa',
+			'impostazioni.fileExport' => 'Esporta Impostazioni…',
+			'impostazioni.fileExportSubtitle' => 'Salva le Impostazioni di Postino in un file',
+			'impostazioni.fileImport' => 'Importa Impostazioni…',
+			'impostazioni.fileImportSubtitle' => 'Unisce un file esportato alle Impostazioni di questo dispositivo',
+			'impostazioni.fileBody' => 'Il file non è cifrato: contiene gli indirizzi degli Account e le Etichette automatiche, mai password o accessi. Dopo l\'importazione gli Account nuovi vanno ricollegati.',
+			'impostazioni.fileExported' => 'Impostazioni esportate',
+			'impostazioni.fileExportFailed' => 'Esportazione non riuscita. Riprova.',
+			'impostazioni.fileImported' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, zero: 'Nessuna voce da importare: le Impostazioni qui sono già aggiornate', one: 'Importata ${n} voce', other: 'Importate ${n} voci', ), 
+			'impostazioni.fileImportFailed' => 'Importazione non riuscita',
+			'impostazioni.fileImportFailedBody' => 'Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate.',
 			'segnalazione.action' => 'Segnala un problema',
 			'segnalazione.subject' => 'Problema in Postino',
 			'segnalazione.intro' => 'Descrivi qui cosa è andato storto. Sotto trovi il log degli errori di Postino: senza password né token, rileggilo prima di inviare.',

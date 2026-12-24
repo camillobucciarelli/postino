@@ -1,57 +1,57 @@
 #!/bin/bash
-# Checks the website (#173, #254), hand-written files that site.yml (officina) publishes at the bucket root: the product
-# page in Italian (index.html) and English (en/index.html); the privacy policy (privacy.html, en/privacy.html); the
-# download pages, download.html and beta/download.html, each also under en/, with __VERSION__ and __BUILD__, which only
-# they may have (a page with a placeholder is not published on a push), the beta one noindex; sito.css and the local
-# fonts with their OFL licenses; the invitees' guide, served as guida/index.html with the same sito.css. Logo and favicon are assets/brand's own files, published
-# under brand/.
-# Each page: its lang, the switch to its twin in the other language (hreflang), the stylesheet, the «Buy me a coffee»
-# pill, no HTML parser errors (xmllint's HTML4 parser, so the HTML5 header/nav/main/section/footer are the tags it may
+# Checks the website (#173, #254) as tool/ci/site.sh builds it, with the bucket's keys as paths: the pages of
+# site/build.py in Italian (root) and English (en/), site.js, sito.css, the local fonts with their OFL licenses, logo and
+# favicon (brand/) and the invitees' guide (guida/index.html), which uses the same sito.css.
+# Each page: its lang, the same page in the other language (hreflang and language menu), stylesheet, header and footer
+# links, no HTML parser errors (xmllint's HTML4 parser, so the HTML5 header/nav/main/section/article/footer are the tags it may
 # not know). Every <img> has alt, width and height. A link may end in #fragment: an id of the page it leads to.
-# Product pages: download, guide and privacy links. Every page and the guide: every link and url() leads to a file
-# here, to assets/brand, to the guide or to a released download, the site's own absolute URLs included; nothing is
-# loaded from elsewhere (no script, inline style, srcset, @import, single-quoted link) and no host is named in an
-# attribute but the site's own and those of the external links below (only as those links, with their rel). The only
-# mail link is the guide's contact, and on the site only in the privacy and support pages. Images in img/ are PNG and
-# icons in icone/ SVG, and an icon loads nothing.
-# Usage: download_check.sh [site dir] [guide]
+# Every page and the guide: every link and url() leads to a file of the site or to a released download, the site's own
+# absolute URLs included; nothing is loaded from elsewhere (no script but site.js, no inline style, srcset, @import,
+# single-quoted link) and no host is named in an attribute but the site's own and those of the external links below
+# (only as those links, with their rel): a download never goes through GitHub's releases. The only mail link is the
+# guide's contact, and on the site only in the privacy and support pages. Only the download pages name __VERSION__, and
+# the beta ones __BUILD__: officina's site.yml replaces them, and on a push leaves out any file with a placeholder. The
+# beta pages are online only from the first beta, so no other page links them. Images in img/ are PNG and icons in
+# icone/ SVG, and an icon loads nothing.
+# Usage: download_check.sh [built site]   (default: builds build/site)
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-dir=${1:-$root/site}
-guide=${2:-$root/docs/guida-invitati/index.html}
+[ $# -gt 0 ] || "$root/tool/ci/site.sh"
+dir=${1:-$root/build/site}
+guide=$dir/guida/index.html
 site=postino.camillobucciarelli.dev
 ok=1
 fail() { echo "$1"; ok=0; }
 has() { grep -qF -- "$2" "$1" || fail "$1: missing $2"; }
-bmc='href="https://buymeacoffee.com/camillobucciarelli" rel="noopener noreferrer"'
-# The external links the site may have: Buy me a coffee, Google's policy for the Limited Use statement, ML Kit's data
-# disclosure (the QR scanner on Android) and Cloudflare's privacy policy.
-external=(https://buymeacoffee.com/camillobucciarelli https://developers.google.com/terms/api-services-user-data-policy
+# The external links the site may have: Buy me a coffee, the source code and its license, Google's policy for the Limited
+# Use statement, ML Kit's data disclosure (the QR scanner on Android) and Cloudflare's privacy policy.
+external=(https://buymeacoffee.com/camillobucciarelli https://github.com/camillobucciarelli/postino
+  https://github.com/camillobucciarelli/postino/blob/main/LICENSE
+  https://developers.google.com/terms/api-services-user-data-policy
   https://developers.google.com/ml-kit/android-data-disclosure https://www.cloudflare.com/privacypolicy/)
 
-page() { # <file> <lang> <twin's lang> <twin, relative> <site root, relative>
-  has "$dir/$1" "<html lang=\"$2\">"
-  has "$dir/$1" "<a href=\"$4\" hreflang=\"$3\" lang=\"$3\">"
-  has "$dir/$1" "<link rel=\"stylesheet\" href=\"$5sito.css\">"
-  has "$dir/$1" "<a class=\"sponsor\" $bmc><span aria-hidden=\"true\">☕</span> Buy me a coffee</a>"
-  errors=$(xmllint --html --noout "$dir/$1" 2>&1 | grep 'parser error' | grep -vE 'Tag (header|nav|main|section|footer) invalid' || true)
-  [ -z "$errors" ] || fail "$dir/$1: $errors"
-}
-product() { # <file> <site root, relative>
-  for href in macos/latest/Postino.dmg android/latest/Postino.apk guida/index.html; do
-    has "$dir/$1" "href=\"$2$href\""
-  done
-  has "$dir/$1" '<a class="pulsante" href="download.html">'
-  has "$dir/$1" 'href="privacy.html"'
-  # Link previews: the Open Graph image, from tool/brand_icons.sh's output.
-  has "$dir/$1" "<meta property=\"og:image\" content=\"https://$site/og.png\">"
-  has "$dir/$1" '<meta name="twitter:card" content="summary_large_image">'
-  [ -s "$dir/og.png" ] || fail "$dir/og.png: missing or empty (tool/brand_icons.sh)"
+page() { # <file> <lang> <the page in Italian> <site root, relative> <the language's root, relative>
+  local file=$dir/$1 current p
+  has "$file" "<html lang=\"$2\""
+  has "$file" "<link rel=\"alternate\" hreflang=\"it\" href=\"https://$site/$3\">"
+  has "$file" "<link rel=\"alternate\" hreflang=\"en\" href=\"https://$site/en/$3\">"
+  has "$file" '<button type="button" class="lang-button" popovertarget="lang-menu"'
+  has "$file" "<li><a href=\"$4$3\" lang=\"it\" hreflang=\"it\""
+  has "$file" "<li><a href=\"$4en/$3\" lang=\"en\" hreflang=\"en\""
+  current=$(grep -cE '^<li><a href="[^"]*" lang="'"$2"'" hreflang="'"$2"'" aria-current="true">' "$file" || true)
+  [ "$current" = 1 ] || fail "$file: the language menu does not mark $2"
+  has "$file" "<link rel=\"stylesheet\" href=\"$4sito.css\">"
+  has "$file" "<script src=\"$4site.js\"></script>"
+  for p in index guides/index download support privacy; do has "$file" "href=\"$5$p.html\""; done
+  # Link previews: the Open Graph image of tool/brand_icons.sh.
+  has "$file" "<meta property=\"og:image\" content=\"https://$site/og.png\">"
+  has "$file" '<meta name="twitter:card" content="summary_large_image">'
+  errors=$(xmllint --html --noout "$file" 2>&1 | grep 'parser error' | grep -vE 'Tag (header|nav|main|section|article|footer) invalid' || true)
+  [ -z "$errors" ] || fail "$file: $errors"
 }
 download() { # <file> <bucket root, relative> <alias> <platform:ext>...
   local file=$dir/$1 root=$2 alias=$3 p
   shift 3
-  has "$file" __BUILD__
   for p in "$@"; do
     has "$file" "href=\"$root${p%%:*}/__VERSION__/Postino-__VERSION__.${p#*:}\""
     has "$file" "href=\"$root${p%%:*}/$alias/Postino.${p#*:}\""
@@ -60,7 +60,8 @@ download() { # <file> <bucket root, relative> <alias> <platform:ext>...
 links() { # <file> <its path on the bucket> [the mail link allowed there]
   local base path url host frag img attr target
   base=$(dirname "$2")
-  if grep -nE "<script|<style|<iframe|<object|<embed|[[:space:]]style=|srcset=|@import|(href|src)='" "$1"; then
+  # site.js, the site's own, is the only script.
+  if grep -vE '<script src="(\.\./)*site\.js"></script>' "$1" | grep -nE "<script|<style|<iframe|<object|<embed|[[:space:]]style=|srcset=|@import|(href|src)='"; then
     fail "$1: loads or links something in a form this check does not read"
   fi
   # Hosts in any attribute (script, inline style and srcset are refused above, so nothing else loads); text may name
@@ -99,7 +100,8 @@ links() { # <file> <its path on the bucket> [the mail link allowed there]
     fi
     case $url in
       https://buymeacoffee.com/camillobucciarelli | https://developers.google.com/terms/api-services-user-data-policy | \
-        https://developers.google.com/ml-kit/android-data-disclosure | https://www.cloudflare.com/privacypolicy/) continue ;;
+        https://developers.google.com/ml-kit/android-data-disclosure | https://www.cloudflare.com/privacypolicy/ | \
+        https://github.com/camillobucciarelli/postino | https://github.com/camillobucciarelli/postino/blob/main/LICENSE) continue ;;
       mailto:*) [ "$url" = "${3:-}" ] || fail "$1: mail link $url"; continue ;;
       "https://$site/"*) path=${url#https://"$site"/} ;;
       *:* | //*) fail "$1: external or unknown link $url"; continue ;;
@@ -118,14 +120,12 @@ links() { # <file> <its path on the bucket> [the mail link allowed there]
         ;;
     esac
     case $path in
-      guida/index.html | macos/latest/Postino.dmg | android/latest/Postino.apk) ;;
+      macos/latest/Postino.dmg | android/latest/Postino.apk) ;;
       'macos/__VERSION__/Postino-__VERSION__.dmg' | 'android/__VERSION__/Postino-__VERSION__.apk') ;;
-      brand/*) [ -f "$root/assets/brand/${path#brand/}" ] || fail "$1: $url is not in assets/brand" ;;
       *) [ -f "$dir/$path" ] || { fail "$1: $url is not a file of the site"; continue; } ;;
     esac
     [ -n "$frag" ] || continue
     case $path in
-      guida/index.html) target=$guide ;;
       *.html) target=$dir/$path ;;
       *) fail "$1: #$frag on $url, which is not a page"; continue ;;
     esac
@@ -134,51 +134,63 @@ links() { # <file> <its path on the bucket> [the mail link allowed there]
 }
 
 command -v xmllint > /dev/null || { echo "xmllint not found"; exit 1; }
-page index.html it en en/index.html ''
-page en/index.html en it ../index.html ../
-page privacy.html it en en/privacy.html ''
-page en/privacy.html en it ../privacy.html ../
-page support.html it en en/support.html ''
-page en/support.html en it ../support.html ../
-page download.html it en en/download.html ''
-page en/download.html en it ../download.html ../
-page beta/download.html it en ../en/beta/download.html ../
-page en/beta/download.html en it ../../beta/download.html ../../
+# The privacy contact is the address the guide already publishes, and only that.
+contact=$(grep -oE 'mailto:[^"]+' "$guide" | sort -u || true)
+[ "$(printf '%s\n' "$contact" | grep -c .)" = 1 ] || fail "$guide: not exactly one mail address: $contact"
+# These must exist: the app, the stores and the consoles link them.
+for f in index.html download.html support.html privacy.html guides/index.html beta/download.html; do
+  for l in '' en/; do [ -f "$dir/$l$f" ] || fail "$l$f is missing"; done
+done
+while IFS= read -r file; do
+  f=${file#"$dir"/}
+  [ "$f" != guida/index.html ] || continue
+  lang=it
+  it=${f#en/}
+  [ "$it" = "$f" ] || lang=en
+  up=$(sed 's|[^/]*$||; s|[^/]*/|../|g' <<< "$f")
+  page "$f" "$lang" "$it" "$up" "$(sed 's|[^/]*$||; s|[^/]*/|../|g' <<< "$it")"
+  case $it in
+    privacy.html | support.html)
+      links "$file" "$f" "$contact"
+      has "$file" "<a href=\"$contact\">${contact#mailto:}</a>"
+      ;;
+    *) links "$file" "$f" ;;
+  esac
+  # A placeholder, even in a comment, would keep any other page offline until the next release.
+  case $it in
+    download.html | beta/download.html) has "$file" __VERSION__ ;;
+    *) if grep -nE '__[A-Z_]+__' "$file"; then fail "$file: a placeholder outside the download pages"; fi ;;
+  esac
+  case $it in
+    beta/download.html) has "$file" __BUILD__; has "$file" '<meta name="robots" content="noindex">' ;;
+    *)
+      if grep -n __BUILD__ "$file"; then fail "$file: only the beta pages name the build"; fi
+      if grep -E 'href="[^"]*beta/download\.html"' "$file" | grep -vqE 'hreflang='; then fail "$file: links the beta page, online only from the first beta"; fi
+      ;;
+  esac
+done < <(find "$dir" -name '*.html' | sort)
 download download.html '' latest macos:dmg android:apk
 download en/download.html ../ latest macos:dmg android:apk
 download beta/download.html ../ beta-latest macos:dmg android:apk windows:zip linux:tar.gz
 download en/beta/download.html ../../ beta-latest macos:dmg android:apk windows:zip linux:tar.gz
-for f in download.html en/download.html; do has "$dir/$f" 'href="beta/download.html"'; done
-for f in beta/download.html en/beta/download.html; do has "$dir/$f" '<meta name="robots" content="noindex">'; done
-product index.html ''
-product en/index.html ../
-has "$dir/privacy.html" 'href="index.html"'
-has "$dir/en/privacy.html" 'href="index.html"'
-# Every page links the support page, which carries the privacy contact (#324).
-for f in index.html en/index.html privacy.html en/privacy.html; do has "$dir/$f" 'href="support.html"'; done
-# The privacy contact is the address the guide already publishes, and only that.
-contact=$(grep -oE 'mailto:[^"]+' "$guide" | sort -u || true)
-[ "$(printf '%s\n' "$contact" | grep -c .)" = 1 ] || fail "$guide: not exactly one mail address: $contact"
-for f in index.html en/index.html download.html en/download.html beta/download.html en/beta/download.html; do links "$dir/$f" "$f"; done
-for f in privacy.html en/privacy.html support.html en/support.html; do
-  links "$dir/$f" "$f" "$contact"
-  has "$dir/$f" "<a href=\"$contact\">${contact#mailto:}</a>"
-done
 for f in privacy.html en/privacy.html; do
+  [ -f "$dir/$f" ] || continue
   has "$dir/$f" '<h2 id="eliminare-i-dati">' # stable anchor for the Play Console «Delete data URL»
   has "$dir/$f" 'href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer"'
 done
 links "$guide" guida/index.html "$contact"
 has "$guide" '<link rel="stylesheet" href="../sito.css">'
-# A placeholder, even in a comment, would keep the page offline until the next release.
-for f in "$dir/index.html" "$dir/en/index.html" "$dir/privacy.html" "$dir/en/privacy.html" "$dir/support.html" "$dir/en/support.html" "$dir/sito.css" "$guide"; do
-  if grep -nE '__[A-Z_]+__' "$f"; then fail "$f: a placeholder outside the download pages"; fi
-done
+if grep -nE '(href|src)="[^"#]+#' "$guide"; then fail "$guide: a #fragment of another page, maybe not online yet"; fi
+if grep -nE '__[A-Z_]+__' "$dir/sito.css" "$dir/site.js" "$guide"; then fail "a placeholder outside the download pages"; fi
+[ -s "$dir/og.png" ] || fail "$dir/og.png: missing or empty (tool/brand_icons.sh)"
+[ -s "$dir/site.js" ] || fail "$dir/site.js: missing or empty"
+if grep -nE "https?:|fetch|XMLHttp|import|sendBeacon|cookie" "$dir/site.js"; then fail "$dir/site.js: it may only handle the language"; fi
 while read -r url; do
   [ -f "$dir/$url" ] || fail "$dir/sito.css: url($url) is not a file of the site"
 done < <(grep -oE 'url\([^)]*\)' "$dir/sito.css" | sed -E 's/^url\("?([^")]*)"?\)$/\1/')
 if grep -nE '//|@import' "$dir/sito.css"; then fail "$dir/sito.css: loads something from elsewhere"; fi
-# img/ holds PNGs and icone/ SVGs. An icon is a mask in sito.css: plain paths, nothing it could load or run.
+# An icon is a mask in
+# sito.css: plain paths, nothing it could load or run.
 for f in "$dir"/img/* "$dir"/icone/*; do
   [ -e "$f" ] || continue
   case ${f#"$dir"/} in

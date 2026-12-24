@@ -79,10 +79,7 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
     // is, and the copy here waits, dirty, without making the file differ at each cycle.
     final merged = mergeSettings(local, entries)..removeWhere((k, e) => hidden.unread[k]?.winsOver(e) ?? false);
     // Voci outside the closed list (a newer Postino's) stay in the file but never come here.
-    final won = [
-      for (final e in merged.values)
-        if (isSyncedSetting(e.key) && local[e.key] != e) e,
-    ];
+    final won = wonSettings(local, merged).toList();
     await _credentials.arrive(
       [
         for (final e in won)

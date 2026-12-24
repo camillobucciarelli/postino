@@ -12,15 +12,15 @@ HOW TO TRY THE APP (demo account)
    The servers are found automatically. If not, tap "Set up the servers manually" and enter:
    IMAP: <IMAP_HOST>, port <IMAP_PORT>, SSL/TLS
    SMTP: <SMTP_HOST>, port <SMTP_PORT>, <SSL/TLS or STARTTLS>
-3. Tap "Connect". The demo mailbox contains sample messages; mail appears in the unified Inbox within a few seconds.
+3. Tap "Connect". Sample messages appear in the unified Inbox within a few seconds.
 4. Things to try: open a message; swipe a row (Archive / Mark as read by default); tap the search icon and type a word, or "from:<sender>"; write a message and tap Send (a short Undo window follows); open Settings > Swipe actions.
 The demo account is dedicated to this review and contains no personal data. Please do not remove it: "Remove Account" only deletes the local copy on the device.
 
 GMAIL: "GOOGLE HASN'T VERIFIED THIS APP"
-"Connect Gmail" uses Google OAuth. Our Google OAuth verification (restricted Gmail scope) is still in progress, so Google shows the "Google hasn't verified this app" warning on its own sign-in screen. This is a Google screen, not part of Postino, and it does not affect the other providers. For this reason the demo account is IMAP, not Gmail; you do not need a Gmail account to review the app. The warning goes away once Google completes the verification.
+"Connect Gmail" uses Google OAuth. Our Google OAuth verification (restricted Gmail scope) is still in progress, so Google shows the "Google hasn't verified this app" warning on its own sign-in screen. It does not affect the other providers. For this reason the demo account is IMAP: you do not need a Gmail account to review the app.
 
 ON-DEVICE AI (optional feature)
-Postino can assign labels automatically ("Automatic labels"), for Gmail accounts only (IMAP and Outlook accounts use folders, so the feature does not apply to the demo account). The model runs entirely on the device: no message content is sent to any server and there is no cloud AI. The model is NOT bundled: it is downloaded once, the first time the user turns the feature on, from Hugging Face (huggingface.co, about 165 MB on iPhone and iPad; the file is checked against a fixed size and SHA-256). On Wi-Fi it starts right away; on cellular it asks for confirmation first. It cannot be tried with the IMAP demo account; if the reviewer needs to see the download flow, the model is fetched from the URL above. The rest of the app works without the download, and nothing else depends on it.
+Postino can assign labels automatically ("Automatic labels"), for Gmail accounts only (IMAP and Outlook accounts use folders, so the feature does not apply to the demo account). The model runs entirely on the device: no message content is sent to any server and there is no cloud AI. The model is NOT bundled: it is downloaded once, the first time the user turns the feature on, from Hugging Face (huggingface.co, about 165 MB on iPhone and iPad; the file is checked against a fixed size and SHA-256). On Wi-Fi it starts right away; on cellular it asks for confirmation first. It cannot be tried with the IMAP demo account. The rest of the app works without the download.
 
 SETTINGS SYNC ON GOOGLE DRIVE (optional, off by default)
 Settings > Sync to... lets the user keep Postino's settings (connected accounts' addresses and credentials, colors, swipe actions, automatic-label setup) in sync between their own devices. It stores one small file in the hidden app-data folder (drive.appdata scope) of the user's OWN Google Drive. The whole file is encrypted with AES-256-GCM; the key is random, stays in the keychain of the user's devices and passes between them only by pairing (a QR scanned with the camera, or a typed code), never through Drive. Neither Google nor the developer can read the file. It never contains mail, and there is no Postino server involved. It needs a Google account, so it cannot be tried with the IMAP demo account; the app is fully usable without it.
@@ -29,7 +29,7 @@ NO ACCOUNT, NO TRACKING, NO PURCHASES
 - No Postino account and no sign-up. Google and Microsoft are only mail providers the user connects, not a way to log in to Postino.
 - No ads, no analytics, no tracking, no automatic crash collection, no push-notification server. New-mail notifications are created on the device by checking the mailbox in the background.
 - No in-app purchases or subscriptions.
-- Mail and credentials stay on the device: the local database is encrypted (SQLCipher) and its key, and the account tokens/passwords, are in the system Keychain. Files attached to drafts are temporarily copied, unencrypted, in the app's folder.
+- Mail and credentials stay on the device: the local database is encrypted (SQLCipher) and its key, and the account tokens/passwords, are in the system Keychain. Files attached to drafts are kept as encrypted copies in the app's folder while a draft needs them.
 - "Report a problem" (Settings) only prepares an email draft with an error log that the user reads and decides whether to send.
 
 PRIVACY POLICY
@@ -44,7 +44,7 @@ camillo@bucciarelli.dev
 - Il passo 1 usa i testi inglesi dell'app («Other IMAP», «Add Account», «Set up the servers manually», «Connect», «Sync to…», «Automatic labels»): verificati in `lib/i18n/en.i18n.json`.
 - L'account demo non è Gmail perché, finché #42 non si chiude, il revisore non potrebbe completare l'accesso senza l'avviso di Google.
 - Il campo *Sign-in required* di App Store Connect va su **Sì** e porta le credenziali dell'account IMAP.
-- Il testo sopra è quello incollato in App Store Connect il 16/11/2026: senza il blocco facoltativo sull'account Outlook, per stare nei 4000 caratteri. La frase sui file allegati alle Bozze (#416) è successiva: va incollata con il prossimo invio.
+- Il testo sopra è quello incollato in App Store Connect il 16/11/2026: senza il blocco facoltativo sull'account Outlook, per stare nei 4000 caratteri. Le modifiche successive (i file allegati alle Bozze, #416, e qualche taglio) vanno incollate con il prossimo invio della versione che cifra quei file: fino alla 1.7.0 le copie sono in chiaro.
 - Il link all'informativa nelle Impostazioni c'è (#323 è unita).
 
 ## Variante macOS (incollata nel record macOS)

@@ -350,6 +350,11 @@ void main() {
     await _start(tester, kind: ProviderKind.microsoft);
     await _write(tester);
     await _attach(tester, [(name: 'cresce.bin', size: 1, read: () async => Uint8List(4 * 1024 * 1024))]);
+    // Past 1 MB the copy is encrypted in a real isolate, out of the fake clock.
+    for (var i = 0; i < 100 && find.textContaining('non allegato').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await _settle(tester);
+    }
     expect(find.text('cresce.bin'), findsNothing);
     expect(
       find.text('«cresce.bin» non allegato: il messaggio supererebbe il limite di 3 MB del Provider'),

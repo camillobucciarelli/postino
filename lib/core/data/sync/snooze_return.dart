@@ -22,6 +22,10 @@ class SnoozeReturn(
   /// place, and another device's momento may come before the messages it moved.
   static const keptFor = Duration(days: 7);
 
+  /// A return said by another device and still not on the Provider after this: that device stopped midway, and any
+  /// other finishes it.
+  static const finishAfter = Duration(minutes: 10);
+
   /// The Account's queue waits this long at most for the Impostazioni.
   static const settingsWithin = Duration(seconds: 5);
 
@@ -31,7 +35,12 @@ class SnoozeReturn(
   /// After a batch with the new messages [arrived]: what is due comes back, and what a reply came for. A Conversazione
   /// of [before] no longer waiting was moved elsewhere: by the device that brought it back, which this one notifies
   /// too, or by the user, whose momento then goes. True when there is something to replay.
-  Future<bool> afterSync(Account account, Map<String, Set<String>> before, List<Message> arrived) async {
+  Future<bool> afterSync(
+    Account account,
+    Map<String, Set<String>> before,
+    List<Message> arrived, {
+    required bool full,
+  }) async {
     final accountId = account.id;
     final now = _clock.now();
     final waits = await waiting(accountId);
@@ -48,6 +57,13 @@ class SnoozeReturn(
       }
       // Due, and not said to be back: the device that moved it may still have to say so.
     }
+    // Back once, then put in Posticipati again elsewhere: no momento, it stays there. A whole snapshot does not tell.
+    if (!full) {
+      for (final id in waits.keys) {
+        if (before.containsKey(id) || momenti[id]?.returnedAt == null) continue;
+        await _store.snoozes.set(accountId, id, null, at: now);
+      }
+    }
     final answered = {
       for (final m in arrived)
         if (m.labelIds.contains(inboxLabelId) && waits.containsKey(m.conversationId)) m.conversationId,
@@ -59,6 +75,12 @@ class SnoozeReturn(
     }
     return await due(account) || answered.isNotEmpty;
   }
+
+  /// Whether one that waits with [snoozed] is to bring back now.
+  static bool _toBring(Snoozed snoozed, DateTime now) => switch (snoozed.returnedAt) {
+    null => snoozed.isDue(now),
+    final at => now.difference(at) > finishAfter,
+  };
 
   /// Of a whole [snapshot], just applied, what may be a reply to a Conversazione that waits: nothing in it reads as new,
   /// so what is in the posta in arrivo, newer than every message that waits.
@@ -86,7 +108,7 @@ class SnoozeReturn(
     var any = false;
     for (final MapEntry(key: conversationId, value: snoozed) in (await _store.snoozes.of(accountId)).entries) {
       if (waits.containsKey(conversationId)) {
-        if (!snoozed.isDue(now)) continue;
+        if (!_toBring(snoozed, now)) continue;
         final newest = (await _restore(accountId, conversationId)).last;
         await _store.queue(accountId, [newest], const MarkUnread());
         await _store.snoozes.set(
@@ -112,8 +134,9 @@ class SnoozeReturn(
   Future<void> refresh(String accountId) async {
     final now = _clock.now();
     final momenti = await _store.snoozes.of(accountId);
-    if (!momenti.values.any((s) => s.isDue(now))) return;
-    if ((await waiting(accountId)).keys.any((id) => momenti[id]?.isDue(now) ?? false)) await share();
+    if (!momenti.values.any((s) => _toBring(s, now))) return;
+    final waits = await waiting(accountId);
+    if (momenti.entries.any((e) => waits.containsKey(e.key) && _toBring(e.value, now))) await share();
   }
 
   /// The messages in Posticipati back to the posta in arrivo, queued; their ids, the oldest first.

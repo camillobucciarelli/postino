@@ -163,6 +163,7 @@ class SyncPhase(
             account,
             posticipate,
             full ? await _snoozes.replies(accountId, value.messages) : unknown,
+            full: full,
           );
           await _cleanup.clean(accountId, touched);
           await _cleanup.cleanReturned(accountId);

@@ -146,6 +146,37 @@ void main() {
     expect(await dao.hasUserLabel('a', 'new'), isFalse);
   });
 
+  test('said to be back by a device that stopped midway: this one finishes it, after a while', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    await SnoozeStore(getIt<PostinoDatabase>()).set(
+      'a',
+      't-old',
+      Snoozed(until: until, returnedAt: h.clock.now()),
+      at: h.clock.now(),
+    );
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), ['old'], reason: 'that device may still be moving it');
+    h.clock.advance(const Duration(minutes: 11));
+    await engine.syncAll();
+    expect(placement(a.message('old')), Placement.inbox);
+    expect(a.message('old').isRead, isFalse);
+    expect(h.notifications.shown, hasLength(1));
+  });
+
+  test('back, then put in Posticipati again elsewhere: stays there, with no momento', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    a.deliver(copyOf(a.message('old'), labelIds: const [snoozedLabelId]));
+    await engine.syncAll();
+    expect(await momenti(), isEmpty);
+    h.clock.advance(const Duration(hours: 1));
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), ['old']);
+    expect(h.notifications.shown, hasLength(1));
+  });
+
   test('taken out of Posticipati elsewhere before its momento: the momento goes, no notification', () async {
     await engine.act('a', ['old'], Snooze(until));
     a.deliver(copyOf(a.message('old'), labelIds: const [inboxLabelId]));

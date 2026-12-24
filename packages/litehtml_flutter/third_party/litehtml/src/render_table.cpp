@@ -10,6 +10,20 @@ litehtml::render_item_table::render_item_table(std::shared_ptr<element> _src_el)
 {
 }
 
+// PATCH postino: larghezza minima del contenuto. Non dipende dalla larghezza disponibile: si misura una volta per
+// document::render, altrimenti le tabelle annidate costano 3 passaggi per livello.
+static litehtml::pixel_t cell_min_width(litehtml::table_cell& cell, const litehtml::containing_block_context& self_size,
+										litehtml::formatting_context* fmt_ctx)
+{
+	if(cell.measured_pass != litehtml::render_pass)
+	{
+		cell.content_min_width =
+			cell.el->render(0, 0, self_size.new_width(cell.el->content_offset_width()), fmt_ctx).natural_width;
+		cell.measured_pass = litehtml::render_pass;
+	}
+	return cell.content_min_width;
+}
+
 litehtml::rendered_width litehtml::render_item_table::_render(pixel_t x, pixel_t y,
 															  const containing_block_context& containing_block_size,
 															  formatting_context* fmt_ctx, bool /*second_pass*/)
@@ -84,16 +98,13 @@ litehtml::rendered_width litehtml::render_item_table::_render(pixel_t x, pixel_t
 					   m_grid->column(col).css_width.units() != css_units_percentage)
 					{
 						pixel_t css_w = m_grid->column(col).css_width.calc_percent(self_size.width);
-						pixel_t el_w	= cell->el->render(0, 0, self_size.new_width(css_w), fmt_ctx).natural_width;
-						cell->min_width = cell->max_width = std::max(css_w, el_w);
-						cell->el->pos().width =
-							cell->min_width - cell->el->content_offset_left() - cell->el->content_offset_right();
+						// PATCH postino: il minimo è quello del contenuto, non il width dichiarato.
+						cell->min_width = cell_min_width(*cell, self_size, fmt_ctx);
+						cell->max_width = std::max(css_w, cell->min_width);
 					} else
 					{
 						// calculate minimum content width
-						cell->min_width =
-							cell->el->render(0, 0, self_size.new_width(cell->el->content_offset_width()), fmt_ctx)
-								.natural_width;
+						cell->min_width = cell_min_width(*cell, self_size, fmt_ctx);
 						// calculate maximum content width
 						cell->max_width =
 							cell->el
@@ -302,7 +313,8 @@ litehtml::rendered_width litehtml::render_item_table::_render(pixel_t x, pixel_t
     pixel_t min_height = 0;
     if (!src_el()->css().get_min_height().is_predefined() && src_el()->css().get_min_height().units() == css_units_percentage)
     {
-		min_height = src_el()->css().get_min_height().calc_percent(containing_block_size.height);
+		// PATCH postino: percentuale di un'altezza non definita = nessun minimo.
+		if(self_size.min_height.type != containing_block_context::cbc_value_type_none) min_height = self_size.min_height;
     }
     else
     {
@@ -335,6 +347,7 @@ litehtml::rendered_width litehtml::render_item_table::_render(pixel_t x, pixel_t
 										 cell->el->content_offset_bottom();
                 table_height = std::max(table_height, m_grid->row(span_row).bottom);
                 cell->el->apply_vertical_align();
+                cell->el->forget_last_render(); // PATCH postino: il contenuto si è spostato
             }
         }
     }
@@ -464,6 +477,22 @@ std::shared_ptr<litehtml::render_item> litehtml::render_item_table::init()
     src_el()->add_render(shared_from_this());
 
     return shared_from_this();
+}
+
+// PATCH postino: le celle hanno la posizione relativa alla tabella, non alla riga: il giro generico si ferma alle righe
+// e una cella che sporge non allargherebbe il documento.
+void litehtml::render_item_table::calc_document_size(litehtml::size& sz, pixel_t x, pixel_t y)
+{
+    render_item::calc_document_size(sz, x, y);
+    if (!m_grid || !is_visible() || src_el()->css().get_overflow() != overflow_visible) return;
+    for (int row = 0; row < m_grid->rows_count(); row++)
+    {
+        for (int col = 0; col < m_grid->cols_count(); col++)
+        {
+            table_cell* cell = m_grid->cell(col, row);
+            if (cell->el) cell->el->calc_document_size(sz, x + m_pos.x, y + m_pos.y);
+        }
+    }
 }
 
 void litehtml::render_item_table::draw_children(uint_ptr hdc, pixel_t x, pixel_t y, const position* clip, draw_flag flag, int zindex)

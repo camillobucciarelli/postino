@@ -18,7 +18,7 @@ namespace {
 constexpr size_t kStackKB = STACK_KB;
 
 int64_t create_font(const char *, float size, int32_t, int32_t, int32_t,
-                    lh_font_metrics *m) {
+                    float, lh_font_metrics *m) {
   *m = {size * 1.2f, size, size * 0.2f, size / 2, size / 2};
   return 1;
 }
@@ -26,7 +26,8 @@ float text_width(const char *text, int64_t) { return strlen(text) * 8.0f; }
 void draw_text(const char *, int64_t, uint32_t, const lh_rect *) {}
 void fill_rect(const lh_rect *, const lh_rect *, const float *, uint32_t) {}
 void draw_borders(const lh_borders *) {}
-void draw_image(const char *, const lh_rect *, const float *) {}
+void draw_image(const char *, const lh_layer *) {}
+void draw_gradient(const lh_gradient *, const lh_layer *) {}
 void set_clip(const lh_rect *, const float *) {}
 void del_clip() {}
 void load_image(const char *) {}
@@ -55,12 +56,12 @@ struct test_case {
 void *run(void *arg) {
   auto *c = static_cast<test_case *>(arg);
   lh_callbacks cb{create_font,  text_width, draw_text, fill_rect, draw_borders,
-                  draw_image,   set_clip,   del_clip,  load_image};
+                  draw_image,   draw_gradient, set_clip, del_clip, load_image};
   int32_t status = -1;
-  lh_doc *doc = lh_create(c->html.data(), c->html.size(), 600, &cb, &status);
+  lh_doc *doc = lh_create(c->html.data(), c->html.size(), 600, 1, &cb, &status);
   bool layout_ok = false;
   if (doc) {
-    layout_ok = lh_render(doc, 600) >= 0;
+    layout_ok = lh_render(doc, 600, 600) >= 0;
     lh_draw(doc);
     lh_export_callbacks ex{text, separator, open, close};
     lh_export(doc, &ex);
@@ -88,7 +89,7 @@ int main() {
       {"float", repeat("<div style=\"float:left\">", 126) + "x", LH_OK, true},
       {"flex", repeat("<div style=\"display:flex\">", 126) + "x", LH_OK, false},
       {"ul", repeat("<ul><li>", 63) + "x", LH_OK, true},
-      {"table", repeat("<table><tr><td>", 31) + "x", LH_OK, false},
+      {"table", repeat("<table><tr><td>", 31) + "x", LH_OK, true},
       {"span", repeat("<span>", 126) + "x", LH_OK, true},
       {"css", "<style>" + repeat("@media screen{", 100000) + "</style>x", LH_OK, true},
       {"css-fn", "<p style=\"color:" + repeat("f(", 100000) + "\">x</p>", LH_OK, true},

@@ -49,7 +49,7 @@ void main() {
   });
 
   testWidgets('layout oltre il budget → errorBuilder', (tester) async {
-    await tester.pumpWidget(view('${'<table><tr><td>' * 20}x', 400));
+    await tester.pumpWidget(view('${'<table width="600"><tr><td>' * 24}x', 400));
     expect(find.text('ripiego layout'), findsOneWidget);
   });
 }

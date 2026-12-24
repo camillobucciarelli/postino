@@ -41,6 +41,10 @@ namespace litehtml
 		str = get_attr("bgcolor");
 		if(str) { m_style.add_property(_background_color_, str, "", false, get_document()->container()); }
 
+		// PATCH postino: background= come su <td>.
+		str = get_attr("background");
+		if(str) { m_style.add_property(_background_image_, string("url('") + str + "')"); }
+
 		html_tag::parse_attributes();
 	}
 

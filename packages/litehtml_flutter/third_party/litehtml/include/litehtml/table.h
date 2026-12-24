@@ -152,6 +152,9 @@ namespace litehtml
 		pixel_t			width;
 		pixel_t			height;
 		margins			borders;
+		// PATCH postino: vedi cell_min_width in render_table.cpp.
+		pixel_t			content_min_width = 0;
+		unsigned long	measured_pass = 0;
 
 		table_cell()
 		{

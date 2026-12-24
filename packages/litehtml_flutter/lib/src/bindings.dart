@@ -36,6 +36,37 @@ final class LhBorders extends Struct {
   external Array<Float> radii;
 }
 
+/// `lh_layer`: `tile` ripetuto secondo `repeat` ([lhRepeatX], [lhRepeatY]) dentro `clip` e `box` arrotondato.
+final class LhLayer extends Struct {
+  external LhRect tile;
+  external LhRect clip;
+  external LhRect box;
+  @Array(8)
+  external Array<Float> radii;
+  @Int32()
+  external int repeat;
+}
+
+const lhRepeatX = 1;
+const lhRepeatY = 2;
+
+final class LhGradient extends Struct {
+  @Int32()
+  external int radial;
+  @Float()
+  external double x0;
+  @Float()
+  external double y0;
+  @Float()
+  external double x1;
+  @Float()
+  external double y1;
+  @Int32()
+  external int count;
+  external Pointer<Float> offsets;
+  external Pointer<Uint32> colors;
+}
+
 final class LhFontMetrics extends Struct {
   @Float()
   external double height;
@@ -55,13 +86,15 @@ typedef CreateFontFn = Int64 Function(
   Int32 weight,
   Int32 italic,
   Int32 decoration,
+  Float letterSpacing,
   Pointer<LhFontMetrics> out,
 );
 typedef TextWidthFn = Float Function(Pointer<Char> text, Int64 font);
 typedef DrawTextFn = Void Function(Pointer<Char> text, Int64 font, Uint32 color, Pointer<LhRect> pos);
 typedef FillRectFn = Void Function(Pointer<LhRect> rect, Pointer<LhRect> clip, Pointer<Float> radii, Uint32 color);
 typedef DrawBordersFn = Void Function(Pointer<LhBorders> borders);
-typedef DrawImageFn = Void Function(Pointer<Char> src, Pointer<LhRect> rect, Pointer<Float> radii);
+typedef DrawImageFn = Void Function(Pointer<Char> src, Pointer<LhLayer> layer);
+typedef DrawGradientFn = Void Function(Pointer<LhGradient> gradient, Pointer<LhLayer> layer);
 typedef SetClipFn = Void Function(Pointer<LhRect> rect, Pointer<Float> radii);
 typedef DelClipFn = Void Function();
 typedef LoadImageFn = Void Function(Pointer<Char> src);
@@ -73,6 +106,7 @@ final class LhCallbacks extends Struct {
   external Pointer<NativeFunction<FillRectFn>> fillRect;
   external Pointer<NativeFunction<DrawBordersFn>> drawBorders;
   external Pointer<NativeFunction<DrawImageFn>> drawImage;
+  external Pointer<NativeFunction<DrawGradientFn>> drawGradient;
   external Pointer<NativeFunction<SetClipFn>> setClip;
   external Pointer<NativeFunction<DelClipFn>> delClip;
   external Pointer<NativeFunction<LoadImageFn>> loadImage;
@@ -109,17 +143,23 @@ const lhTooLarge = 1;
 const lhFailed = 2;
 const lhTooDeep = 3;
 
-@Native<Pointer<LhDoc> Function(Pointer<Char>, Size, Float, Pointer<LhCallbacks>, Pointer<Int32>)>(symbol: 'lh_create')
+@Native<Pointer<LhDoc> Function(Pointer<Char>, Size, Float, Float, Pointer<LhCallbacks>, Pointer<Int32>)>(
+  symbol: 'lh_create',
+)
 external Pointer<LhDoc> lhCreate(
   Pointer<Char> html,
   int length,
   double width,
+  double textScale,
   Pointer<LhCallbacks> cb,
   Pointer<Int32> status,
 );
 
-@Native<Float Function(Pointer<LhDoc>, Float)>(symbol: 'lh_render')
-external double lhRender(Pointer<LhDoc> doc, double width);
+@Native<Float Function(Pointer<LhDoc>, Float, Float)>(symbol: 'lh_render')
+external double lhRender(Pointer<LhDoc> doc, double width, double mediaWidth);
+
+@Native<Float Function(Pointer<LhDoc>)>(symbol: 'lh_content_width')
+external double lhContentWidth(Pointer<LhDoc> doc);
 
 @Native<Void Function(Pointer<LhDoc>)>(symbol: 'lh_draw')
 external void lhDraw(Pointer<LhDoc> doc);

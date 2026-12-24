@@ -66,12 +66,16 @@ void main() {
     expect(_height(tester), 240);
   });
 
-  testWidgets('un <img> con le dimensioni negli attributi resta com\'è', (tester) async {
-    await tester.pumpWidget(
-      _view('<body style="margin:0"><img style="display:block" src="$_png" width="500" height="10">', width: 360),
-    );
-    expect(_height(tester), 10);
-  });
+  testWidgets(
+    'un <img> con le dimensioni negli attributi si stringe allo spazio che ha, senza rimpicciolire il resto',
+    (tester) async {
+      await tester.pumpWidget(
+        _view('<body style="margin:0"><img style="display:block" src="$_png" width="500" height="10">', width: 360),
+      );
+      expect(_height(tester), closeTo(10 * 360 / 500, .01));
+      expect(find.byType(FittedBox), findsNothing);
+    },
+  );
 
   testWidgets('un <img> senza src né dimensioni è un segnaposto di 24 px', (tester) async {
     await tester.pumpWidget(_view('<body style="margin:0"><img style="display:block" alt="Logo">'));
@@ -225,7 +229,7 @@ void main() {
     expect(LitehtmlPictureCache.shared.take('<p>uno</p>', 400), isNotNull);
   });
 
-  testWidgets('carica solo i src degli <img>, una volta ciascuno, e niente sfondi', (tester) async {
+  testWidgets('carica gli sfondi CSS e i src degli <img>, una volta ciascuno', (tester) async {
     final asked = <String>[];
     await tester.pumpWidget(
       _view(
@@ -237,7 +241,7 @@ void main() {
         },
       ),
     );
-    expect(asked, ['https://x.test/a.png', 'cid:logo']);
+    expect(asked, ['https://x.test/bg.png', 'https://x.test/a.png', 'cid:logo']);
   });
 
   test('litehtmlImageProvider: data e http(s) sì, cid e relativi no', () {
@@ -337,7 +341,7 @@ void main() {
     expect(_height(tester), atA);
 
     await tester.pumpWidget(const SizedBox());
-    expect(LitehtmlPictureCache.shared.take(long, 400)?.$2, atA);
+    expect(LitehtmlPictureCache.shared.take(long, 400)?.size.height, atA);
   });
 
   testWidgets('una nuova larghezza rifà il layout senza mettere in cache', (tester) async {
@@ -350,20 +354,20 @@ void main() {
   });
 
   group('LitehtmlPictureCache', () {
-    ui.Picture picture() {
+    LitehtmlRender render(double height) {
       final recorder = ui.PictureRecorder();
       Canvas(recorder);
-      return recorder.endRecording();
+      return (picture: recorder.endRecording(), size: Size(1, height), content: LitehtmlContent.empty);
     }
 
     test('oltre il limite libera la meno recente; take la toglie', () {
       final cache = LitehtmlPictureCache(maxEntries: 2)
-        ..put('a', 1, picture(), 10, LitehtmlContent.empty)
-        ..put('b', 1, picture(), 20, LitehtmlContent.empty)
-        ..put('c', 1, picture(), 30, LitehtmlContent.empty);
+        ..put('a', 1, render(10))
+        ..put('b', 1, render(20))
+        ..put('c', 1, render(30));
       expect(cache.length, 2);
       expect(cache.take('a', 1), isNull);
-      expect(cache.take('b', 1)?.$2, 20);
+      expect(cache.take('b', 1)?.size.height, 20);
       expect(cache.take('b', 1), isNull);
       expect(cache.take('c', 2), isNull, reason: 'la larghezza fa parte della chiave');
       expect(cache.length, 1);

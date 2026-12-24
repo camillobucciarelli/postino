@@ -93,7 +93,8 @@ BodyParts splitHtml(String html) {
     return BodyParts(original: html, body: html, bodyVisible: true);
   }
   dropHeadContent(doc);
-  final head = doc.head?.innerHtml ?? '';
+  // With its doctype: the parts are laid out by the same rules as the whole.
+  final head = '${doc.nodes.whereType<DocumentType>().firstOrNull ?? ''}${doc.head?.innerHtml ?? ''}';
   final quote = _takeQuote(root);
   final signature = _takeSignature(root);
   String part(List<Node> nodes) =>

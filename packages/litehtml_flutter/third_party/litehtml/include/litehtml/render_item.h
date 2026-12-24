@@ -27,6 +27,10 @@ namespace litehtml
         const char* what() const noexcept override { return "litehtml: render budget exceeded"; }
     };
     extern thread_local long render_calls_left;
+	// PATCH postino: numero di document::render, per le misure valide un solo layout.
+	extern thread_local unsigned long render_pass;
+	// PATCH postino: larghezza chiesta a document::render, per il tetto delle immagini.
+	extern thread_local pixel_t render_max_width;
 
     class render_item : public std::enable_shared_from_this<render_item>
     {
@@ -41,9 +45,21 @@ namespace litehtml
         bool                                        m_skip;
         std::vector<std::shared_ptr<render_item>>   m_positioned;
     	std::shared_ptr<scroll_view>				m_scroll_view;
+		// PATCH postino: ultimo layout di un contesto di formattazione (cella, inline-block, float…), vedi render().
+		struct last_render
+		{
+			unsigned long				pass = 0;
+			containing_block_context	size;
+			bool						second_pass = false;
+			position					pos;
+			margins						collapsed; // i margini dopo il layout: quelli dei figli possono uscirne
+			rendered_width				ret;
+		};
+		last_render									m_last_render;
 
 		containing_block_context calculate_containing_block_context(const containing_block_context& cb_context);
 		void calc_cb_length(const css_length& len, pixel_t percent_base, containing_block_context::typed_pixel& out_value) const;
+		void calc_cb_height(const css_length& len, const containing_block_context& cb_context, containing_block_context::typed_pixel& out_value) const; // PATCH postino
 		virtual rendered_width	 _render(pixel_t /*x*/, pixel_t /*y*/,
 										 const containing_block_context& /*containing_block_size*/,
 										 formatting_context* /*fmt_ctx*/, bool /*second_pass = false*/)
@@ -444,6 +460,7 @@ namespace litehtml
 			return false;
 		}
 
+		void forget_last_render() { m_last_render.pass = 0; } // PATCH postino
 		rendered_width render(pixel_t x, pixel_t y, const containing_block_context& containing_block_size,
 							  formatting_context* fmt_ctx, bool second_pass = false);
 		void apply_relative_shift(const containing_block_context &containing_block_size);
@@ -478,7 +495,7 @@ namespace litehtml
 		std::tuple<pixel_t, pixel_t> element_static_offset(const std::shared_ptr<litehtml::render_item> &el);
         void add_positioned(const std::shared_ptr<litehtml::render_item> &el);
         void get_redraw_box(litehtml::position& pos, pixel_t x = 0, pixel_t y = 0);
-        void calc_document_size( litehtml::size& sz, pixel_t x = 0, pixel_t y = 0 );
+        virtual void calc_document_size( litehtml::size& sz, pixel_t x = 0, pixel_t y = 0 );
 		virtual void get_inline_boxes( position::vector& /*boxes*/ ) const {};
 		virtual void set_inline_boxes( position::vector& /*boxes*/ ) {};
 		virtual void add_inline_box( const position& /*box*/ ) {};

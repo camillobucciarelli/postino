@@ -73,12 +73,12 @@ void main() {
       expect(() => render(html), throwsLitehtml(LitehtmlFailure.tooDeep));
     });
 
-    test('10 tabelle annidate senza larghezze si impaginano (limite noto: da 11 budget di layout)', () {
-      expect(render('${'<table><tr><td>' * 10}x'), greaterThan(0));
+    test('24 tabelle annidate senza larghezze si impaginano', () {
+      expect(render('${'<table><tr><td>' * 24}x'), greaterThan(0));
     });
 
-    test('tabelle annidate: budget di layout → layout, non un blocco infinito', () {
-      final doc = LitehtmlDocument('${'<table><tr><td>' * 20}x', 600);
+    test('tabelle annidate con larghezza fissa: budget di layout → layout, non un blocco infinito', () {
+      final doc = LitehtmlDocument('${'<table width="600"><tr><td>' * 24}x', 600);
       addTearDown(doc.dispose);
 
       expect(() => doc.layout(600), throwsLitehtml(LitehtmlFailure.layout));

@@ -11,10 +11,10 @@ import '../tokens/postino_tokens.dart';
 
 /// An HTML message body (ADR 0007), already cleaned. In dark theme it sits on a light rounded
 /// «cartoncino», so the colors its sender chose read as meant; in light theme straight on the page.
-/// Wider than the column ([contentWidth]: the fixed width it asks for, in px) it scales down to fit,
-/// never scrolling sideways. Rendered by litehtml (#383); if litehtml refuses the HTML, or the text is scaled,
-/// by flutter_widget_from_html, where an `<img>` without `src` (blocked, or `cid:`) is a placeholder, labelled
-/// [blockedImageLabel] and its `alt`. A tap on a link calls [onTapUrl] with its real URL. Whatever the HTML says,
+/// Laid out at the column's width, media queries included; what cannot get that narrow (a 600px newsletter) scales
+/// down to fit, never scrolling sideways. Rendered by litehtml (#383), at the system's text scale too; if litehtml
+/// refuses the HTML, by flutter_widget_from_html, where an `<img>` without `src` (blocked, or `cid:`) is a
+/// placeholder, labelled [blockedImageLabel] and its `alt`. A tap on a link calls [onTapUrl] with its real URL. Whatever the HTML says,
 /// either engine loads only `data:` images and, with [allowRemoteImages], http(s) ones (ADR 0007).
 class const PostinoHtmlCard({
   super.key,
@@ -25,8 +25,9 @@ class const PostinoHtmlCard({
   /// Chiamata con l'URL reale di un link toccato.
   required final ValueChanged<String> onTapUrl,
 
-  /// Larghezza fissa in px chiesta dal contenuto; se maggiore della colonna lo si riduce.
-  final double? contentWidth,
+  /// The body adapted to the fallback engine, and the fixed width in px it asks for (scaled down if wider than the
+  /// column). Called only when litehtml refuses [html]; without it the fallback gets [html] as it is.
+  final ({String html, double? width}) Function()? fallbackHtml,
 
   /// A signature or a quote: `body-quote` in `ink-muted` where the sender set no style.
   final bool quiet = false,
@@ -56,29 +57,23 @@ class const PostinoHtmlCard({
         final style = quiet
             ? PostinoText.bodyQuote.copyWith(color: c.inkMuted)
             : PostinoText.body.copyWith(color: c.ink);
-        final fixed = contentWidth;
-        final width = fixed != null && fixed > box.maxWidth ? fixed : box.maxWidth;
-        Widget fallback(BuildContext context) => _fwfh(style, c.inkSubtle);
-        // ponytail: litehtml ignores the text scale; scaled text (accessibility) keeps the engine that honours it.
-        final content =
-            debugFallbackEngine || !width.isFinite || width <= 0 || MediaQuery.textScalerOf(context).scale(1) != 1
-            ? fallback(context)
-            : LitehtmlView(
-                // The image rule is part of the document: litehtml caches Pictures by HTML, and one drawn with
-                // remote images blocked must not come back once they are allowed (or the other way round).
-                html: '${_baseCss(style, c.brand)}${allowRemoteImages ? '<!-- remote images -->' : ''}$html',
-                width: width,
-                onLinkTap: onTapUrl,
-                focusColor: c.focusRing,
-                blockedImageLabel: blockedImageLabel,
-                imageProvider: (src) => _image(src, allowRemoteImages),
-                errorBuilder: (context, _) => fallback(context),
-              );
-        if (width == box.maxWidth) return content;
-        return FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topLeft,
-          child: SizedBox(width: width, child: content),
+        final width = box.maxWidth;
+        Widget fallback(BuildContext context) => _fwfh(style, c.inkSubtle, width);
+        if (debugFallbackEngine || !width.isFinite || width <= 0) return fallback(context);
+        return LitehtmlView(
+          // The image rule is part of the document: litehtml caches Pictures by HTML, and one drawn with
+          // remote images blocked must not come back once they are allowed (or the other way round).
+          html: _page(
+            html,
+            '${_baseCss(style, c.brand, prose: !html.contains('<table'))}${allowRemoteImages ? '<!-- remote images -->' : ''}',
+          ),
+          width: width,
+          textScale: MediaQuery.textScalerOf(context).scale(style.fontSize!) / style.fontSize!,
+          onLinkTap: onTapUrl,
+          focusColor: c.focusRing,
+          blockedImageLabel: blockedImageLabel,
+          imageProvider: (src) => _image(src, allowRemoteImages),
+          errorBuilder: (context, _) => fallback(context),
         );
       },
     );
@@ -98,7 +93,18 @@ class const PostinoHtmlCard({
   }
 
   /// The engine before litehtml: the fallback.
-  Widget _fwfh(TextStyle style, Color placeholder) => HtmlWidget(
+  Widget _fwfh(TextStyle style, Color placeholder, double column) {
+    final (html: adapted, width: fixed) = fallbackHtml?.call() ?? (html: html, width: null);
+    final content = _html(adapted, style, placeholder);
+    if (fixed == null || fixed <= column) return content;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: fixed, child: content),
+    );
+  }
+
+  Widget _html(String html, TextStyle style, Color placeholder) => HtmlWidget(
     html,
     factoryBuilder: () => _Factory(allowRemoteImages),
     textStyle: style,
@@ -119,12 +125,24 @@ class const PostinoHtmlCard({
         : null,
   );
 
+  static final _doctype = RegExp(r'^\s*<!doctype[^>]*>', caseSensitive: false);
+
+  /// [html] with [head] in front, but after its doctype: before it, the parser would ignore the doctype and lay the
+  /// document out in quirks mode (tables that inherit no text style). `package:html` writes a doctype with a public id
+  /// without its `PUBLIC` keyword, which means quirks too.
+  static String _page(String html, String head) {
+    final doctype = _doctype.firstMatch(html)?[0];
+    if (doctype == null) return '$head$html';
+    return '${doctype.replaceFirst('html "', 'html PUBLIC "')}$head${html.substring(doctype.length)}';
+  }
+
   /// The body's text style and link colour (`brand`, as fwfh draws links) as the page's defaults, before the
-  /// sender's own CSS, which wins coming later.
-  static String _baseCss(TextStyle s, Color link) {
+  /// sender's own CSS, which wins coming later. The app's line height is for prose: a mail laid out with tables was
+  /// drawn on the browser's own, and a taller one stretches it.
+  static String _baseCss(TextStyle s, Color link, {required bool prose}) {
     String css(Color c) => 'rgba(${(c.r * 255).round()},${(c.g * 255).round()},${(c.b * 255).round()},${c.a})';
     return '<style>body{margin:0;font-family:"${s.fontFamily}";font-size:${s.fontSize}px;'
-        'line-height:${s.height};color:${css(s.color!)}}a{color:${css(link)}}</style>';
+        '${prose ? 'line-height:${s.height};' : ''}color:${css(s.color!)}}a{color:${css(link)}}</style>';
   }
 }
 

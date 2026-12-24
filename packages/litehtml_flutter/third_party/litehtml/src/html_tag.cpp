@@ -1572,6 +1572,16 @@ void html_tag::map_to_pixel_length_property_with_default_value(string_id prop_na
 }
 
 // https://html.spec.whatwg.org/multipage/rendering.html#maps-to-the-dimension-property
+// PATCH postino: align di td, tr, div, p allinea anche i blocchi figli, come -webkit-* in Blink.
+void html_tag::map_to_align_property(const char* str)
+{
+	string align = str;
+	lcase(align);
+	if (align == "middle") align = "center";
+	if (align == "left" || align == "right" || align == "center") align = "-webkit-" + align;
+	m_style.add_property(_text_align_, align);
+}
+
 void html_tag::map_to_dimension_property(string_id prop_name, string attr_value)
 {
 	float x = 0;

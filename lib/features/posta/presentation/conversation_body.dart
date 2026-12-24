@@ -13,6 +13,7 @@ import '../../../core/domain/result.dart';
 import '../../../core/domain/trusted_senders_repository.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import '../domain/fwfh_html.dart';
 import '../domain/link_table.dart';
 import '../domain/quoted_text.dart';
 import '../domain/reply_kind.dart';
@@ -59,7 +60,6 @@ class _ConversationBodyState() extends State<ConversationBody> {
   /// A body is cleaned and split once per message and permission, not on every build.
   final _safe = <(String, bool), SafeHtml>{};
   final _parts = <(String, bool), BodyParts>{};
-  final _measured = <(String, bool), SafeHtml>{};
   final _links = <(String, bool), LinkTable>{};
   final _nonce = newLinkNonce();
 
@@ -81,19 +81,17 @@ class _ConversationBodyState() extends State<ConversationBody> {
         : splitHtml(safe.html);
   }
 
-  /// One part of a body: HTML on its cartoncino, sized to its own width, or text.
+  /// One part of a body: HTML on its cartoncino, or text.
   Widget _part(String content, BodyKind kind, Message message, {bool quiet = false}) {
     if (kind == BodyKind.testo) {
       return PostinoMessageBody(text: content, quiet: quiet);
     }
-    // Already clean: this only measures the part's own fixed width.
     final allow = _allowRemote(message);
-    final part = _measured[(content, allow)] ??= prepareHtml(content, allowRemote: allow);
     // Every link is a token: a tap names the link itself, never a URL to compare.
-    final table = _links[(content, allow)] ??= tokenizeLinks(part.html, nonce: _nonce);
+    final table = _links[(content, allow)] ??= tokenizeLinks(content, nonce: _nonce);
     return PostinoHtmlCard(
       html: table.html,
-      contentWidth: part.width,
+      fallbackHtml: () => adaptForFwfh(table.html),
       quiet: quiet,
       // A trusted sender's images are not blocked: a src-less one there is a `cid:` one, labelled by its alt.
       blockedImageLabel: allow ? null : context.t.conversazione.blockedImage,

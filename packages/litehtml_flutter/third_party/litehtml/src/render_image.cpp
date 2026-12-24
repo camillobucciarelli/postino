@@ -136,6 +136,22 @@ litehtml::rendered_width litehtml::render_item_image::_render(pixel_t x, pixel_t
         }
     }
 
+    // PATCH postino: un'immagine con le dimensioni dichiarate non è mai più larga dello spazio che le resta nel
+    // documento (si stringe con le sue proporzioni): da sola farebbe rimpicciolire tutta l'email.
+    pixel_t room = render_max_width - content_offset_width();
+    for(auto el = parent(); el; el = el->parent())
+    {
+        room -= el->get_paddings().width() + el->get_borders().width();
+        const auto& margin = el->css().get_margins();
+        if(!margin.left.is_predefined()) room -= el->get_margins().left;
+        if(!margin.right.is_predefined()) room -= el->get_margins().right;
+    }
+    if(room > 0 && m_pos.width > room)
+    {
+        m_pos.height = m_pos.height * room / m_pos.width;
+        m_pos.width = room;
+    }
+
     m_pos.x	+= content_offset_left();
     m_pos.y += content_offset_top();
 

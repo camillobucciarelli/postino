@@ -36,6 +36,19 @@ litehtml::rendered_width litehtml::render_item::render(pixel_t x, pixel_t y,
 
 	calc_outlines(containing_block_size.width);
 
+	// PATCH postino: tabelle e inline-block si impaginano per misurarsi e poi di nuovo alla stessa larghezza: senza
+	// questa memoria il costo raddoppia a ogni livello annidato. Vale solo per chi non condivide float con fuori.
+	const bool isolated = src_el()->is_block_formatting_context() || !fmt_ctx;
+	// Un primo passaggio vale anche come secondo, che ne è una versione ridotta.
+	if(isolated && m_last_render.pass == render_pass && (second_pass || !m_last_render.second_pass) &&
+	   m_last_render.size.same_as(containing_block_size))
+	{
+		m_pos = m_last_render.pos;
+		m_margins = m_last_render.collapsed;
+		m_pos.move_to(x + content_offset_left(), y + content_offset_top());
+		return m_last_render.ret;
+	}
+
 	m_pos.clear();
 	m_pos.move_to(x, y);
 
@@ -46,11 +59,12 @@ litehtml::rendered_width litehtml::render_item::render(pixel_t x, pixel_t y,
 	m_pos.y += content_top;
 
 
-	if(src_el()->is_block_formatting_context() || ! fmt_ctx)
+	if(isolated)
 	{
 		formatting_context fmt;
 		auto			   ret = _render(x, y, containing_block_size, &fmt, second_pass);
 		fmt.apply_relative_shift(containing_block_size);
+		m_last_render = {render_pass, containing_block_size, second_pass, m_pos, m_margins, ret};
 		return ret;
 	}
 
@@ -111,6 +125,16 @@ litehtml::pixel_t litehtml::render_item::calc_auto_margins(pixel_t parent_width)
             pixel_t el_width = m_pos.width + m_borders.left + m_borders.right + m_padding.left + m_padding.right + m_margins.left;
             m_margins.right = parent_width - el_width;
             if (m_margins.right < 0) m_margins.right = 0;
+        }
+        else if (auto par = src_el()->parent())
+        {
+            // PATCH postino: align=center/right del padre sposta i blocchi più stretti (-webkit-center).
+            const auto align = par->css().get_text_align();
+            const pixel_t free = parent_width - width();
+            if (free > 0 && (align == text_align_webkit_center || align == text_align_webkit_right))
+            {
+                return align == text_align_webkit_center ? free / 2 : free;
+            }
         }
     }
 	return 0;
@@ -738,9 +762,10 @@ void litehtml::render_item::calc_document_size(litehtml::size& sz, pixel_t x /*=
 				}
 			} else
 			{
-				// All children of tables and blocks with style other than "overflow: visible" are inside element.
+				// All children of blocks with style other than "overflow: visible" are inside element.
 				// We can skip calculating the size of children
-				if(src_el()->css().get_overflow() == overflow_visible && src_el()->css().get_display() != display_table)
+				// PATCH postino: una tabella non taglia: una cella più larga del previsto conta.
+				if(src_el()->css().get_overflow() == overflow_visible)
 				{
 					for(const auto& el : m_children)
 					{
@@ -1317,6 +1342,24 @@ void litehtml::render_item::calc_cb_length(const css_length& len, pixel_t percen
 	}
 }
 
+// PATCH postino: una percentuale di un'altezza non definita vale auto. Il figlio di una cella con height in px usa
+// quella (la riga è alta almeno così); un box assoluto o fisso conosce sempre l'altezza del suo contenitore.
+void litehtml::render_item::calc_cb_height(const css_length& len, const containing_block_context& cb_context, containing_block_context::typed_pixel& out_value) const
+{
+	pixel_t base = cb_context.height;
+	if(!len.is_predefined() && len.units() == css_units_percentage &&
+	   cb_context.height.type == containing_block_context::cbc_value_type_auto &&
+	   !is_one_of(src_el()->css().get_position(), element_position_absolute, element_position_fixed))
+	{
+		auto par = parent();
+		if(!par || par->css().get_display() != display_table_cell) return;
+		const css_length& cell = par->css().get_height();
+		if(cell.is_predefined() || cell.units() != css_units_px || cell.val() <= 0) return;
+		base = cell.val();
+	}
+	calc_cb_length(len, base, out_value);
+}
+
 litehtml::containing_block_context litehtml::render_item::calculate_containing_block_context(const containing_block_context& cb_context)
 {
 	containing_block_context ret;
@@ -1377,7 +1420,7 @@ litehtml::containing_block_context litehtml::render_item::calculate_containing_b
 			}
 			if(height)
 			{
-				calc_cb_length(*height, cb_context.height, ret.height);
+				calc_cb_height(*height, cb_context, ret.height);
 			}
 		}
 		if (ret.width.type != containing_block_context::cbc_value_type_auto && (src_el()->css().get_display() == display_table || src_el()->is_root()))
@@ -1390,25 +1433,29 @@ litehtml::containing_block_context litehtml::render_item::calculate_containing_b
 		}
 	}
 	ret.render_width = ret.width;
+	// PATCH postino: la larghezza di una tabella comprende sempre padding e bordi (già tolti sopra), con qualunque
+	// box-sizing.
+	const bool is_table = src_el()->css().get_display() == display_table;
+	const pixel_t box_width = is_table ? content_offset_width() - m_margins.width() : box_sizing_width();
 
 	calc_cb_length(src_el()->css().get_min_width(), cb_context.width, ret.min_width);
 	calc_cb_length(src_el()->css().get_max_width(), cb_context.width, ret.max_width);
 
-	calc_cb_length(src_el()->css().get_min_height(), cb_context.height, ret.min_height);
-	calc_cb_length(src_el()->css().get_max_height(), cb_context.height, ret.max_height);
+	calc_cb_height(src_el()->css().get_min_height(), cb_context, ret.min_height);
+	calc_cb_height(src_el()->css().get_max_height(), cb_context, ret.max_height);
 
 	// Fix box sizing
-	if(ret.width.type != containing_block_context::cbc_value_type_auto)
+	if(ret.width.type != containing_block_context::cbc_value_type_auto && !is_table)
 	{
-		ret.render_width = ret.width - box_sizing_width();
+		ret.render_width = ret.width - box_width;
 	}
 	if(ret.min_width.type != containing_block_context::cbc_value_type_none)
 	{
-		ret.min_width.value -= box_sizing_width();
+		ret.min_width.value -= box_width;
 	}
 	if(ret.max_width.type != containing_block_context::cbc_value_type_none)
 	{
-		ret.max_width.value -= box_sizing_width();
+		ret.max_width.value -= box_width;
 	}
 	if(ret.min_height.type != containing_block_context::cbc_value_type_none)
 	{

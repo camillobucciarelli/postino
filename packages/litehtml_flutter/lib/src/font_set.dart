@@ -12,12 +12,20 @@ class FontSet() {
   final _fonts = <_Font>[];
 
   /// Crea un font e restituisce `(id, metriche)`; l'id parte da 1 (0 per litehtml è "nessun font").
-  (int, FontMetrics) create(String family, double size, int weight, bool italic, int decoration) {
+  (int, FontMetrics) create(
+    String family,
+    double size,
+    int weight,
+    bool italic,
+    int decoration, {
+    double letterSpacing = 0,
+  }) {
     final families = platformFonts(family);
     final style = TextStyle(
       fontFamily: families.isEmpty ? null : families.first,
       fontFamilyFallback: families.length > 1 ? families.sublist(1) : null,
       fontSize: size,
+      letterSpacing: letterSpacing == 0 ? null : letterSpacing,
       fontWeight: ui.FontWeight.values[((weight / 100).round() - 1).clamp(0, 8)],
       fontStyle: italic ? ui.FontStyle.italic : ui.FontStyle.normal,
       decoration: ui.TextDecoration.combine([

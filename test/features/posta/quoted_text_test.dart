@@ -224,12 +224,19 @@ void main() {
     });
   });
 
+  test('the parts keep the doctype: litehtml picks its layout rules by it', () {
+    final p = splitHtml('<!DOCTYPE html><p>Ciao</p><div class="gmail_signature">Ada</div>');
+    expect(p.body, startsWith('<!DOCTYPE html>'));
+    expect(p.signature, startsWith('<!DOCTYPE html>'));
+    expect(splitHtml('<p>Ciao</p>').body, isNot(contains('DOCTYPE')));
+  });
+
   group('card tables with a marker (#63)', () {
     for (final (attr, pick) in [
       ('class="gmail_quote"', (BodyParts p) => p.original),
       ('id="Signature"', (BodyParts p) => p.signature),
     ]) {
-      test('$attr takes the decorated div, not the bare table', () {
+      test('$attr takes the table with its decoration', () {
         final p = splitHtml(
           prepareHtml(
             '<p>ciao</p><table $attr style="width:100%;border:1px solid red">'
@@ -238,10 +245,9 @@ void main() {
           ).html,
         );
         final taken = pick(p)!;
-        expect(taken, contains('<div'));
+        expect(taken, contains('<table'));
         expect(taken, contains('border:1px solid red'));
         expect(p.body, isNot(contains('border:1px')));
-        expect(p.body, isNot(contains('<div')));
       });
     }
   });

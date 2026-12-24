@@ -24,10 +24,7 @@ void el_td::parse_attributes()
 	str = get_attr("background");
 	if(str)
 	{
-		string url = "url('";
-		url += str;
-		url += "')";
-		m_style.add_property(_background_image_, url);
+		map_to_background_property(str);
 	}
 
 	str = get_attr("bgcolor");
@@ -39,7 +36,7 @@ void el_td::parse_attributes()
 	str = get_attr("align");
 	if(str)
 	{
-		m_style.add_property(_text_align_, str);
+		map_to_align_property(str);
 	}
 
 	str = get_attr("valign");

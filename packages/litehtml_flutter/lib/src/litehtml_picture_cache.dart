@@ -1,8 +1,6 @@
-import 'dart:ui' as ui;
+import 'litehtml_render.dart';
 
-import 'litehtml_content.dart';
-
-/// `Picture` (con altezza e [LitehtmlContent] per selezione e Semantics) dei documenti usciti dalla vista, senza DOM
+/// [LitehtmlRender] (`Picture`, dimensioni e contenuto per selezione e Semantics) dei documenti usciti dalla vista, senza DOM
 /// nativo: rientrando in vista si ridisegnano subito e il DOM
 /// si ricrea solo quando serve (link, nuova larghezza).
 ///
@@ -15,26 +13,27 @@ class LitehtmlPictureCache({final int maxEntries = 32}) {
   static final shared = LitehtmlPictureCache();
 
   /// In ordine di inserimento: la prima è la meno recente.
-  final _entries = <(String, double), (ui.Picture, double, LitehtmlContent)>{};
+  final _entries = <(String, double, double), LitehtmlRender>{};
 
   int get length => _entries.length;
 
-  /// Toglie e restituisce `(picture, altezza, contenuto)` di [html] a [width]: da qui in poi la `Picture` è del chiamante.
-  (ui.Picture, double, LitehtmlContent)? take(String html, double width) => _entries.remove((html, width));
+  /// Toglie e restituisce la resa di [html] a [width] e [textScale]: da qui in poi la `Picture` è del chiamante.
+  LitehtmlRender? take(String html, double width, {double textScale = 1}) => _entries.remove((html, width, textScale));
 
-  /// Conserva [picture] (di qui in poi della cache) e libera la meno recente oltre [maxEntries].
-  void put(String html, double width, ui.Picture picture, double height, LitehtmlContent content) {
-    _entries.remove((html, width))?.$1.dispose();
-    _entries[(html, width)] = (picture, height, content);
+  /// Conserva [render] (la sua `Picture` è di qui in poi della cache) e libera la meno recente oltre [maxEntries].
+  void put(String html, double width, LitehtmlRender render, {double textScale = 1}) {
+    final key = (html, width, textScale);
+    _entries.remove(key)?.picture.dispose();
+    _entries[key] = render;
     while (_entries.length > maxEntries) {
-      _entries.remove(_entries.keys.first)!.$1.dispose();
+      _entries.remove(_entries.keys.first)!.picture.dispose();
     }
   }
 
   /// Libera tutte le `Picture`.
   void clear() {
-    for (final (picture, _, _) in _entries.values) {
-      picture.dispose();
+    for (final render in _entries.values) {
+      render.picture.dispose();
     }
     _entries.clear();
   }

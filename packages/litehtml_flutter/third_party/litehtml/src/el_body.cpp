@@ -9,3 +9,21 @@ bool litehtml::el_body::is_body()  const
 {
 	return true;
 }
+
+// PATCH postino: bgcolor, text e background di <body>.
+void litehtml::el_body::parse_attributes()
+{
+	if(const char* str = get_attr("bgcolor"))
+	{
+		m_style.add_property(_background_color_, str, "", false, get_document()->container());
+	}
+	if(const char* str = get_attr("text"))
+	{
+		m_style.add_property(_color_, str, "", false, get_document()->container());
+	}
+	if(const char* str = get_attr("background"))
+	{
+		map_to_background_property(str);
+	}
+	html_tag::parse_attributes();
+}

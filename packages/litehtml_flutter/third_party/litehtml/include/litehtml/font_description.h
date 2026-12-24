@@ -14,6 +14,7 @@ namespace litehtml
 		pixel_t					size = 0;	// Font size
 		font_style				style = font_style_normal;	// Font stype, see the enum font_style
 		int						weight;	// Font weight.
+		pixel_t					letter_spacing = 0;	// PATCH postino: letter-spacing in px
 		int						decoration_line = text_decoration_line_none;	// Decoration line. A bitset of flags of the enum text_decoration_line
 		css_length				decoration_thickness;	// Decoration line thickness in pixels. See predefined values in enumtext_decoration_thickness
 		text_decoration_style	decoration_style = text_decoration_style_solid;	// Decoration line style. See enum text_decoration_style
@@ -29,6 +30,7 @@ namespace litehtml
 			out += ":sz=" + std::to_string(size);
 			out += ":st=" + std::to_string(style);
 			out += ":w=" + std::to_string(weight);
+			out += ":ls=" + std::to_string(letter_spacing);
 			out += ":dl=" + std::to_string(decoration_line);
 			out += ":dt=" + decoration_thickness.to_string();
 			out += ":ds=" + std::to_string(decoration_style);

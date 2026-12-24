@@ -99,6 +99,13 @@ document::ptr document::createFromString(
 	if (master_styles != "")
 	{
 		doc->m_master_css.parse_css_stylesheet(master_styles, "", doc);
+		// PATCH postino: solo nei documenti senza doctype le tabelle non ereditano il testo (quirks.css di Blink).
+		if (doc->m_mode == quirks_mode)
+		{
+			doc->m_master_css.parse_css_stylesheet(
+				string("table{font-size:medium;font-weight:normal;font-style:normal;line-height:normal;white-space:normal;text-align:start}"),
+				"", doc);
+		}
 		doc->m_master_css.sort_selectors();
 	}
 	if (user_styles != "")
@@ -360,7 +367,13 @@ void document::create_node(void* gnode, elements_list& elements, bool parseTextN
 		else
 		{
 			m_container->split_text(node->v.text.text,
-				[this, &elements](const char* text) { elements.push_back(std::make_shared<el_text>(text, shared_from_this())); },
+				[this, &elements](const char* text) {
+					auto el = std::make_shared<el_text>(text, shared_from_this());
+					// PATCH postino
+					el->continues_word(m_container->word_continues());
+					m_has_word_pieces = m_has_word_pieces || el->is_word_continuation();
+					elements.push_back(el);
+				},
 				[this, &elements](const char* text) { elements.push_back(std::make_shared<el_space>(text, shared_from_this())); });
 		}
 	}
@@ -445,6 +458,12 @@ element::ptr document::create_element(const char* tag_name, const string_map& at
 		else if (!strcmp(tag_name, "a"))
 		{
 			newTag = std::make_shared<el_anchor>(this_doc);
+		}
+		// PATCH postino: align anche su titoli e gruppi di righe.
+		else if ((tag_name[0] == 'h' && tag_name[1] >= '1' && tag_name[1] <= '6' && !tag_name[2]) ||
+				 !strcmp(tag_name, "tbody") || !strcmp(tag_name, "thead") || !strcmp(tag_name, "tfoot"))
+		{
+			newTag = std::make_shared<el_div>(this_doc);
 		}
 		else if (!strcmp(tag_name, "tr"))
 		{
@@ -538,11 +557,30 @@ uint_ptr document::get_font( const font_description& descr, font_metrics* fm )
 // PATCH postino: budget di lavoro del layout (vedi render_item.h). Le newsletter misurate
 // ne usano fino a ~2100 (~1 ms): il budget è 250 volte tanto (~250 ms nel caso peggiore).
 thread_local long render_calls_left = 0;
+thread_local unsigned long render_pass = 0;
+thread_local pixel_t render_max_width = 0;
+thread_local bool render_break_words = false;
 static const long kMaxRenderCalls = 500000;
 
-pixel_t document::render( pixel_t max_width, render_type rt )
+// PATCH postino: `image_width` (di norma max_width) è il tetto delle immagini. Le parole lunghe restano intere, come nei
+// browser; se così il documento sborda si rifà il layout spezzandole, con lo stesso budget.
+pixel_t document::render( pixel_t max_width, render_type rt, pixel_t image_width )
 {
 	render_calls_left = kMaxRenderCalls;
+	render_max_width = image_width > 0 ? image_width : max_width;
+	render_break_words = false;
+	pixel_t ret = render_once(max_width, rt);
+	if(m_has_word_pieces && rt != render_fixed_only && m_size.width > max_width + 1)
+	{
+		render_break_words = true;
+		ret = render_once(max_width, rt);
+	}
+	return ret;
+}
+
+pixel_t document::render_once( pixel_t max_width, render_type rt )
+{
+	++render_pass;
 	pixel_t ret = 0;
 	if(m_root && m_root_render)
 	{
@@ -552,7 +590,8 @@ pixel_t document::render( pixel_t max_width, render_type rt )
 		cb_context.width = max_width;
 		cb_context.width.type = containing_block_context::cbc_value_type_absolute;
 		cb_context.height = viewport.height;
-		cb_context.height.type = containing_block_context::cbc_value_type_absolute;
+		// PATCH postino: il documento è alto quanto il contenuto, non quanto la viewport (height:100% su html e body).
+		cb_context.height.type = containing_block_context::cbc_value_type_auto;
 
 		if(rt == render_fixed_only)
 		{

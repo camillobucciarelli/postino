@@ -62,7 +62,7 @@ del, s, strike {
 
 center 
 {
-	text-align:center;
+	text-align:-webkit-center;
 	display:block;
 }
 
@@ -162,7 +162,8 @@ hr {
 	margin-left: auto;
 	margin-right: auto;
 	border-style: inset;
-	border-width: 1px
+	border-width: 1px;
+	color: gray
 }
 
 
@@ -176,9 +177,6 @@ table {
 	border-left-color:gray;
 	border-bottom-color:black;
 	border-right-color:black;
-	font-size: medium;
-	font-weight: normal;
-	font-style: normal;
 }
 
 tbody, tfoot, thead {

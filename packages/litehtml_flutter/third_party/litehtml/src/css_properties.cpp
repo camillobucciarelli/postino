@@ -21,7 +21,13 @@ void litehtml::css_properties::compute(const html_tag* el, const document::ptr& 
 	m_appearance	 = (appearance)			el->get_property<int>( _appearance_,		false,	appearance_none,			 offset(m_appearance));
 	m_box_sizing	 = (box_sizing)			el->get_property<int>( _box_sizing_,		false,	box_sizing_content_box,	 offset(m_box_sizing));
 	m_overflow		 = (overflow)			el->get_property<int>( _overflow_,		false,	overflow_visible,		 offset(m_overflow));
-	m_text_align	 = (text_align)			el->get_property<int>( _text_align_,		true,	text_align_left,			offset(m_text_align));
+	m_text_align	 = (text_align)			el->get_property<int>( _text_align_,		true,	text_align_start,			offset(m_text_align));
+	// PATCH postino: solo LTR (start = left); una <table> non eredita -webkit-* (StyleAdjuster di Blink: torna a start).
+	if (m_text_align == text_align_end) m_text_align = text_align_right;
+	if (el->tag() == _table_ && m_text_align >= text_align_webkit_left) m_text_align = text_align_start;
+	// Un <th> è centrato se nessun antenato dichiara un allineamento (-internal-center di Blink).
+	if (el->tag() == _th_ && m_text_align == text_align_start &&
+		el->get_property<int>(_text_align_, false, -1, 0) == -1) m_text_align = text_align_center;
 	m_vertical_align = (vertical_align)		el->get_property<int>( _vertical_align_,	false,	va_baseline,				 offset(m_vertical_align));
 	m_text_transform = (text_transform)		el->get_property<int>( _text_transform_,	true,	text_transform_none,		 offset(m_text_transform));
 	m_white_space	 = (white_space)		el->get_property<int>( _white_space_,		true,	white_space_normal,		 offset(m_white_space));
@@ -114,6 +120,9 @@ void litehtml::css_properties::compute(const html_tag* el, const document::ptr& 
 	const css_length _auto = css_length::predef_value(0);
 	const css_length none = _auto, normal = _auto;
 
+	// PATCH postino: ingrandimento del solo testo (accessibilità), vedi document_container::text_scale.
+	const float text_scale = doc->container()->text_scale();
+
 	m_css_width      = el->get_property<css_length>(_width_,      false, _auto, offset(m_css_width));
 	m_css_height     = el->get_property<css_length>(_height_,     false, _auto, offset(m_css_height));
 
@@ -128,6 +137,15 @@ void litehtml::css_properties::compute(const html_tag* el, const document::ptr& 
 
 	doc->cvt_units(m_css_min_width, m_font_metrics, 0);
 	doc->cvt_units(m_css_min_height, m_font_metrics, 0);
+
+	// PATCH postino: col testo ingrandito un'altezza fissa taglierebbe o sovrapporrebbe il contenuto: vale come
+	// minima. Le altezze quasi nulle (preheader nascosti) restano.
+	if (text_scale > 1 && !el->is_replaced() && !m_css_height.is_predefined() &&
+		m_css_height.units() == css_units_px && m_css_height.val() > 4 && m_css_min_height.is_predefined())
+	{
+		m_css_min_height = m_css_height;
+		m_css_height = _auto;
+	}
 
 	doc->cvt_units(m_css_max_width, m_font_metrics, 0);
 	doc->cvt_units(m_css_max_height, m_font_metrics, 0);
@@ -233,11 +251,16 @@ void litehtml::css_properties::compute(const html_tag* el, const document::ptr& 
 		m_line_height.computed_value = m_font_metrics.height;
 	} else if(m_line_height.css_value.units() == css_units_none)
 	{
-		m_line_height.computed_value = (pixel_t) (m_line_height.css_value.val() * font_size);
+		m_line_height.computed_value = (pixel_t) (m_line_height.css_value.val() * font_size * text_scale);
 	} else
 	{
-		m_line_height.computed_value = doc->to_pixels(m_line_height.css_value, m_font_metrics, m_font_metrics.font_size);
-		m_line_height.css_value = (float) m_line_height.computed_value;
+		// PATCH postino: css_value (ereditato) resta senza text_scale, che si applica una volta sola.
+		font_metrics unscaled = m_font_metrics;
+		unscaled.font_size = font_size;
+		unscaled.x_height = unscaled.x_height / text_scale;
+		unscaled.ch_width = unscaled.ch_width / text_scale;
+		m_line_height.css_value = (float) doc->to_pixels(m_line_height.css_value, unscaled, font_size);
+		m_line_height.computed_value = m_line_height.css_value.val() * text_scale;
 	}
 
 	m_list_style_type     = (list_style_type)     el->get_property<int>(_list_style_type_,     true, list_style_type_disc,        offset(m_list_style_type));
@@ -435,7 +458,18 @@ void litehtml::css_properties::compute_font(const html_tag* el, const document::
 
 	font_description descr;
 	descr.family 				= m_font_family;
-	descr.size					= std::round(font_size);
+	// PATCH postino: letter-spacing (assente in v0.10) e text_scale. Gli em sono del font dell'elemento; si eredita in px.
+	m_letter_spacing = el->get_property<css_length>(_letter_spacing_, true, css_length::predef_value(0), offset(m_letter_spacing));
+	if (!m_letter_spacing.is_predefined())
+	{
+		font_metrics fm;
+		fm.font_size = font_size;
+		fm.x_height = fm.ch_width = font_size / 2;
+		m_letter_spacing = css_length((float) doc->to_pixels(m_letter_spacing, fm, font_size), css_units_px);
+	}
+	const float text_scale = doc->container()->text_scale();
+	descr.letter_spacing		= m_letter_spacing.is_predefined() ? 0 : m_letter_spacing.val() * text_scale;
+	descr.size					= std::round(font_size * text_scale);
 	descr.style					= m_font_style;
 	descr.weight				= (int) m_font_weight.val();
 	descr.decoration_line		= m_text_decoration_line;

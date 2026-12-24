@@ -242,6 +242,10 @@ void style::add_property(string_id name, const css_token_vector& value, const st
 	case _z_index_:
 		return add_length_property(name, val, "auto", f_integer, important);
 
+	// PATCH postino: normal | <length>
+	case _letter_spacing_:
+		return add_length_property(name, val, "normal", f_length, important);
+
 	// <length-percentage>  https://developer.mozilla.org/en-US/docs/Web/CSS/text-indent#formal_syntax
 	case _text_indent_:
 		return add_length_property(name, val, "", f_length_percentage, important);

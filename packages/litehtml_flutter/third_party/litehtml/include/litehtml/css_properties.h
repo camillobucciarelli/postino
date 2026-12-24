@@ -53,6 +53,7 @@ namespace litehtml
 		css_length				m_css_max_height;
 		css_offsets				m_css_offsets;
 		css_length				m_css_text_indent;
+		css_length				m_letter_spacing; // PATCH postino
 		css_length				m_css_line_height;
 		css_line_height_t		m_line_height {{}, 0};
 		list_style_type			m_list_style_type;

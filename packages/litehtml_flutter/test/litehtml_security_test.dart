@@ -1,3 +1,5 @@
+// HTML su più righe: i tag separano, non servono spazi.
+// ignore_for_file: missing_whitespace_between_adjacent_strings
 // HTML non fidato (#383): annidamento e dimensione oltre i limiti danno un rendering degradato o una
 // LitehtmlException, mai un crash. Un crash nativo qui fa cadere l'intero processo di test.
 import 'package:flutter_test/flutter_test.dart';
@@ -73,12 +75,12 @@ void main() {
       expect(() => render(html), throwsLitehtml(LitehtmlFailure.tooDeep));
     });
 
-    test('10 tabelle annidate senza larghezze si impaginano (limite noto: da 11 budget di layout)', () {
-      expect(render('${'<table><tr><td>' * 10}x'), greaterThan(0));
+    test('24 tabelle annidate senza larghezze si impaginano', () {
+      expect(render('${'<table><tr><td>' * 24}x'), greaterThan(0));
     });
 
-    test('tabelle annidate: budget di layout → layout, non un blocco infinito', () {
-      final doc = LitehtmlDocument('${'<table><tr><td>' * 20}x', 600);
+    test('tabelle annidate con larghezza fissa: budget di layout → layout, non un blocco infinito', () {
+      final doc = LitehtmlDocument('${'<table width="600"><tr><td>' * 24}x', 600);
       addTearDown(doc.dispose);
 
       expect(() => doc.layout(600), throwsLitehtml(LitehtmlFailure.layout));
@@ -102,6 +104,16 @@ void main() {
   });
 
   group('tabelle', () {
+    test('un float accanto a testo con clear non riempie la memoria', () {
+      final doc = LitehtmlDocument(
+        '<b><span style="clear:both;display:inline-block">èèèèèèèèèèèèèèèèèèèè</span>'
+        '<table width="100%" style="height:50%;padding:5px;float:left"><td>',
+        360,
+      );
+      addTearDown(doc.dispose);
+      expect(doc.layout(360), greaterThan(0));
+    });
+
     test('colspan e rowspan zero, negativi o enormi', () {
       const html =
           '<table><tr><td colspan="0">a</td><td colspan="-5">b</td></tr> '

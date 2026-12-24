@@ -33,6 +33,11 @@ namespace litehtml
 	class document_container
 	{
 	public:
+		// PATCH postino: fattore del solo testo (font, interlinea, letter-spacing).
+		virtual float				text_scale() const { return 1; }
+		// PATCH postino: durante split_text, true se la parola appena data continua la precedente (parola lunga divisa in
+		// pezzi): va a capo lì solo se da sola non sta su una riga.
+		virtual bool				word_continues() const { return false; }
 		virtual litehtml::uint_ptr	create_font(const font_description& descr, const document* doc, litehtml::font_metrics* fm) = 0;
 		virtual void				delete_font(litehtml::uint_ptr hFont) = 0;
 		virtual pixel_t				text_width(const char* text, litehtml::uint_ptr hFont) = 0;

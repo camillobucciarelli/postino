@@ -369,7 +369,9 @@ void document::create_node(void* gnode, elements_list& elements, bool parseTextN
 			m_container->split_text(node->v.text.text,
 				[this, &elements](const char* text) {
 					auto el = std::make_shared<el_text>(text, shared_from_this());
-					el->continues_word(m_container->word_continues()); // PATCH postino
+					// PATCH postino
+					el->continues_word(m_container->word_continues());
+					m_has_word_pieces = m_has_word_pieces || el->is_word_continuation();
 					elements.push_back(el);
 				},
 				[this, &elements](const char* text) { elements.push_back(std::make_shared<el_space>(text, shared_from_this())); });
@@ -456,6 +458,12 @@ element::ptr document::create_element(const char* tag_name, const string_map& at
 		else if (!strcmp(tag_name, "a"))
 		{
 			newTag = std::make_shared<el_anchor>(this_doc);
+		}
+		// PATCH postino: align anche su titoli e gruppi di righe.
+		else if ((tag_name[0] == 'h' && tag_name[1] >= '1' && tag_name[1] <= '6' && !tag_name[2]) ||
+				 !strcmp(tag_name, "tbody") || !strcmp(tag_name, "thead") || !strcmp(tag_name, "tfoot"))
+		{
+			newTag = std::make_shared<el_div>(this_doc);
 		}
 		else if (!strcmp(tag_name, "tr"))
 		{
@@ -551,13 +559,28 @@ uint_ptr document::get_font( const font_description& descr, font_metrics* fm )
 thread_local long render_calls_left = 0;
 thread_local unsigned long render_pass = 0;
 thread_local pixel_t render_max_width = 0;
+thread_local bool render_break_words = false;
 static const long kMaxRenderCalls = 500000;
 
-pixel_t document::render( pixel_t max_width, render_type rt )
+// PATCH postino: `image_width` (di norma max_width) è il tetto delle immagini. Le parole lunghe restano intere, come nei
+// browser; se così il documento sborda si rifà il layout spezzandole, con lo stesso budget.
+pixel_t document::render( pixel_t max_width, render_type rt, pixel_t image_width )
 {
 	render_calls_left = kMaxRenderCalls;
+	render_max_width = image_width > 0 ? image_width : max_width;
+	render_break_words = false;
+	pixel_t ret = render_once(max_width, rt);
+	if(m_has_word_pieces && rt != render_fixed_only && m_size.width > max_width + 1)
+	{
+		render_break_words = true;
+		ret = render_once(max_width, rt);
+	}
+	return ret;
+}
+
+pixel_t document::render_once( pixel_t max_width, render_type rt )
+{
 	++render_pass;
-	render_max_width = max_width;
 	pixel_t ret = 0;
 	if(m_root && m_root_render)
 	{

@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/domain/html_text.dart';
+import 'package:postino/features/posta/domain/link_table.dart';
 import 'package:postino/features/posta/domain/quoted_text.dart';
 import 'package:postino/features/posta/domain/safe_html.dart';
 
@@ -222,6 +223,19 @@ void main() {
       final p = splitText('-- \nAda Okafor');
       expect(foldBody(p, repeated: true).body, '-- \nAda Okafor');
     });
+  });
+
+  test('an old doctype keeps its PUBLIC id through cleaning, splitting and link tokens', () {
+    const old = '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">';
+    final split = splitHtml(prepareHtml('$old<p>Ciao</p>', allowRemote: false).html);
+    expect(tokenizeLinks(split.body, nonce: 'n').html, startsWith(old));
+    const xhtml = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/s.dtd">';
+    expect(prepareHtml('$xhtml<p>Ciao</p>', allowRemote: false).html, startsWith(xhtml));
+  });
+
+  test('a doctype id cannot smuggle markup past the cleaning', () {
+    const html = "<!DOCTYPE html PUBLIC 'a\"><img src=\"https://tracker.example/p.png\">'><p>Ciao</p>";
+    expect(prepareHtml(html, allowRemote: false).html, isNot(contains('<img')));
   });
 
   test('the parts keep the doctype: litehtml picks its layout rules by it', () {

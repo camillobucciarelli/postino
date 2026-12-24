@@ -43,7 +43,7 @@ namespace litehtml
 
 		// PATCH postino: background= come su <td>.
 		str = get_attr("background");
-		if(str) { m_style.add_property(_background_image_, string("url('") + str + "')"); }
+		if(str) map_to_background_property(str);
 
 		html_tag::parse_attributes();
 	}

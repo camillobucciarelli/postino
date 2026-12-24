@@ -61,6 +61,7 @@ class _ConversationBodyState() extends State<ConversationBody> {
   final _safe = <(String, bool), SafeHtml>{};
   final _parts = <(String, bool), BodyParts>{};
   final _links = <(String, bool), LinkTable>{};
+  final _fallbacks = <(String, bool), FwfhHtml>{};
   final _nonce = newLinkNonce();
 
   bool _allowRemote(Message message) =>
@@ -91,7 +92,7 @@ class _ConversationBodyState() extends State<ConversationBody> {
     final table = _links[(content, allow)] ??= tokenizeLinks(content, nonce: _nonce);
     return PostinoHtmlCard(
       html: table.html,
-      fallbackHtml: () => adaptForFwfh(table.html),
+      fallbackHtml: () => _fallbacks[(content, allow)] ??= adaptForFwfh(table.html),
       quiet: quiet,
       // A trusted sender's images are not blocked: a src-less one there is a `cid:` one, labelled by its alt.
       blockedImageLabel: allow ? null : context.t.conversazione.blockedImage,

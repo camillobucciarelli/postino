@@ -842,29 +842,7 @@ void litehtml::render_item::draw_children(uint_ptr hdc, pixel_t x, pixel_t y, co
     pos.x += x - get_scroll_left();
     pos.y += y - get_scroll_top();
 
-    document::ptr doc = src_el()->get_document();
-
-    if (src_el()->css().get_overflow() > overflow_visible)
-    {
-        // TODO: Process overflow for inline elements
-        if(src_el()->css().get_display() != display_inline)
-        {
-        	position clip_box = m_pos;
-        	clip_box.x += x;
-        	clip_box.y += y;
-        	position border_box = clip_box;
-            border_box += m_padding;
-            border_box += m_borders;
-
-            border_radiuses bdr_radius = src_el()->css().get_borders().radius.calc_percents(border_box.width,
-                                                                                            border_box.height);
-
-            bdr_radius -= m_borders;
-            bdr_radius -= m_padding;
-
-            doc->container()->set_clip(clip_box, bdr_radius);
-        }
-    }
+    const bool clipped = set_overflow_clip(x, y);
 
     for (const auto& el : m_children)
     {
@@ -941,10 +919,27 @@ void litehtml::render_item::draw_children(uint_ptr hdc, pixel_t x, pixel_t y, co
         }
     }
 
-    if (src_el()->css().get_overflow() > overflow_visible)
-    {
-        doc->container()->del_clip();
-    }
+    if (clipped) src_el()->get_document()->container()->del_clip();
+}
+
+// PATCH postino: estratto da draw_children, serve anche alle tabelle.
+bool litehtml::render_item::set_overflow_clip(pixel_t x, pixel_t y)
+{
+    // TODO: Process overflow for inline elements
+    if (src_el()->css().get_overflow() <= overflow_visible || src_el()->css().get_display() == display_inline) return false;
+
+    position clip_box = m_pos;
+    clip_box.x += x;
+    clip_box.y += y;
+    position border_box = clip_box;
+    border_box += m_padding;
+    border_box += m_borders;
+
+    border_radiuses bdr_radius = src_el()->css().get_borders().radius.calc_percents(border_box.width, border_box.height);
+    bdr_radius -= m_borders;
+    bdr_radius -= m_padding;
+    src_el()->get_document()->container()->set_clip(clip_box, bdr_radius);
+    return true;
 }
 
 std::shared_ptr<litehtml::element>  litehtml::render_item::get_child_by_point(pixel_t x, pixel_t y, pixel_t client_x, pixel_t client_y, draw_flag flag, int zindex, const std::function<bool(const std::shared_ptr<render_item>&)>& check)

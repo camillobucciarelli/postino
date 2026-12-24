@@ -102,6 +102,16 @@ void main() {
   });
 
   group('tabelle', () {
+    test('un float accanto a testo con clear non riempie la memoria', () {
+      final doc = LitehtmlDocument(
+        '<b><span style="clear:both;display:inline-block">èèèèèèèèèèèèèèèèèèèè</span>'
+        '<table width="100%" style="height:50%;padding:5px;float:left"><td>',
+        360,
+      );
+      addTearDown(doc.dispose);
+      expect(doc.layout(360), greaterThan(0));
+    });
+
     test('colspan e rowspan zero, negativi o enormi', () {
       const html =
           '<table><tr><td colspan="0">a</td><td colspan="-5">b</td></tr> '

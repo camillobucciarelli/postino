@@ -61,7 +61,7 @@ void *run(void *arg) {
   lh_doc *doc = lh_create(c->html.data(), c->html.size(), 600, 1, &cb, &status);
   bool layout_ok = false;
   if (doc) {
-    layout_ok = lh_render(doc, 600, 600) >= 0;
+    layout_ok = lh_render(doc, 600, 600, 600) >= 0;
     lh_draw(doc);
     lh_export_callbacks ex{text, separator, open, close};
     lh_export(doc, &ex);

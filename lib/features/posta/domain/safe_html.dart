@@ -1,6 +1,8 @@
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' show parse;
 
+import 'document_html.dart';
+
 /// An HTML body ready to render (ADR 0007): cleaned, remote resources blocked unless [prepareHtml]
 /// was told otherwise. `blocked`: something remote was taken out. The sender's layout is not touched: litehtml reads
 /// it as a browser does, and what the fallback engine needs is in `fwfh_html.dart`.
@@ -111,7 +113,7 @@ SafeHtml prepareHtml(String html, {required bool allowRemote}) {
     }
   }
   dropHeadContent(doc);
-  return (html: doc.outerHtml, blocked: blocked);
+  return (html: documentHtml(doc), blocked: blocked);
 }
 
 /// [value] if it may load: `data:` always, remote only when [allowRemote]; anything else (`cid:`,

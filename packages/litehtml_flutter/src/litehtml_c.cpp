@@ -1,11 +1,12 @@
 // document_container che inoltra misura e disegno alle callback Dart.
 #include "litehtml_c.h"
 #include "litehtml_export.h"
+#include "text_case.h"
+#include "word_split.h"
 
 #include <litehtml.h>
 
 #include <algorithm>
-#include <cctype>
 #include <cstdlib>
 #include <map>
 #include <set>
@@ -87,7 +88,13 @@ public:
                   const std::function<void(const char *)> &on_space) override {
     document_container::split_text(
         text,
-        [&](const char *word) { split_word(word, long_word(), on_word); },
+        [&](const char *word) {
+          split_word(word, long_word(), [&](const std::string &piece, bool continues) {
+            continues_ = continues;
+            on_word(piece.c_str());
+          });
+          continues_ = false;
+        },
         on_space);
   }
 
@@ -219,7 +226,6 @@ public:
   void on_mouse_event(const element::ptr &, mouse_event) override {}
   void set_cursor(const char *) override {}
 
-  // ponytail: solo ASCII; per Unicode serve una callback Dart.
   void transform_text(string &text, text_transform tt) override {
     if (tt == text_transform_uppercase) {
       text = map_case(text, true, false);
@@ -272,92 +278,13 @@ private:
     if (requested_.insert(src).second) cb_.load_image(src.c_str());
   }
 
-  static std::string map_case(const std::string &text, bool upper,
-                              bool first_only) {
-    const utf8_to_utf32 in(text);
-    std::u32string out;
-    for (const char32_t *p = in; *p; p++) {
-      const char32_t c = *p;
-      const bool map = !first_only || out.empty();
-      out += !map ? c : upper ? to_upper(c) : to_lower(c);
-    }
-    return utf32_to_utf8(out).c_str();
-  }
-  // ponytail: latino, greco e cirillico, una lettera per una (ß resta ß);
-  // tabelle Unicode complete se servono altre scritture con le maiuscole.
-  static char32_t to_upper(char32_t c) {
-    if ((c >= 'a' && c <= 'z') || (c >= 0xE0 && c <= 0xFE && c != 0xF7) ||
-        (c >= 0x3B1 && c <= 0x3C9 && c != 0x3C2) || (c >= 0x430 && c <= 0x44F)) {
-      return c - 32;
-    }
-    if (c >= 0x450 && c <= 0x45F) return c - 80;
-    if (c == 0xFF) return 0x178;
-    if (c == 0x3C2) return 0x3A3;
-    if (c == 0x3AC) return 0x386;
-    if (c >= 0x3AD && c <= 0x3AF) return c - 37;
-    if (c == 0x3CC) return 0x38C;
-    if (c == 0x3CD || c == 0x3CE) return c - 63;
-    if (paired_odd(c)) return c % 2 == 0 ? c - 1 : c;
-    if (paired_even(c)) return c % 2 == 1 ? c - 1 : c;
-    return c;
-  }
-  static char32_t to_lower(char32_t c) {
-    if ((c >= 'A' && c <= 'Z') || (c >= 0xC0 && c <= 0xDE && c != 0xD7) ||
-        (c >= 0x391 && c <= 0x3A9) || (c >= 0x410 && c <= 0x42F)) {
-      return c + 32;
-    }
-    if (c >= 0x400 && c <= 0x40F) return c + 80;
-    if (c == 0x178) return 0xFF;
-    if (c == 0x386) return 0x3AC;
-    if (c >= 0x388 && c <= 0x38A) return c + 37;
-    if (c == 0x38C) return 0x3CC;
-    if (c == 0x38E || c == 0x38F) return c + 63;
-    if (paired_odd(c)) return c % 2 == 1 ? c + 1 : c;
-    if (paired_even(c)) return c % 2 == 0 ? c + 1 : c;
-    return c;
-  }
-  // Latin Extended-A: coppie maiuscola/minuscola, con la maiuscola pari o
-  // dispari. Fuori restano ı, İ (0x130-0x131), ĸ, ŉ e ſ.
-  static bool paired_even(char32_t c) {
-    return (c >= 0x100 && c <= 0x12F) || (c >= 0x132 && c <= 0x137) ||
-           (c >= 0x14A && c <= 0x177);
-  }
-  static bool paired_odd(char32_t c) {
-    return (c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E);
-  }
-
   // Con il testo ingrandito anche una parola normale può superare la colonna: si
   // spezza prima, o la riduzione in scala annullerebbe l'ingrandimento.
   size_t long_word() const {
     if (text_scale_ <= 1) return kLongWord;
     return std::max<size_t>(size_t(kLongWord / (text_scale_ * text_scale_)), 8);
   }
-  void split_word(const char *word, size_t max_length,
-                         const std::function<void(const char *)> &on_word) {
-    const std::string w(word);
-    const bool huge = w.size() > max_length;
-    size_t start = 0;
-    for (size_t i = 1; i < w.size(); i++) {
-      const bool hyphen = w[i - 1] == '-' && i >= 2 && letter(w[i - 2]) &&
-                          letter(w[i]);
-      if (hyphen || (huge && i - start >= kChunk && ascii(w[i - 1]) && ascii(w[i]))) {
-        on_word(w.substr(start, i - start).c_str());
-        start = i;
-        continues_ = !hyphen;
-      }
-    }
-    on_word(w.substr(start).c_str());
-    continues_ = false;
-  }
-  // Si spezza solo fra due caratteri ASCII: sequenze combinanti, emoji e
-  // scritture legate restano intere.
-  static bool ascii(char c) { return (unsigned char)c < 0x80; }
-  // Un byte non ASCII è (parte di) una lettera.
-  static bool letter(char c) {
-    return (unsigned char)c >= 0x80 || std::isalpha((unsigned char)c);
-  }
   static constexpr size_t kLongWord = 32;
-  static constexpr size_t kChunk = 6;
 
   static lh_layer to_layer(const background_layer &layer) {
     lh_layer l{to_rect(layer.origin_box), to_rect(layer.clip_box),
@@ -443,14 +370,15 @@ lh_doc *lh_create(const char *html, size_t length, float width,
   return d;
 }
 
-float lh_render(lh_doc *d, float width, float media_width) {
+float lh_render(lh_doc *d, float width, float media_width,
+                float image_width) {
   if (d->failed) return -1;
   try {
     if (d->cont.width != media_width) {
       d->cont.width = media_width;
       d->doc->media_changed();
     }
-    d->doc->render(width);
+    d->doc->render(width, render_all, image_width);
     return d->doc->height();
   } catch (...) {
     d->failed = true;

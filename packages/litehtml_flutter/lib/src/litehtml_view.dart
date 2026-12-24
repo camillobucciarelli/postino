@@ -143,9 +143,16 @@ class _LitehtmlViewState() extends State<LitehtmlView> {
     final needed = doc.contentWidth;
     // Sotto il pixel è arrotondamento: rimpicciolire sfocherebbe per niente.
     if (needed <= width + 1) return Size(width, height);
-    final wide = doc.layout(needed.ceilToDouble(), mediaWidth: width);
-    return Size(math.max(needed.ceilToDouble(), doc.contentWidth), wide);
+    // Rimpicciolito così non si legge più niente (o la larghezza non è un numero): meglio il motore di ripiego.
+    if (!(needed <= width * _maxShrink)) throw const LitehtmlException(LitehtmlFailure.layout);
+    final wide = needed.ceilToDouble();
+    var full = doc.layout(wide, mediaWidth: width);
+    // Con più spazio le immagini crescono e possono sbordare di nuovo: allora restano come alla prima misura.
+    if (doc.contentWidth > wide + 1) full = doc.layout(wide, mediaWidth: width, imageWidth: width);
+    return Size(math.max(wide, doc.contentWidth), full);
   }
+
+  static const _maxShrink = 10;
 
   LitehtmlDocument _create() {
     final doc = LitehtmlDocument(widget.html, widget.width, textScale: widget.textScale);

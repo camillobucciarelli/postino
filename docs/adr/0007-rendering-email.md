@@ -26,8 +26,8 @@ flowchart LR
 Il riferimento è Chrome: a parità di larghezza un'email deve avere le stesse colonne, gli stessi allineamenti e circa la stessa altezza.
 
 - Il layout usa la larghezza della colonna di lettura, e le media query vedono quella: su telefono vale la versione per telefono del mittente.
-- Se il contenuto non ci sta (larghezze fisse), si impagina alla larghezza che chiede e si riduce in scala fino alla colonna. Niente testo tagliato e niente scorrimento laterale.
-- La dimensione del testo scelta nel sistema ingrandisce solo il testo, sempre con litehtml. Una parola che da sola non sta nella colonna si spezza, così la riduzione in scala non annulla l'ingrandimento.
+- Se il contenuto non ci sta (larghezze fisse), si impagina alla larghezza che chiede e si riduce in scala fino alla colonna. Niente testo tagliato e niente scorrimento laterale. Oltre 10 volte la colonna non si leggerebbe più nulla: passa al ripiego.
+- La dimensione del testo scelta nel sistema ingrandisce solo il testo, sempre con litehtml. Le parole restano intere, come in Chrome; si spezzano solo se intere farebbero sbordare l'email, così la riduzione in scala non annulla l'ingrandimento.
 - L'interlinea dell'app vale per i corpi senza tabelle; un'email impaginata a tabelle usa quella del browser.
 - Una differenza da Chrome si corregge in litehtml (`PATCH postino`, elenco in `third_party/litehtml/VERSION`), non riscrivendo l'HTML del mittente.
 

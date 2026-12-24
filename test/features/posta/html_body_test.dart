@@ -119,6 +119,16 @@ void main() {
     expect(find.textContaining('<h1>', findRichText: true), findsNothing);
   });
 
+  _test('the fallback engine gets the body adapted to it', (tester) async {
+    useHtmlFallbackEngine();
+    await _start(tester);
+    await _open(tester, 'w0');
+    final card = tester.widget<PostinoHtmlCard>(_in('w0', find.byType(PostinoHtmlCard)));
+    final adapted = card.fallbackHtml!();
+    expect(adapted.width, 600);
+    expect(card.fallbackHtml!(), same(adapted), reason: 'adapted once, not on every build');
+  });
+
   _test('without remote resources there is no banner', (tester) async {
     await _start(tester);
     await _open(tester, 'c1');

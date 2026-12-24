@@ -174,11 +174,14 @@ namespace litehtml
 		
 		std::list< std::unique_ptr<line_box_item> >	finish(bool last_box, const containing_block_context &containing_block_size);
 		std::list< std::unique_ptr<line_box_item> >	take_back_word(); // PATCH postino
+		bool	can_take_back_word() const; // PATCH postino
 		std::list< std::unique_ptr<line_box_item> > new_width(pixel_t left, pixel_t right);
 		std::shared_ptr<render_item> 		get_last_text_part() const;
 		std::shared_ptr<render_item> 		get_first_text_part() const;
 		std::list< std::unique_ptr<line_box_item> >& 	items() { return m_items; }
 	private:
+        // PATCH postino: primo pezzo della parola che chiude la riga; end() se la riga non ha altro testo.
+        std::list< std::unique_ptr<line_box_item> >::const_iterator last_word() const;
         bool				have_last_space() const;
         bool				is_break_only() const;
 		static pixel_t		calc_va_baseline(const va_context& current, vertical_align va, const font_metrics& new_font, pixel_t top, pixel_t bottom);

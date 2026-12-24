@@ -155,8 +155,8 @@ external Pointer<LhDoc> lhCreate(
   Pointer<Int32> status,
 );
 
-@Native<Float Function(Pointer<LhDoc>, Float, Float)>(symbol: 'lh_render')
-external double lhRender(Pointer<LhDoc> doc, double width, double mediaWidth);
+@Native<Float Function(Pointer<LhDoc>, Float, Float, Float)>(symbol: 'lh_render')
+external double lhRender(Pointer<LhDoc> doc, double width, double mediaWidth, double imageWidth);
 
 @Native<Float Function(Pointer<LhDoc>)>(symbol: 'lh_content_width')
 external double lhContentWidth(Pointer<LhDoc> doc);

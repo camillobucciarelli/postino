@@ -1571,8 +1571,7 @@ void html_tag::map_to_pixel_length_property_with_default_value(string_id prop_na
 	m_style.add_property(prop_name, {tok});
 }
 
-// https://html.spec.whatwg.org/multipage/rendering.html#maps-to-the-dimension-property
-// PATCH postino: align di td, tr, div, p allinea anche i blocchi figli, come -webkit-* in Blink.
+// PATCH postino: align di celle, righe e loro gruppi, div, p e titoli allinea anche i blocchi figli, come -webkit-* in Blink.
 void html_tag::map_to_align_property(const char* str)
 {
 	string align = str;
@@ -1582,6 +1581,13 @@ void html_tag::map_to_align_property(const char* str)
 	m_style.add_property(_text_align_, align);
 }
 
+// PATCH postino: background= di body, table e td.
+void html_tag::map_to_background_property(const char* url)
+{
+	m_style.add_property(_background_image_, string("url('") + url + "')");
+}
+
+// https://html.spec.whatwg.org/multipage/rendering.html#maps-to-the-dimension-property
 void html_tag::map_to_dimension_property(string_id prop_name, string attr_value)
 {
 	float x = 0;

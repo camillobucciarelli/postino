@@ -128,12 +128,11 @@ class const PostinoHtmlCard({
   static final _doctype = RegExp(r'^\s*<!doctype[^>]*>', caseSensitive: false);
 
   /// [html] with [head] in front, but after its doctype: before it, the parser would ignore the doctype and lay the
-  /// document out in quirks mode (tables that inherit no text style). `package:html` writes a doctype with a public id
-  /// without its `PUBLIC` keyword, which means quirks too.
+  /// document out in quirks mode (tables that inherit no text style).
   static String _page(String html, String head) {
     final doctype = _doctype.firstMatch(html)?[0];
     if (doctype == null) return '$head$html';
-    return '${doctype.replaceFirst('html "', 'html PUBLIC "')}$head${html.substring(doctype.length)}';
+    return '$doctype$head${html.substring(doctype.length)}';
   }
 
   /// The body's text style and link colour (`brand`, as fwfh draws links) as the page's defaults, before the

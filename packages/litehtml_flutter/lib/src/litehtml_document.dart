@@ -82,12 +82,12 @@ class LitehtmlDocument(String html, double width, {double textScale = 1}) {
   }
 
   /// Layout alla larghezza data; restituisce l'altezza del contenuto. Le media query valgono per [mediaWidth] (di
-  /// norma [width]).
+  /// norma [width]); un'immagine è larga al più [imageWidth] (di norma [width]).
   ///
   /// Lancia [LitehtmlException] se il layout fallisce: il documento non è più utilizzabile.
-  double layout(double width, {double? mediaWidth}) {
+  double layout(double width, {double? mediaWidth, double? imageWidth}) {
     _checkWidth(width);
-    final height = lhRender(_live, width, mediaWidth ?? width);
+    final height = lhRender(_live, width, mediaWidth ?? width, imageWidth ?? width);
     if (height < 0) throw const LitehtmlException(LitehtmlFailure.layout);
     return height;
   }
@@ -98,11 +98,11 @@ class LitehtmlDocument(String html, double width, {double textScale = 1}) {
   /// Registra i comandi di disegno dell'ultimo layout in una `Picture`.
   ui.Picture record() {
     final recorder = ui.PictureRecorder();
-    _commands.canvas = ui.Canvas(recorder);
+    _commands.begin(ui.Canvas(recorder));
     try {
       lhDraw(_live);
     } finally {
-      _commands.canvas = null;
+      _commands.end();
     }
     return recorder.endRecording();
   }

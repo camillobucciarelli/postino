@@ -1,5 +1,6 @@
 #include "render_table.h"
 #include "document.h"
+#include "document_container.h"
 #include "iterators.h"
 
 
@@ -499,6 +500,7 @@ void litehtml::render_item_table::draw_children(uint_ptr hdc, pixel_t x, pixel_t
 {
     if (!m_grid) return;
 
+    const bool clipped = set_overflow_clip(x, y); // PATCH postino
     position pos = m_pos;
     pos.x += x;
     pos.y += y;
@@ -529,6 +531,7 @@ void litehtml::render_item_table::draw_children(uint_ptr hdc, pixel_t x, pixel_t
             }
         }
     }
+    if (clipped) src_el()->get_document()->container()->del_clip();
 }
 
 litehtml::pixel_t litehtml::render_item_table::get_draw_vertical_offset()

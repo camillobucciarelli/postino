@@ -52,4 +52,39 @@ void main() {
     await tester.pumpWidget(view('${'<table width="600"><tr><td>' * 24}x', 400));
     expect(find.text('ripiego layout'), findsOneWidget);
   });
+
+  for (final css in ['width:1e39px', 'position:absolute;left:9999px']) {
+    testWidgets('contenuto di larghezza assurda ($css) → errorBuilder', (tester) async {
+      await tester.pumpWidget(view('<div style="$css">x</div>', 360));
+      expect(find.text('ripiego layout'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('un\'email larga si rimpicciolisce: media query della colonna, tocco sul link giusto', (tester) async {
+    final taps = <String>[];
+    const cell = 'width="300" height="100" style="padding:0"';
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: LitehtmlView(
+            html:
+                '<style>body{margin:0}@media (max-width:480px){h1{display:none}}</style><h1>titolo</h1>'
+                '<table width="600" cellspacing="0"><tr>'
+                '<td $cell><a href="a" style="display:block;height:100px">a</a></td>'
+                '<td $cell><a href="b" style="display:block;height:100px">b</a></td></tr></table>',
+            width: 300,
+            onLinkTap: taps.add,
+            errorBuilder: (context, error) => Text('ripiego ${error.failure.name}'),
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(LitehtmlView)), const Size(300, 50));
+    await tester.tapAt(const Offset(100, 25));
+    await tester.tapAt(const Offset(200, 25));
+    expect(taps, ['a', 'b']);
+  });
 }

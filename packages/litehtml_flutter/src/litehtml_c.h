@@ -120,12 +120,13 @@ typedef struct lh_doc lh_doc;
 // scrive l'esito in `status`.
 LH_EXPORT lh_doc *lh_create(const char *html, size_t length, float width,
                             float text_scale, const lh_callbacks *cb, int32_t *status);
-// Layout alla larghezza data, con le media query valutate per `media_width`;
-// restituisce l'altezza del contenuto, -1 se il
+// Layout alla larghezza data, con le media query valutate per `media_width`
+// e le immagini larghe al più `image_width`; restituisce l'altezza del contenuto, -1 se il
 // layout fallisce (eccezione o budget di lavoro esaurito). Dopo un errore il
 // documento resta inutilizzabile: lh_render restituisce -1, lh_draw non fa
 // nulla.
-LH_EXPORT float lh_render(lh_doc *doc, float width, float media_width);
+LH_EXPORT float lh_render(lh_doc *doc, float width, float media_width,
+                          float image_width);
 // Larghezza del contenuto dell'ultimo layout: oltre `width` se qualcosa sborda.
 LH_EXPORT float lh_content_width(lh_doc *doc);
 // Emette i comandi di disegno per tutto il documento.

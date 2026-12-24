@@ -23,7 +23,7 @@ void litehtml::el_body::parse_attributes()
 	}
 	if(const char* str = get_attr("background"))
 	{
-		m_style.add_property(_background_image_, string("url('") + str + "')");
+		map_to_background_property(str);
 	}
 	html_tag::parse_attributes();
 }

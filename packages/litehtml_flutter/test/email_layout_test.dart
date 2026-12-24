@@ -11,14 +11,21 @@ import 'package:litehtml_flutter/litehtml_flutter.dart';
 
 typedef _Laid = ({double height, double contentWidth, Map<String, ui.Rect> words, List<String> sources});
 
-_Laid _lay(String body, double width, {double textScale = 1, double? mediaWidth, bool quirks = false}) {
+_Laid _lay(
+  String body,
+  double width, {
+  double textScale = 1,
+  double? mediaWidth,
+  double? imageWidth,
+  bool quirks = false,
+}) {
   final doc = LitehtmlDocument(
     '${quirks ? '' : '<!DOCTYPE html>'}<body style="margin:0">$body</body>',
     width,
     textScale: textScale,
   );
   addTearDown(doc.dispose);
-  final height = doc.layout(width, mediaWidth: mediaWidth);
+  final height = doc.layout(width, mediaWidth: mediaWidth, imageWidth: imageWidth);
   return (
     height: height,
     contentWidth: doc.contentWidth,
@@ -70,6 +77,17 @@ void main() {
       final w = _lay('<div style="text-align:center"><table width="100" $_bare><tr><td>x</td></tr></table></div>', 300);
       expect(w.words['x']!.left, lessThan(100));
     });
+  });
+
+  test('align vale anche per titoli e gruppi di righe; un <th> è centrato se nessuno dice altro', () {
+    expect(_lay('<h1 align="center" style="font-size:16px">x</h1>', 116).words['x']!.left, 50);
+    String table(String group, String cell, [String style = '']) =>
+        '<table width="116" $_bare style="$style"><$group><tr><$cell>x</$cell></tr></tbody></table>';
+    double left(String html) => _lay(html, 116).words['x']!.left;
+    expect(left(table('tbody align="center"', 'td')), 50);
+    expect(left(table('tbody', 'th')), 50);
+    expect(left(table('tbody align="left"', 'th')), 0);
+    expect(left(table('tbody', 'th', 'text-align:left')), 0);
   });
 
   group('colonne', () {
@@ -126,6 +144,16 @@ void main() {
       expect(laid.contentWidth, greaterThanOrEqualTo(330));
     });
 
+    test('immagini larghe con un margine a fianco: niente sborda dalla larghezza misurata', () {
+      const img = '<img src="a" width="600" height="60">';
+      const gutters =
+          '<table width="100%" $_bare><tr><td width="20"><img src="b" width="20" height="1"></td><td>$img</td>'
+          '<td width="20"><img src="b" width="20" height="1"></td></tr></table>';
+      final needed = _lay(gutters, 360).contentWidth;
+      expect(needed, greaterThan(360));
+      expect(_lay(gutters, needed, mediaWidth: 360, imageWidth: 360).contentWidth, needed);
+    });
+
     test('un indirizzo lungo va a capo invece di allargare', () {
       expect(_lay('https://example.com/${'abc123' * 20}', 200).contentWidth, 200);
     });
@@ -153,6 +181,23 @@ void main() {
       expect(_lay(html, 200).words['x']!.width, 30);
     });
 
+    test('i doctype di HTML 3.2 e 4 senza indirizzo valgono come nessun doctype', () {
+      double size(String doctype) {
+        final doc = LitehtmlDocument(
+          '$doctype<div style="font-size:30px"><table $_bare><tr><td>x</td></tr></table></div>',
+          200,
+        );
+        addTearDown(doc.dispose);
+        doc.layout(200);
+        return doc.content().fragments.first.rect.width;
+      }
+
+      expect(size('<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">'), 16);
+      expect(size('<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">'), 16);
+      const loose = 'http://www.w3.org/TR/html4/loose.dtd';
+      expect(size('<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "$loose">'), 30);
+    });
+
     test('text-transform vale anche per le lettere accentate', () {
       expect(_lay('<p style="text-transform:uppercase">più ÿ š</p>', 300).words.keys.join(' '), 'PIÙ Ÿ Š');
       expect(_lay('<p style="text-transform:lowercase">PIÙ ΑΣ Ж</p>', 300).words.keys.join(' '), 'più ασ ж');
@@ -176,6 +221,23 @@ void main() {
       // 32 px a carattere, 13 per riga: «punti guadag» ci starebbe, ma «guadagnato» si spezzerebbe.
       final words = _lay('punti guadagnato', 420, textScale: 2).words;
       expect(words['guadagnato']!.top, greaterThan(words['punti']!.top));
+    });
+
+    test('ingrandita, una parola resta intera se la tabella ha posto per lei', () {
+      const html =
+          '<table width="600" $_bare><tr><td>Informazioni</td><td>una frase con molte parole che va a capo</td>'
+          '</tr></table>';
+      final laid = _lay(html, 600, textScale: 2);
+      expect(laid.contentWidth, 600);
+      expect(laid.words.keys, contains('Informazioni'));
+    });
+
+    test('capitalize non tocca i pezzi interni di una parola divisa', () {
+      const html = '<p style="text-transform:capitalize">comunicazione</p>';
+      final doc = LitehtmlDocument('<!DOCTYPE html>$html', 220, textScale: 2);
+      addTearDown(doc.dispose);
+      doc.layout(220);
+      expect(doc.content().plainText, 'Comunicazione');
     });
 
     test('ingrandito, una parola più larga della colonna va a capo e si copia intera', () {
@@ -220,6 +282,54 @@ void main() {
         _red,
         _blue,
       ]);
+    });
+
+    test('un gradiente radiale parte dal centro', () async {
+      final c = await _colors('<div style="height:100px;background:radial-gradient(circle,#f00,#00f)"></div>', [
+        (50, 50),
+        (1, 1),
+        (1, 50),
+      ]);
+      expect((c[0] >> 16) & 0xFF, greaterThan(240));
+      expect(c[1] & 0xFF, greaterThan(240));
+      expect(c[2] & 0xFF, inInclusiveRange(150, 200));
+    });
+
+    test('lati diversi con angoli arrotondati seguono la curva', () async {
+      const html =
+          '<div style="height:60px;border:2px solid #00f;border-top:10px solid #f00;border-radius:30px"></div>';
+      final c = await _colors(html, [(1, 1), (50, 5), (12, 12), (1, 40), (50, 40)]);
+      expect(c, [0, _red, _red, _blue, 0]);
+    });
+
+    test('una tabella con overflow:hidden e angoli arrotondati ritaglia le celle', () async {
+      const html =
+          '<table width="100" $_bare style="border-radius:30px;overflow:hidden"><tr><td height="100" bgcolor="#ff0000">'
+          '</td></tr></table>';
+      expect(await _colors(html, [(2, 2), (50, 50)]), [0, _red]);
+    });
+
+    test('uno sfondo di 1 px in molti blocchi è un comando per blocco', () async {
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder).drawColor(const ui.Color(_red), ui.BlendMode.src);
+      final dot = await recorder.endRecording().toImage(1, 1);
+      final doc = LitehtmlDocument('<style>div{background:url(a);height:64px}</style>${'<div></div>' * 500}', 360);
+      addTearDown(doc.dispose);
+      doc
+        ..layout(360)
+        ..setImage('a', dot);
+      final picture = doc.record();
+      expect(picture.approximateBytesUsed, lessThan(2 * 1024 * 1024));
+      picture.dispose();
+    });
+
+    test('oltre il tetto dei tratti un bordo si disegna pieno', () async {
+      // 19995 punti su 20000: ai 6 tratti del bordo dopo non ne restano abbastanza.
+      const spent = '<div style="position:absolute;left:0;top:200px;width:1px;height:39990px;border-left:1px dotted">';
+      final row = await _colors('$spent</div><div style="position:relative;border-top:4px dashed #f00"></div>', [
+        for (var x = 10; x < 60; x++) (x, 2),
+      ]);
+      expect(row, everyElement(_red));
     });
 
     test('un bordo tratteggiato lascia vuoti', () async {

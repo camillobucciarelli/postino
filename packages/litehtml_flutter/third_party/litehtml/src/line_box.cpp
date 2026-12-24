@@ -219,21 +219,29 @@ litehtml::pixel_t litehtml::line_box::calc_va_baseline(const va_context& current
 // parola è la prima della riga: allora si spezza dov'è.
 std::list< std::unique_ptr<litehtml::line_box_item> > litehtml::line_box::take_back_word()
 {
+	std::list< std::unique_ptr<line_box_item> > word;
+	word.splice(word.end(), m_items, last_word(), m_items.end());
+	for(const auto& item : word) m_width -= item->width();
+	return word;
+}
+
+bool litehtml::line_box::can_take_back_word() const
+{
+	return last_word() != m_items.end();
+}
+
+std::list< std::unique_ptr<litehtml::line_box_item> >::const_iterator litehtml::line_box::last_word() const
+{
 	auto is_text = [](const std::unique_ptr<line_box_item>& item) { return item->get_type() == line_box_item::type_text_part; };
 	auto start = m_items.end();
 	while(start != m_items.begin())
 	{
 		auto item = std::prev(start);
-		if(!is_text(*item)) return {};
+		if(!is_text(*item)) return m_items.end();
 		start = item;
 		if(!(*item)->get_el()->src_el()->is_word_continuation()) break;
 	}
-	if(std::none_of(m_items.begin(), start, is_text)) return {};
-
-	std::list< std::unique_ptr<line_box_item> > word;
-	word.splice(word.end(), m_items, start, m_items.end());
-	for(const auto& item : word) m_width -= item->width();
-	return word;
+	return std::none_of(m_items.begin(), start, is_text) ? m_items.end() : start;
 }
 
 std::list< std::unique_ptr<litehtml::line_box_item> > litehtml::line_box::finish(bool last_box, const containing_block_context &containing_block_size)
@@ -372,6 +380,7 @@ std::list< std::unique_ptr<litehtml::line_box_item> > litehtml::line_box::finish
 	current_context.line_height = m_default_line_height.computed_value;
 
 	m_rendered_width.reset();
+	pixel_t word_width = 0;
 
 	struct items_dimensions
 	{
@@ -405,7 +414,10 @@ std::list< std::unique_ptr<litehtml::line_box_item> > litehtml::line_box::finish
 	{
 		// Apply text-align-justify
 		m_rendered_width.natural_width += lbi->get_rendered_min_width();
-		m_rendered_width.min_width		= std::max(m_rendered_width.min_width, lbi->get_rendered_min_width());
+		// PATCH postino: i pezzi di una parola che non si spezza valgono insieme.
+		const bool joined = !render_break_words && lbi->get_el()->src_el()->is_word_continuation();
+		word_width = joined ? word_width + lbi->get_rendered_min_width() : lbi->get_rendered_min_width();
+		m_rendered_width.min_width		= std::max(m_rendered_width.min_width, word_width);
 		if (spacing_x != 0 && counter)
 		{
 			cixx += offj;
@@ -907,11 +919,8 @@ std::list< std::unique_ptr<litehtml::line_box_item> > litehtml::line_box::new_wi
         }
         if(remove_begin != m_items.end())
         {
-			while(remove_begin != m_items.end())
-			{
-				ret_items.emplace_back(std::move(*remove_begin));
-			}
-            m_items.erase(remove_begin, m_items.end());
+			// PATCH postino: il ciclo originale non avanzava mai e riempiva la memoria.
+			ret_items.splice(ret_items.end(), m_items, remove_begin, m_items.end());
         }
     }
 	return ret_items;

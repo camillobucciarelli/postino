@@ -35,14 +35,20 @@ Layout delle email, verificate confrontando le stesse email con Chrome a 360 e 7
 - src/document.cpp, include/litehtml/master_css.h: le tabelle non ereditano il testo solo in quirks mode;
   <hr> grigio.
 - src/el_body.cpp, src/el_table.cpp: bgcolor, text e background di <body>, background di <table>.
+- src/css_properties.cpp: <th> centrato se nessun antenato dichiara un allineamento.
+- src/document.cpp: align su h1-h6, tbody, thead e tfoot.
+- src/render_item.cpp, src/render_table.cpp: overflow diverso da visible ritaglia anche le tabelle.
+- src/render_image.cpp, src/document.cpp: tetto delle immagini scelto da chi chiede il layout (image_width).
 
 Testo:
 - include/litehtml/document_container.h, src/css_properties.cpp: text_scale() ingrandisce dimensione,
   interlinea e spaziatura; un'altezza fissa in px diventa minima se il testo è ingrandito.
 - include/litehtml/{string_id,css_properties,font_description}.h, src/style.cpp: letter-spacing.
 - include/litehtml/{document_container,element,el_text,line_box}.h, src/document.cpp, src/line_box.cpp,
-  src/render_inline_context.cpp: word_continues(), una parola lunga divisa in pezzi dal wrapper va a capo
-  intera e si spezza solo se da sola non sta sulla riga.
+  src/render_inline_context.cpp: word_continues(), una parola lunga divisa in pezzi dal wrapper resta
+  intera; document::render rifà il layout spezzandola (render_break_words) solo se il documento sborda.
+- src/el_text.cpp: capitalize solo sul primo pezzo di una parola.
+- src/gumbo/parser.c: i doctype vecchi si riconoscono dal prefisso (era un confronto intero: mai quirks).
 
 Sicurezza su HTML non fidato (#383; misure in docs/research/litehtml-spike.md §9):
 - include/litehtml/css_parser.h, src/css_parser.cpp: al più kMaxCssNesting (32) blocchi e
@@ -62,6 +68,8 @@ Sicurezza su HTML non fidato (#383; misure in docs/research/litehtml-spike.md §
 - include/litehtml/table.h, src/table.cpp, src/document.cpp: colspan 1..1000 e rowspan 1..65534
   come nello standard (0 e negativi facevano leggere colonne a indice negativo); budget di 500000
   celle per documento (table_too_large); is_rowspanned O(1) invece che quadratico.
+
+- src/line_box.cpp: new_width() non avanzava e riempiva la memoria (clear + float accanto a testo).
 
 Il wrapper (src/litehtml_c.cpp) rifiuta l'HTML oltre LH_MAX_HTML_BYTES (4 MiB) e cattura le
 eccezioni di litehtml: lh_create/lh_render restituiscono un errore, mai un crash.

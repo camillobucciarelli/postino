@@ -29,8 +29,11 @@ namespace litehtml
     extern thread_local long render_calls_left;
 	// PATCH postino: numero di document::render, per le misure valide un solo layout.
 	extern thread_local unsigned long render_pass;
-	// PATCH postino: larghezza chiesta a document::render, per il tetto delle immagini.
+	// PATCH postino: tetto della larghezza delle immagini, vedi document::render.
 	extern thread_local pixel_t render_max_width;
+	// PATCH postino: se le parole divise in pezzi (document_container::word_continues) si spezzano: solo quando intere
+	// farebbero sbordare il documento.
+	extern thread_local bool render_break_words;
 
     class render_item : public std::enable_shared_from_this<render_item>
     {
@@ -502,6 +505,8 @@ namespace litehtml
 		virtual void clear_inline_boxes() {};
         void draw_stacking_context( uint_ptr hdc, pixel_t x, pixel_t y, const position* clip, bool with_positioned );
         virtual void draw_children( uint_ptr hdc, pixel_t x, pixel_t y, const position* clip, draw_flag flag, int zindex );
+        // PATCH postino: ritaglia sull'area di chi ha overflow non visible; true se poi serve del_clip().
+        bool set_overflow_clip(pixel_t x, pixel_t y);
         virtual pixel_t get_draw_vertical_offset() { return 0; }
         virtual std::shared_ptr<element> get_child_by_point(pixel_t x, pixel_t y, pixel_t client_x, pixel_t client_y, draw_flag flag, int zindex,
         	const std::function<bool(const std::shared_ptr<render_item>&)>& check);

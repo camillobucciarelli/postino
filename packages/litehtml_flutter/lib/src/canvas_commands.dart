@@ -8,7 +8,18 @@ import 'font_set.dart';
 
 /// Esegue sul `Canvas` corrente i comandi di disegno emessi da litehtml.
 class CanvasCommands(final FontSet _fonts) {
-  ui.Canvas? canvas;
+  ui.Canvas? _canvas;
+
+  /// Tratti ancora disponibili per i bordi a punti o tratti di questo disegno.
+  var _dashesLeft = 0;
+
+  /// Il disegno che segue va su [canvas], fino a [end].
+  void begin(ui.Canvas canvas) {
+    _canvas = canvas;
+    _dashesLeft = _maxDashes;
+  }
+
+  void end() => _canvas = null;
 
   /// Immagini caricate per `src`; quelle che mancano sono rettangoli grigi.
   final images = <String, ui.Image>{};
@@ -18,11 +29,11 @@ class CanvasCommands(final FontSet _fonts) {
   void drawText(String text, int font, int color, LhRect pos) {
     final (paragraph, baseline) = _fonts.paragraph(text, font, ui.Color(color));
     final y = pos.y + pos.h - _fonts.descent(font) - baseline;
-    canvas!.drawParagraph(paragraph, ui.Offset(pos.x, y));
+    _canvas!.drawParagraph(paragraph, ui.Offset(pos.x, y));
   }
 
   void fillRect(LhRect rect, LhRect clip, Pointer<Float> radii, int color) {
-    final c = canvas!;
+    final c = _canvas!;
     final r = _rect(rect);
     final clipRect = _rect(clip);
     final paint = ui.Paint()..color = ui.Color(color);
@@ -50,11 +61,25 @@ class CanvasCommands(final FontSet _fonts) {
         c.drawRect(tile, ui.Paint()..color = _imageGrey);
         return;
       }
-      final source = ui.Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
       final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
-      for (final r in _tiles(tile, area, layer.repeat)) {
-        c.drawImageRect(image, source, r, paint);
+      if (layer.repeat == 0) {
+        final source = ui.Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
+        c.drawImageRect(image, source, tile, paint);
+        return;
       }
+      // Un solo rettangolo qualunque sia il numero di copie: il contenuto non è fidato e il disegno gira sull'isolate UI.
+      final toTile = Float64List(16)
+        ..[0] = tile.width / image.width
+        ..[5] = tile.height / image.height
+        ..[10] = 1
+        ..[12] = tile.left
+        ..[13] = tile.top
+        ..[15] = 1;
+      const repeated = ui.TileMode.repeated;
+      paint.shader = ui.ImageShader(image, repeated, repeated, toTile, filterQuality: ui.FilterQuality.medium);
+      final x = layer.repeat & lhRepeatX != 0 ? area : tile;
+      final y = layer.repeat & lhRepeatY != 0 ? area : tile;
+      c.drawRect(ui.Rect.fromLTRB(x.left, y.top, x.right, y.bottom), paint);
     });
   }
 
@@ -92,7 +117,7 @@ class CanvasCommands(final FontSet _fonts) {
     final area = _rect(layer.clip).intersect(_rect(layer.box));
     if (area.isEmpty || tile.isEmpty) return;
     final radii = [for (var i = 0; i < 8; i++) layer.radii[i]];
-    final c = canvas!
+    final c = _canvas!
       ..save()
       ..clipRect(area);
     if (radii.any((r) => r > 0)) c.clipRRect(_rounded(_rect(layer.box), radii));
@@ -100,31 +125,10 @@ class CanvasCommands(final FontSet _fonts) {
     c.restore();
   }
 
-  /// Le copie di [tile] che toccano [area]. Oltre [_maxTiles] per lato (immagine di 1 px in un'area enorme) il passo si
-  /// allarga: il contenuto non è fidato e il disegno gira sull'isolate UI.
-  static Iterable<ui.Rect> _tiles(ui.Rect tile, ui.Rect area, int repeat) sync* {
-    (double, double, int) axis(double start, double size, double from, double to, bool repeats) {
-      if (!repeats) return (start, size, 1);
-      final first = start + ((from - start) / size).floor() * size;
-      final count = ((to - first) / size).ceil();
-      return count <= _maxTiles ? (first, size, count) : (first, (to - first) / _maxTiles, _maxTiles);
-    }
-
-    final (x, w, nx) = axis(tile.left, tile.width, area.left, area.right, repeat & lhRepeatX != 0);
-    final (y, h, ny) = axis(tile.top, tile.height, area.top, area.bottom, repeat & lhRepeatY != 0);
-    for (var j = 0; j < ny; j++) {
-      for (var i = 0; i < nx; i++) {
-        yield ui.Rect.fromLTWH(x + i * w, y + j * h, w, h);
-      }
-    }
-  }
-
-  static const _maxTiles = 64;
-
-  /// Bordi per lato; con raggi e quattro lati uguali un anello arrotondato.
-  // ponytail: double, groove… disegnati pieni; lati diversi con raggi senza curve.
+  /// Bordi per lato; con i raggi, dentro l'anello arrotondato.
+  // ponytail: double, groove… disegnati pieni; lati diversi a punti o tratti con raggi senza curve.
   void drawBorders(LhBorders b) {
-    final c = canvas!;
+    final c = _canvas!;
     final box = _rect(b.box);
     final sides = [b.left, b.top, b.right, b.bottom];
     bool visible(LhBorder s) => s.width > 0 && s.style > 1; // 0 none, 1 hidden
@@ -164,10 +168,60 @@ class CanvasCommands(final FontSet _fonts) {
       }
     }
 
+    if (hasRadius && !sides.any((s) => visible(s) && _isBroken(s.style))) {
+      _drawRing(b, box, [for (final s in sides) visible(s) ? s.width : 0]);
+      return;
+    }
     side(b.top, ui.Rect.fromLTWH(box.left, box.top, box.width, b.top.width));
     side(b.bottom, ui.Rect.fromLTWH(box.left, box.bottom - b.bottom.width, box.width, b.bottom.width));
     side(b.left, ui.Rect.fromLTWH(box.left, box.top, b.left.width, box.height));
     side(b.right, ui.Rect.fromLTWH(box.right - b.right.width, box.top, b.right.width, box.height));
+  }
+
+  /// Lati diversi con angoli arrotondati: ogni lato è un trapezio (gli angoli si dividono sulla diagonale fra bordo
+  /// esterno e interno) ritagliato sull'anello. [widths]: sinistra, alto, destra, basso.
+  void _drawRing(LhBorders b, ui.Rect box, List<double> widths) {
+    final [left, top, right, bottom] = widths;
+    final radii = [for (var i = 0; i < 8; i++) b.radii[i]];
+    double less(double radius, double width) => math.max(0, radius - width);
+    final inner = ui.Rect.fromLTRB(
+      box.left + left,
+      box.top + top,
+      math.max(box.left + left, box.right - right),
+      math.max(box.top + top, box.bottom - bottom),
+    );
+    final ring = ui.Path()
+      ..fillType = ui.PathFillType.evenOdd
+      ..addRRect(_rounded(box, radii))
+      ..addRRect(
+        _rounded(inner, [
+          less(radii[0], left), less(radii[1], top), //
+          less(radii[2], right), less(radii[3], top),
+          less(radii[4], right), less(radii[5], bottom),
+          less(radii[6], left), less(radii[7], bottom),
+        ]),
+      );
+    final c = _canvas!
+      ..save()
+      ..clipPath(ring);
+    // Le diagonali si allungano finché i due trapezi opposti non si toccano.
+    final scale = math.min(
+      left + right > 0 ? box.width / (left + right) : double.infinity,
+      top + bottom > 0 ? box.height / (top + bottom) : double.infinity,
+    );
+    final tl = ui.Offset(box.left + left * scale, box.top + top * scale);
+    final tr = ui.Offset(box.right - right * scale, box.top + top * scale);
+    final br = ui.Offset(box.right - right * scale, box.bottom - bottom * scale);
+    final bl = ui.Offset(box.left + left * scale, box.bottom - bottom * scale);
+    void side(LhBorder s, double width, List<ui.Offset> points) {
+      if (width > 0) c.drawPath(ui.Path()..addPolygon(points, true), ui.Paint()..color = ui.Color(s.color));
+    }
+
+    side(b.top, top, [box.topLeft, box.topRight, tr, tl]);
+    side(b.bottom, bottom, [box.bottomRight, box.bottomLeft, bl, br]);
+    side(b.left, left, [box.bottomLeft, box.topLeft, tl, bl]);
+    side(b.right, right, [box.topRight, box.bottomRight, br, tr]);
+    c.restore();
   }
 
   static bool _isBroken(int style) => style == _dotted || style == _dashed;
@@ -176,7 +230,8 @@ class CanvasCommands(final FontSet _fonts) {
   static const _dotted = 2;
   static const _dashed = 3;
 
-  /// Il contorno [path] a punti o a tratti, al più [_maxDashes] per lato (contenuto non fidato).
+  /// Il contorno [path] a punti o a tratti, finché ne restano ([_maxDashes] per disegno: il contenuto non è
+  /// fidato), poi pieno.
   void _drawBroken(ui.Path path, LhBorder border) {
     final w = border.width;
     final dotted = border.style == _dotted;
@@ -189,23 +244,28 @@ class CanvasCommands(final FontSet _fonts) {
     final on = dotted ? (w > 2 ? 0.01 : w) : math.max(2 * w, 3);
     final step = dotted ? 2 * w : 2 * on;
     for (final metric in path.computeMetrics()) {
-      final count = (metric.length / step).round().clamp(1, _maxDashes);
+      final count = math.max(1, (metric.length / step).round());
+      if (count > _dashesLeft) {
+        _canvas!.drawPath(path, paint);
+        return;
+      }
+      _dashesLeft -= count;
       final gap = metric.length / count;
       for (var i = 0; i < count; i++) {
-        canvas!.drawPath(metric.extractPath(i * gap, i * gap + math.min(on, gap)), paint);
+        _canvas!.drawPath(metric.extractPath(i * gap, i * gap + math.min(on, gap)), paint);
       }
     }
   }
 
-  static const _maxDashes = 1000;
+  static const _maxDashes = 20000;
 
   void setClip(LhRect rect, Pointer<Float> radii) {
-    final c = canvas!..save();
+    final c = _canvas!..save();
     final r = _rect(rect);
     _isZero(radii) ? c.clipRect(r) : c.clipRRect(_rrect(r, radii));
   }
 
-  void delClip() => canvas!.restore();
+  void delClip() => _canvas!.restore();
 
   static ui.Rect _rect(LhRect r) => ui.Rect.fromLTWH(r.x, r.y, r.w, r.h);
 

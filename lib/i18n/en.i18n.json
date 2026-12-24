@@ -284,7 +284,22 @@
     "syncRegenerateMessage": "Postino makes a new key and encrypts the settings on Drive with it. The other devices will have to be paired again.",
     "syncRegenerateNote": "If the settings on Drive can be read, they are merged with this device's first. If they cannot (key lost or file damaged), they are replaced by this device's: what was on Drive and is not here is lost.",
     "syncRegenerateConfirm": "Regenerate",
-    "syncRegenerateCancel": "Cancel"
+    "syncRegenerateCancel": "Cancel",
+    "fileSection": "Export and import",
+    "fileExport": "Export settings…",
+    "fileExportSubtitle": "Save Postino's settings to a file",
+    "fileImport": "Import settings…",
+    "fileImportSubtitle": "Merges an exported file into this device's settings",
+    "fileBody": "The file is not encrypted: it holds the Accounts' addresses and the automatic labels, never passwords or sign-ins. After the import, new Accounts must be reconnected.",
+    "fileExported": "Settings exported",
+    "fileExportFailed": "Export failed. Try again.",
+    "fileImported": {
+      "zero": "Nothing to import: the settings here are already up to date",
+      "one": "$n entry imported",
+      "other": "$n entries imported"
+    },
+    "fileImportFailed": "Import failed",
+    "fileImportFailedBody": "The file cannot be read or holds no Postino settings. This device's settings have not changed."
   },
   "segnalazione": {
     "action": "Report a problem",

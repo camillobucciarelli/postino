@@ -36,6 +36,8 @@ void main() {
     testWidgets('${locale.languageCode}: «$label» opens $url', (tester) async {
       final h = await _start(tester, locale);
       await tester.scrollUntilVisible(_link, 100);
+      await tester.ensureVisible(_link);
+      await tester.pumpAndSettle();
       expect(
         tester.getSemantics(_link),
         matchesSemantics(label: label, isButton: true, isFocusable: true, hasTapAction: true, hasFocusAction: true),

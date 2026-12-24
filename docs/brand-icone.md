@@ -61,7 +61,7 @@ fallback PNG dello script diventerebbe codice morto. Decisione aperta in #268.
 
 Il fondo adattivo Android (`drawable/ic_launcher_background.xml`) e il verderame dello splash (`values/colors.xml`, `LaunchScreen.storyboard`) sono scritti a mano: se cambiano i colori in `assets/brand/`, aggiornarli.
 
-Il sito (`site/`) usa questi stessi file: `release.yml` (job `site`) pubblica `icon.svg` (logo) e `icon-small.svg` (favicon) in `brand/` sul bucket, senza copie.
+Il sito (`site/`) usa questi stessi file: `tool/ci/site.sh` copia `icon.svg` (logo) e `icon-small.svg` (favicon) in `brand/`, e `release.yml` (job `site`) li pubblica: nessuna copia nel repository.
 
 Splash nativo: statico, la busta chiusa (`mark-closed.svg`) su verderame, identica al fotogramma a 0 ms dell'animazione, così il passaggio all'animazione non ha salti. Se cambia la posa a 0 ms del painter, aggiornare `mark-closed.svg` (il golden `brand_mark_closed` lo mostra). macOS non ha launch screen.
 

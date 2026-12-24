@@ -93,9 +93,9 @@ class PostinoSettingsDao(super.attachedDatabase)
         .watchSingle();
   }
 
-  /// Takes the copies from elsewhere that win over the one here, as already uploaded.
-  /// Checked again here, so a local write that came meanwhile is never overwritten.
-  Future<void> applyRemote(Iterable<SettingsEntry> remote) => transaction(() async {
+  /// Takes the copies from elsewhere that win over the one here, as already uploaded, or still to upload with [dirty]
+  /// (an imported file, #143). Checked again here, so a local write that came meanwhile is never overwritten.
+  Future<void> applyRemote(Iterable<SettingsEntry> remote, {bool dirty = false}) => transaction(() async {
     for (final e in remote) {
       final old = await _row(e.key);
       // An exact tie goes to the remote copy (see mergeSettings).
@@ -107,7 +107,7 @@ class PostinoSettingsDao(super.attachedDatabase)
           updatedAt: e.updatedAt,
           deviceId: e.deviceId,
           deleted: Value(e.deleted),
-          dirty: false,
+          dirty: dirty,
         ),
       );
     }

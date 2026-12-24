@@ -284,7 +284,22 @@
     "syncRegenerateMessage": "Postino crea una chiave nuova e cifra con quella le Impostazioni su Drive. Gli altri dispositivi dovranno essere abbinati di nuovo.",
     "syncRegenerateNote": "Se le Impostazioni su Drive si leggono, prima vengono unite a quelle di questo dispositivo. Se non si leggono (chiave persa o file danneggiato), vengono sostituite da quelle di questo dispositivo: quello che c'era su Drive e non è qui va perso.",
     "syncRegenerateConfirm": "Rigenera",
-    "syncRegenerateCancel": "Annulla"
+    "syncRegenerateCancel": "Annulla",
+    "fileSection": "Esporta e importa",
+    "fileExport": "Esporta Impostazioni…",
+    "fileExportSubtitle": "Salva le Impostazioni di Postino in un file",
+    "fileImport": "Importa Impostazioni…",
+    "fileImportSubtitle": "Unisce un file esportato alle Impostazioni di questo dispositivo",
+    "fileBody": "Il file non è cifrato: contiene gli indirizzi degli Account e le Etichette automatiche, mai password o accessi. Dopo l'importazione gli Account nuovi vanno ricollegati.",
+    "fileExported": "Impostazioni esportate",
+    "fileExportFailed": "Esportazione non riuscita. Riprova.",
+    "fileImported": {
+      "zero": "Nessuna voce da importare: le Impostazioni qui sono già aggiornate",
+      "one": "Importata $n voce",
+      "other": "Importate $n voci"
+    },
+    "fileImportFailed": "Importazione non riuscita",
+    "fileImportFailedBody": "Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate."
   },
   "segnalazione": {
     "action": "Segnala un problema",

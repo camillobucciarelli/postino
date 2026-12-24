@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- Pubblicata come en/index.html nel bucket da release.yml (job download); __VERSION__ è sostituito lì.
-     Gemella italiana: ../index.html. Controllata da tool/release/download_check.sh. -->
+<!-- Pubblicata come en/index.html nel bucket da site.yml, a ogni push: qui niente segnaposto della versione.
+     Gemella italiana: ../index.html. Controllata da tool/ci/download_check.sh. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -30,7 +30,7 @@
   <li><a href="support.html">Support</a></li>
   <li><a href="../index.html" hreflang="it" lang="it">Italiano</a></li>
   <li><a class="sponsor" href="https://buymeacoffee.com/camillobucciarelli" rel="noopener noreferrer"><span aria-hidden="true">☕</span> Buy me a coffee</a></li>
-  <li><a class="pulsante" href="#scarica">Download</a></li>
+  <li><a class="pulsante" href="download.html">Download</a></li>
 </ul>
 </nav>
 </div>
@@ -42,10 +42,10 @@
 <h1>All your email in one place.</h1>
 <p class="attacco">An email client that brings all your email accounts together in one place, fast even offline.</p>
 <div class="pulsanti grandi">
-  <a class="pulsante" href="#scarica"><span class="icona i-download" aria-hidden="true"></span>Download Postino</a>
+  <a class="pulsante" href="download.html"><span class="icona i-download" aria-hidden="true"></span>Download Postino</a>
   <a class="secondario" href="../guida/index.html" hreflang="it">Read the guide (in Italian)</a>
 </div>
-<p class="nota">Free · macOS, Android, iPhone and iPad · Version __VERSION__</p>
+<p class="nota">Free · macOS, Android, iPhone and iPad</p>
 <div class="schermate">
   <div class="finestra"><img src="../img/ipad-posta-unificata-en.png" width="1600" height="1000" alt="Postino full screen: sidebar, Unified Inbox with two accounts and an open conversation with an attached PDF"></div>
   <img class="telefono" src="../img/iphone-conversazione-en.png" width="560" height="1217" alt="Postino on iPhone: a conversation with remote images blocked and an attached PDF">
@@ -150,35 +150,6 @@
 </ul>
 </section>
 
-<section id="scarica" class="wrap sezione scarica">
-<p class="occhiello">Version __VERSION__ · free</p>
-<h2>Download Postino</h2>
-<p>The buttons download version __VERSION__.</p>
-<ul class="schede">
-  <li>
-    <span class="icona dispositivo i-mac" aria-hidden="true"></span>
-    <h3>macOS</h3>
-    <p class="etichetta">Coming to the Mac App Store</p>
-    <p>Open the DMG and drag Postino into the Applications folder. The app is signed by the developer, notarized by Apple and updates itself.</p>
-    <a class="pulsante" href="../macos/__VERSION__/Postino-__VERSION__.dmg" download><span class="icona i-download" aria-hidden="true"></span>Download the DMG</a>
-  </li>
-  <li>
-    <span class="icona dispositivo i-android" aria-hidden="true"></span>
-    <h3>Android</h3>
-    <p>Download the APK from the phone's browser, not from another app's built-in browser, and open it. When Android asks, allow installs from unknown sources.</p>
-    <a class="pulsante" href="../android/__VERSION__/Postino-__VERSION__.apk" download><span class="icona i-download" aria-hidden="true"></span>Download the APK</a>
-  </li>
-  <li>
-    <span class="icona dispositivo i-iphone" aria-hidden="true"></span>
-    <h3>iPhone and iPad</h3>
-    <p class="etichetta">Coming to the App Store</p>
-    <!-- STORE: put the link to Postino on the App Store (iPhone, iPad) and the Mac App Store here at launch (#324). -->
-    <p>The link will appear here at launch. Meanwhile it installs through TestFlight, by invitation.</p>
-    <a class="secondario" href="../guida/index.html" hreflang="it">Installing with TestFlight (in Italian)</a>
-  </li>
-</ul>
-</section>
-
 <div class="wrap due">
 <div>
 <h2>Frequently asked questions</h2>
@@ -190,7 +161,7 @@
 </div>
 <div>
 <h2>Stable links</h2>
-<p class="attenuato">The buttons above stay fixed on __VERSION__. These links always point to the latest version.</p>
+<p class="attenuato">These links always point to the latest version.</p>
 <ul class="versioni">
   <li><a href="../macos/latest/Postino.dmg" download>Postino for macOS (DMG), latest version</a></li>
   <li><a href="../android/latest/Postino.apk" download>Postino for Android (APK), latest version</a></li>
@@ -203,7 +174,7 @@
 <h2>Postino is free to download.</h2>
 <p class="attacco">If you find it useful, you can buy me a coffee.</p>
 <div class="pulsanti grandi">
-  <a class="pulsante" href="#scarica">Download Postino</a>
+  <a class="pulsante" href="download.html">Download Postino</a>
   <a class="secondario" href="https://buymeacoffee.com/camillobucciarelli" rel="noopener noreferrer">Buy me a coffee</a>
 </div>
 </div>

@@ -4,11 +4,11 @@
 # a link to a missing file (relative or absolute on the site's host), Buy me a coffee, Google's policy or ML Kit's
 # disclosure without their rel (while a page without the ML Kit link passes), another page of an allowed host, a mail link other than the guide's privacy contact, wrong
 # lang, missing switch to the twin, lost download or footer link, missing font or license, lost Open Graph meta or
-# a missing or empty og.png, a placeholder on a page
-# published as it is, broken markup, a slip in the download pages, and the same slips in the guide. Since #364: a #fragment with no such id (on this
+# a missing or empty og.png, a placeholder outside
+# the download pages, broken markup, a slip in the download pages, and the same slips in the guide. Since #364: a #fragment with no such id (on this
 # page, another page or the guide), an empty one or one on a file that is not a page, an <img> without alt or size, a
-# file in img/ or icone/ of a type release.yml does not upload, an icon that loads or runs something, an HTML5 tag the
-# check does not know, a page published by the site job (privacy, support, guide) linking an id of another page, an <img> wrapped over two lines without alt; while a fragment to an existing id (also of the
+# file in img/ or icone/ of another type, an icon that loads or runs something, an HTML5 tag the
+# check does not know, an <img> wrapped over two lines without alt; while a fragment to an existing id (also of the
 # guide), a decorative image, another PNG, another clean icon and the known HTML5 tags pass.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -17,7 +17,7 @@ trap 'rm -rf "$tmp"' EXIT
 site=site
 guide=docs/guida-invitati/index.html
 
-tool/release/download_check.sh "$site" "$guide" > /dev/null || { echo "the real site should pass"; exit 1; }
+tool/ci/download_check.sh "$site" "$guide" > /dev/null || { echo "the real site should pass"; exit 1; }
 fails() { # <what> <file in the site, or "guide"> <sed on it, "rm", or "cp:<site file>" to add it as a copy of that>
   rm -rf "$tmp/s"
   cp -R "$site" "$tmp/s"
@@ -28,7 +28,7 @@ fails() { # <what> <file in the site, or "guide"> <sed on it, "rm", or "cp:<site
     sed -E "$3" "$source" > "$target"
     if cmp -s "$source" "$target"; then echo "the sed of '$1' changed nothing"; exit 1; fi
   fi
-  if tool/release/download_check.sh "$tmp/s" "$tmp/guide.html" > /dev/null 2>&1; then echo "should fail: $1"; exit 1; fi
+  if tool/ci/download_check.sh "$tmp/s" "$tmp/guide.html" > /dev/null 2>&1; then echo "should fail: $1"; exit 1; fi
 }
 passes() { # <what> <file in the site> <sed on it, or "cp:<site file>" to add it as a copy of that> [sed on the guide]
   rm -rf "$tmp/s"
@@ -38,7 +38,7 @@ passes() { # <what> <file in the site> <sed on it, or "cp:<site file>" to add it
     sed -E "$3" "$site/$2" > "$tmp/s/$2"
     if cmp -s "$site/$2" "$tmp/s/$2"; then echo "the sed of '$1' changed nothing"; exit 1; fi
   fi
-  tool/release/download_check.sh "$tmp/s" "$tmp/guide.html" > /dev/null || { echo "should pass: $1"; exit 1; }
+  tool/ci/download_check.sh "$tmp/s" "$tmp/guide.html" > /dev/null || { echo "should pass: $1"; exit 1; }
 }
 # Two allowed links on developers.google.com: a page without the ML Kit one is still fine.
 passes "only the policy of the two Google links" privacy.html 's|<a href="https://developers.google.com/ml-kit/android-data-disclosure"[^>]*>([^<]*)</a>|\1|'
@@ -80,20 +80,19 @@ fails "twin support page gone" en/support.html rm
 fails "support link gone from the product page" index.html 's|href="support.html"|href="privacy.html"|'
 fails "support link gone from the privacy page" en/privacy.html 's|href="support.html"|href="privacy.html"|'
 fails "support contact other than the guide's" support.html 's|mailto:camillo@bucciarelli.dev|mailto:support@example.com|'
+fails "placeholder on the product page" index.html 's|<main id="contenuto">|<!-- __BUILD__ -->&|'
+fails "button to the download page gone" en/index.html 's|href="download.html"|href="support.html"|g'
 fails "placeholder on a support page" en/support.html 's|<main id="contenuto" class="articolo">|&__VERSION__|'
 fails "Open Graph image meta gone" index.html 's|<meta property="og:image" [^>]*>||'
 fails "Twitter card meta gone" en/index.html 's|<meta name="twitter:card" [^>]*>||'
 fails "missing Open Graph image" og.png rm
 fails "empty Open Graph image" og.png d
 passes "a link to an id of another page" index.html 's|<li><a href="privacy.html">Informativa|<li><a href="privacy.html#eliminare-i-dati">Informativa|'
-fails "a link to a missing id of this page" index.html 's|<a class="pulsante" href="#scarica">Scarica</a>|<a class="pulsante" href="#scaricare">Scarica</a>|'
+fails "a link to a missing id of this page" index.html 's|<a class="pulsante" href="download.html">Scarica</a>|<a class="pulsante" href="#scaricare">Scarica</a>|'
 fails "a link to a missing id of another page" en/index.html 's|<li><a href="privacy.html">Privacy policy</a>|<li><a href="privacy.html#nope">Privacy policy</a>|'
 fails "a link to a missing id of the guide" index.html 's|<li><a href="guida/index.html">Guida</a>|<li><a href="guida/index.html#macos">Guida</a>|'
 fails "an empty fragment" privacy.html 's|<a class="marchio" href="index.html">|<a class="marchio" href="#">|'
 fails "a fragment on a file that is not a page" index.html 's|src="brand/icon.svg"|src="brand/icon.svg#x"|'
-fails "a site-job page linking an id of the product page" support.html 's|<a class="pulsante" href="index.html">|<a class="pulsante" href="index.html#scarica">|'
-fails "the guide linking an id of the privacy page" guide 's|<a href="mailto:([^"]*)">|<a href="../privacy.html#eliminare-i-dati">x</a> <a href="mailto:\1">|'
-passes "a site-job page linking an id of its own" en/privacy.html 's|<a class="marchio" href="index.html">|<a class="marchio" href="#eliminare-i-dati">|'
 passes "a decorative image" index.html 's|alt="Ricerca su iPhone: da:marta e tre risultati"|alt=""|'
 fails "an image without alt" index.html 's| alt="Ricerca su iPhone: da:marta e tre risultati"||'
 fails "an image without size" en/index.html 's| width="560" height="1217"||'

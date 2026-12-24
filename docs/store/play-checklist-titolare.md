@@ -1,6 +1,6 @@
 # Checklist del titolare · Google Play
 
-Azioni che solo il titolare può fare nella Play Console e nel repo (#345). Le fette 1 (variante «store») e 2 (job `android-store` in `release.yml`) di #345 vanno unite prima del primo caricamento. La checklist Apple è in [checklist-titolare.md](checklist-titolare.md).
+Azioni che solo il titolare può fare nella Play Console e nel repo (#345). La checklist Apple è in [checklist-titolare.md](checklist-titolare.md).
 
 ## 1. Account e app
 
@@ -12,7 +12,7 @@ Azioni che solo il titolare può fare nella Play Console e nel repo (#345). Le f
 
 Decisione del titolare del 16/11/2026 (#345, [ADR 0023](../adr/0023-variante-google-play.md)): Play firma gli APK per gli utenti con la **stessa chiave dell'APK del sito**, così le due build si aggiornano a vicenda. La stessa chiave resta anche **chiave di upload** della pipeline. Fonte: [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756).
 
-- [ ] Prima che una release arrivi in test aperto o produzione: Actions → **Play key export** → *Run workflow* su `main` (`gh workflow run play-key-export.yml --ref main`). Scaricare l'artifact `play-key-export` entro un giorno: lo ZIP dell'artifact contiene `output.zip`, cifrato con la chiave pubblica di Play (lo legge solo Google).
+- [ ] Prima che una release arrivi in test aperto o produzione: lo ZIP `output.zip` cifrato per Play, prodotto il 18/11/2026 da un workflow una tantum poi tolto (ADR 0023).
 - [ ] **Test e rilascio → Configurazione → Integrità dell'app → Firma dell'app → Change key → Export and upload a key from Java keystore**: caricare `output.zip`, poi cancellarlo dal Mac. Se la Console propone una chiave di upload nuova, **non** generarla: la pipeline firma con la chiave attuale.
 - [ ] Controllare nella stessa pagina che il certificato della chiave di firma **e** quello della chiave di upload abbiano la SHA-256 `47:03:4A:D7:65:75:3A:E5:27:8C:6C:09:F6:5E:E8:5F:E7:6B:26:56:85:9C:04:AC:78:54:2D:8A:8D:12:1F:04`.
 - [ ] Dopo il primo download da Play (test interno): installare sopra l'APK del sito, e viceversa, senza disinstallare.
@@ -20,7 +20,7 @@ Decisione del titolare del 16/11/2026 (#345, [ADR 0023](../adr/0023-variante-goo
 
 ## 3. Primo caricamento manuale
 
-- [ ] Costruire l'AAB della variante `store` firmato con la chiave di upload (comando della fetta 2, `flutter build appbundle --flavor store`) oppure scaricarlo dalla run di `release.yml`.
+- [ ] Scaricare l'AAB della variante `store` firmato con la chiave di upload: è l'artefatto `android-store` della run di `release.yml`.
 - [ ] **Test e rilascio → Test → Test interno → Crea nuova release**, caricare l'AAB, note di rilascio, salvare e pubblicare sulla traccia interna. Aggiungere sé stessi come tester interno.
 - [ ] Perché a mano: la pipeline carica con l'API Play Developer, e l'app deve già esistere con un primo AAB (decisione di #345). **Non verificato** su una pagina di Google che l'API rifiuti il primo caricamento; il primo a mano è comunque il percorso documentato per creare l'app.
 
@@ -31,8 +31,8 @@ Fonte: [Getting started](https://developers.google.com/android-publisher/getting
 - [ ] In Google Cloud (un progetto qualunque del titolare, anche quello dell'OAuth o uno nuovo): abilitare **Google Play Android Developer API**.
 - [ ] Creare un **service account** e una chiave JSON. La chiave non va nel repo.
 - [ ] Play Console → **Utenti e autorizzazioni → Invita nuovi utenti**: l'email del service account, accesso **solo a Postino Mail**, permessi **Rilascia sulle tracce di test** (e *Visualizza le informazioni dell'app*). Niente produzione: la promozione la fa il titolare a mano.
-- [ ] GitHub → Settings → Secrets and variables → Actions: il segreto con il JSON (nome fissato dalla fetta 2 in `release.yml`) e la variabile `PLAY_STORE` = `true`. Senza la variabile il job `android-store` non parte.
-- [ ] Al tag successivo controllare che la run carichi l'AAB sulla traccia della variabile `GOOGLE_PLAY_TRACK` (di default quella interna; `alpha` è il test chiuso) con lo stato di `GOOGLE_PLAY_RELEASE_STATUS` (`completed` o `draft`).
+- [ ] GitHub → Settings → Secrets and variables → Actions: il JSON in base64 nel segreto `PLAY_SERVICE_ACCOUNT_JSON_BASE64` dell'environment `play-store`.
+- [ ] Alla release successiva controllare che la run carichi l'AAB sulla traccia della variabile `GOOGLE_PLAY_TRACK` (di default quella interna; `alpha` è il test chiuso) con lo stato di `GOOGLE_PLAY_RELEASE_STATUS` (`completed` o `draft`).
 
 ## 5. Test chiuso: 12 tester per 14 giorni
 

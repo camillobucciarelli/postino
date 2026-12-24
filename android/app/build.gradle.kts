@@ -23,11 +23,6 @@ val microsoftClientId = (project.findProperty("dart-defines") as String? ?: "")
     .firstOrNull { it.startsWith("MICROSOFT_CLIENT_ID=") }
     ?.substringAfter("=")
 
-// Upload key (#121): set only by the release workflow (tool/release/android_keystore.sh and the ANDROID_* secrets).
-// Without it, a `site` release keeps the debug keys so `flutter run --release --flavor site` works; a `store` release
-// fails (below).
-val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotEmpty() }
-
 android {
     namespace = "com.cbucciarelli.postino"
     // flutter_local_notifications 23 e androidx.core 1.19 compilano contro le API 37; il target resta quello di Flutter.
@@ -65,20 +60,10 @@ android {
     // The Flutter plugin re-adds armeabi-v7a to abiFilters (its default targets), so also drop it at packaging.
     packaging { jniLibs { excludes += "lib/armeabi-v7a/**" } }
 
-    if (releaseKeystore != null) {
-        signingConfigs {
-            create("release") {
-                storeFile = file(releaseKeystore)
-                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-            }
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
+            // The release pipeline (officina) replaces it with the upload key, which Gradle never sees.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -89,16 +74,6 @@ android {
     productFlavors {
         create("site") { dimension = "distribution" }
         create("store") { dimension = "distribution" }
-    }
-}
-
-// A Play release is never signed with the debug keys: without the upload key it fails before building anything.
-val storeWithoutUploadKey = releaseKeystore == null
-tasks.matching { it.name == "preStoreReleaseBuild" }.configureEach {
-    doFirst {
-        if (storeWithoutUploadKey) {
-            throw GradleException("A store release needs the upload key: ANDROID_KEYSTORE_PATH is not set")
-        }
     }
 }
 

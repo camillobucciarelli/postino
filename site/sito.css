@@ -1,5 +1,5 @@
 /* Stile del sito (#173, #364): pagine prodotto it/en, supporto, privacy e guida per gli invitati. Pubblicato come
-   sito.css alla radice del bucket da release.yml (job site); controllato da tool/release/download_check.sh.
+   sito.css alla radice del bucket da site.yml; controllato da tool/ci/download_check.sh.
    Layout come quello di Custode (canvas di #364), colori solo dai token del design system: nessuna ombra. */
 
 /* Font serviti dal bucket, nessuna richiesta a terzi. Solo il sottoinsieme latin (basta per italiano e inglese):

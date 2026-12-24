@@ -19,10 +19,7 @@ jobs:
   # script di `tool/ci` e il tag `golden`. Le build native girano se la PR tocca codice nativo, dipendenze o CI; su main
   # sempre.
   gate:
-    permissions:
-      contents: read
-      pull-requests: read # gitleaks elenca i commit della PR via API
-    uses: camillobucciarelli/officina/.github/workflows/pr.yml@8ff3a5b140af3281f0e8d761933f84c1f18927a6 # v1.3.0
+    uses: camillobucciarelli/officina/.github/workflows/pr.yml@a346a6d147be2b77014ee37d9dc7cce5b28858ce # v1.5.0
     with:
       # test e test-windows in 3 parti: interi durano 12 e 17,5 minuti.
       test-shards: 3
@@ -31,28 +28,16 @@ jobs:
       # L'immagine che registra i golden (update-goldens.yml).
       golden-runs-on: '"macos-26"'
 
-  # Gli script di rilascio, solo di Postino. macOS: alcuni test usano strumenti Apple (security, PlistBuddy).
-  release-scripts:
+  # Gli script solo di Postino: il sito, la guida e i controlli delle build. macOS: xmllint è già nell'immagine.
+  script:
     runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      # appcast_test.sh risolve i pacchetti Swift di macos/Runner.xcodeproj, fra cui quello che genera `flutter pub get`.
-      # Versione da .fvmrc, unica fonte; la action rifiuta anche flutter-version.
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-          pub-cache: true
-      - run: flutter pub get
-      - name: Self-test di tool/release e tool/ci
+      - name: Self-test di tool/ci
         run: |
           rc=0
-          for t in tool/release/*_test.sh tool/ci/*_test.sh; do
+          for t in tool/ci/*_test.sh; do
             echo "::group::$t"
             "$t" || { rc=1; echo "::error::$t"; }
             echo "::endgroup::"
@@ -62,7 +47,7 @@ jobs:
   # L'unico check di questo workflow da rendere obbligatorio nel ruleset: un job saltato passa, uno fallito o annullato no.
   pr-ok:
     if: always()
-    needs: [gate, release-scripts]
+    needs: [gate, script]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,10 +1,9 @@
 #!/bin/bash
-# Checks the website (#173, #254), hand-written files that release.yml publishes at the bucket root: the product page
-# in Italian (index.html) and English (en/index.html), with the __VERSION__ placeholder the workflow replaces; the
-# privacy policy (privacy.html, en/privacy.html); the download pages of the shared release (officina), which release.yml
-# does not publish yet: download.html and beta/download.html, each also under en/, with __VERSION__ and __BUILD__, the
-# beta one noindex; sito.css and the local fonts with their OFL licenses; the invitees'
-# guide, served as guida/index.html with the same sito.css. Logo and favicon are assets/brand's own files, published
+# Checks the website (#173, #254), hand-written files that site.yml (officina) publishes at the bucket root: the product
+# page in Italian (index.html) and English (en/index.html); the privacy policy (privacy.html, en/privacy.html); the
+# download pages, download.html and beta/download.html, each also under en/, with __VERSION__ and __BUILD__, which only
+# they may have (a page with a placeholder is not published on a push), the beta one noindex; sito.css and the local
+# fonts with their OFL licenses; the invitees' guide, served as guida/index.html with the same sito.css. Logo and favicon are assets/brand's own files, published
 # under brand/.
 # Each page: its lang, the switch to its twin in the other language (hreflang), the stylesheet, the «Buy me a coffee»
 # pill, no HTML parser errors (xmllint's HTML4 parser, so the HTML5 header/nav/main/section/footer are the tags it may
@@ -14,8 +13,7 @@
 # loaded from elsewhere (no script, inline style, srcset, @import, single-quoted link) and no host is named in an
 # attribute but the site's own and those of the external links below (only as those links, with their rel). The only
 # mail link is the guide's contact, and on the site only in the privacy and support pages. Images in img/ are PNG and
-# icons in icone/ SVG (the types release.yml uploads), and an icon loads nothing. A typo stops the release before
-# anything is published.
+# icons in icone/ SVG, and an icon loads nothing.
 # Usage: download_check.sh [site dir] [guide]
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -40,13 +38,12 @@ page() { # <file> <lang> <twin's lang> <twin, relative> <site root, relative>
   [ -z "$errors" ] || fail "$dir/$1: $errors"
 }
 product() { # <file> <site root, relative>
-  has "$dir/$1" '__VERSION__'
-  for href in macos/latest/Postino.dmg android/latest/Postino.apk 'macos/__VERSION__/Postino-__VERSION__.dmg' \
-    'android/__VERSION__/Postino-__VERSION__.apk' guida/index.html; do
+  for href in macos/latest/Postino.dmg android/latest/Postino.apk guida/index.html; do
     has "$dir/$1" "href=\"$2$href\""
   done
+  has "$dir/$1" '<a class="pulsante" href="download.html">'
   has "$dir/$1" 'href="privacy.html"'
-  # Link previews: the Open Graph image, published by release.yml (job site) from tool/brand_icons.sh's output.
+  # Link previews: the Open Graph image, from tool/brand_icons.sh's output.
   has "$dir/$1" "<meta property=\"og:image\" content=\"https://$site/og.png\">"
   has "$dir/$1" '<meta name="twitter:card" content="summary_large_image">'
   [ -s "$dir/og.png" ] || fail "$dir/og.png: missing or empty (tool/brand_icons.sh)"
@@ -172,22 +169,16 @@ for f in privacy.html en/privacy.html; do
   has "$dir/$f" 'href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer"'
 done
 links "$guide" guida/index.html "$contact"
-# The site job publishes these without the product pages (`download` may not run): a #fragment of another page could
-# name an id the page online does not have yet. Only fragments of the page itself.
-for f in "$dir/privacy.html" "$dir/en/privacy.html" "$dir/support.html" "$dir/en/support.html" "$guide"; do
-  if grep -nE '(href|src)="[^"#]+#' "$f"; then fail "$f: a #fragment of another page, maybe not online yet"; fi
-done
 has "$guide" '<link rel="stylesheet" href="../sito.css">'
-# Published as they are: a placeholder there would show.
-for f in "$dir/privacy.html" "$dir/en/privacy.html" "$dir/support.html" "$dir/en/support.html" "$dir/sito.css" "$guide"; do
-  if grep -n '__VERSION__' "$f"; then fail "$f: __VERSION__ is replaced only in the product pages"; fi
+# A placeholder, even in a comment, would keep the page offline until the next release.
+for f in "$dir/index.html" "$dir/en/index.html" "$dir/privacy.html" "$dir/en/privacy.html" "$dir/support.html" "$dir/en/support.html" "$dir/sito.css" "$guide"; do
+  if grep -nE '__[A-Z_]+__' "$f"; then fail "$f: a placeholder outside the download pages"; fi
 done
 while read -r url; do
   [ -f "$dir/$url" ] || fail "$dir/sito.css: url($url) is not a file of the site"
 done < <(grep -oE 'url\([^)]*\)' "$dir/sito.css" | sed -E 's/^url\("?([^")]*)"?\)$/\1/')
 if grep -nE '//|@import' "$dir/sito.css"; then fail "$dir/sito.css: loads something from elsewhere"; fi
-# release.yml uploads img/*.png and icone/*.svg: anything else there would stay unpublished. An icon is a mask in
-# sito.css: plain paths, nothing it could load or run.
+# img/ holds PNGs and icone/ SVGs. An icon is a mask in sito.css: plain paths, nothing it could load or run.
 for f in "$dir"/img/* "$dir"/icone/*; do
   [ -e "$f" ] || continue
   case ${f#"$dir"/} in

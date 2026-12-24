@@ -9,6 +9,7 @@ namespace litehtml
 	{
 	public:
 		explicit el_body(const std::shared_ptr<litehtml::document>& doc);
+		void parse_attributes() override; // PATCH postino
 
 		bool is_body() const override;
 	};

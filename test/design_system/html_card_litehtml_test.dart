@@ -51,12 +51,17 @@ void main() {
     expect(tester.getSize(find.byType(LitehtmlView)).height, greaterThan(40));
   });
 
-  testWidgets('a 600px newsletter in a 360px column is laid out at 600 and scaled down', (tester) async {
+  testWidgets('a 600px newsletter in a 360px column is scaled down to it', (tester) async {
     await _pump(
       tester,
-      PostinoHtmlCard(html: '<table width="600"><tr><td>Larga</td></tr></table>', contentWidth: 600, onTapUrl: (_) {}),
+      PostinoHtmlCard(
+        html: '<table width="600" cellpadding="0"><tr><td height="300">Larga</td></tr></table>',
+        onTapUrl: (_) {},
+      ),
     );
-    expect(tester.widget<LitehtmlView>(find.byType(LitehtmlView)).width, 600);
+    final view = tester.getSize(find.byType(LitehtmlView));
+    expect(view.width, 360);
+    expect(view.height, closeTo(300 * 360 / 600, 8));
     expect(tester.getSize(find.byType(PostinoHtmlCard)).width, 360);
     expect(tester.takeException(), isNull);
   });
@@ -67,10 +72,18 @@ void main() {
     expect(find.textContaining('Profondo', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('scaled text keeps the previous engine, which honours it', (tester) async {
-    await _pump(tester, PostinoHtmlCard(html: '<p>Ciao</p>', onTapUrl: (_) {}), textScale: 2);
-    expect(find.byType(LitehtmlView), findsNothing);
-    expect(find.text('Ciao', findRichText: true), findsOneWidget);
+  testWidgets('scaled text stays on litehtml, which grows it', (tester) async {
+    Future<double> height(double scale) async {
+      await _pump(
+        tester,
+        PostinoHtmlCard(html: '<p>Ciao</p>', onTapUrl: (_) {}),
+        textScale: scale,
+      );
+      expect(find.byType(HtmlWidget), findsNothing);
+      return tester.getSize(find.byType(LitehtmlView)).height;
+    }
+
+    expect(await height(2), greaterThan(await height(1) * 1.4));
   });
 
   testWidgets('a tap on a link calls onTapUrl with its href', (tester) async {
@@ -117,6 +130,7 @@ void main() {
 
     testWidgets('shown: remote images load too, srcset by its first candidate; never cid:', (tester) async {
       expect(await requested(tester, allowRemote: true), [
+        'https://cdn.example/bg.png',
         'https://tracker.example/p.png',
         _png,
         'https://cdn.example/a.png',

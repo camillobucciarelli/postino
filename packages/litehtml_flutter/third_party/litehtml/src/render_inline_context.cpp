@@ -186,7 +186,14 @@ litehtml::pixel_t litehtml::render_item_inline_context::new_box(const std::uniqu
 																const containing_block_context&		  self_size,
 																formatting_context*					  fmt_ctx)
 {
+	// PATCH postino: una parola divisa in pezzi va a capo intera, se non è già sola sulla riga.
+	std::list<std::unique_ptr<line_box_item>> word;
+	if(!m_line_boxes.empty() && el->get_el()->src_el()->is_word_continuation())
+	{
+		word = m_line_boxes.back()->take_back_word();
+	}
 	auto items = finish_last_box(false, self_size);
+	items.splice(items.end(), word);
 	pixel_t line_top = 0;
 	if(!m_line_boxes.empty())
 	{
@@ -276,9 +283,25 @@ void litehtml::render_item_inline_context::place_inline(std::unique_ptr<line_box
 			add_box = false;
 		}
 	}
+	// PATCH postino: una parola divisa in pezzi si spezza solo se deve (render_break_words) o accanto a un float.
+	const bool continues = item->get_el()->src_el()->is_word_continuation();
+	const auto may_break = [&] {
+		const auto& line = m_line_boxes.back();
+		return render_break_words || line->line_right() - line->left() < self_size.render_width;
+	};
+	if(add_box && continues && !m_line_boxes.empty() && !m_line_boxes.back()->can_take_back_word() && !may_break())
+	{
+		add_box = false;
+	}
 	if(add_box)
 	{
 		new_box(item, self_size, fmt_ctx);
+		// PATCH postino: la parola portata a capo può non lasciare posto a questo pezzo.
+		if(continues && may_break() &&
+		   !m_line_boxes.back()->can_hold(item, src_el()->css().get_white_space()))
+		{
+			new_box(item, self_size, fmt_ctx);
+		}
 	}
 
 	if(!item->get_el()->src_el()->is_inline())

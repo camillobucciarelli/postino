@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/design_system/design_system.dart';
+import 'package:postino/features/posta/domain/fwfh_html.dart';
 import 'package:postino/features/posta/domain/safe_html.dart';
 
 import '../support/html_fallback_engine.dart';
@@ -70,6 +71,10 @@ String _newsletter() =>
     '<table role="presentation" width="100%"><tr><td>Piede</td></tr></table>'
     '</td></tr></table></body></html>';
 
+/// A card as `ConversationBody` builds it, with the HTML the fallback engine needs.
+PostinoHtmlCard _card(String html) =>
+    PostinoHtmlCard(html: html, fallbackHtml: () => adaptForFwfh(html), onTapUrl: (_) {});
+
 void main() {
   // Looks for the body's text and links as widgets.
   setUp(useHtmlFallbackEngine);
@@ -86,10 +91,7 @@ void main() {
 
   testWidgets('a 600px newsletter in a 360px column scales down: no overflow, no sideways scroll', (tester) async {
     final row = [for (var i = 0; i < 3; i++) '<td width="200">Colonna $i</td>'];
-    await _pump(
-      tester,
-      PostinoHtmlCard(html: '<table width="600"><tr>${row.join()}</tr></table>', contentWidth: 600, onTapUrl: (_) {}),
-    );
+    await _pump(tester, _card('<table width="600"><tr>${row.join()}</tr></table>'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -123,7 +125,7 @@ void main() {
   });
 
   testWidgets('a GitHub Actions table: «Status» on one line, columns by content', (tester) async {
-    final card = PostinoHtmlCard(html: prepareHtml(_actionsEmail(), allowRemote: false).html, onTapUrl: (_) {});
+    final card = _card(prepareHtml(_actionsEmail(), allowRemote: false).html);
     for (final w in [600.0, 520.0]) {
       await _pump(tester, card, width: w);
       await tester.pumpAndSettle();
@@ -145,11 +147,7 @@ void main() {
         '<td><img src="$_png" width="16" height="16"> <img alt="logo"> '
         '<span style="display:inline-block"><pre>codice</pre></span> $words</td>'
         '<td>$words</td></tr></table></div>';
-    await _pump(
-      tester,
-      PostinoHtmlCard(html: prepareHtml(html, allowRemote: false).html, onTapUrl: (_) {}),
-      width: 800,
-    );
+    await _pump(tester, _card(prepareHtml(html, allowRemote: false).html), width: 800);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     // What fwfh's table does: a failure there is swallowed but leaves debug flags set, and
@@ -166,7 +164,7 @@ void main() {
     const html =
         '<table width="100%" style="padding:16px;border:1px solid #F0F1F2;'
         'border-radius:16px"><tr><td>Offerta</td></tr></table>';
-    await _pump(tester, PostinoHtmlCard(html: prepareHtml(html, allowRemote: false).html, onTapUrl: (_) {}));
+    await _pump(tester, _card(prepareHtml(html, allowRemote: false).html));
     await tester.pumpAndSettle();
     final box = find.byWidgetPredicate(
       (w) =>
@@ -204,14 +202,14 @@ void main() {
     });
 
     testWidgets('blocked: the placeholder stays', (tester) async {
-      await _pump(tester, PostinoHtmlCard(html: prepareHtml(srcset, allowRemote: false).html, onTapUrl: (_) {}));
+      await _pump(tester, _card(prepareHtml(srcset, allowRemote: false).html));
       expect(placeholder, findsOneWidget);
     });
   });
 
   testWidgets('a one-column newsletter fills the column, the title stays hidden (#63)', (tester) async {
     final safe = prepareHtml(_newsletter(), allowRemote: false);
-    await _pump(tester, PostinoHtmlCard(html: safe.html, contentWidth: safe.width, onTapUrl: (_) {}), width: 400);
+    await _pump(tester, _card(safe.html), width: 400);
     await tester.pumpAndSettle();
     expect(find.textContaining('Titolo segreto', findRichText: true), findsNothing);
     final card = tester.getRect(find.byType(PostinoHtmlCard));

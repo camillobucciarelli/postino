@@ -78,6 +78,8 @@ namespace litehtml
 		string								m_culture;
 		string								m_text;
 		document_mode						m_mode = no_quirks_mode;
+		bool								m_has_word_pieces = false; // PATCH postino
+		pixel_t								render_once(pixel_t max_width, render_type rt); // PATCH postino
 	public:
 		document(document_container* objContainer);
 		virtual ~document();
@@ -85,7 +87,7 @@ namespace litehtml
 		document_container*				container()	{ return m_container; }
 		document_mode					mode() const { return m_mode; }
 		uint_ptr						get_font(const font_description& descr, font_metrics* fm);
-		pixel_t							render(pixel_t max_width, render_type rt = render_all);
+		pixel_t							render(pixel_t max_width, render_type rt = render_all, pixel_t image_width = 0); // PATCH postino: image_width
 		void							draw(uint_ptr hdc, pixel_t x, pixel_t y, const position* clip);
 		web_color						get_def_color()	{ return m_def_color; }
 		void 							cvt_units(css_length& val, const font_metrics& metrics, pixel_t size) const;

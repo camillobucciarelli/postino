@@ -290,7 +290,12 @@ void litehtml::table_grid::distribute_width( pixel_t width, int start, int end )
 				}
 			} else
 			{
-				distribute_columns.back()->width += width;
+				// PATCH postino: tutte a contenuto rigido (es. i margini vuoti ai lati di una cella width=640):
+				// parti uguali, non tutto all'ultima.
+				for(const auto& column : distribute_columns)
+				{
+					column->width += width / (pixel_t) distribute_columns.size();
+				}
 				added_width = width;
 			}
 		}
@@ -303,6 +308,11 @@ void litehtml::table_grid::distribute_width( pixel_t width, int start, int end )
 			width -= added_width;
 		}
 	}
+}
+
+static bool is_px_column(const litehtml::table_column& col)
+{
+	return !col.css_width.is_predefined() && col.css_width.units() != litehtml::css_units_percentage;
 }
 
 litehtml::pixel_t litehtml::table_grid::calc_table_width(pixel_t block_width, bool is_auto, pixel_t& min_table_width, pixel_t& max_table_width)
@@ -377,6 +387,27 @@ litehtml::pixel_t litehtml::table_grid::calc_table_width(pixel_t block_width, bo
 			{
 				fixed_width += m_columns[col].width;
 			}
+		}
+		// PATCH postino: le colonne in px si restringono fino al contenuto (width di una cella è una preferenza),
+		// prima di quelle in percentuale, come in Blink.
+		pixel_t slack = 0;
+		for(int col = 0; col < m_cols_count; col++)
+		{
+			if(is_px_column(m_columns[col])) slack += m_columns[col].width - m_columns[col].min_width;
+		}
+		if(slack > 0)
+		{
+			const pixel_t take = std::min(slack, cur_width - block_width);
+			for(int col = 0; col < m_cols_count; col++)
+			{
+				if(is_px_column(m_columns[col]))
+				{
+					m_columns[col].width -= take * (m_columns[col].width - m_columns[col].min_width) / slack;
+				}
+			}
+			cur_width -= take;
+			fixed_width -= take;
+			if(take < slack || cur_width <= block_width) return block_width;
 		}
 		auto scale = (float) (100.0 / percent);
 		cur_width = 0;

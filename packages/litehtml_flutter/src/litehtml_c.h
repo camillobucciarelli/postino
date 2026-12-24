@@ -43,6 +43,25 @@ typedef struct {
   float radii[8]; // tl x,y, tr x,y, br x,y, bl x,y
 } lh_borders;
 
+// Sfondo (o <img>) da disegnare: `tile` è una copia, ripetuta secondo `repeat`
+// dentro `clip` e dentro `box` arrotondato con `radii`.
+typedef struct {
+  lh_rect tile, clip, box;
+  float radii[8];
+  int32_t repeat; // LH_REPEAT_X | LH_REPEAT_Y
+} lh_layer;
+
+#define LH_REPEAT_X 1
+#define LH_REPEAT_Y 2
+
+typedef struct {
+  int32_t radial; // 0: da (x0, y0) a (x1, y1); 1: centro (x0, y0), raggi x1, y1
+  float x0, y0, x1, y1;
+  int32_t count;
+  const float *offsets;
+  const uint32_t *colors; // ARGB
+} lh_gradient;
+
 typedef struct {
   float height, ascent, descent, x_height, ch_width;
 } lh_font_metrics;
@@ -51,6 +70,7 @@ typedef struct {
   // Misura (servono al layout).
   int64_t (*create_font)(const char *family, float size, int32_t weight,
                          int32_t italic, int32_t decoration,
+                         float letter_spacing,
                          lh_font_metrics *out);
   float (*text_width)(const char *text, int64_t font);
   // Disegno.
@@ -59,12 +79,15 @@ typedef struct {
   void (*fill_rect)(const lh_rect *rect, const lh_rect *clip,
                     const float *radii, uint32_t color);
   void (*draw_borders)(const lh_borders *borders);
-  // `src` di un <img>; rect = riquadro del contenuto.
-  void (*draw_image)(const char *src, const lh_rect *rect, const float *radii);
+  // `src` di un <img> o di uno sfondo CSS; uno sfondo non ancora caricato non
+  // si disegna.
+  void (*draw_image)(const char *src, const lh_layer *layer);
+  void (*draw_gradient)(const lh_gradient *gradient, const lh_layer *layer);
   void (*set_clip)(const lh_rect *rect, const float *radii);
   void (*del_clip)(void);
-  // Una volta per `src` non vuoto di un <img>, dentro lh_create: il chiamante
-  // lo carica e poi chiama lh_set_image_size.
+  // Una volta per `src` non vuoto di un <img> o di uno sfondo, dentro
+  // lh_create o lh_render (una media query può aggiungerne): il chiamante lo
+  // carica e poi chiama lh_set_image_size.
   void (*load_image)(const char *src);
 } lh_callbacks;
 
@@ -93,14 +116,19 @@ typedef struct {
 typedef struct lh_doc lh_doc;
 
 // Crea il documento (parse + stili) da `length` byte UTF-8 per una viewport
-// larga `width`. Restituisce NULL e scrive l'esito in `status`.
+// larga `width`; `text_scale` ingrandisce solo il testo. Restituisce NULL e
+// scrive l'esito in `status`.
 LH_EXPORT lh_doc *lh_create(const char *html, size_t length, float width,
-                            const lh_callbacks *cb, int32_t *status);
-// Layout alla larghezza data; restituisce l'altezza del contenuto, -1 se il
+                            float text_scale, const lh_callbacks *cb, int32_t *status);
+// Layout alla larghezza data, con le media query valutate per `media_width`
+// e le immagini larghe al più `image_width`; restituisce l'altezza del contenuto, -1 se il
 // layout fallisce (eccezione o budget di lavoro esaurito). Dopo un errore il
 // documento resta inutilizzabile: lh_render restituisce -1, lh_draw non fa
 // nulla.
-LH_EXPORT float lh_render(lh_doc *doc, float width);
+LH_EXPORT float lh_render(lh_doc *doc, float width, float media_width,
+                          float image_width);
+// Larghezza del contenuto dell'ultimo layout: oltre `width` se qualcosa sborda.
+LH_EXPORT float lh_content_width(lh_doc *doc);
 // Emette i comandi di disegno per tutto il documento.
 LH_EXPORT void lh_draw(lh_doc *doc);
 // Emette testo e nodi dell'ultimo layout in ordine di documento; non fa nulla

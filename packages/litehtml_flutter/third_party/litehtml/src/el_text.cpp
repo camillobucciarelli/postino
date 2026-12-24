@@ -38,6 +38,11 @@ void litehtml::el_text::compute_styles(bool /*recursive*/)
 	css_w().set_display(display_inline_text);
 	css_w().set_float(float_none);
 
+	// PATCH postino: `capitalize` tocca solo l'inizio della parola, non i suoi pezzi successivi.
+	if(m_continues_word && m_css.get_text_transform() == text_transform_capitalize)
+	{
+		css_w().set_text_transform(text_transform_none);
+	}
 	if(m_css.get_text_transform() != text_transform_none)
 	{
 		m_transformed_text	= m_text;

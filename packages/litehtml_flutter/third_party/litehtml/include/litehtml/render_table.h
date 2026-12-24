@@ -24,6 +24,7 @@ namespace litehtml
 			return std::make_shared<render_item_table>(src_el());
 		}
 		void draw_children(uint_ptr hdc, pixel_t x, pixel_t y, const position* clip, draw_flag flag, int zindex) override;
+		void calc_document_size(litehtml::size& sz, pixel_t x = 0, pixel_t y = 0) override; // PATCH postino
 		pixel_t get_draw_vertical_offset() override;
 		std::shared_ptr<render_item> init() override;
 	};

@@ -413,6 +413,75 @@ void main() {
     });
   });
 
+  testWidgets('with folders, a late Annulla of Elimina brings back both copies of a mail to oneself', (tester) async {
+    final p = await _start(tester, accountId: 'a1', provider: ProviderKind.imap);
+    final date = DateTime.utc(2026, 10, 1, 9, 1);
+    Message copy(String id, List<String> labels) =>
+        msg(id, conversationId: 't-1', messageId: '<1@example.com>', isRead: true, labelIds: labels, date: date);
+    await _more(tester, p, [
+      copy('A', [sentLabelId]),
+    ]);
+    await _tap(tester, 'down');
+    await _windowOver(tester);
+    // The server moved both: new ids, the same Message-ID.
+    await _more(
+      tester,
+      p,
+      [
+        copy('T1', [trashLabelId]),
+        copy('T2', [trashLabelId]),
+      ],
+      gone: ['1', 'A'],
+    );
+    await _tap(tester, 'undo');
+    await _settle(tester);
+    expect(
+      (await _labels(tester)).values,
+      unorderedEquals([
+        [inboxLabelId],
+        [sentLabelId],
+      ]),
+    );
+  });
+
+  testWidgets('a late Annulla of Elimina fetches what the sync took away; offline it says so, and can be retried', (
+    tester,
+  ) async {
+    // As on Outlook, whose Cestino is not synced.
+    final p = await _start(tester, accountId: 'a1', provider: ProviderKind.microsoft);
+    await _tap(tester, 'down');
+    await _windowOver(tester);
+    p.deliverOutsideWindow(msg('1', subject: 'Oggetto 1', labelIds: [trashLabelId]));
+    await _more(tester, p, [], gone: ['1']);
+    expect(await _labels(tester), isEmpty);
+    p.goOffline();
+    await _tap(tester, 'undo');
+    expect(_subject, 'Oggetto 2');
+    expect(find.textContaining('Annullamento non riuscito'), findsOneWidget);
+    p.goOnline();
+    await tester.tap(find.text('Riprova'));
+    await _settle(tester);
+    expect(_subject, 'Oggetto 1');
+    expect(await _labels(tester), {
+      '1': [inboxLabelId],
+    });
+    expect(p.actionCalls.last.$2.wanted, Placement.inbox);
+  });
+
+  testWidgets('an Azione right after Annulla does not cross with it', (tester) async {
+    await _start(tester, accountId: 'a1');
+    await _tap(tester, 'left');
+    await _windowOver(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ, character: 'z');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await _settle(tester);
+    expect(_subject, 'Oggetto 1');
+    expect((await _labels(tester))['1'], [inboxLabelId]);
+    await _tap(tester, 'left');
+    expect(_subject, 'Oggetto 2');
+    expect((await _labels(tester))['1'], isEmpty);
+  });
+
   testWidgets('the summary says how long it took', (tester) async {
     await _start(tester, accountId: 'a1');
     await _tap(tester, 'right');
@@ -488,6 +557,36 @@ void main() {
     await _tap(tester, 'undo');
     await _windowOver(tester);
     expect((await _labels(tester)).values.expand((l) => l), isNot(contains('Label_12')));
+  });
+
+  testWidgets('Etichette: Annulla leaves the Etichetta on the messages that had it before', (tester) async {
+    final p = await _start(tester, accountId: 'a1');
+    await _more(tester, p, [
+      msg('cestino', conversationId: 't-1', isRead: true, labelIds: [trashLabelId, 'Label_12']),
+    ]);
+    p.deliverOutsideWindow(msg('vecchio', conversationId: 't-1', isRead: true, labelIds: ['Label_12']));
+    final fetching = p.holdConversation = Completer<void>();
+    await _pickViaggi(tester);
+    fetching.complete();
+    await _windowOver(tester);
+    expect((await _labels(tester))['1'], contains('Label_12'));
+    await _tap(tester, 'undo');
+    await _windowOver(tester);
+    final labels = await _labels(tester);
+    expect(labels['1'], [inboxLabelId]);
+    expect(labels['cestino'], unorderedEquals([trashLabelId, 'Label_12']));
+    expect(labels['vecchio'], ['Label_12']);
+  });
+
+  testWidgets('Etichette: taken off an older message only, it counts, and Annulla puts it back', (tester) async {
+    final p = await _start(tester, accountId: 'a1');
+    p.deliverOutsideWindow(msg('vecchio', conversationId: 't-1', isRead: true, labelIds: ['Label_12']));
+    await _pickViaggi(tester);
+    expect((await _labels(tester))['vecchio'], isEmpty);
+    expect(_subject, 'Oggetto 2');
+    await _tap(tester, 'undo');
+    expect(_subject, 'Oggetto 1');
+    expect((await _labels(tester))['vecchio'], ['Label_12']);
   });
 
   testWidgets('Etichette: a change goes on, and Annulla takes the Etichetta off again', (tester) async {

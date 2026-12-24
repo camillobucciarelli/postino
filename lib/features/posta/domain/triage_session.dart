@@ -32,7 +32,7 @@ class TriageSession(final List<InboxEntry> cards, {required final DateTime start
   }
 
   var _at = 0;
-  final _steps = <({int at, TriageOutcome outcome, Future<void> Function() undo})>[];
+  final _steps = <({int at, TriageOutcome outcome, Future<bool> Function() undo})>[];
 
   /// The card in front; null once they are over.
   InboxEntry? get current => _at < cards.length ? cards[_at] : null;
@@ -56,7 +56,7 @@ class TriageSession(final List<InboxEntry> cards, {required final DateTime start
   };
 
   /// The card in front is done with [outcome], which [undo] takes back: on to the next one that is [still] to do.
-  void pass(TriageOutcome outcome, {required Future<void> Function() undo, required bool Function(InboxEntry) still}) {
+  void pass(TriageOutcome outcome, {required Future<bool> Function() undo, required bool Function(InboxEntry) still}) {
     _steps.add((at: _at, outcome: outcome, undo: undo));
     stepOver(still: still);
   }
@@ -69,11 +69,13 @@ class TriageSession(final List<InboxEntry> cards, {required final DateTime start
     }
   }
 
-  /// Annulla: back on the card of the last step; what takes its outcome back, null with nothing to undo.
-  Future<void> Function()? back() {
-    if (_steps.isEmpty) return null;
-    final step = _steps.removeLast();
+  /// Annulla: takes the outcome of the last step back, then its card is in front again; false when that could not be
+  /// done, and nothing changed. One at a time, with no [pass] meanwhile.
+  Future<bool> back() async {
+    final step = _steps.lastOrNull;
+    if (step == null || !await step.undo()) return false;
+    _steps.removeLast();
     _at = step.at;
-    return step.undo;
+    return true;
   }
 }

@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/mail_action.dart';
 import '../../../core/domain/message.dart';
+import '../domain/conversation_label_intents.dart';
 import '../domain/inbox_sections.dart';
 import '../domain/reply_draft_use_case.dart';
 import '../domain/reply_kind.dart';
@@ -32,7 +33,7 @@ mixin TriageOver on State<TriageScreen> {
   GlobalKey get cardKey;
 
   /// The card in front is done with [outcome], which [undo] takes back: on to the next one.
-  void pass(TriageOutcome outcome, Future<void> Function() undo);
+  void pass(TriageOutcome outcome, Future<bool> Function() undo);
 
   /// On to the next card, the one in front gone from here with nothing to take back.
   void stepOver();
@@ -49,7 +50,7 @@ mixin TriageOver on State<TriageScreen> {
   }
 
   /// [pass] of what was done over the card: its own «Annulla» goes, the one of the Sessione takes it back.
-  void _passOver(TriageOutcome outcome, Future<void> Function() undo) {
+  void _passOver(TriageOutcome outcome, Future<bool> Function() undo) {
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     pass(outcome, undo);
   }
@@ -59,6 +60,7 @@ mixin TriageOver on State<TriageScreen> {
     _over((entry) async {
       final (a, c) = keyOf(entry);
       final before = await messagesOf(a, c, view: inboxLabelId);
+      GetIt.I<ConversationLabelIntents>().track((accountId: a, conversationId: c));
       final anchor = cardKey.currentContext;
       if (!mounted || anchor == null || !anchor.mounted) return;
       await openLabelPicker(
@@ -70,7 +72,8 @@ mixin TriageOver on State<TriageScreen> {
         view: inboxLabelId,
         snackbarContext: context,
       );
-      final changed = labelsChanged(before, await messagesOf(a, c), own: await ownLabels(a));
+      final after = await messagesOf(a, c);
+      final changed = labelsChanged(labelledFrom(a, c, before), after, own: await ownLabels(a));
       if (mounted && changed) _passOver(TriageOutcome.labelled, () => undoLabels(entry.account, c, before));
     }),
   );
@@ -100,16 +103,15 @@ mixin TriageOver on State<TriageScreen> {
       final (a, c) = keyOf(entry);
       final account = entry.account;
       final before = await messagesOf(a, c, view: inboxLabelId);
+      GetIt.I<ConversationLabelIntents>().track((accountId: a, conversationId: c));
       await widget.onOpenConversation(a, c);
       final after = await messagesOf(a, c);
       final own = await ownLabels(a);
       if (!mounted || after.any((m) => m.labelIds.contains(inboxLabelId))) return;
       if (after.isEmpty) return stepOver();
-      final deleted = before.any(
-        (was) => messageNow(was, after, before: before)?.labelIds.contains(trashLabelId) ?? false,
-      );
+      final deleted = messagesNow(before, after).values.any((m) => m.labelIds.contains(trashLabelId));
       // Put in a folder, on a Provider with them.
-      if (!deleted && account.provider.labelsAreFolders && labelsChanged(before, after, own: own)) {
+      if (!deleted && account.provider.labelsAreFolders && labelsChanged(labelledFrom(a, c, before), after, own: own)) {
         return _passOver(TriageOutcome.labelled, () => undoLabels(account, c, before));
       }
       final act = TriageAct.done(account, c, deleted ? const Delete() : const Archive(), before: before, after: after);

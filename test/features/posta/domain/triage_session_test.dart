@@ -16,7 +16,7 @@ InboxEntry _entry(String id, {bool unread = true}) => InboxEntry(
   unread: unread,
 );
 
-Future<void> _nothing() async {}
+Future<bool> _nothing() async => true;
 
 List<String> _ids(List<InboxEntry> cards) => [for (final e in cards) e.message.id];
 
@@ -57,16 +57,24 @@ void main() {
   test('Annulla goes back to the card of each step, to the first', () async {
     final s = session(['1', '2', '3']);
     final undone = <String>[];
+    var works = false;
+    Future<bool> Function() undo(String id) => () async {
+      if (works) undone.add(id);
+      return works;
+    };
     s
-      ..pass(TriageOutcome.archived, undo: () async => undone.add('1'), still: (e) => e.message.id != '2')
-      ..pass(TriageOutcome.skipped, undo: () async => undone.add('3'), still: (_) => true);
-    await s.back()!();
+      ..pass(TriageOutcome.archived, undo: undo('1'), still: (e) => e.message.id != '2')
+      ..pass(TriageOutcome.skipped, undo: undo('3'), still: (_) => true);
+    expect(await s.back(), isFalse);
+    expect((s.current, s.canUndo), (null, true), reason: 'an Annulla that failed can be tried again');
+    works = true;
+    expect(await s.back(), isTrue);
     expect(s.current!.message.id, '3');
     expect(undone, ['3']);
-    await s.back()!();
+    expect(await s.back(), isTrue);
     expect(s.current!.message.id, '1');
     expect(undone, ['3', '1']);
-    expect(s.back(), isNull);
+    expect(await s.back(), isFalse);
     expect(s.counts, isEmpty);
   });
 }

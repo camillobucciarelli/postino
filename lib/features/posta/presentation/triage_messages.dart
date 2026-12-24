@@ -12,11 +12,19 @@ Future<List<Message>> messagesOf(String accountId, String conversationId, {Strin
     m.message,
 ];
 
-/// [was], one of [before], as it is among [now]; null when it is gone. A Provider with folders gives a moved message a
-/// new id: the Message-ID stays, but another of [before] may share it (the copy in Inviati of a mail to oneself).
-Message? messageNow(Message was, List<Message> now, {required List<Message> before}) =>
-    now.where((m) => m.id == was.id).firstOrNull ??
-    now.where((m) => m.messageId == was.messageId && !before.any((b) => b.id == m.id)).firstOrNull;
+/// Those of [before] still here, by id, as they are among [now], each a message of its own. A Provider with folders
+/// gives a moved message a new id: the Message-ID stays, but another may share it (the copy in Inviati of a mail to
+/// oneself).
+Map<String, Message> messagesNow(List<Message> before, List<Message> now) {
+  final left = {for (final m in now) m.id: m};
+  final found = {for (final was in before) was.id: ?left.remove(was.id)};
+  for (final was in before) {
+    if (found.containsKey(was.id)) continue;
+    final moved = left.values.where((m) => m.messageId == was.messageId).firstOrNull;
+    if (moved != null) found[was.id] = left.remove(moved.id)!;
+  }
+  return found;
+}
 
 /// The ids of the Etichette of the user in the Account.
 Future<Set<String>> ownLabels(String accountId) async => {
@@ -35,11 +43,12 @@ Future<void> backToFolders(Account account, String conversationId, List<Message>
   final sync = GetIt.I<MailSync>();
   if (!account.provider.labelsAreFolders || away.isEmpty || !await sync.refresh()) return;
   final folders = {...await ownLabels(account.id), sentLabelId, draftLabelId};
-  final now = await messagesOf(account.id, conversationId);
+  final now = messagesNow(before, await messagesOf(account.id, conversationId));
   for (final was in away) {
     final home = was.labelIds.where(folders.contains).firstOrNull;
-    final m = messageNow(was, now, before: before);
-    if (home == null || m == null || m.labelIds.contains(home)) continue;
+    final m = now[was.id];
+    // In the Cestino: deleted again meanwhile.
+    if (home == null || m == null || m.labelIds.contains(home) || m.labelIds.contains(trashLabelId)) continue;
     await sync.act(account.id, [m.id], ApplyLabel(home));
   }
 }

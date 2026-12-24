@@ -106,6 +106,8 @@
     "exit": "Leave sorting",
     "undo": "Undo last action",
     "undone": "Undone",
+    "undoFailed": "Couldn't undo: the conversation is still in the Trash. Check your connection.",
+    "undoRetry": "Retry",
     "skip": "Skip",
     "reply": "Reply now",
     "open": "Tap to read it all",

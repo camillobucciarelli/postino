@@ -54,22 +54,37 @@ class TriageAct(final Account account, final String conversationId, final MailAc
     await reachOlder(accountId, conversationId, _ids, action, _offer, view: inboxLabelId);
   }
 
-  /// Annulla; call it once [apply] is done.
-  Future<void> undo() async {
+  /// Annulla; call it once [apply] is done. Completes when the messages are back as they were here, the Provider
+  /// hears of it after; false, with nothing changed, when they could not be brought here again.
+  Future<bool> undo() async {
     _offer.taken = true;
     if (action is MarkRead) chooseRead(accountId, conversationId);
     // Still held: the Provider never hears of them. What is left is what already went, or was about to.
     final held = await _sync.cancelAction(accountId, _ids, action);
-    final now = await messagesOf(accountId, conversationId);
+    var now = messagesNow(_before, await messagesOf(accountId, conversationId));
+    // Outlook does not sync its Cestino: a message there is no longer here.
+    if (action is Delete && now.length < _before.length) {
+      final fetched = await _sync.completeConversation(accountId, conversationId);
+      if (fetched case Err(:final failure) when failure is! NotFoundFailure) return false;
+      now = messagesNow(_before, await messagesOf(accountId, conversationId));
+    }
     final back = <MailAction, List<String>>{};
     for (final was in _before) {
       final opposite = _opposite(was);
-      final m = messageNow(was, now, before: _before);
+      final m = now[was.id];
       if (opposite != null && m != null) back.putIfAbsent(opposite, () => []).add(m.id);
     }
-    // Nothing on those already back as they were. Not awaited: here at once, but it completes only after the Provider.
-    final done = Future.wait([for (final MapEntry(:key, :value) in back.entries) _sync.act(accountId, value, key)]);
-    if (action is Delete && !held) unawaited(done.then((_) => backToFolders(account, conversationId, _before)));
+    // Nothing on those already back as they were.
+    for (final MapEntry(:key, :value) in back.entries) {
+      await _sync.act(accountId, value, key, replay: false);
+    }
+    unawaited(_send(folders: action is Delete && !held));
+    return true;
+  }
+
+  Future<void> _send({required bool folders}) async {
+    await _sync.replayActions(accountId);
+    if (folders) await backToFolders(account, conversationId, _before);
   }
 
   /// What gives [was] back the value [action] changed; null when it had it already.

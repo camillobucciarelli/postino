@@ -399,6 +399,12 @@ class Translations$smistamento$it {
 	/// it: 'Annullato'
 	String get undone => 'Annullato';
 
+	/// it: 'Annullamento non riuscito: la conversazione è ancora nel Cestino. Controlla la connessione.'
+	String get undoFailed => 'Annullamento non riuscito: la conversazione è ancora nel Cestino. Controlla la connessione.';
+
+	/// it: 'Riprova'
+	String get undoRetry => 'Riprova';
+
 	/// it: 'Salta'
 	String get skip => 'Salta';
 
@@ -1903,6 +1909,8 @@ extension on Translations {
 			'smistamento.exit' => 'Esci dallo smistamento',
 			'smistamento.undo' => 'Annulla ultima azione',
 			'smistamento.undone' => 'Annullato',
+			'smistamento.undoFailed' => 'Annullamento non riuscito: la conversazione è ancora nel Cestino. Controlla la connessione.',
+			'smistamento.undoRetry' => 'Riprova',
 			'smistamento.skip' => 'Salta',
 			'smistamento.reply' => 'Rispondi ora',
 			'smistamento.open' => 'Tocca per leggere tutto',

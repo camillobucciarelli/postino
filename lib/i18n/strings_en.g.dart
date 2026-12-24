@@ -252,6 +252,8 @@ class _Translations$smistamento$en extends Translations$smistamento$it {
 	@override String get exit => 'Leave sorting';
 	@override String get undo => 'Undo last action';
 	@override String get undone => 'Undone';
+	@override String get undoFailed => 'Couldn\'t undo: the conversation is still in the Trash. Check your connection.';
+	@override String get undoRetry => 'Retry';
 	@override String get skip => 'Skip';
 	@override String get reply => 'Reply now';
 	@override String get open => 'Tap to read it all';
@@ -963,6 +965,8 @@ extension on TranslationsEn {
 			'smistamento.exit' => 'Leave sorting',
 			'smistamento.undo' => 'Undo last action',
 			'smistamento.undone' => 'Undone',
+			'smistamento.undoFailed' => 'Couldn\'t undo: the conversation is still in the Trash. Check your connection.',
+			'smistamento.undoRetry' => 'Retry',
 			'smistamento.skip' => 'Skip',
 			'smistamento.reply' => 'Reply now',
 			'smistamento.open' => 'Tap to read it all',

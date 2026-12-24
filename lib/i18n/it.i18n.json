@@ -106,6 +106,8 @@
     "exit": "Esci dallo smistamento",
     "undo": "Annulla ultima azione",
     "undone": "Annullato",
+    "undoFailed": "Annullamento non riuscito: la conversazione è ancora nel Cestino. Controlla la connessione.",
+    "undoRetry": "Riprova",
     "skip": "Salta",
     "reply": "Rispondi ora",
     "open": "Tocca per leggere tutto",

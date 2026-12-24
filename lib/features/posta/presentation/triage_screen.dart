@@ -26,6 +26,7 @@ import 'triage_conversation_card.dart';
 import 'triage_end.dart';
 import 'triage_outcome_view.dart';
 import 'triage_over.dart';
+import 'triage_undo.dart';
 
 /// The Sessione di smistamento (#442): what is da leggere of [accountId], or of the Posta unificata (null), one
 /// Conversazione at a time as a card. The four swipes, the arrows and the buttons run the Azioni of the Impostazioni;
@@ -46,7 +47,7 @@ class const TriageScreen({
   State<TriageScreen> createState() => _TriageScreenState();
 }
 
-class _TriageScreenState() extends State<TriageScreen> with TriageOver {
+class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUndo {
   final _inbox = GetIt.I<InboxRepository>();
   final _passed = GetIt.I<TriagePassed>();
   final _clock = GetIt.I<Clock>();
@@ -59,14 +60,15 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver {
     ..act = _onLetter
     ..reply = reply
     ..labels = openLabels
-    ..undo = _undo;
+    ..undo = undo;
   @override
   final card = FocusNode(debugLabel: 'scheda');
   @override
   final cardKey = GlobalKey();
 
-  /// Null until the first list comes; then its cards stay.
   TriageSession? _session;
+  @override
+  TriageSession? get session => _session;
   Duration? _elapsed;
   PostinoTriageDirection? _armed;
 
@@ -95,7 +97,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver {
   };
 
   @override
-  void pass(TriageOutcome outcome, Future<void> Function() undo) {
+  void pass(TriageOutcome outcome, Future<bool> Function() undo) {
     final session = _session!;
     final entry = session.current!;
     if (outcome.staysUnread) _passed.add(entry);
@@ -103,9 +105,10 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver {
       _armed = null;
       session.pass(
         outcome,
-        undo: () {
+        undo: () async {
+          if (!await undo()) return false;
           _passed.remove(entry);
-          return undo();
+          return true;
         },
         still: _still,
       );
@@ -183,14 +186,11 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver {
   }
 
   void _skip() {
-    if (current != null && !busy) pass(TriageOutcome.skipped, () async {});
+    if (current != null && !busy) pass(TriageOutcome.skipped, () async => true);
   }
 
-  void _undo() {
-    if (busy) return;
-    final undo = _session?.back();
-    if (undo == null) return;
-    unawaited(undo());
+  @override
+  void undone() {
     setState(() => _elapsed = null);
     _arrived(context.t.smistamento.undone);
   }
@@ -259,7 +259,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver {
           exitLabel: t.exit,
           onExit: widget.onExit,
           undoLabel: t.undo,
-          onUndo: session.canUndo ? _undo : null,
+          onUndo: session.canUndo ? undo : null,
         ),
         Expanded(
           child: entry == null

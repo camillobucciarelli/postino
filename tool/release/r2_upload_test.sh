@@ -1,7 +1,8 @@
 #!/bin/bash
 # Self-check of r2_upload.sh, run by ci.yml, against a local HTTP server standing in for R2: only a 200 as the final
-# answer is an upload. A refusal (with --retry, curl 8.14.1 exits 0 on a 403), a server error that outlasts the
-# retries or a bucket that cannot be reached fails; a passing 503 is retried.
+# answer is an upload. A refusal, a server error that outlasts the retries or a bucket that cannot be reached fails;
+# a passing 503 is retried. With --retry, curl 8.14.1 exits 0 on a 403: a wrapper makes any curl always exit 0, so
+# the check does not depend on the runner's version.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 fails() { if "$@" > /dev/null 2>&1; then echo "passed but should fail: $*"; exit 1; fi; }
@@ -24,9 +25,13 @@ class R2(http.server.BaseHTTPRequestHandler):
 http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), R2).serve_forever()
 PY
 server=$!
-trap 'kill "$server" 2> /dev/null || true' EXIT
+tmp=$(mktemp -d)
+trap 'kill "$server" 2> /dev/null || true; rm -rf "$tmp"' EXIT
 for _ in $(seq 50); do curl --silent --head --output /dev/null "http://127.0.0.1:$port/" && break; sleep 0.1; done
 
+printf '#!/bin/bash\n"%s" "$@" || true\n' "$(command -v curl)" > "$tmp/curl"
+chmod +x "$tmp/curl"
+export PATH="$tmp:$PATH"
 export R2_ACCESS_KEY_ID=test R2_SECRET_ACCESS_KEY=test R2_ACCOUNT_ID=test R2_BUCKET=bucket
 export R2_ENDPOINT="http://127.0.0.1:$port"
 upload() { tool/release/r2_upload.sh tool/release/r2_upload.sh "$1" text/plain 'public, max-age=300'; }

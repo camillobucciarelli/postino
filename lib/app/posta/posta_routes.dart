@@ -73,3 +73,7 @@ void openSearch({String? accountId, String? labelId}) =>
 /// to the view. The scope goes as the route's argument, as for the search.
 void openSection(InboxSection section, {String? accountId}) =>
     unawaited(Routefly.push<void>(routePaths.sezione, arguments: (section, accountId)));
+
+/// «Smista» (#442): a Sessione di smistamento on what is da leggere of [accountId] or of the Posta unificata; back pops
+/// to the view. The scope goes as the route's argument, as for the search.
+void openTriage({String? accountId}) => unawaited(Routefly.push<void>(routePaths.smistamento, arguments: accountId));

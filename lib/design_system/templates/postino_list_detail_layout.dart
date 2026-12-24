@@ -213,20 +213,8 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
       return false;
     }
     // A selection in the Conversazione takes the first Esc.
-    if (!_clearSelection()) widget.onClose();
+    if (!clearPostinoSelection()) widget.onClose();
     return true;
-  }
-
-  /// Clears a selection (or what else answers [PostinoClearSelectionIntent]) under the focus; false: none.
-  bool _clearSelection() {
-    final focus = primaryFocus?.context;
-    if (focus == null) return false;
-    const clear = PostinoClearSelectionIntent();
-    if (Actions.maybeFind<PostinoClearSelectionIntent>(focus) case final action? when action.isEnabled(clear)) {
-      Actions.invoke(focus, clear);
-      return true;
-    }
-    return false;
   }
 
   /// The system's Indietro this layout took (it is called only while this route is in front).
@@ -237,7 +225,7 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
     if (route?.willHandlePopInternally ?? false) {
       route!.navigator!.pop();
     } else if (widget.detail != null) {
-      if (!_clearSelection()) widget.onClose();
+      if (!clearPostinoSelection()) widget.onClose();
     } else {
       widget.onListBack?.call();
     }

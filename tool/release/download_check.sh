@@ -22,7 +22,18 @@ guide=$dir/guida/index.html
 site=postino.camillobucciarelli.dev
 ok=1
 fail() { echo "$1"; ok=0; }
-has() { grep -qF -- "$2" "$1" || fail "$1: missing $2"; }
+# Read once, searched by bash itself: on the release Mac every process started costs about 0.1 s, and there are 34 pages.
+read_file=
+content=
+contains() { # <file> <text>
+  if [ "$1" != "$read_file" ]; then
+    content=
+    [ ! -f "$1" ] || IFS= read -r -d '' content < "$1" || true
+    read_file=$1
+  fi
+  [[ $content == *"$2"* ]]
+}
+has() { contains "$1" "$2" || fail "$1: missing $2"; }
 # The external links the site may have: Buy me a coffee, the source code and its license, Google's policy for the Limited
 # Use statement, ML Kit's data disclosure (the QR scanner on Android) and Cloudflare's privacy policy.
 external=(https://buymeacoffee.com/camillobucciarelli https://github.com/camillobucciarelli/postino
@@ -30,6 +41,11 @@ external=(https://buymeacoffee.com/camillobucciarelli https://github.com/camillo
   https://developers.google.com/terms/api-services-user-data-policy
   https://developers.google.com/ml-kit/android-data-disclosure https://www.cloudflare.com/privacypolicy/)
 
+climb() { # <path>: the ../ from its folder to the root
+  local path=$1 up=
+  while [ "$path" != "${path#*/}" ]; do path=${path#*/} up=../$up; done
+  printf '%s' "$up"
+}
 page() { # <file> <lang> <the page in Italian> <site root, relative> <the language's root, relative>
   local file=$dir/$1 current p
   has "$file" "<html lang=\"$2\""
@@ -59,34 +75,30 @@ download() { # <file> <bucket root, relative> <alias> <platform:ext>...
 }
 links() { # <file> <its path on the bucket> [the mail link allowed there]
   local base path url host frag img attr target
-  base=$(dirname "$2")
+  case $2 in */*) base=${2%/*} ;; *) base=. ;; esac
   # site.js, the site's own, is the only script.
   if grep -vE '<script src="(\.\./)*site\.js"></script>' "$1" | grep -nE "<script|<style|<iframe|<object|<embed|[[:space:]]style=|srcset=|@import|(href|src)='"; then
     fail "$1: loads or links something in a form this check does not read"
   fi
   # Hosts in any attribute (script, inline style and srcset are refused above, so nothing else loads); text may name
   # one, as the Gmail scope does in the privacy policy.
+  # Every attribute naming a host is one of the allowed links to it (two on developers.google.com): each such link takes
+  # one attribute away, and none may be left.
+  local attrs anchors u
+  attrs=$(grep -oE '="[^"]*//[A-Za-z0-9.-]+[^"]*"' "$1" | grep -vE "^=\"https://${site//./\\.}[/\"]" || true)
+  anchors=$(grep -oE '<a( class="[a-z]+")? href="https://[^"]*" rel="noopener noreferrer"' "$1" || true)
+  for u in "${external[@]}"; do
+    while [[ $anchors == *"href=\"$u\""* && $attrs == *"=\"$u\""* ]]; do
+      anchors=${anchors/"href=\"$u\""/}
+      attrs=${attrs/"=\"$u\""/}
+    done
+  done
   while read -r host; do
-    case $host in
-      "$site") ;;
-      *)
-        # Every attribute naming the host is one of the allowed links to it (two on developers.google.com).
-        local allowed=0 links=0 u
-        for u in "${external[@]}"; do
-          [ "$u" != "${u#https://"$host"/}" ] || continue
-          allowed=1
-          # No match is 0 links, not a grep failure under pipefail.
-          links=$((links + $({ grep -oE "<a( class=\"[a-z]+\")? href=\"$u\" rel=\"noopener noreferrer\"" "$1" || true; } | wc -l)))
-        done
-        [ "$allowed" = 1 ] || fail "$1: names the host $host"
-        [ "$allowed" = 0 ] || [ "$(grep -oE '="[^"]*"' "$1" | grep -c "//$host" || true)" = "$links" ] ||
-          fail "$1: $host other than as an allowed link with rel=\"noopener noreferrer\""
-        ;;
-    esac
-  done < <(grep -oE '="[^"]*"' "$1" | grep -oE '//[A-Za-z0-9.-]+' | sed 's|^//||' | sort -u)
+    [ -z "$host" ] || fail "$1: names $host other than as an allowed link with rel=\"noopener noreferrer\""
+  done <<< "$attrs"
   while read -r img; do
     for attr in 'alt="' 'width="[0-9]+"' 'height="[0-9]+"'; do
-      grep -qE " $attr" <<< "$img" || fail "$1: $img without ${attr%%=*}"
+      [[ $img =~ \ $attr ]] || fail "$1: $img without ${attr%%=*}"
     done
   done < <(tr '\n' ' ' < "$1" | grep -oE '<img[[:space:]][^>]*>' || true) # one line per tag, even a wrapped one
   while read -r url; do
@@ -96,7 +108,7 @@ links() { # <file> <its path on the bucket> [the mail link allowed there]
       frag=${url#*#}
       url=${url%%#*}
       [ -n "$frag" ] || { fail "$1: empty #fragment"; continue; }
-      [ -n "$url" ] || url=$(basename "$2")
+      [ -n "$url" ] || url=${2##*/}
     fi
     case $url in
       https://buymeacoffee.com/camillobucciarelli | https://developers.google.com/terms/api-services-user-data-policy | \
@@ -129,7 +141,7 @@ links() { # <file> <its path on the bucket> [the mail link allowed there]
       *.html) target=$dir/$path ;;
       *) fail "$1: #$frag on $url, which is not a page"; continue ;;
     esac
-    grep -qF " id=\"$frag\"" "$target" || fail "$1: $url#$frag, but $path has no id=\"$frag\""
+    contains "$target" " id=\"$frag\"" || fail "$1: $url#$frag, but $path has no id=\"$frag\""
   done < <(grep -oE '(href|src)="[^"]*"' "$1" | sed -E 's/^[a-z]+="(.*)"$/\1/')
 }
 
@@ -147,8 +159,8 @@ while IFS= read -r file; do
   lang=it
   it=${f#en/}
   [ "$it" = "$f" ] || lang=en
-  up=$(sed 's|[^/]*$||; s|[^/]*/|../|g' <<< "$f")
-  page "$f" "$lang" "$it" "$up" "$(sed 's|[^/]*$||; s|[^/]*/|../|g' <<< "$it")"
+  up=$(climb "$f")
+  page "$f" "$lang" "$it" "$up" "$(climb "$it")"
   case $it in
     privacy.html | support.html)
       links "$file" "$f" "$contact"
@@ -159,12 +171,12 @@ while IFS= read -r file; do
   # A placeholder on a page published as it is would show.
   case $it in
     download.html | beta/download.html) has "$file" __VERSION__ ;;
-    *) if grep -nE '__(VERSION|SHORT_VERSION)__' "$file"; then fail "$file: only the download pages name the version"; fi ;;
+    *) if contains "$file" __VERSION__ || contains "$file" __SHORT_VERSION__; then fail "$file: only the download pages name the version"; fi ;;
   esac
   case $it in
     beta/download.html) has "$file" __BUILD__; has "$file" '<meta name="robots" content="noindex">' ;;
     *)
-      if grep -n __BUILD__ "$file"; then fail "$file: __BUILD__ is replaced only in the beta pages"; fi
+      if contains "$file" __BUILD__; then fail "$file: __BUILD__ is replaced only in the beta pages"; fi
       if grep -E 'href="[^"]*beta/download\.html"' "$file" | grep -vqE 'hreflang='; then fail "$file: links the beta page, not published yet"; fi
       ;;
   esac

@@ -17,7 +17,7 @@ import '../../support/harness.dart';
 
 Future<void> _start(WidgetTester tester) async {
   tester.view
-    ..physicalSize = const Size(1200, 900)
+    ..physicalSize = const Size(1200, 1800)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final h = await Harness.create();
@@ -48,14 +48,32 @@ Finder _choice(SwipeDirection d, SwipeAction a) => find.byKey(ValueKey('swipe-${
 Future<SwipeActions> _saved() => getIt<SwipeActionsRepository>().watch().first;
 
 void main() {
+  testWidgets('up and down are there too, and kept (#442)', (tester) async {
+    await _start(tester);
+    await _openPage(tester);
+    final up = _choice(SwipeDirection.up, SwipeAction.archive);
+    await tester.ensureVisible(up);
+    await tester.pumpAndSettle();
+    await tester.tap(up);
+    await tester.pumpAndSettle();
+    expect((await tester.runAsync(_saved))!, (
+      left: SwipeAction.archive,
+      right: SwipeAction.markRead,
+      up: SwipeAction.archive,
+      down: SwipeAction.delete,
+    ));
+  });
+
   testWidgets('the page offers the five Azioni for each direction, with the defaults chosen', (tester) async {
     await _start(tester);
     await _openPage(tester);
     expect(find.text('Azioni per scorrimento'), findsWidgets);
     expect(find.text('SCORRIMENTO A SINISTRA'), findsOneWidget);
     expect(find.text('SCORRIMENTO A DESTRA'), findsOneWidget);
+    expect(find.text('SCORRIMENTO IN ALTO (SOLO NELLO SMISTAMENTO)'), findsOneWidget);
+    expect(find.text('SCORRIMENTO IN BASSO (SOLO NELLO SMISTAMENTO)'), findsOneWidget);
     for (final label in ['Archivia', 'Segna come letto/non letto', 'Stella', 'Elimina', 'Applica Etichetta']) {
-      expect(find.text(label), findsNWidgets(2), reason: label);
+      expect(find.text(label), findsNWidgets(4), reason: label);
     }
     expect(
       tester.getSemantics(_choice(SwipeDirection.left, SwipeAction.archive)),
@@ -87,12 +105,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(_choice(SwipeDirection.right, SwipeAction.applyLabel));
     await tester.pumpAndSettle();
-    expect((await tester.runAsync(_saved))!, (left: SwipeAction.delete, right: SwipeAction.applyLabel));
+    expect((await tester.runAsync(_saved))!, (
+      left: SwipeAction.delete,
+      right: SwipeAction.applyLabel,
+      up: SwipeAction.star,
+      down: SwipeAction.delete,
+    ));
 
     await tester.pumpWidget(const SizedBox());
     await _run(tester);
     await _openPage(tester);
-    expect((await tester.runAsync(_saved))!, (left: SwipeAction.delete, right: SwipeAction.applyLabel));
+    expect((await tester.runAsync(_saved))!, (
+      left: SwipeAction.delete,
+      right: SwipeAction.applyLabel,
+      up: SwipeAction.star,
+      down: SwipeAction.delete,
+    ));
     expect(
       tester.getSemantics(_choice(SwipeDirection.left, SwipeAction.delete)),
       isSemantics(
@@ -126,7 +154,12 @@ void main() {
     expect(onTarget(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect((await tester.runAsync(_saved))!, (left: SwipeAction.archive, right: SwipeAction.star));
+    expect((await tester.runAsync(_saved))!, (
+      left: SwipeAction.archive,
+      right: SwipeAction.star,
+      up: SwipeAction.star,
+      down: SwipeAction.delete,
+    ));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();

@@ -59,6 +59,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$syncStatus$en syncStatus = _Translations$syncStatus$en._(_root);
 	@override late final _Translations$list$en list = _Translations$list$en._(_root);
 	@override late final _Translations$sezioni$en sezioni = _Translations$sezioni$en._(_root);
+	@override late final _Translations$smistamento$en smistamento = _Translations$smistamento$en._(_root);
 	@override late final _Translations$conversazione$en conversazione = _Translations$conversazione$en._(_root);
 	@override late final _Translations$composizione$en composizione = _Translations$composizione$en._(_root);
 	@override late final _Translations$bozze$en bozze = _Translations$bozze$en._(_root);
@@ -232,6 +233,48 @@ class _Translations$sezioni$en extends Translations$sezioni$it {
 	@override String get showAll => 'Show all';
 	@override String showAllLabel({required Object n, required Object title}) => 'Show all ${n} ${title}';
 	@override String get scopeAll => 'all';
+}
+
+// Path: smistamento
+class _Translations$smistamento$en extends Translations$smistamento$it {
+	_Translations$smistamento$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get start => 'Sort';
+	@override String startLabel({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Sort ${n} unread conversation',
+		other: 'Sort ${n} unread conversations',
+	);
+	@override String progress({required Object n, required Object total}) => '${n} of ${total}';
+	@override String get progressBar => 'Conversations sorted';
+	@override String get exit => 'Leave sorting';
+	@override String get undo => 'Undo last action';
+	@override String get undone => 'Undone';
+	@override String get undoFailed => 'Couldn\'t undo: the conversation is still in the Trash. Check your connection.';
+	@override String get undoRetry => 'Retry';
+	@override String get skip => 'Skip';
+	@override String get reply => 'Reply now';
+	@override String get open => 'Tap to read it all';
+	@override String get attachments => 'With attachments';
+	@override String get loading => 'Loading unread conversations';
+	@override String card({required Object progress, required Object card}) => '${progress}: ${card}';
+	@override String get done => 'Done for today';
+	@override String get emptyTitle => 'Nothing to sort';
+	@override String get emptyBody => 'There are no unread conversations.';
+	@override String get back => 'Back to mail';
+	@override String summary({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} conversation sorted.',
+		other: '${n} conversations sorted.',
+	);
+	@override String summaryTime({required num n, required Object minutes}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} conversation sorted in ${minutes} minutes.',
+		other: '${n} conversations sorted in ${minutes} minutes.',
+	);
+	@override late final _Translations$smistamento$outcomes$en outcomes = _Translations$smistamento$outcomes$en._(_root);
+	@override late final _Translations$smistamento$announce$en announce = _Translations$smistamento$announce$en._(_root);
+	@override String get next => 'Conversation left the inbox';
 }
 
 // Path: conversazione
@@ -681,9 +724,11 @@ class _Translations$scorrimento$en extends Translations$scorrimento$it {
 
 	// Translations
 	@override String get title => 'Swipe actions';
-	@override String get intro => 'Swiping a row of the list runs an Action. The choice applies to all Accounts.';
+	@override String get intro => 'Swiping a row of the list, or a card while sorting, runs an Action. The choice applies to all Accounts.';
 	@override String get left => 'Swipe left';
 	@override String get right => 'Swipe right';
+	@override String get up => 'Swipe up (sorting only)';
+	@override String get down => 'Swipe down (sorting only)';
 	@override String get markRead => 'Mark as read/unread';
 	@override String get star => 'Star';
 }
@@ -746,6 +791,40 @@ class _Translations$accounts$en extends Translations$accounts$it {
 	@override String get removeSyncedNote => 'The Account and its access are removed from all paired devices.';
 	@override String get removeConfirm => 'Remove';
 	@override String get removeCancel => 'Cancel';
+}
+
+// Path: smistamento.outcomes
+class _Translations$smistamento$outcomes$en extends Translations$smistamento$outcomes$it {
+	_Translations$smistamento$outcomes$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get archived => 'Archived';
+	@override String get read => 'Marked as read';
+	@override String get starred => 'Starred';
+	@override String get unstarred => 'Unstarred';
+	@override String get labelled => 'Labeled';
+	@override String get deleted => 'Deleted';
+	@override String get replied => 'Replied';
+	@override String get skipped => 'Skipped';
+}
+
+// Path: smistamento.announce
+class _Translations$smistamento$announce$en extends Translations$smistamento$announce$it {
+	_Translations$smistamento$announce$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get archived => 'Archived';
+	@override String get read => 'Marked as read';
+	@override String get starred => 'Star added';
+	@override String get unstarred => 'Star removed';
+	@override String get labelled => 'Labels changed';
+	@override String get deleted => 'Deleted';
+	@override String get replied => 'Reply sent';
+	@override String get skipped => 'Skipped';
 }
 
 // Path: etichetteAutomatiche.model
@@ -879,6 +958,44 @@ extension on TranslationsEn {
 			'sezioni.showAll' => 'Show all',
 			'sezioni.showAllLabel' => ({required Object n, required Object title}) => 'Show all ${n} ${title}',
 			'sezioni.scopeAll' => 'all',
+			'smistamento.start' => 'Sort',
+			'smistamento.startLabel' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Sort ${n} unread conversation', other: 'Sort ${n} unread conversations', ), 
+			'smistamento.progress' => ({required Object n, required Object total}) => '${n} of ${total}',
+			'smistamento.progressBar' => 'Conversations sorted',
+			'smistamento.exit' => 'Leave sorting',
+			'smistamento.undo' => 'Undo last action',
+			'smistamento.undone' => 'Undone',
+			'smistamento.undoFailed' => 'Couldn\'t undo: the conversation is still in the Trash. Check your connection.',
+			'smistamento.undoRetry' => 'Retry',
+			'smistamento.skip' => 'Skip',
+			'smistamento.reply' => 'Reply now',
+			'smistamento.open' => 'Tap to read it all',
+			'smistamento.attachments' => 'With attachments',
+			'smistamento.loading' => 'Loading unread conversations',
+			'smistamento.card' => ({required Object progress, required Object card}) => '${progress}: ${card}',
+			'smistamento.done' => 'Done for today',
+			'smistamento.emptyTitle' => 'Nothing to sort',
+			'smistamento.emptyBody' => 'There are no unread conversations.',
+			'smistamento.back' => 'Back to mail',
+			'smistamento.summary' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} conversation sorted.', other: '${n} conversations sorted.', ), 
+			'smistamento.summaryTime' => ({required num n, required Object minutes}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} conversation sorted in ${minutes} minutes.', other: '${n} conversations sorted in ${minutes} minutes.', ), 
+			'smistamento.outcomes.archived' => 'Archived',
+			'smistamento.outcomes.read' => 'Marked as read',
+			'smistamento.outcomes.starred' => 'Starred',
+			'smistamento.outcomes.unstarred' => 'Unstarred',
+			'smistamento.outcomes.labelled' => 'Labeled',
+			'smistamento.outcomes.deleted' => 'Deleted',
+			'smistamento.outcomes.replied' => 'Replied',
+			'smistamento.outcomes.skipped' => 'Skipped',
+			'smistamento.announce.archived' => 'Archived',
+			'smistamento.announce.read' => 'Marked as read',
+			'smistamento.announce.starred' => 'Star added',
+			'smistamento.announce.unstarred' => 'Star removed',
+			'smistamento.announce.labelled' => 'Labels changed',
+			'smistamento.announce.deleted' => 'Deleted',
+			'smistamento.announce.replied' => 'Reply sent',
+			'smistamento.announce.skipped' => 'Skipped',
+			'smistamento.next' => 'Conversation left the inbox',
 			'conversazione.selectTitle' => 'Select a conversation',
 			'conversazione.selectBody' => 'Pick a conversation from the list to read it here.',
 			'conversazione.to' => ({required Object recipients}) => 'to ${recipients}',
@@ -1196,9 +1313,11 @@ extension on TranslationsEn {
 			'azioni.applyLabel' => 'Apply Label',
 			'azioni.shiftKey' => 'Shift',
 			'scorrimento.title' => 'Swipe actions',
-			'scorrimento.intro' => 'Swiping a row of the list runs an Action. The choice applies to all Accounts.',
+			'scorrimento.intro' => 'Swiping a row of the list, or a card while sorting, runs an Action. The choice applies to all Accounts.',
 			'scorrimento.left' => 'Swipe left',
 			'scorrimento.right' => 'Swipe right',
+			'scorrimento.up' => 'Swipe up (sorting only)',
+			'scorrimento.down' => 'Swipe down (sorting only)',
 			'scorrimento.markRead' => 'Mark as read/unread',
 			'scorrimento.star' => 'Star',
 			'passwordForm.icloudTitle' => 'Connect iCloud',

@@ -10,8 +10,8 @@ import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
 
-/// Impostazioni › Azioni per scorrimento (#147): the Azione of a swipe to the left and of one to the right, for every
-/// Account. Esc and the back arrow call [onBack]; routing is the caller's.
+/// Impostazioni › Azioni per scorrimento (#147): the Azione of a swipe to the left and of one to the right, and for the
+/// Sessione di smistamento (#442) of one up and of one down, for every Account. Esc and the back arrow call [onBack]; routing is the caller's.
 class const SwipeActionsView({super.key, required final VoidCallback onBack}) extends StatefulWidget {
   @override
   State<SwipeActionsView> createState() => _SwipeActionsViewState();
@@ -35,7 +35,12 @@ class _SwipeActionsViewState() extends State<SwipeActionsView> {
   };
 
   Widget _section(BuildContext context, SwipeDirection direction, SwipeAction chosen) => PostinoSettingsSection(
-    title: direction == SwipeDirection.left ? context.t.scorrimento.left : context.t.scorrimento.right,
+    title: switch (direction) {
+      SwipeDirection.left => context.t.scorrimento.left,
+      SwipeDirection.right => context.t.scorrimento.right,
+      SwipeDirection.up => context.t.scorrimento.up,
+      SwipeDirection.down => context.t.scorrimento.down,
+    },
     children: [
       for (final a in SwipeAction.values)
         PostinoChoiceRow(
@@ -57,10 +62,7 @@ class _SwipeActionsViewState() extends State<SwipeActionsView> {
           title: context.t.scorrimento.title,
           onBack: widget.onBack,
           intro: context.t.scorrimento.intro,
-          sections: [
-            _section(context, SwipeDirection.left, chosen.left),
-            _section(context, SwipeDirection.right, chosen.right),
-          ],
+          sections: [for (final d in SwipeDirection.values) _section(context, d, chosen.of(d))],
         );
       },
     ),

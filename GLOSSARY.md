@@ -114,11 +114,11 @@ _Avoid_: Evento (è la cosa proposta), meeting
 ### Smistamento
 
 **Sessione di smistamento**:
-Una sessione concentrata in cui l'utente elabora i messaggi della posta in arrivo uno alla volta, usando le quattro Azioni configurabili a scorrimento. Mostra un messaggio alla volta come una scheda; dopo la stessa Azione applicata due volte allo stesso mittente propone di crearne una Regola, già compilata.
+Una sessione concentrata in cui l'utente elabora le Conversazioni da leggere della posta in arrivo una alla volta, dalla più vecchia, usando le quattro Azioni configurabili a scorrimento. Mostra ogni Conversazione come una scheda; le schede sono quelle da leggere all'inizio, la posta che arriva dopo non si aggiunge. Dopo la stessa Azione applicata due volte allo stesso mittente propone di crearne una Regola, già compilata.
 _Avoid_: Triage, modalità smistamento
 
 **Azione**:
-Un'operazione su un messaggio (ad esempio Archivia, Elimina, Segna come letto, Stella, Posticipa) che l'utente associa alle quattro direzioni di scorrimento e, fino a due, ai pulsanti di una notifica di nuova posta. Di default sono Archivia e Segna come letto. Dalla notifica, Posticipa usa un momento fisso (domani alle 9:00).
+Un'operazione su un messaggio (ad esempio Archivia, Elimina, Segna come letto, Stella, Posticipa) che l'utente associa alle quattro direzioni di scorrimento (sinistra e destra nella lista, tutte nella Sessione di smistamento) e, fino a due, ai pulsanti di una notifica di nuova posta. Di default sono Archivia a sinistra, Segna come letto a destra, Stella in alto ed Elimina in basso; nella notifica, Archivia e Segna come letto. Dalla notifica, Posticipa usa un momento fisso (domani alle 9:00).
 _Avoid_: Gesto, comando
 
 **Regola**:

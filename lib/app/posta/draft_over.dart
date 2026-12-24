@@ -15,11 +15,11 @@ import 'posta_views.dart';
 /// Opens the composer of a Bozza as a page over the current one (the search, a Sezione) instead of replacing it
 /// (#422): Invia pops back to the page it started from, with its Conversazione still open and the focus in it.
 /// Annulla invio reopens it the same way, or in the Posta when that page is gone. [from]: the Conversazione it was
-/// started from.
-Future<void> openDraftOver(BuildContext context, String accountId, String messageId, {String? from}) {
+/// started from. Completes when the composer is gone: true after Invia.
+Future<bool> openDraftOver(BuildContext context, String accountId, String messageId, {String? from}) async {
   final navigator = Navigator.of(context);
-  late final Route<void> route;
-  route = PageRouteBuilder<void>(
+  late final Route<bool> route;
+  route = PageRouteBuilder<bool>(
     pageBuilder: (_, _, _) => HeroMode(
       enabled: false,
       // Esc closes it (ADR 0014), as PostinoListDetailLayout does for the composer in the Posta.
@@ -38,10 +38,10 @@ Future<void> openDraftOver(BuildContext context, String accountId, String messag
                 onQueued: (accountId, messageId, until) {
                   // The preparation may outlast the composer (Chiudi meanwhile): only this very page goes.
                   if (route.isCurrent) {
-                    navigator.pop();
+                    navigator.pop(true);
                     _focusConversation(context);
                   } else if (route.isActive) {
-                    navigator.removeRoute(route);
+                    navigator.removeRoute(route, true);
                   }
                   // The navigator's context: the page this was opened from may be gone by now.
                   showQueued(
@@ -65,7 +65,7 @@ Future<void> openDraftOver(BuildContext context, String accountId, String messag
       ),
     ),
   );
-  return navigator.push(route);
+  return await navigator.push(route) ?? false;
 }
 
 /// After Invia the focus goes back into the Conversazione of [page] the reply started from (ADR 0014), not to what

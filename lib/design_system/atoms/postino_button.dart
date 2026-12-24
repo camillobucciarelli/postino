@@ -11,6 +11,9 @@ enum PostinoButtonVariant() {
   /// Pieno: l'azione principale.
   primary,
 
+  /// Con bordo: un comando importante accanto a quello principale (Rispondi ora).
+  secondary,
+
   /// Solo testo: azione secondaria.
   ghost,
 }
@@ -52,7 +55,7 @@ class const PostinoButton({
   /// Lets the caller move the focus here, e.g. to the next row after a resolution.
   final FocusNode? focusNode,
 
-  /// Icona prima del verbo, solo per la variante piena (Rispondi nella barra in basso).
+  /// Icona prima del verbo, solo per le varianti piena e con bordo (Rispondi nella barra in basso).
   final PostinoIconData? icon,
 }) extends StatelessWidget {
   /// Crea un pulsante.
@@ -74,10 +77,10 @@ class const PostinoButton({
           decoration: underline ? TextDecoration.underline : null,
         ),
       ),
-      // The filled button is `radius-sm` (theme), the ghost a stadium (M3 TextButton).
+      // The filled and the outlined button are `radius-sm` (theme), the ghost a stadium (M3 TextButton).
       backgroundBuilder: (context, states, child) => PostinoFocusRing(
         borderRadius: BorderRadius.circular(
-          variant == PostinoButtonVariant.primary ? PostinoRadius.sm : PostinoRadius.full,
+          variant == PostinoButtonVariant.ghost ? PostinoRadius.full : PostinoRadius.sm,
         ),
         child: child!,
       ),
@@ -98,6 +101,14 @@ class const PostinoButton({
         focusNode: focusNode,
         style: style,
         icon: PostinoIcon(glyph),
+        label: child,
+      ),
+      (PostinoButtonVariant.secondary, final glyph) => OutlinedButton.icon(
+        onPressed: onPressed,
+        autofocus: autofocus,
+        focusNode: focusNode,
+        style: style,
+        icon: glyph == null ? null : PostinoIcon(glyph),
         label: child,
       ),
       (PostinoButtonVariant.ghost, _) => TextButton(

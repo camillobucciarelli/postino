@@ -103,6 +103,7 @@ import 'package:postino/features/posta/domain/conversation_label_intents.dart'
     as _i812;
 import 'package:postino/features/posta/domain/reply_draft_use_case.dart'
     as _i510;
+import 'package:postino/features/posta/domain/triage_passed.dart' as _i1000;
 import 'package:postino/features/segnalazione/domain/report_problem_use_case.dart'
     as _i802;
 
@@ -128,6 +129,7 @@ extension GetItInjectableX on _i174.GetIt {
     final settingsSyncModule = _$SettingsSyncModule();
     gh.lazySingleton<_i681.AccountsLock>(() => _i681.AccountsLock());
     gh.lazySingleton<_i350.OpenConversation>(() => _i350.OpenConversation());
+    gh.lazySingleton<_i1000.TriagePassed>(() => _i1000.TriagePassed());
     gh.lazySingleton<_i247.AppMenu>(() => _i249.ChannelAppMenu());
     gh.lazySingleton<_i221.ServerDiscovery>(
       () => _i26.EnoughServerDiscovery(),

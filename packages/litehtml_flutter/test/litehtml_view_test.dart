@@ -1,3 +1,5 @@
+// HTML su più righe: i tag separano, non servono spazi.
+// ignore_for_file: missing_whitespace_between_adjacent_strings
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litehtml_flutter/litehtml_flutter.dart';

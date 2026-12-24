@@ -1,3 +1,5 @@
+// HTML su più righe: i tag separano, non servono spazi.
+// ignore_for_file: missing_whitespace_between_adjacent_strings
 // HTML non fidato (#383): annidamento e dimensione oltre i limiti danno un rendering degradato o una
 // LitehtmlException, mai un crash. Un crash nativo qui fa cadere l'intero processo di test.
 import 'package:flutter_test/flutter_test.dart';

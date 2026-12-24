@@ -2,6 +2,7 @@
 // Linux; the iOS-type one, without any secret, elsewhere.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/gmail/build_google_client.dart';
 import 'package:postino/core/data/gmail/google_client.dart';
 
 void main() {

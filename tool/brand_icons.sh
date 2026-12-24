@@ -134,8 +134,8 @@ read -r oh oy <<< "$(awk "BEGIN{h = $lh * 960 / $lw; printf \"%.2f %.2f\", h, (6
   echo '<rect width="1200" height="630" fill="url(#t)"/>'
   inline "$B/lockup-dark.svg" "0 0 $lw $lh" 120 "$oy" 960 "$oh"
   echo '</svg>'; } > "$T/og.svg"
-raster "$T/og.svg" docs/download/og.png
-opaque docs/download/og.png
+raster "$T/og.svg" site/og.png
+opaque site/og.png
 play_graphics
 }
 

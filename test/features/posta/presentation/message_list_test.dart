@@ -540,17 +540,22 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('each heading fills the list: title 16 px from the left edge, «Mostra tutti» at the right', (
-      tester,
-    ) async {
-      await _startSections(tester, unread: 4, read: 2);
-      final list = tester.getRect(find.byType(PostinoMessageList));
-      for (final h in tester.widgetList<PostinoSectionHeader>(find.byType(PostinoSectionHeader))) {
-        final title = find.text('${h.title.toUpperCase()}  ${h.count}');
-        expect(tester.getTopLeft(title).dx - list.left, PostinoSpacing.s4, reason: h.title);
-      }
-      expect(tester.getTopRight(find.widgetWithText(PostinoButton, 'Mostra tutti')).dx, greaterThan(list.right - 40));
-    });
+    testWidgets(
+      'each heading fills the list: title 16 px from the left edge, «Mostra tutti» and «Smista» at the right',
+      (tester) async {
+        await _startSections(tester, unread: 4, read: 2);
+        final list = tester.getRect(find.byType(PostinoMessageList));
+        for (final h in tester.widgetList<PostinoSectionHeader>(find.byType(PostinoSectionHeader))) {
+          final title = find.text('${h.title.toUpperCase()}  ${h.count}');
+          expect(tester.getTopLeft(title).dx - list.left, PostinoSpacing.s4, reason: h.title);
+        }
+        final all = tester.getRect(find.widgetWithText(PostinoButton, 'Mostra tutti'));
+        final triage = tester.getRect(find.widgetWithText(PostinoButton, 'Smista'));
+        expect(triage.right, greaterThan(list.right - 40));
+        expect(all.right, lessThanOrEqualTo(triage.left));
+        expect(all.center.dy, triage.center.dy);
+      },
+    );
 
     testWidgets('without Contrassegnate nor Da leggere there is no heading: the list as before', (tester) async {
       await _startSections(tester, read: 3);
@@ -833,29 +838,33 @@ void main() {
       expect(_headings(tester), ['Da leggere 4', 'Letti 1'], reason: 'the focus left it: still unread');
     });
 
-    testWidgets('«Mostra tutti» is reached with Shift+Tab from the first row and opens with Invio or Spazio', (
-      tester,
-    ) async {
-      await _startSections(tester, starred: 1, unread: 4);
-      for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
-        // The heading comes before its rows in Tab order (#401): the list is one traversal group, bar first.
-        final row = find.descendant(of: _rowOf('u1'), matching: find.byType(PostinoFocusRing));
-        Focus.of(tester.element(row)).requestFocus();
-        await tester.pumpAndSettle();
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.pumpAndSettle();
-        final focused = FocusManager.instance.primaryFocus!.context!;
-        expect(focused.findAncestorWidgetOfExactType<PostinoSectionHeader>()?.title, 'Da leggere');
-        await tester.sendKeyEvent(key);
-        await tester.pumpAndSettle();
-        expect(find.byType(InboxSectionScreen), findsOneWidget, reason: '$key');
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        expect(find.byType(InboxSectionScreen), findsNothing);
-      }
-    });
+    testWidgets(
+      '«Smista», then «Mostra tutti» are reached with Shift+Tab from the first row, which opens with Invio or Spazio',
+      (tester) async {
+        await _startSections(tester, starred: 1, unread: 4);
+        for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+          // The heading comes before its rows in Tab order (#401): the list is one traversal group, bar first.
+          final row = find.descendant(of: _rowOf('u1'), matching: find.byType(PostinoFocusRing));
+          Focus.of(tester.element(row)).requestFocus();
+          await tester.pumpAndSettle();
+          for (final label in ['Smista', 'Mostra tutti']) {
+            await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+            await tester.pumpAndSettle();
+            final focused = FocusManager.instance.primaryFocus!.context!;
+            expect(focused.findAncestorWidgetOfExactType<PostinoSectionHeader>()?.title, 'Da leggere');
+            expect(focused.findAncestorWidgetOfExactType<PostinoButton>()?.label, label);
+          }
+          await tester.sendKeyEvent(key);
+          await tester.pumpAndSettle();
+          expect(find.byType(InboxSectionScreen), findsOneWidget, reason: '$key');
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(find.byType(InboxSectionScreen), findsNothing);
+        }
+      },
+    );
 
     testWidgets('j and k over a heading in a list taller than the screen keep the row reached visible and focused', (
       tester,

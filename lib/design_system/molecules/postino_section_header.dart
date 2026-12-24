@@ -7,7 +7,8 @@ import '../tokens/postino_tokens.dart';
 
 /// The heading of a section of a list (#366): [title] and [count] in `overline`, as the groups of the Impostazioni,
 /// read by the screen reader as one heading ([semanticLabel]); with [onAction], a ghost button at the end
-/// («Mostra tutti») that goes under the title when the text is large.
+/// («Mostra tutti») that goes under the title when the text is large, and with [onSecondAction] another after it
+/// («Smista», #442).
 class const PostinoSectionHeader({
   super.key,
 
@@ -28,13 +29,21 @@ class const PostinoSectionHeader({
 
   /// Chiamata dal pulsante.
   final VoidCallback? onAction,
+
+  /// Verbo del secondo pulsante; senza [onSecondAction] il pulsante non c'è.
+  final String? secondActionLabel,
+
+  /// Ciò che legge lo screen reader del secondo pulsante, es. «Smista le 12 conversazioni da leggere».
+  final String? secondActionSemanticLabel,
+
+  /// Chiamata dal secondo pulsante.
+  final VoidCallback? onSecondAction,
 }) extends StatelessWidget {
   /// Crea l'intestazione.
   this;
 
   @override
   Widget build(BuildContext context) {
-    final action = onAction;
     return Padding(
       padding: const EdgeInsets.fromLTRB(PostinoSpacing.s4, PostinoSpacing.s4, PostinoSpacing.s2, PostinoSpacing.s1),
       // The full width: a Wrap shrinks to its content, and under loose constraints (PostinoSizeFade) it would be centered.
@@ -59,23 +68,30 @@ class const PostinoSectionHeader({
                 ),
               ),
             ),
-            if (action != null)
-              Semantics(
-                container: true,
-                button: true,
-                label: actionSemanticLabel ?? actionLabel,
-                onTap: action,
-                excludeSemantics: true,
-                child: PostinoButton(
-                  label: actionLabel ?? '',
-                  onPressed: action,
-                  variant: PostinoButtonVariant.ghost,
-                  size: PostinoButtonSize.sm,
-                ),
-              ),
+            // Together, so on a narrow list both go under the title.
+            Wrap(
+              children: [
+                if (onAction case final action?) _button(actionLabel, actionSemanticLabel, action),
+                if (onSecondAction case final action?) _button(secondActionLabel, secondActionSemanticLabel, action),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
+
+  Widget _button(String? label, String? semanticLabel, VoidCallback action) => Semantics(
+    container: true,
+    button: true,
+    label: semanticLabel ?? label,
+    onTap: action,
+    excludeSemantics: true,
+    child: PostinoButton(
+      label: label ?? '',
+      onPressed: action,
+      variant: PostinoButtonVariant.ghost,
+      size: PostinoButtonSize.sm,
+    ),
+  );
 }

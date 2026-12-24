@@ -49,6 +49,9 @@ class const ConversationView({
   /// The Etichetta of the view it is opened from: from any but the Cestino or Spam, the messages in the Cestino or
   /// Spam are neither shown nor marked read.
   final String view = inboxLabelId,
+
+  /// It has the whole window, with no list beside it at any width: the bar keeps the way back.
+  final bool alone = false,
 }) extends StatefulWidget {
   @override
   State<ConversationView> createState() => _ConversationViewState();
@@ -291,7 +294,7 @@ class _ConversationViewState()
       appBar: PostinoAppBar(
         key: _barKey,
         title: '',
-        onBack: wide ? null : widget.onBack,
+        onBack: wide && !widget.alone ? null : widget.onBack,
         toolbar: b == null
             ? null
             : PostinoActionBar(

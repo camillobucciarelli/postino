@@ -90,13 +90,23 @@ void main() {
     await a.sync.syncNow();
     expect(file.entries().keys, ['swipe/left']);
     await b.sync.syncNow();
-    expect(await b.swipes.watch().first, (left: SwipeAction.delete, right: SwipeAction.markRead));
+    expect(await b.swipes.watch().first, (
+      left: SwipeAction.delete,
+      right: SwipeAction.markRead,
+      up: SwipeAction.star,
+      down: SwipeAction.delete,
+    ));
     // Removing an Account leaves them alone.
     tick();
     await b.db.postinoSettingsDao.tombstoneAccount('a1', at: clock.now());
     await b.sync.syncNow();
     await a.sync.syncNow();
-    expect(await a.swipes.watch().first, (left: SwipeAction.delete, right: SwipeAction.markRead));
+    expect(await a.swipes.watch().first, (
+      left: SwipeAction.delete,
+      right: SwipeAction.markRead,
+      up: SwipeAction.star,
+      down: SwipeAction.delete,
+    ));
   });
 
   test('concurrent edits: on the same voce the last wins, on different voci both stay', () async {

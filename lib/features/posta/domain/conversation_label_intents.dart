@@ -29,6 +29,9 @@ class ConversationLabelIntents(final MailSync _sync, final InboxRepository _inbo
   /// back, which the end of a fetch extends with the older messages it reached.
   final _heldAdds = <(ConversationKey, String), ({DateTime until, List<String> ids})>{};
 
+  /// Per Conversazione [track]ed: each message whose Etichette changed since, by id, as it was before.
+  final _tracked = <ConversationKey, Map<String, Message>>{};
+
   /// How many removals still offer Annulla (for the tests: none is kept once its snackbar closes).
   int get openRemovals => _removals.length;
 
@@ -58,6 +61,7 @@ class ConversationLabelIntents(final MailSync _sync, final InboxRepository _inbo
             }
           }
           if (hold != null) held!.ids.addAll([for (final m in targets) m.id]);
+          _note(key, targets);
           unawaited(_apply(key.accountId, targets, labelId, add: add, hold: hold));
         }
       }
@@ -92,6 +96,30 @@ class ConversationLabelIntents(final MailSync _sync, final InboxRepository _inbo
     _heldAdds.remove((key, labelId));
     final desired = _fetches[key]?.desired;
     if (desired?[labelId] == true) desired!.remove(labelId);
+  }
+
+  /// From now on remembers the messages of [key] whose Etichette change, also those a fetch still running reaches
+  /// later, until [forgetAll]: for the Annulla of the Sessione di smistamento (#442), which puts them back itself.
+  // ponytail: an entry stays for a Conversazione never taken back: a few messages, for the app's life.
+  void track(ConversationKey key) => _tracked[key] = {};
+
+  /// The messages changed since [track], as they were.
+  List<Message> tracked(ConversationKey key) => [...?_tracked[key]?.values];
+
+  /// Forgets what was chosen on the Etichette of [key], [tracked] included: a fetch still running brings none of it to
+  /// the older messages.
+  void forgetAll(ConversationKey key) {
+    _heldAdds.removeWhere((k, _) => k.$1 == key);
+    _fetches[key]?.desired.clear();
+    _tracked.remove(key);
+  }
+
+  void _note(ConversationKey key, Iterable<Message> targets) {
+    final tracked = _tracked[key];
+    if (tracked == null) return;
+    for (final m in targets) {
+      tracked.putIfAbsent(m.id, () => m);
+    }
   }
 
   /// Takes [labelId] off the [messages] of [key] that have it; returns the token of its Annulla ([undoRemoval]),
@@ -144,6 +172,7 @@ class ConversationLabelIntents(final MailSync _sync, final InboxRepository _inbo
   }) {
     _fetches[key]?.desired[labelId] = add;
     final targets = _lacking(messages, labelId, add: add);
+    _note(key, targets);
     return (targets: targets, queued: _apply(key.accountId, targets, labelId, add: add, hold: hold));
   }
 

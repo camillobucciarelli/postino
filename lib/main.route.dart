@@ -16,6 +16,7 @@ import 'app/posta/[accountId]/etichetta/[labelId]_page.dart' as a9;
 import 'app/posta/[accountId]_page.dart' as a10;
 import 'app/posta/posta_layout.dart' as a11;
 import 'app/sezione_page.dart' as a12;
+import 'app/smistamento_page.dart' as a13;
 
 Route b0Builder(BuildContext ctx, RouteSettings settings) =>
     Routefly.defaultRouteBuilder(ctx, settings, const a0.SearchPage());
@@ -43,3 +44,5 @@ Route b11Builder(BuildContext ctx, RouteSettings settings) =>
     Routefly.defaultRouteBuilder(ctx, settings, const a11.PostaLayout());
 Route b12Builder(BuildContext ctx, RouteSettings settings) =>
     Routefly.defaultRouteBuilder(ctx, settings, const a12.SectionPage());
+Route b13Builder(BuildContext ctx, RouteSettings settings) =>
+    Routefly.defaultRouteBuilder(ctx, settings, const a13.TriagePage());

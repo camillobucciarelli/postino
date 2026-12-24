@@ -37,6 +37,7 @@ Widget postaUnifiedView({(String, String)? selected, ListCursor? cursor}) => Pos
     watch: (r) => r.watchUnifiedInbox(),
     showAccount: true,
     onShowAll: openSection,
+    onTriage: openTriage,
     selected: selected,
     cursor: cursor,
     onOpen: openConversation,
@@ -61,6 +62,7 @@ Widget postaAccountView(String id, {(String, String)? selected, ListCursor? curs
   body: MessageList(
     watch: (r) => r.watchMessages(id, inboxLabelId),
     onShowAll: (section) => openSection(section, accountId: id),
+    onTriage: () => openTriage(accountId: id),
     selected: selected,
     cursor: cursor,
     onOpen: openConversation,
@@ -194,6 +196,7 @@ Widget postaConversationView(
   required void Function(String messageId) onOpenDraft,
   ListCursor? cursor,
   String? view,
+  bool alone = false,
 }) => ConversationView(
   key: ValueKey('conversation-$accountId/$conversationId'),
   accountId: accountId,
@@ -202,6 +205,7 @@ Widget postaConversationView(
   onOpenDraft: onOpenDraft,
   cursor: cursor,
   view: view ?? inboxLabelId,
+  alone: alone,
 );
 
 /// On top of every list, under its sync status: offline, then the Accounts Da ricollegare, the model download and a

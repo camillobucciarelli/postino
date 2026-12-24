@@ -7,12 +7,14 @@ import 'list_items.dart';
 import 'row_motion.dart';
 
 /// The heading of a section of the posta in arrivo (#366), entering and leaving with the rows ([motion]):
-/// name and count, and «Mostra tutti» ([onShowAll]) when the section has more than it shows.
+/// name and count, «Mostra tutti» ([onShowAll]) when the section has more than it shows, and on Da leggere «Smista»
+/// ([onTriage], #442).
 Widget sectionHeading(
   BuildContext context,
   ListItem item, {
   required RowMotion<ListItem> motion,
   required void Function(InboxSection section)? onShowAll,
+  required VoidCallback? onTriage,
 }) {
   final t = context.t.sezioni;
   final section = item.section!;
@@ -29,6 +31,9 @@ Widget sectionHeading(
       actionLabel: t.showAll,
       actionSemanticLabel: t.showAllLabel(n: item.count, title: title),
       onAction: item.more ? () => onShowAll?.call(section) : null,
+      secondActionLabel: context.t.smistamento.start,
+      secondActionSemanticLabel: context.t.smistamento.startLabel(n: item.count),
+      onSecondAction: section == InboxSection.unread ? onTriage : null,
     ),
   );
 }

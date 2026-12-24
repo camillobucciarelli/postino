@@ -149,6 +149,21 @@ abstract final class PostinoSize() {
   /// Altezza della maniglia visibile del divisore.
   static const double resizeGripHeight = 32;
 
+  /// Larghezza massima della scheda dello smistamento e dei suoi comandi, centrati (triage-max-width).
+  static const double triageMaxWidth = 560;
+
+  /// Sotto questa altezza scheda e comandi dello smistamento stanno affiancati (triage-min-height).
+  static const double triageMinHeight = 440;
+
+  /// Cerchio dei pulsanti dello smistamento (triage-dot).
+  static const double triageDot = 52;
+
+  /// Scheda dello smistamento: frazione della larghezza oltre la quale il rilascio esegue l'Azione.
+  static const double triageThresholdX = 0.25;
+
+  /// Scheda dello smistamento: frazione dell'altezza oltre la quale il rilascio esegue l'Azione.
+  static const double triageThresholdY = 0.2;
+
   /// Larghezza massima della colonna di lettura (testata e testo; i corpi HTML la superano).
   static const double readingMaxWidth = 800;
 

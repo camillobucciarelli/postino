@@ -254,6 +254,34 @@ void main() {
     });
   }
 
+  test('a space chosen while a try is in flight, which then fails, does not wait for the next retry', () async {
+    migration = SyncSpaceMigration(
+      db,
+      settings,
+      keychain,
+      lock,
+      MockClient((r) {
+        requests.add(r);
+        return refresh();
+      }),
+      FakeClock(_now),
+      network,
+      client: const GoogleClient('test'),
+    );
+    await synced(scopes: []);
+    final google = Completer<http.Response>();
+    refresh = () => google.future;
+    final run = migration.run();
+    while (requests.isEmpty) {
+      await pumpEventQueue();
+    }
+    await settings.setSyncSpace(_space);
+    migration.retry();
+    google.complete(answer({}, 503));
+    expect(await run.timeout(const Duration(seconds: 5)), isTrue);
+    expect(requests, hasLength(1));
+  });
+
   test('stopped while it waits, the retry does not fire', () {
     fakeAsync((time) {
       final db = PostinoDatabase.inMemory();

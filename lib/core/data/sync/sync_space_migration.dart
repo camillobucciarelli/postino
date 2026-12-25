@@ -42,6 +42,9 @@ class SyncSpaceMigration(
   Completer<void>? _waiting;
   var _stopped = false;
 
+  /// [retry] asked while a try was in flight: if that one fails, the next does not wait.
+  var _again = false;
+
   /// One try: true when the move is done, or there is none to do. For a background task, which never waits.
   Future<bool> attempt() async {
     try {
@@ -69,7 +72,10 @@ class SyncSpaceMigration(
       if (online) retry();
     });
     try {
-      for (var failures = 0; !_stopped && !await attempt() && !_stopped; failures++) {
+      for (var failures = 0; !_stopped; failures++) {
+        _again = false;
+        if (await attempt() || _stopped) break;
+        if (_again) continue;
         final waiting = _waiting = Completer<void>();
         _timer = Timer(_retryAfter * (1 << min(failures, 5)), retry);
         await waiting.future;
@@ -82,6 +88,7 @@ class SyncSpaceMigration(
 
   /// Ends the wait of [run]: back in foreground, or the user has just chosen a space.
   void retry() {
+    _again = true;
     _timer?.cancel();
     if (_waiting case final w? when !w.isCompleted) w.complete();
   }

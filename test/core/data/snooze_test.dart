@@ -7,6 +7,7 @@ import 'package:postino/core/data/snoozed_json.dart';
 import 'package:postino/core/data/sync/new_mail_notifier.dart';
 import 'package:postino/core/data/sync/snooze_return.dart';
 import 'package:postino/core/data/sync_engine.dart';
+import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/mail_provider.dart';
@@ -130,7 +131,7 @@ void main() {
     a.deliver(msg('reply', conversationId: 't-old', date: DateTime.utc(2026, 3)));
     await engine.openConversation('a', 't-old');
     expect(await ids(inboxLabelId), ['reply', 'new']);
-    await engine.syncAll();
+    expect((await view(inboxLabelId)).first.count, 2, reason: 'at once, with what waited');
     expect(await ids(snoozedLabelId), isEmpty);
     expect(await momenti(), isEmpty);
     expect(placement(a.message('old')), Placement.inbox);
@@ -486,16 +487,44 @@ void main() {
     expect((await momenti())['t-old']!.until, DateTime(now.year, now.month, now.day + 1, 8).toUtc());
   });
 
-  test('a message whose Conversazione changes id as it moves is not posticipato from its notification', () async {
-    a.deliver(msg('INBOX/1/9', conversationId: 'INBOX/1/9', messageId: ''));
+  test('one moved halfway by another device waits: a message already here is no reply', () async {
+    a.deliver(msg('newer', conversationId: 't-old', date: DateTime.utc(2026, 3)));
     await engine.syncAll();
-    await getIt<NotificationActionUseCase>().run((
-      conversation: (accountId: 'a', conversationId: 'INBOX/1/9'),
-      action: NotificationAction.snooze,
-    ));
-    expect(await ids(inboxLabelId), contains('INBOX/1/9'));
-    expect(await momenti(), isEmpty);
+    await getIt<MailStore>().snoozes.set('a', 't-old', Snoozed(until: until), at: h.clock.now());
+    a.changeElsewhere('old', placementAttribute, Placement.snoozed);
+    await engine.syncAll();
+    expect(await momenti(), contains('t-old'));
+    expect(placement(a.message('old')), Placement.snoozed);
+    a.changeElsewhere('newer', placementAttribute, Placement.snoozed);
+    await engine.syncAll();
+    expect((await momenti())['t-old']!.until, until);
   });
+
+  test('an older message, downloaded by opening the Conversazione, is no reply', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)));
+    await engine.openConversation('a', 't-old');
+    expect(await ids(snoozedLabelId), ['old']);
+    expect(await momenti(), contains('t-old'));
+  });
+
+  for (final (provider, snoozed) in [(ProviderKind.imap, false), (ProviderKind.gmail, true)]) {
+    test('a lone message without Message-ID, from its notification, on ${provider.name}: snoozed $snoozed', () async {
+      final b = await h.addAccount('b', provider: provider);
+      await engine.syncAll();
+      await getIt<SettingsRepository>().setNotificationActions((first: NotificationAction.snooze, second: null));
+      b.deliver(msg('INBOX/1/9', conversationId: 'INBOX/1/9', messageId: ''));
+      await engine.syncAll();
+      expect(h.notifications.shown.last.actions, [if (snoozed) NotificationAction.snooze]);
+      await getIt<NotificationActionUseCase>().run((
+        conversation: (accountId: 'b', conversationId: 'INBOX/1/9'),
+        action: NotificationAction.snooze,
+      ));
+      final waits = await getIt<InboxRepository>().watchMessages('b', snoozedLabelId).first;
+      expect(waits, hasLength(snoozed ? 1 : 0));
+      expect(await getIt<MailStore>().snoozes.of('b'), hasLength(snoozed ? 1 : 0));
+    });
+  }
 
   test("the Provider's id of Posticipati is ours here, from the pages of the initial sync too", () async {
     final dao = getIt<PostinoDatabase>().messagesDao;

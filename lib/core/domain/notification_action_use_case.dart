@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 
+import 'accounts_repository.dart';
 import 'inbox_repository.dart';
 import 'mail_action.dart';
 import 'mail_sync.dart';
@@ -21,6 +22,7 @@ import 'snooze_times_repository.dart';
 class NotificationActionUseCase(
   final MailSync _sync,
   final InboxRepository _inbox,
+  final AccountsRepository _accounts,
   final Notifications _notifications,
   final SettingsRepository _settings,
   final SnoozeTimesRepository _snoozeTimes,
@@ -41,8 +43,12 @@ class NotificationActionUseCase(
     final chosen = await _settings.notificationLabels(conversation.accountId);
     // Posticipa takes the whole Conversazione: with its read messages still there it would not leave.
     final whole = action == NotificationAction.snooze;
-    // It could not come back: nothing is done, and the notification stays.
-    if (whole && !messages.every((m) => m.keepsConversation)) return;
+    if (whole) {
+      final accounts = await _accounts.watchAccounts().first;
+      final provider = accounts.where((a) => a.id == conversation.accountId).firstOrNull?.provider;
+      // It could not come back. The notification does not offer it, unless another message of the Conversazione did.
+      if (!messages.every((m) => m.keepsConversation(provider))) return;
+    }
     final ids = [
       for (final m in messages)
         if (whole || !m.isRead && notifiesIn(m.labelIds, chosen)) m.id,

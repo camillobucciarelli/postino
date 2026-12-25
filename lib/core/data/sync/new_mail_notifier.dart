@@ -89,19 +89,24 @@ class NewMailNotifier(
             },
             subject: m.subject,
             preview: m.snippet,
-            // Archivia and Posticipa take a message out of the inbox: elsewhere they would do nothing (#413).
-            actions: m.labelIds.contains(inboxLabelId)
-                ? actions
-                : [
-                    for (final a in actions)
-                      if (a != NotificationAction.archive && a != NotificationAction.snooze) a,
-                  ],
+            actions: [
+              for (final a in actions)
+                if (_offers(account, m, a)) a,
+            ],
           ),
         ),
       );
       if (!answered) return;
     }
   }
+
+  /// Archivia and Posticipa take a message out of the inbox: elsewhere they would do nothing (#413). Posticipa not on
+  /// one whose momento would be lost (#443).
+  static bool _offers(Account account, Message m, NotificationAction action) => switch (action) {
+    NotificationAction.archive => m.labelIds.contains(inboxLabelId),
+    NotificationAction.snooze => m.labelIds.contains(inboxLabelId) && m.keepsConversation(account.provider),
+    _ => true,
+  };
 
   static String _idOf(Message m) => m.id;
 

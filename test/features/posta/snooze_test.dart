@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/app/route_paths.dart';
 import 'package:postino/core/data/sync_engine.dart';
+import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/swipe_actions.dart';
@@ -31,14 +32,19 @@ final _now = DateTime(2026, 10, 28, 10);
 final _tomorrow = DateTime(2026, 10, 29, 8).toUtc();
 
 /// The inbox: `t` and `u`, both da leggere.
-Future<void> _start(WidgetTester tester, {Size size = const Size(1600, 900), String? view}) async {
+Future<void> _start(
+  WidgetTester tester, {
+  Size size = const Size(1600, 900),
+  String? view,
+  ProviderKind provider = ProviderKind.gmail,
+}) async {
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   h = await Harness.create();
   h.clock.current = _now;
-  gmail = (await h.addAccount('a1'))
+  gmail = (await h.addAccount('a1', provider: provider))
     ..deliver(msg('m1', conversationId: 't', subject: 'Cena', date: DateTime.utc(2026, 10, 2)))
     ..deliver(msg('m2', conversationId: 'u', subject: 'Pranzo', date: DateTime.utc(2026, 10)));
   await getIt<SyncEngine>().syncAll();
@@ -176,8 +182,8 @@ void main() {
     expect(tester.widget<ConversationView>(find.byType(ConversationView)).conversationId, 'u');
   });
 
-  testWidgets('a message with no Message-ID, alone in its Conversazione, says why it cannot', (tester) async {
-    await _start(tester);
+  testWidgets('a message with no Message-ID, alone in its Conversazione, says why it cannot on IMAP', (tester) async {
+    await _start(tester, provider: ProviderKind.imap);
     gmail.deliver(msg('INBOX/1/9', conversationId: 'INBOX/1/9', messageId: '', date: DateTime.utc(2026, 10, 3)));
     await _sync(tester);
     await _menu(tester, 'INBOX/1/9', 'Posticipa');

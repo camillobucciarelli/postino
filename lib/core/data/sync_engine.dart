@@ -85,7 +85,8 @@ class SyncEngine(
     _gate,
     _queue,
   );
-  late final _fetcher = OnDemandFetcher(_store, _gate, _queue, _replay, _cleanup, _clock, _log);
+  late final _fetcher = OnDemandFetcher(_store, _gate, _queue, _replay, _cleanup, _snoozes, _clock, _log);
+  late final _snoozes = SnoozeReturn(_store, _newMail, _clock, _settings);
   late final _status = SyncStatusBoard(_clock);
   late final _phase = SyncPhase(
     _store,
@@ -98,7 +99,7 @@ class SyncEngine(
     _connectivity,
     _status,
     _clock,
-    SnoozeReturn(_store, _newMail, _clock, _settings),
+    _snoozes,
   );
   late final _triggers = SyncTriggers(
     _store,

@@ -14,6 +14,7 @@ import 'account_queue.dart';
 import 'notification_cleanup.dart';
 import 'provider_factory.dart';
 import 'queue_replay.dart';
+import 'snooze_return.dart';
 
 /// What the UI asks of the Provider on demand, outside the sync: a whole Conversazione, a body, an attachment.
 /// Nothing is written once the Account's removal started (#174).
@@ -23,6 +24,7 @@ class OnDemandFetcher(
   final AccountQueue _queue,
   final QueueReplay _replay,
   final NotificationCleanup _cleanup,
+  final SnoozeReturn _snoozes,
   final Clock _clock,
   final ErrorLog _log,
 ) {
@@ -41,7 +43,7 @@ class OnDemandFetcher(
       // ponytail: refetched on every opening (one request); remember complete Conversazioni if the quota ever matters.
       final fetched = await _fetchConversation(accountId, provider, conversationId);
       if (fetched case Ok(:final value)) {
-        await _store.applyPage(accountId, value, const {});
+        await _keep(accountId, value);
         await _store.markConversationRead(accountId, conversationId, view: view);
       }
       // Its own replay, after any batch a sync fetched before the read: it sends every intent queued so far.
@@ -61,13 +63,20 @@ class OnDemandFetcher(
     // Unlike openConversation it does not mark the Conversazione read.
     final fetched = await _queue.run(accountId, () async {
       final fetched = await _fetchConversation(accountId, provider, conversationId);
-      if (fetched case Ok(:final value)) await _store.applyPage(accountId, value, const {});
+      if (fetched case Ok(:final value) when await _keep(accountId, value)) await _replay.run(accountId, provider);
       return fetched;
     });
     return switch (fetched) {
       Ok() => const Ok(null),
       Err(:final failure) => Err(failure),
     };
+  }
+
+  /// Stores the [messages] of a Conversazione; true when a reply among them brought it back from Posticipati (#443).
+  Future<bool> _keep(String accountId, List<Message> messages) async {
+    final unknown = await _store.unknown(accountId, messages);
+    await _store.applyPage(accountId, messages, const {});
+    return _snoozes.downloaded(accountId, messages, unknown: unknown);
   }
 
   Future<Result<void>> fetchBody(String accountId, String messageId) async {

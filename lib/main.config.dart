@@ -432,16 +432,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i696.AttachmentStorage>(),
       ),
     );
-    gh.factory<_i927.NotificationActionUseCase>(
-      () => _i927.NotificationActionUseCase(
-        gh<_i705.MailSync>(),
-        gh<_i845.InboxRepository>(),
-        gh<_i184.Notifications>(),
-        gh<_i307.SettingsRepository>(),
-        gh<_i218.SnoozeTimesRepository>(),
-        gh<_i398.Clock>(),
-      ),
-    );
     gh.lazySingleton<_i400.AccountsSettingsMirror>(
       () => _i400.AccountsSettingsMirror(
         gh<_i1028.PostinoDatabase>(),
@@ -481,6 +471,17 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i114.SettingsSyncAccountUseCase(
         gh<_i382.AccountsRepository>(),
         gh<_i307.SettingsRepository>(),
+      ),
+    );
+    gh.factory<_i927.NotificationActionUseCase>(
+      () => _i927.NotificationActionUseCase(
+        gh<_i705.MailSync>(),
+        gh<_i845.InboxRepository>(),
+        gh<_i382.AccountsRepository>(),
+        gh<_i184.Notifications>(),
+        gh<_i307.SettingsRepository>(),
+        gh<_i218.SnoozeTimesRepository>(),
+        gh<_i398.Clock>(),
       ),
     );
     gh.factory<_i51.ProviderSearchUseCase>(

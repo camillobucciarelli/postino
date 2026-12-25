@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../core/domain/account.dart';
 import '../../../core/domain/inbox_repository.dart' show ConversationMessage;
 import '../../../core/domain/mail_action.dart';
 import '../../../core/domain/mail_sync.dart';
@@ -18,6 +19,9 @@ import 'snooze_picker.dart';
 mixin ConversationActing on State<ConversationView> {
   /// The messages shown, null until the database answers.
   List<ConversationMessage>? get shownMessages;
+
+  /// The Account's Provider, null until the Accounts are known.
+  ProviderKind? get provider;
 
   /// The opening running (or done): it reads what it fetches, so non letto waits for it.
   Future<void> get opening;
@@ -51,7 +55,7 @@ mixin ConversationActing on State<ConversationView> {
   FocusNode get moreFocus;
 
   /// Whether Posticipa is offered: not on a Conversazione that is archived, or in the Cestino.
-  bool get snoozable => !isTrash(widget.view) && canSnooze([...?shownMessages?.map((m) => m.message)]);
+  bool get snoozable => !isTrash(widget.view) && canSnooze([...?shownMessages?.map((m) => m.message)], provider);
 
   /// Posticipa (its button, `b`): asks when, then as any Azione.
   void openSnooze() {

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../core/domain/account.dart';
+import '../../../core/domain/accounts_repository.dart';
 import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/message.dart';
 import '../../../core/domain/platform_services.dart';
@@ -11,8 +13,9 @@ import '../../../i18n/strings.g.dart';
 import 'snooze_words.dart';
 
 /// Whether a Conversazione with [messages] can be posticipata: one is in the posta in arrivo, or waits already, and its
-/// momento can follow it.
-bool canSnooze(Iterable<Message> messages) => _inInbox(messages) && messages.every((m) => m.keepsConversation);
+/// momento can follow it on [provider].
+bool canSnooze(Iterable<Message> messages, ProviderKind? provider) =>
+    _inInbox(messages) && messages.every((m) => m.keepsConversation(provider));
 
 bool _inInbox(Iterable<Message> messages) =>
     messages.any((m) => m.labelIds.contains(inboxLabelId) || m.labelIds.contains(snoozedLabelId));
@@ -28,8 +31,9 @@ Future<DateTime?> pickSnoozeOf(
   final messages = [
     for (final m in await GetIt.I<InboxRepository>().watchConversation(accountId, conversationId).first) m.message,
   ];
+  final accounts = await GetIt.I<AccountsRepository>().watchAccounts().first;
   if (!anchor.mounted) return null;
-  if (!canSnooze(messages)) {
+  if (!canSnooze(messages, accounts.where((a) => a.id == accountId).firstOrNull?.provider)) {
     _say(anchor, _inInbox(messages) ? anchor.t.posticipa.noMessageId : anchor.t.posticipa.notInInbox);
     return null;
   }

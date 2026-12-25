@@ -70,6 +70,9 @@ class _ConversationViewState()
 
   List<ConversationMessage>? _messages;
   Account? get _account => accounts.value.value?.where((a) => a.id == widget.accountId).firstOrNull;
+
+  @override
+  ProviderKind? get provider => _account?.provider;
   List<Label> _labels = const [];
 
   /// Decided once per message, when it first shows up: reading it does not collapse it.

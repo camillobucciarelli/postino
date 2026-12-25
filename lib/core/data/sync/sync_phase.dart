@@ -161,10 +161,12 @@ class SyncPhase(
           // Removed meanwhile (from another device too, ADR 0016): no notification for mail that is not here.
           if (!await _store.applySync(accountId, value, fullSnapshot: full)) return;
           await _newMail.notify(account, fresh);
-          returned = await _snoozes.afterSync(account, posticipate, [
-            ...unknown,
-            ...await _snoozes.replies(accountId, value.messages),
-          ], complete: complete);
+          returned = await _snoozes.afterSync(
+            account,
+            posticipate,
+            full ? await _snoozes.replies(accountId, value.messages) : unknown,
+            complete: complete,
+          );
           await _cleanup.clean(accountId, touched, conversationIds: conversations);
           await _cleanup.cleanReturned(accountId);
           await _cleanup.cleanTurnedOff(accountId);

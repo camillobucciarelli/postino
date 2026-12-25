@@ -3,6 +3,8 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:equatable/equatable.dart';
 
+import 'account.dart';
+
 /// A file attached to a message; [id] is the Provider's, stable for the message (Gmail: the MIME part id).
 class const Attachment({
   /// Id dell'allegato lato Provider.
@@ -232,9 +234,10 @@ class const Message({
   /// Crea un messaggio; cc, bcc e references partono vuoti.
   this;
 
-  /// Whether its Conversazione keeps its id when the message moves (#443). Not on IMAP without a Message-ID: the
-  /// Conversazione has the id of the message, which is its place in the folder.
-  bool get keepsConversation => messageId.isNotEmpty || conversationId != id;
+  /// Whether its Conversazione keeps its id when the message moves on [provider] (#443). Not on IMAP without a
+  /// Message-ID: the Conversazione has the id of the message, which changes. An unknown Provider is taken as IMAP.
+  bool keepsConversation(ProviderKind? provider) =>
+      (provider?.keepsMessageIds ?? false) || messageId.isNotEmpty || conversationId != id;
 
   @override
   List<Object?> get props => [

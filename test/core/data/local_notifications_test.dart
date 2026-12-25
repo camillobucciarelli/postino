@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/local_notifications.dart';
 import 'package:postino/core/data/notification_action_relay.dart';
 import 'package:postino/core/data/notification_payload.dart';
+import 'package:postino/core/domain/access_code.dart';
 import 'package:postino/core/domain/mail_notification.dart';
 import 'package:postino/core/domain/notification_action.dart';
 import 'package:postino/core/domain/notification_target.dart';
@@ -123,6 +124,7 @@ void main() {
       sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n nuovi messaggi',
       actionLabel: (a) => 'label-${a.name}',
+      copyCodeLabel: (code) => 'Copia $code',
       onAction: actions.add,
     );
   });
@@ -152,6 +154,25 @@ void main() {
     expect(buttons[groupId('a1')], isEmpty, reason: 'the summary has none');
     expect(buttons[notificationId('a1', 'm1')], buttons[notificationId('a1', 'm2')]);
     expect(buttons[notificationId('a1', 'm1')], {'delete': 'label-delete', 'star': 'label-star'});
+  });
+
+  test('a Codice di accesso (#466): the button names it, the payload has the message and never the code', () async {
+    await notifications.show(
+      const MailNotification(
+        conversation: (accountId: 'a1', conversationId: 't-a'),
+        messageId: 'm1',
+        accountAddress: 'a1@example.com',
+        sender: 'Example',
+        subject: 'Accesso',
+        preview: 'Codice di verifica 482913',
+        actions: [NotificationAction.copyCode, NotificationAction.archive],
+        code: AccessCode('482913'),
+      ),
+    );
+
+    final id = notificationId('a1', 'm1');
+    expect(buttons[id], {'copyCode': 'Copia 482 913', 'archive': 'label-archive'});
+    expect(payloads[id], '["a1","t-a",null,"m1"]');
   });
 
   test(
@@ -184,6 +205,7 @@ void main() {
       sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n',
       actionLabel: (a) => a.name,
+      copyCodeLabel: (code) => 'Copia $code',
       onAction: actions.add,
     );
 
@@ -192,7 +214,10 @@ void main() {
     await respond('t-b');
 
     expect(actions, [
-      (conversation: (accountId: 'a1', conversationId: 't-a'), action: NotificationAction.archive),
+      const NotificationActionTap(
+        conversation: (accountId: 'a1', conversationId: 't-a'),
+        action: NotificationAction.archive,
+      ),
       _star('t-c'),
     ]);
     expect(macTaps, [const ConversationTarget((accountId: 'a1', conversationId: 't-b'))]);
@@ -216,6 +241,7 @@ void main() {
         sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n nuovi messaggi',
         actionLabel: (a) => a.name,
+        copyCodeLabel: (code) => 'Copia $code',
         onAction: actions.add,
       );
       await respond('t-late');
@@ -245,6 +271,7 @@ void main() {
         sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n nuovi messaggi',
         actionLabel: (a) => a.name,
+        copyCodeLabel: (code) => 'Copia $code',
         onAction: actions.add,
       );
       expect(target, const ConversationTarget((accountId: 'a1', conversationId: 't-launch')));
@@ -262,9 +289,13 @@ void main() {
       sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n',
       actionLabel: (a) => a.name,
+      copyCodeLabel: (code) => 'Copia $code',
       onAction: null,
     );
-    const tap = (conversation: (accountId: 'a1', conversationId: 't-a'), action: NotificationAction.star);
+    const tap = NotificationActionTap(
+      conversation: (accountId: 'a1', conversationId: 't-a'),
+      action: NotificationAction.star,
+    );
 
     expect(await relayToApp(tap), isTrue);
     await pumpEventQueue();
@@ -291,11 +322,17 @@ void main() {
       sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n',
       actionLabel: (a) => a.name,
+      copyCodeLabel: (code) => 'Copia $code',
       onAction: launched.add,
     );
 
     expect(target, isNull);
-    expect(launched, [(conversation: (accountId: 'a1', conversationId: 't-a'), action: NotificationAction.delete)]);
+    expect(launched, [
+      const NotificationActionTap(
+        conversation: (accountId: 'a1', conversationId: 't-a'),
+        action: NotificationAction.delete,
+      ),
+    ]);
 
     launch = {
       ...launch!,
@@ -308,6 +345,7 @@ void main() {
         sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n',
         actionLabel: (a) => a.name,
+        copyCodeLabel: (code) => 'Copia $code',
         onAction: launched.add,
       ),
       const ConversationTarget((accountId: 'a1', conversationId: 't-a')),
@@ -333,6 +371,7 @@ void main() {
         sendFailedTitle: 'Invio non riuscito',
         newMessages: (n) => '$n',
         actionLabel: (a) => a.name,
+        copyCodeLabel: (code) => 'Copia $code',
         onAction: actions.add,
       );
     }
@@ -372,6 +411,7 @@ void main() {
       sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n',
       actionLabel: (a) => a.name,
+      copyCodeLabel: (code) => 'Copia $code',
       onAction: (_) {},
     );
 
@@ -493,5 +533,7 @@ void main() {
   });
 }
 
-NotificationActionTap _star(String conversationId) =>
-    (conversation: (accountId: 'a1', conversationId: conversationId), action: NotificationAction.star);
+NotificationActionTap _star(String conversationId) => NotificationActionTap(
+  conversation: (accountId: 'a1', conversationId: conversationId),
+  action: NotificationAction.star,
+);

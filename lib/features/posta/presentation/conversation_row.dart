@@ -12,7 +12,8 @@ import 'row_swipe.dart';
 
 /// A Conversazione's row: [tile] with the swipe and the menu of its Azioni, kept alive while it is the cursor
 /// ([keep]). A Bozza or a queued Inviati row (its Conversazione is its Message-ID) is no Conversazione: the tile alone.
-/// [onOpenAct]: the Azioni of the open Conversazione, when it is this row's. [away] and [onSlideOut]: see [RowSwipe].
+/// [onOpenAct]: the Azioni of the open Conversazione, when it is this row's. [away] and [onSlideOut]: see [RowSwipe]; [onCopyCode]: see
+/// [RowMenu].
 Widget conversationRow(
   InboxEntry entry, {
   required FocusNode node,
@@ -23,6 +24,7 @@ Widget conversationRow(
   required Widget Function([Map<CustomSemanticsAction, VoidCallback>? semanticActions]) tile,
   PostinoSwipeSide? away,
   void Function(PostinoSwipeSide side)? onSlideOut,
+  VoidCallback? onCopyCode,
 }) {
   final InboxEntry(message: m, account: a, :unread) = entry;
   final starred = isStarred(entry);
@@ -52,6 +54,7 @@ Widget conversationRow(
               starred: starred,
               onOpenAct: onOpenAct,
               view: view,
+              onCopyCode: onCopyCode,
               child: tile(semanticActions),
             ),
           ),

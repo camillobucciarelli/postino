@@ -177,10 +177,12 @@ void main() {
       expect(await inbox.onlyInSpam('a', 't-s'), isTrue, reason: 'the read mail of the thread does not count');
       expect(await inbox.onlyInSpam('a', 't-1'), isFalse);
 
-      await getIt<NotificationActionUseCase>().run((
-        conversation: (accountId: 'a', conversationId: 't-s'),
-        action: NotificationAction.markRead,
-      ));
+      await getIt<NotificationActionUseCase>().run(
+        const NotificationActionTap(
+          conversation: (accountId: 'a', conversationId: 't-s'),
+          action: NotificationAction.markRead,
+        ),
+      );
       await pumpEventQueue();
       expect(a.readCalls.expand((c) => c.$1), ['s']);
       expect(await inbox.onlyInSpam('a', 't-s'), isFalse, reason: 'all read, the thread has inbox mail too');
@@ -231,10 +233,12 @@ void main() {
     });
 
     test('the button of a notification outside the inbox acts on its message', () async {
-      await getIt<NotificationActionUseCase>().run((
-        conversation: (accountId: 'a', conversationId: 't-w'),
-        action: NotificationAction.markRead,
-      ));
+      await getIt<NotificationActionUseCase>().run(
+        const NotificationActionTap(
+          conversation: (accountId: 'a', conversationId: 't-w'),
+          action: NotificationAction.markRead,
+        ),
+      );
       await pumpEventQueue();
       expect(a.readCalls.expand((c) => c.$1), ['w']);
     });

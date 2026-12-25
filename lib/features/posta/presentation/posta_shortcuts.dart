@@ -22,6 +22,7 @@ enum PostaAction() {
   markRead,
   markUnread,
   snooze,
+  copyCode,
   search,
   refresh,
   undo,
@@ -67,6 +68,7 @@ const postaShortcuts = <PostaShortcut>[
   PostaShortcut(LogicalKeyboardKey.keyI, PostaAction.markRead, shift: true, repeats: false),
   PostaShortcut(LogicalKeyboardKey.keyU, PostaAction.markUnread, shift: true, repeats: false),
   PostaShortcut(LogicalKeyboardKey.keyB, PostaAction.snooze, repeats: false),
+  PostaShortcut(LogicalKeyboardKey.keyY, PostaAction.copyCode, repeats: false),
   PostaShortcut(LogicalKeyboardKey.keyR, PostaAction.refresh, command: true, repeats: false),
   PostaShortcut(LogicalKeyboardKey.keyZ, PostaAction.undo, repeats: false),
 ];
@@ -108,7 +110,7 @@ class ListCursor() {
   /// Annulla in the Sessione di smistamento (`z`, #442), one card back at a time: the Sessione plugs it in.
   VoidCallback? undo;
 
-  /// An Azione (#146: `e`, `#`, `s`, Maiusc+I, Maiusc+U; `b`, #443) on the open Conversazione: the Conversazione plugs it in.
+  /// An Azione (#146: `e`, `#`, `s`, Maiusc+I, Maiusc+U; `b`, #443; `y`, #466) on the open Conversazione: the Conversazione plugs it in.
   void Function(PostaAction action)? act;
 
   /// The same on the focused row of the list (the open Conversazione's row goes through [act]): the list plugs it in.
@@ -215,7 +217,8 @@ class _PostaAction(final ListCursor cursor) extends Action<PostaIntent> {
           PostaAction.star ||
           PostaAction.markRead ||
           PostaAction.markUnread ||
-          PostaAction.snooze:
+          PostaAction.snooze ||
+          PostaAction.copyCode:
         // The focused row of the list first: it may not be the open Conversazione.
         final onList = cursor.listFocused?.call() ?? false;
         (onList ? cursor.actOnRow : cursor.act ?? cursor.actOnRow)?.call(intent.shortcut.action);

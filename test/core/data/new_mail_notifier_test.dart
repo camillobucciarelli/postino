@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/notification_payload.dart';
 import 'package:postino/core/data/sync/new_mail_notifier.dart';
+import 'package:postino/core/domain/access_code.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/notification_action.dart';
@@ -23,12 +24,13 @@ void main() {
   late FakeNotifications notifications;
   late OpenConversation open;
   late NewMailNotifier notifier;
+  late Harness h;
 
   setUp(() async {
-    await Harness.create();
+    h = await Harness.create();
     notifications = FakeNotifications();
     open = OpenConversation();
-    notifier = NewMailNotifier(getIt<MailStore>(), notifications, open, getIt<SettingsRepository>());
+    notifier = NewMailNotifier(getIt<MailStore>(), notifications, open, getIt<SettingsRepository>(), h.clock);
   });
 
   test('a notification carries the buttons of the Azioni delle notifiche: the default, then the chosen ones', () async {
@@ -230,6 +232,43 @@ void main() {
       ]);
 
       expect(notifications.shown.single.actions, [NotificationAction.markRead]);
+    });
+  });
+
+  group('a Codice di accesso (#466)', () {
+    Message otp({Duration age = const Duration(minutes: 2), List<String> labelIds = const [inboxLabelId]}) => msg(
+      'm1',
+      conversationId: 't',
+      from: 'login@example.org',
+      subject: 'Accesso a Example',
+      snippet: 'Il tuo codice di verifica è 482913',
+      labelIds: labelIds,
+      date: h.clock.now().subtract(age),
+    );
+
+    test('«Copia codice» first, then the first Azione of the user', () async {
+      await notifier.notify(_a1, [otp()]);
+
+      expect(notifications.shown.single.actions, [NotificationAction.copyCode, NotificationAction.archive]);
+      expect(notifications.shown.single.code, const AccessCode('482913'));
+    });
+
+    test('alone when the user wants no button', () async {
+      await getIt<SettingsRepository>().setNotificationActions((first: null, second: null));
+      await notifier.notify(_a1, [otp()]);
+
+      expect(notifications.shown.single.actions, [NotificationAction.copyCode]);
+    });
+
+    test('not on one that came an hour ago, nor on a Conversazione that comes back', () async {
+      await notifier.notify(_a1, [otp(age: const Duration(hours: 1))]);
+      await notifier.notifyReturned(_a1, otp());
+
+      expect(notifications.shown, hasLength(2));
+      for (final n in notifications.shown) {
+        expect(n.actions, isNot(contains(NotificationAction.copyCode)));
+        expect(n.code, isNull);
+      }
     });
   });
 }

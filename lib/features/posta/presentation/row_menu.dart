@@ -32,6 +32,9 @@ class const RowMenu({
 
   /// The Etichetta of the list: the Azioni and the picker reach only the messages it shows.
   final String? view,
+
+  /// Copies the Codice di accesso the row offers (#466); null without one.
+  final VoidCallback? onCopyCode,
   required final Widget child,
 }) extends StatelessWidget {
   void _act(BuildContext context, MailAction action) =>
@@ -41,6 +44,13 @@ class const RowMenu({
   Widget build(BuildContext context) => Builder(
     builder: (row) => PostinoContextMenu(
       items: [
+        if (onCopyCode case final copy?)
+          PostinoMenuItem(
+            key: ValueKey('row-copy-code-$accountId-$messageId'),
+            label: context.t.codice.copyMenu,
+            icon: PostinoIcons.copy,
+            onPressed: copy,
+          ),
         for (final a in conversationActions(context, starred: starred, read: read, view: view))
           PostinoMenuItem(label: a.label, icon: a.icon, onPressed: () => _act(context, a.action)),
         if (!isTrash(view))

@@ -96,6 +96,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$passwordForm$it passwordForm = Translations$passwordForm$it.internal(_root);
 	late final Translations$accounts$it accounts = Translations$accounts$it.internal(_root);
 	late final Translations$posticipa$it posticipa = Translations$posticipa$it.internal(_root);
+	late final Translations$codice$it codice = Translations$codice$it.internal(_root);
 }
 
 // Path: sidebar
@@ -849,6 +850,12 @@ class Translations$impostazioni$it {
 
 	/// it: 'Consenti'
 	String get notificationsAllow => 'Consenti';
+
+	/// it: 'Elimina il messaggio dopo la copia del codice'
+	String get deletesCopiedCode => 'Elimina il messaggio dopo la copia del codice';
+
+	/// it: 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.'
+	String get deletesCopiedCodeBody => 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.';
 
 	/// it: 'Prima Azione della notifica'
 	String get notificationActionFirst => 'Prima Azione della notifica';
@@ -1747,6 +1754,51 @@ class Translations$posticipa$it {
 	String get dismiss => 'Chiudi';
 }
 
+// Path: codice
+class Translations$codice$it {
+	Translations$codice$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Codice di accesso'
+	String get title => 'Codice di accesso';
+
+	/// it: 'Copia $code'
+	String copy({required Object code}) => 'Copia ${code}';
+
+	/// it: 'Copia codice'
+	String get copyGeneric => 'Copia codice';
+
+	/// it: 'Copia ed elimina'
+	String get copyAndDelete => 'Copia ed elimina';
+
+	/// it: 'Copia il codice di accesso'
+	String get copyMenu => 'Copia il codice di accesso';
+
+	/// it: 'Copia il codice $code'
+	String copyLabel({required Object code}) => 'Copia il codice ${code}';
+
+	/// it: 'Copia il codice $code ed elimina il messaggio'
+	String copyAndDeleteLabel({required Object code}) => 'Copia il codice ${code} ed elimina il messaggio';
+
+	/// it: 'codice di accesso $code'
+	String sign({required Object code}) => 'codice di accesso ${code}';
+
+	/// it: 'Codice copiato.'
+	String get copied => 'Codice copiato.';
+
+	/// it: 'Codice copiato, messaggio eliminato.'
+	String get copiedAndDeleted => 'Codice copiato, messaggio eliminato.';
+
+	/// it: 'Il sistema non ha copiato il codice. Il messaggio resta qui.'
+	String get failed => 'Il sistema non ha copiato il codice. Il messaggio resta qui.';
+
+	/// it: 'Chiudi'
+	String get dismiss => 'Chiudi';
+}
+
 // Path: smistamento.outcomes
 class Translations$smistamento$outcomes$it {
 	Translations$smistamento$outcomes$it.internal(this._root);
@@ -2171,6 +2223,8 @@ extension on Translations {
 			'impostazioni.notificationsAllowed' => 'Consentite',
 			'impostazioni.notificationsDenied' => 'Non consentite: la posta nuova arriva senza avviso.',
 			'impostazioni.notificationsAllow' => 'Consenti',
+			'impostazioni.deletesCopiedCode' => 'Elimina il messaggio dopo la copia del codice',
+			'impostazioni.deletesCopiedCodeBody' => 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.',
 			'impostazioni.notificationActionFirst' => 'Prima Azione della notifica',
 			'impostazioni.notificationActionSecond' => 'Seconda Azione della notifica',
 			'impostazioni.notificationActionNone' => 'Nessuna',
@@ -2456,6 +2510,20 @@ extension on Translations {
 			'posticipa.evening' => 'Sera',
 			'posticipa.eveningUse' => ({required Object time}) => '${time} · Stasera e Domani sera',
 			'posticipa.dismiss' => 'Chiudi',
+			'codice.title' => 'Codice di accesso',
+			'codice.copy' => ({required Object code}) => 'Copia ${code}',
+			'codice.copyGeneric' => 'Copia codice',
+			'codice.copyAndDelete' => 'Copia ed elimina',
+			'codice.copyMenu' => 'Copia il codice di accesso',
+			'codice.copyLabel' => ({required Object code}) => 'Copia il codice ${code}',
+			'codice.copyAndDeleteLabel' => ({required Object code}) => 'Copia il codice ${code} ed elimina il messaggio',
+			_ => null,
+		} ?? switch (path) {
+			'codice.sign' => ({required Object code}) => 'codice di accesso ${code}',
+			'codice.copied' => 'Codice copiato.',
+			'codice.copiedAndDeleted' => 'Codice copiato, messaggio eliminato.',
+			'codice.failed' => 'Il sistema non ha copiato il codice. Il messaggio resta qui.',
+			'codice.dismiss' => 'Chiudi',
 			_ => null,
 		};
 	}

@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/notification_action_relay.dart';
 import 'package:postino/core/domain/notification_action.dart';
 
-const _tap = (conversation: (accountId: 'a1', conversationId: 't-a'), action: NotificationAction.archive);
+const _tap = NotificationActionTap(
+  conversation: (accountId: 'a1', conversationId: 't-a'),
+  action: NotificationAction.archive,
+);
 
 void main() {
   test('the app listening: it gets the tap, and the background isolate leaves it alone', () async {

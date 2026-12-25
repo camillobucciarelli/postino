@@ -30,6 +30,7 @@ import 'package:postino/core/domain/notifications.dart';
 import 'package:postino/core/domain/platform_services.dart';
 import 'package:postino/core/domain/report_sharer.dart';
 import 'package:postino/core/domain/screen_guard.dart';
+import 'package:postino/core/domain/secret_clipboard.dart';
 import 'package:postino/core/domain/server_discovery.dart';
 import 'package:postino/core/domain/text_embedder.dart';
 import 'package:postino/features/impostazioni/presentation/qr_camera.dart';
@@ -45,11 +46,12 @@ import 'fake_notifications.dart';
 import 'fake_platform.dart';
 import 'fake_qr_camera.dart';
 import 'fake_report_sharer.dart';
+import 'fake_secret_clipboard.dart';
 import 'fake_text_embedder.dart';
 
 /// Seam of the widget tests: real DB (in-memory SQLite), sync engine and DI wiring; fake Providers (an IMAP Account
 /// without one is offline), consent, autodiscovery, test connection, HTTP client, keychain, clock, network,
-/// links, Save As, report sharing, background sender, periodic sync, avvio al login, Notifiche immediate, notifications, model manager, embedding model and file system (the model download is the real one on the GGUF); the error log is the real
+/// links, Save As, report sharing, clipboard, background sender, periodic sync, avvio al login, Notifiche immediate, notifications, model manager, embedding model and file system (the model download is the real one on the GGUF); the error log is the real
 /// one on that file system.
 class Harness._() {
   final consent = FakeGoogleConsent();
@@ -72,6 +74,7 @@ class Harness._() {
   final updater = FakeAppUpdater();
   final notifications = FakeNotifications();
   final sharer = FakeReportSharer();
+  final clipboard = FakeSecretClipboard();
   final embedder = FakeTextEmbedder();
   final models = FakeModelManager();
   final discovery = FakeServerDiscovery();
@@ -117,6 +120,7 @@ class Harness._() {
       ..registerSingleton<Notifications>(h.notifications)
       ..registerSingleton<ErrorLog>(h.errorLog)
       ..registerSingleton<ReportSharer>(h.sharer)
+      ..registerSingleton<SecretClipboard>(h.clipboard)
       ..registerSingleton<TextEmbedder>(h.embedder)
       ..registerSingleton<ModelManager>(h.models)
       ..registerSingleton<ServerDiscovery>(h.discovery)

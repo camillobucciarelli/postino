@@ -282,6 +282,8 @@
     "notificationsAllowed": "Consentite",
     "notificationsDenied": "Non consentite: la posta nuova arriva senza avviso.",
     "notificationsAllow": "Consenti",
+    "deletesCopiedCode": "Elimina il messaggio dopo la copia del codice",
+    "deletesCopiedCodeBody": "Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.",
     "notificationActionFirst": "Prima Azione della notifica",
     "notificationActionSecond": "Seconda Azione della notifica",
     "notificationActionNone": "Nessuna",
@@ -615,6 +617,20 @@
     "morningUse": "$time · Domani e Lunedì",
     "evening": "Sera",
     "eveningUse": "$time · Stasera e Domani sera",
+    "dismiss": "Chiudi"
+  },
+  "codice": {
+    "title": "Codice di accesso",
+    "copy": "Copia $code",
+    "copyGeneric": "Copia codice",
+    "copyAndDelete": "Copia ed elimina",
+    "copyMenu": "Copia il codice di accesso",
+    "copyLabel": "Copia il codice $code",
+    "copyAndDeleteLabel": "Copia il codice $code ed elimina il messaggio",
+    "sign": "codice di accesso $code",
+    "copied": "Codice copiato.",
+    "copiedAndDeleted": "Codice copiato, messaggio eliminato.",
+    "failed": "Il sistema non ha copiato il codice. Il messaggio resta qui.",
     "dismiss": "Chiudi"
   }
 }

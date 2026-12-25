@@ -65,8 +65,11 @@ class MicrosoftWebConsent(
       case Ok(:final value):
         tokens = value;
     }
-    if (!_mailScopes.every((s) => hasMicrosoftScope(tokens.scopes, s))) return const Err(MissingPermissionFailure());
-    if (rules && !hasMicrosoftScope(tokens.scopes, microsoftRulesScope)) return const Err(RulesScopeFailure());
+    // A closure must not capture [tokens], assigned in a switch: the AOT compiler of Dart 3.14.0 crashes on it
+    // (linearscan.cc, `unreachable code`) and no release builds.
+    final scopes = tokens.scopes;
+    if (!_mailScopes.every((s) => hasMicrosoftScope(scopes, s))) return const Err(MissingPermissionFailure());
+    if (rules && !hasMicrosoftScope(scopes, microsoftRulesScope)) return const Err(RulesScopeFailure());
     // Without `email`, `preferred_username` of a work or school account is its UPN, maybe not its mail address:
     // Graph knows the address.
     var address = tokens.claims['email'];

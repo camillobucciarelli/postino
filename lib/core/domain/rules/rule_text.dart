@@ -8,9 +8,9 @@ final _sender = RegExp('^(?:(?!-)$_word+@|@)?(?!-)(?:(?!\\.)$_word)+(?:\\.(?:(?!
 /// Whether [text] is one address (`nome@dominio.it`) or one domain (`@dominio.it`, `dominio.it`).
 bool isAddressOrDomain(String text) => _sender.hasMatch(text);
 
-/// Whether [text] is a plain phrase for the subject: no quotes, brackets or bars, no OR and AND, no leading minus.
+/// Whether [text] is a plain phrase for the subject: no quotes, brackets or bars, no OR and AND, no minus before a word.
 bool isPlainSubject(String text) =>
     text.isNotEmpty &&
     !text.contains(RegExp(r'["(){}|\\*]')) &&
-    !text.startsWith('-') &&
+    !RegExp(r'(^|\s)-').hasMatch(text) &&
     !text.contains(RegExp(r'(^|\s)(OR|AND)(\s|$)'));

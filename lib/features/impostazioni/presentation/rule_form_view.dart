@@ -245,33 +245,40 @@ class _RuleFormViewState() extends State<RuleFormView> {
             account: (color: PostinoAccountColor.values[account.color], initial: account.initial),
             onBack: () => unawaited(_leave()),
             sections: [
-              RuleConditionsSection(
-                from: _from,
-                to: _to,
-                subject: _subject,
-                choices: _choices,
-                errors: errors,
-                onChanged: choose,
-              ),
-              RuleActionsSection(
-                account: account,
-                labels: _labels.value.value ?? const <Label>[],
-                choices: _choices,
-                error: errors.actions,
-                onChanged: choose,
-              ),
-              PostinoSettingsSection(
-                title: t.existing,
-                children: [
-                  PostinoSwitchRow(
-                    key: const ValueKey('rule-existing'),
-                    title: t.existingSwitch,
-                    description: t.existingBody,
-                    value: _existing,
-                    onChanged: (v) => setState(() => _existing = v),
-                  ),
-                ],
-              ),
+              for (final section in [
+                RuleConditionsSection(
+                  from: _from,
+                  to: _to,
+                  subject: _subject,
+                  choices: _choices,
+                  errors: errors,
+                  onChanged: choose,
+                ),
+                RuleActionsSection(
+                  account: account,
+                  labels: _labels.value.value ?? const <Label>[],
+                  choices: _choices,
+                  error: errors.actions,
+                  onChanged: choose,
+                ),
+                PostinoSettingsSection(
+                  title: t.existing,
+                  children: [
+                    PostinoSwitchRow(
+                      key: const ValueKey('rule-existing'),
+                      title: t.existingSwitch,
+                      description: t.existingBody,
+                      value: _existing,
+                      onChanged: (v) => setState(() => _existing = v),
+                    ),
+                  ],
+                ),
+              ])
+                // What is typed or opened while it saves would be lost, or closed in place of the page.
+                ExcludeFocus(
+                  excluding: _busy != null,
+                  child: IgnorePointer(ignoring: _busy != null, child: section),
+                ),
               RuleFormFooter(
                 busy: _busy,
                 error: _error,

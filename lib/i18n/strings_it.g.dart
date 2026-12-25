@@ -1906,8 +1906,8 @@ class Translations$regole$it {
 	/// it: 'Scrivi un solo indirizzo o dominio.'
 	String get errorAddress => 'Scrivi un solo indirizzo o dominio.';
 
-	/// it: 'Scrivi solo parole: niente virgolette, parentesi, OR o AND.'
-	String get errorSubject => 'Scrivi solo parole: niente virgolette, parentesi, OR o AND.';
+	/// it: 'Scrivi solo parole: niente virgolette, parentesi, OR, AND o un meno davanti a una parola.'
+	String get errorSubject => 'Scrivi solo parole: niente virgolette, parentesi, OR, AND o un meno davanti a una parola.';
 
 	/// it: 'Compila almeno una condizione.'
 	String get errorNoCondition => 'Compila almeno una condizione.';
@@ -2796,7 +2796,7 @@ extension on Translations {
 			'regole.saving' => 'Salvataggio della Regola',
 			'regole.counting' => 'Conteggio dei messaggi',
 			'regole.errorAddress' => 'Scrivi un solo indirizzo o dominio.',
-			'regole.errorSubject' => 'Scrivi solo parole: niente virgolette, parentesi, OR o AND.',
+			'regole.errorSubject' => 'Scrivi solo parole: niente virgolette, parentesi, OR, AND o un meno davanti a una parola.',
 			'regole.errorNoCondition' => 'Compila almeno una condizione.',
 			'regole.errorNoAction' => 'Scegli almeno un\'Azione.',
 			'regole.errorDuplicate' => 'C\'è già una Regola uguale.',

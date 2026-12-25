@@ -668,7 +668,7 @@
     "saving": "Salvataggio della Regola",
     "counting": "Conteggio dei messaggi",
     "errorAddress": "Scrivi un solo indirizzo o dominio.",
-    "errorSubject": "Scrivi solo parole: niente virgolette, parentesi, OR o AND.",
+    "errorSubject": "Scrivi solo parole: niente virgolette, parentesi, OR, AND o un meno davanti a una parola.",
     "errorNoCondition": "Compila almeno una condizione.",
     "errorNoAction": "Scegli almeno un'Azione.",
     "errorDuplicate": "C'è già una Regola uguale.",

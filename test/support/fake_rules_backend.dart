@@ -24,6 +24,9 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
   Failure? deleteFailure;
   Failure? applyFailure;
 
+  /// A Regola is created, and the answer never comes.
+  bool loseCreateAnswer = false;
+
   /// While set, [list] waits for it before answering what it read.
   Future<void>? listGate;
 
@@ -55,7 +58,7 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
     final rule = MailRule.of('new${_next++}', content);
     log.add('create ${rule.id}');
     rules.add(rule);
-    return Ok(rule);
+    return loseCreateAnswer ? const Err(OfflineFailure()) : Ok(rule);
   }
 
   @override

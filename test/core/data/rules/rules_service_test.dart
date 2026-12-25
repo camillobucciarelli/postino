@@ -97,6 +97,14 @@ void main() {
     expect(await known(), [_old, _web]);
   });
 
+  test('an edit whose answer got lost still deletes the old one', () async {
+    await rules().refresh('a1');
+    backend.loseCreateAnswer = true;
+    expect(await rules().save('a1', _changed, replacing: _old), isA<Ok<RuleSaved>>());
+    expect(backend.log, ['create new1', 'delete f1']);
+    expect(await known(), [MailRule.of('new1', _changed), _web]);
+  });
+
   test('a Regola saved unchanged only reaches the mail already there', () async {
     await rules().save('a1', _old.content, replacing: _old, messageIds: ['m1']);
     expect(backend.log, isEmpty);

@@ -893,7 +893,7 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String get saving => 'Saving the rule';
 	@override String get counting => 'Counting the messages';
 	@override String get errorAddress => 'Enter a single address or domain.';
-	@override String get errorSubject => 'Enter plain words: no quotes, brackets, OR or AND.';
+	@override String get errorSubject => 'Enter plain words: no quotes, brackets, OR, AND, or a minus before a word.';
 	@override String get errorNoCondition => 'Fill in at least one condition.';
 	@override String get errorNoAction => 'Choose at least one action.';
 	@override String get errorDuplicate => 'There is already an identical rule.';
@@ -1605,7 +1605,7 @@ extension on TranslationsEn {
 			'regole.saving' => 'Saving the rule',
 			'regole.counting' => 'Counting the messages',
 			'regole.errorAddress' => 'Enter a single address or domain.',
-			'regole.errorSubject' => 'Enter plain words: no quotes, brackets, OR or AND.',
+			'regole.errorSubject' => 'Enter plain words: no quotes, brackets, OR, AND, or a minus before a word.',
 			'regole.errorNoCondition' => 'Fill in at least one condition.',
 			'regole.errorNoAction' => 'Choose at least one action.',
 			'regole.errorDuplicate' => 'There is already an identical rule.',

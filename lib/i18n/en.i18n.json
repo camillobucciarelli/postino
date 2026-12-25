@@ -668,7 +668,7 @@
     "saving": "Saving the rule",
     "counting": "Counting the messages",
     "errorAddress": "Enter a single address or domain.",
-    "errorSubject": "Enter plain words: no quotes, brackets, OR or AND.",
+    "errorSubject": "Enter plain words: no quotes, brackets, OR, AND, or a minus before a word.",
     "errorNoCondition": "Fill in at least one condition.",
     "errorNoAction": "Choose at least one action.",
     "errorDuplicate": "There is already an identical rule.",

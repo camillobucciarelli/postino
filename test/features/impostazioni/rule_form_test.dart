@@ -286,6 +286,42 @@ void main() {
       expect(ruleKey('rule-new'), findsOneWidget);
     });
 
+    testWidgets('nothing in the form can be changed or opened meanwhile', (tester) async {
+      final t = await openRules(tester);
+      final gate = Completer<void>();
+      t.backend.writeGate = gate.future;
+      await tapRule(tester, ruleKey('rule-f1'));
+      await tapRule(tester, ruleKey('rule-star'));
+      await tester.ensureVisible(ruleKey('rule-save'));
+      await tester.tap(ruleKey('rule-save'));
+      await _settle(tester);
+      await tester.tap(ruleKey('rule-label'), warnIfMissed: false);
+      await tester.tap(ruleKey('rule-read'), warnIfMissed: false);
+      await _settle(tester);
+      expect(ruleKey('rule-label-none'), findsNothing);
+      expect(tester.widget<PostinoSwitchRow>(ruleKey('rule-read')).value, isFalse);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(ruleKey('rule-new'), findsOneWidget);
+    });
+
+    testWidgets('the save ending while the page goes away closes nothing else', (tester) async {
+      final t = await openRules(tester);
+      final gate = Completer<void>();
+      t.backend.writeGate = gate.future;
+      await tapRule(tester, ruleKey('rule-f1'));
+      await tapRule(tester, ruleKey('rule-star'));
+      await tester.ensureVisible(ruleKey('rule-save'));
+      await tester.tap(ruleKey('rule-save'));
+      await _settle(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 30));
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(ruleKey('rule-new'), findsOneWidget);
+      expect(ruleKey('rule-new1'), findsOneWidget);
+    });
+
     testWidgets('a save refused is said in the list', (tester) async {
       final (backend, gate) = await saving(tester);
       backend.createFailure = const RejectedFailure('no');

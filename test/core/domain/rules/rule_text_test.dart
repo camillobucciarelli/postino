@@ -29,10 +29,10 @@ void main() {
   });
 
   test('plain words for the subject', () {
-    for (final ok in ['fattura', 'Fattura n. 12', 'Orario', 'costi -10%', 'or and']) {
+    for (final ok in ['fattura', 'Fattura n. 12', 'Orario', 'costi 10-20', 'or and']) {
       expect(isPlainSubject(ok), isTrue, reason: ok);
     }
-    for (final no in ['', '"fattura"', 'a OR b', 'a AND b', '(a b)', '-fattura', 'a|b', '{a b}']) {
+    for (final no in ['', '"fattura"', 'a OR b', 'a AND b', '(a b)', '-fattura', 'fattura -bozza', 'a|b', '{a b}']) {
       expect(isPlainSubject(no), isFalse, reason: no);
     }
   });

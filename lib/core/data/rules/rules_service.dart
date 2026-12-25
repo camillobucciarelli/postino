@@ -71,7 +71,10 @@ class RulesService(
         case Ok(:final value):
           created = value;
         case Err(:final failure):
-          return Err(failure);
+          // The answer may be what got lost, now or at an earlier try, which Gmail then refuses as a double.
+          final there = await _find(backend, content);
+          if (there == null) return Err(failure);
+          created = there;
       }
       // The new one first: an edit cut short leaves two Regole, never none.
       if (replacing != null) oldKept = await backend.delete(replacing.id) is Err;
@@ -111,6 +114,11 @@ class RulesService(
     }
     return result;
   }
+
+  Future<MailRule?> _find(RulesBackend backend, RuleContent content) async => switch (await backend.list()) {
+    Ok(:final value) => value.where((r) => r.editable && r.content == content).firstOrNull,
+    Err() => null,
+  };
 
   Future<void> _changed(String accountId, List<MailRule> Function(List<MailRule>) change) async {
     _writes.update(accountId, (n) => n + 1, ifAbsent: () => 1);

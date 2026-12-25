@@ -7,7 +7,7 @@ date: 2026-12-25
 
 Il file delle Impostazioni di Postino sta oggi nel Drive di un Account Gmail collegato: chi usa solo iCloud, IMAP o Microsoft non può sincronizzare. Decisione del proprietario: il file sta in uno **Spazio di sincronizzazione**, uno spazio cloud che l'utente collega in «Sincronizza su…» e che non è un Account. Il primo è Google Drive, utilizzabile da tutti; il secondo è Dropbox; il terzo, per utenti esperti, è un object storage compatibile S3. Spec: #457.
 
-Questa ADR sostituisce l'«Account di sincronizzazione» delle ADR [0016](0016-sincronizzazione-impostazioni.md) e [0019](0019-impostazioni-cifrate-e-credenziali-sincronizzate.md). Non cambiano il documento, l'unione, i tombstone, la cifratura, la Chiave di sincronizzazione e l'Abbinamento. Finché #459 non è implementata, il codice segue ancora l'Account di sincronizzazione.
+Questa ADR sostituisce l'«Account di sincronizzazione» delle ADR [0016](0016-sincronizzazione-impostazioni.md) e [0019](0019-impostazioni-cifrate-e-credenziali-sincronizzate.md). Non cambiano il documento, l'unione, i tombstone, la cifratura, la Chiave di sincronizzazione e l'Abbinamento.
 
 ```
 Account di posta (qualsiasi) ──► solo posta

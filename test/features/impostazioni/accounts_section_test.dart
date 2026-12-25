@@ -12,11 +12,13 @@ import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/mail_sync.dart';
 import 'package:postino/core/domain/settings_repository.dart';
+import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
 import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
+import '../../support/fake_settings_backend.dart';
 import '../../support/harness.dart';
 
 final _add = find.byKey(const ValueKey('settings-add-account'));
@@ -209,17 +211,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Le modifiche non ancora inviate al server vanno perse.'), findsOneWidget);
-    expect(find.textContaining('account Google'), findsNothing);
+    expect(find.textContaining('app autorizzate del tuo account Google'), findsNothing);
   });
 
   testWidgets('with the sync on, «Rimuovi» says the Account goes from every paired device (#321)', (tester) async {
     final h = await _start(tester);
     await h.addAccount('imap1', provider: ProviderKind.imap);
-    await getIt<SettingsRepository>().setSettingsSyncAccount('a1');
+    await getIt<SettingsRepository>().setSyncSpace(testSpace);
     await tester.pumpAndSettle();
 
-    // The Account di sincronizzazione, on Gmail: no revocation (#353), so a device offline still reads the removal
-    // on Drive and nothing more is to say about it.
+    // Another address than the space's: nothing to say about its permission.
     await tester.tap(find.byKey(const ValueKey('settings-remove-account-a1')));
     await _settle(tester);
     expect(
@@ -244,6 +245,29 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (copied, scopes) in [
+    (true, '"https://mail.google.com/","https://www.googleapis.com/auth/drive.appdata"'),
+    (false, '"https://www.googleapis.com/auth/drive.appdata"'),
+  ]) {
+    testWidgets('«Rimuovi» ${copied ? 'says' : 'does not say'} the space keeps the mail permission (ADR 0026)', (
+      tester,
+    ) async {
+      final h = await _start(tester);
+      const space = SyncSpace(SyncService.drive, 'a1@example.com');
+      h.keychain.values['oauth:${space.id}'] =
+          '{"access":"a","refresh":"r","expiresAt":"2030-01-01T00:00:00Z","scopes":[$scopes]}';
+      await getIt<SettingsRepository>().setSyncSpace(space);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('settings-remove-account-a1')));
+      await _settle(tester);
+      expect(
+        find.textContaining('scegli di nuovo Google Drive: Postino chiederà solo il permesso di Drive'),
+        copied ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 
   testWidgets('the same address with two Providers is two Accounts, each with its Provider for VoiceOver', (
     tester,

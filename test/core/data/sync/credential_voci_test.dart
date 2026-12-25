@@ -43,10 +43,10 @@ class _Device(final FakeSettingsBackend backend, final FakeClock clock, {final S
     lock,
     backendFor: (_) => backend,
   );
-  late final mirror = AccountsSettingsMirror(db, MailStore(db), keychain, settings, lock, FakeAttachments());
+  late final mirror = AccountsSettingsMirror(db, MailStore(db), keychain, lock, FakeAttachments());
 
   Future<void> start() async {
-    await settings.setSettingsSyncAccount('gmail:sync@gmail.com');
+    await settings.setSyncSpace(testSpace);
     mirror.start();
   }
 

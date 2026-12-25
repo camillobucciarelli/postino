@@ -26,10 +26,31 @@ class GoogleWebConsent(
 
   final bool _loopback;
 
-  static const _scopes = '$gmailScope openid email';
+  static const _identity = 'openid email';
 
   @override
-  Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false, bool rules = false}) async {
+  Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false, bool rules = false}) => _consent(
+    {
+      gmailScope: const MissingPermissionFailure(),
+      if (drive) driveScope: const DriveScopeFailure(),
+      if (rules) rulesScope: const RulesScopeFailure(),
+    },
+    prompt: 'consent',
+    query: {if (drive || rules) 'include_granted_scopes': 'true', 'login_hint': ?loginHint},
+  );
+
+  // Without `include_granted_scopes`, which would bring the mail into the space's token. The account chooser always
+  // shows: connecting again is also how the user moves to another account.
+  @override
+  Future<Result<OAuthGrant>> drive() =>
+      _consent(const {driveScope: DriveScopeFailure()}, prompt: 'select_account consent');
+
+  /// The consent for the permissions in [scopes], each with the failure when the user does not grant it.
+  Future<Result<OAuthGrant>> _consent(
+    Map<String, Failure> scopes, {
+    required String prompt,
+    Map<String, String> query = const {},
+  }) async {
     if (_client.id.isEmpty) {
       return Err(ConfigurationFailure(_loopback ? 'GOOGLE_DESKTOP_CLIENT_ID' : 'GOOGLE_CLIENT_ID'));
     }
@@ -44,12 +65,11 @@ class GoogleWebConsent(
       endpoint: Uri.https('accounts.google.com', '/o/oauth2/v2/auth'),
       query: {
         'client_id': _client.id,
-        'scope': [_scopes, if (drive) driveScope, if (rules) rulesScope].join(' '),
-        if (drive || rules) 'include_granted_scopes': 'true',
+        'scope': [...scopes.keys, _identity].join(' '),
         // Without these Google may skip the refresh_token for an already-authorized client.
         'access_type': 'offline',
-        'prompt': 'consent',
-        'login_hint': ?loginHint,
+        'prompt': prompt,
+        ...query,
       },
       redirect: redirect,
       callbackScheme: scheme,
@@ -66,10 +86,10 @@ class GoogleWebConsent(
       case Ok(:final value):
         tokens = value;
     }
-    // Granular consent: the user can untick the Gmail permission and still get tokens.
-    if (!tokens.scopes.contains(gmailScope)) return const Err(MissingPermissionFailure());
-    if (rules && !tokens.scopes.contains(rulesScope)) return const Err(RulesScopeFailure());
-    if (drive && !tokens.scopes.contains(driveScope)) return const Err(DriveScopeFailure());
+    // Granular consent: the user can untick a permission and still get tokens.
+    for (final MapEntry(key: scope, value: refused) in scopes.entries) {
+      if (!tokens.scopes.contains(scope)) return Err(refused);
+    }
     final address = tokens.claims['email'];
     if (address is! String) return const Err(UnexpectedFailure('no email in id_token'));
     return tokens.grant(address: address, clock: _clock);

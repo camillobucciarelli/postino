@@ -1,5 +1,6 @@
 import 'notification_action.dart';
 import 'notification_labels.dart';
+import 'sync_space.dart';
 
 /// The Impostazioni del dispositivo (ADR 0004): what this device remembers between runs.
 abstract interface class SettingsRepository() {
@@ -42,15 +43,22 @@ abstract interface class SettingsRepository() {
   /// Ricorda che la spiegazione delle notifiche è stata mostrata.
   Future<void> setNotificationsAsked();
 
-  /// The id of the Account whose Drive holds the Impostazioni di Postino (ADR 0016); null: no sync.
-  Future<String?> settingsSyncAccount();
+  /// The active Spazio di sincronizzazione of this device (ADR 0026); null: no sync.
+  Future<SyncSpace?> syncSpace();
 
-  /// The id of the Account whose Drive holds the Impostazioni di Postino (ADR 0016), now and after each change;
-  /// null: no sync.
-  Stream<String?> watchSettingsSyncAccount();
+  /// [syncSpace] now, then after each change.
+  Stream<SyncSpace?> watchSyncSpace();
 
-  /// Sceglie l'Account su cui sincronizzare le Impostazioni di Postino; null spegne la sincronizzazione.
-  Future<void> setSettingsSyncAccount(String? accountId);
+  /// Sceglie lo Spazio di sincronizzazione; null spegne la sincronizzazione. Only the reference: its token is
+  /// `SyncSpaceRepository`'s.
+  Future<void> setSyncSpace(SyncSpace? space);
+
+  /// Whether a cycle with the active space has gone through since it was chosen: until then the voci of a new Account
+  /// are written as before the sync, so its default color and position never win over the other devices' (ADR 0026).
+  Future<bool> syncSpaceReached();
+
+  /// Ricorda che un ciclo con [space] è riuscito; nothing if it is no longer the active one.
+  Future<void> setSyncSpaceReached(SyncSpace space);
 
   /// The Azioni delle notifiche (#211); [notificationActionsDefault] until chosen.
   Future<NotificationActions> notificationActions();

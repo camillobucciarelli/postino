@@ -7,7 +7,6 @@ import 'package:injectable/injectable.dart';
 import '../domain/account.dart';
 import '../domain/attachment_repository.dart';
 import '../domain/platform_services.dart';
-import '../domain/settings_repository.dart';
 import '../domain/synced_settings.dart';
 import 'account_credentials.dart';
 import 'account_settings_json.dart';
@@ -22,8 +21,8 @@ import 'sync/provider_factory.dart';
 /// - a live voce for an Account missing here adds it da ricollegare (the SyncEngine skips it), or attivo when its
 ///   credentials came first from the file (ADR 0019);
 /// - a live voce for an Account here updates address, color and position, keeping its status;
-/// - a tombstone removes the Account here, its local mail, its attachment cache and its credentials; for the Account the sync runs on,
-///   only once the tombstone is uploaded (clean), as uploading needs its credentials, then the sync goes off;
+/// - a tombstone removes the Account here, its local mail, its attachment cache and its credentials, never the Spazio di
+///   sincronizzazione, which has its own (ADR 0026): one still to upload goes up with the next cycle;
 /// - an Account here without a voce is left alone.
 /// A pass that fails (a locked keychain) is tried again after [_retryAfter], doubling up to 32 times it.
 @lazySingleton
@@ -31,7 +30,6 @@ class AccountsSettingsMirror(
   final PostinoDatabase _db,
   final MailStore _store,
   final SecureStore _keychain,
-  final SettingsRepository _settings,
   final AccountsLock _lock,
   final AttachmentRepository _attachments, {
   @ignoreParam final Duration _retryAfter = const Duration(seconds: 30),
@@ -42,23 +40,10 @@ class AccountsSettingsMirror(
   Future<void>? _running;
   var _again = false;
 
-  /// Aligns the Accounts now, then at each change of their voci, of the Account the sync runs on or of a status.
+  /// Aligns the Accounts now, then at each change of their voci.
   void start() {
     if (_subs.isNotEmpty) return;
-    _subs
-      ..add(_db.postinoSettingsDao.watchPrefixWithTombstones(accountsSettingPrefix).listen((_) => _kick()))
-      // A removal held for the sync Account goes on once another one, or none, is chosen. Its first value is the
-      // choice at start, which the first pass of the voci already reads.
-      ..add(_settings.watchSettingsSyncAccount().distinct().skip(1).listen((_) => _kick()))
-      // A held removal goes on too once the sync Account turns da ricollegare (it can no longer upload).
-      ..add(
-        _db.accountsDao
-            .watchByPosition()
-            .map((rows) => [for (final r in rows) '${r.id} ${r.status.name}'].join('\n'))
-            .distinct()
-            .skip(1)
-            .listen((_) => _kick()),
-      );
+    _subs.add(_db.postinoSettingsDao.watchPrefixWithTombstones(accountsSettingPrefix).listen((_) => _kick()));
   }
 
   /// Stops the triggers and the retry, and waits for the pass in flight.
@@ -108,32 +93,19 @@ class AccountsSettingsMirror(
   Future<void> reconcile() => _lock.run(() async {
     final removed = await _db.transaction(() async {
       final removed = <String>[];
-      final syncAccount = await _settings.settingsSyncAccount();
       final here = {for (final r in await _db.accountsDao.byPosition()) r.id: accountOf(r)};
       for (final row in await _db.postinoSettingsDao.readPrefixWithTombstones(accountsSettingPrefix)) {
         final id = row.key.substring(accountsSettingPrefix.length);
         final local = here[id];
         if (row.deleted) {
-          if (local == null) {
-            // Removed here already (or never here): the sync cannot run on it. Not while the tombstone is dirty: a
-            // removal here is uploading it with this very sync, and turns the sync off itself once done.
-            if (id == syncAccount && !row.dirty) await _settings.setSettingsSyncAccount(null);
-            continue;
-          }
-          // Uploading the tombstone of the sync Account needs its credentials: removed here once in the file, else the
-          // other devices never see the removal. The markClean of the upload changes the row, and the pass comes again.
-          // ponytail: a file this Postino cannot write (a newer one) holds the removal until Postino is updated.
-          // An Account da ricollegare cannot upload: removed at once, its tombstone stays dirty and reaches the other
-          // devices once another Account is chosen for the sync.
-          if (row.dirty && id == syncAccount && local.status != AccountStatus.daRicollegare) continue;
+          // Removed here already, or never here.
+          if (local == null) continue;
           // Credentials first: a crash in between leaves an Account da ricollegare, never a token without its Account.
           // ponytail: a token refresh in flight may write the credentials again after this; the window is narrow and
           // the token never leaves the device. A per-Account lock with the refresh if it ever matters.
           await deleteCredentials(_keychain, _db, id);
           await _store.deleteAccountRows(id);
           removed.add(id);
-          // The sync ran on it: off, instead of failing in silence on an Account without credentials.
-          if (id == syncAccount) await _settings.setSettingsSyncAccount(null);
           continue;
         }
         final synced = decodeAccountSettings(id, row.value);

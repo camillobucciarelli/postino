@@ -24,7 +24,6 @@ AccountsService _service() => AccountsService(
   getIt(),
   getIt(),
   getIt(),
-  getIt(),
   oauthClientOf: (p) => p == ProviderKind.icloud ? '' : 'client-${p.name}',
 );
 
@@ -32,29 +31,32 @@ Future<String?> _voce(String id, ProviderKind p) =>
     getIt<PostinoDatabase>().postinoSettingsDao.read(oauthCredentialsKey(id, 'client-${p.name}'));
 
 void main() {
-  test('connecting Gmail writes the voce of its client; granting Drive writes it again with the Drive scope', () async {
-    final h = await Harness.create();
-    h.providerFor(_id);
-    final service = _service();
+  test(
+    'connecting Gmail writes the voce of its client; granting the Regole writes it again with their scope',
+    () async {
+      final h = await Harness.create();
+      h.providerFor(_id);
+      final service = _service();
 
-    await service.connectGmail();
-    const mail = ['https://mail.google.com/', 'openid'];
-    expect(
-      await _voce(_id, ProviderKind.gmail),
-      credentialFingerprint(const OAuthVoce(refresh: 'refresh-token-1', scopes: mail).encode()),
-    );
+      await service.connectGmail();
+      const mail = ['https://mail.google.com/', 'openid'];
+      expect(
+        await _voce(_id, ProviderKind.gmail),
+        credentialFingerprint(const OAuthVoce(refresh: 'refresh-token-1', scopes: mail).encode()),
+      );
 
-    await service.grantDriveAccess(_id);
-    expect(
-      await _voce(_id, ProviderKind.gmail),
-      credentialFingerprint(
-        const OAuthVoce(
-          refresh: 'refresh-token-2',
-          scopes: [...mail, 'https://www.googleapis.com/auth/drive.appdata'],
-        ).encode(),
-      ),
-    );
-  });
+      await service.grantRulesAccess(_id);
+      expect(
+        await _voce(_id, ProviderKind.gmail),
+        credentialFingerprint(
+          const OAuthVoce(
+            refresh: 'refresh-token-2',
+            scopes: [...mail, 'https://www.googleapis.com/auth/gmail.settings.filters'],
+          ).encode(),
+        ),
+      );
+    },
+  );
 
   test('connecting Microsoft writes the voce of its client', () async {
     final h = await Harness.create();

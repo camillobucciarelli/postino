@@ -40,7 +40,7 @@ class _Device(final FakeSettingsBackend backend, final FakeClock clock, {final S
 
   Future<int> dirty() => db.postinoSettingsDao.watchDirty().first;
   Future<SyncKey?> savedKey() => keys.read();
-  Future<Failure?> outcome() async => (await sync.watchStatus().first)['a1']?.failure;
+  Future<Failure?> outcome() async => (await sync.watchStatus().first)[testSpace.id]?.failure;
   Future<Set<String>> labelsOf(String account) async => (await labels.watch(account).first).keys.toSet();
 }
 
@@ -65,7 +65,7 @@ void main() {
   Future<_Device> device({SyncKey? key}) async {
     final d = _Device(file, clock, key: key);
     devices.add(d);
-    await d.settings.setSettingsSyncAccount('a1');
+    await d.settings.setSyncSpace(testSpace);
     return d;
   }
 
@@ -248,7 +248,7 @@ void main() {
       expect(await b.labelsOf('a1'), isEmpty);
       expect((await b.savedKey(), await b.dirty()), (null, 1));
       expect(await b.outcome(), isA<SyncNotPairedFailure>());
-      expect((await b.sync.watchStatus().first)['a1']?.failed, isTrue);
+      expect((await b.sync.watchStatus().first)[testSpace.id]?.failed, isTrue);
     });
 
     test('a device with another key does the same, and its voci wait to be uploaded', () async {
@@ -536,12 +536,12 @@ void main() {
     final b = await device();
     await b.sync.syncNow();
     expect(
-      (await b.sync.watchStatus().first)['a1'],
+      (await b.sync.watchStatus().first)[testSpace.id],
       isA<SyncStatus>().having((s) => s.failure, 'failure', isA<SyncNotPairedFailure>()),
     );
     await b.sync.pair(testSyncKey.code);
     await pumpEventQueue(times: 50);
-    expect((await b.sync.watchStatus().first)['a1'], SyncStatus(syncedAt: clock.now()));
+    expect((await b.sync.watchStatus().first)[testSpace.id], SyncStatus(syncedAt: clock.now()));
   });
 
   test('a sealed file opens only with its key: the decrypted content is what was written', () async {

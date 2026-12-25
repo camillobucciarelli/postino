@@ -13,7 +13,7 @@ import 'package:postino/core/domain/result.dart';
 
 import '../../../support/fake_platform.dart';
 
-const _account = 'gmail:ada@gmail.com';
+const _space = 'drive:ada@gmail.com';
 final _now = DateTime.utc(2026, 11, 5, 12);
 final _files = Uri.parse('https://www.googleapis.com/drive/v3/files');
 
@@ -25,10 +25,10 @@ final _files = Uri.parse('https://www.googleapis.com/drive/v3/files');
 }) {
   final keychain = FakeSecureStore();
   // FakeSecureStore writes synchronously.
-  unawaited(OAuthTokens(access: 'ya29.a', refresh: '1//r', expiresAt: _now.add(validFor)).write(keychain, _account));
+  unawaited(OAuthTokens(access: 'ya29.a', refresh: '1//r', expiresAt: _now.add(validFor)).write(keychain, _space));
   final requests = <http.Request>[];
   final drive = DriveHttp(
-    _account,
+    _space,
     keychain,
     MockClient((r) {
       requests.add(r);
@@ -62,7 +62,7 @@ void main() {
       access: 'ya29.drive',
       refresh: '1//r',
       expiresAt: _now.add(const Duration(hours: 1)),
-    ).write(t.keychain, _account);
+    ).write(t.keychain, _space);
     expect(await _get(t.drive), isA<Ok<String>>());
   });
 
@@ -79,6 +79,35 @@ void main() {
       [for (final r in t.requests) r.headers['authorization'] ?? r.url.host],
       ['Bearer ya29.a', 'oauth2.googleapis.com', 'Bearer ya29.b'],
     );
+  });
+
+  test('after a 401 the next call reads the token of the consent that connected the space again', () async {
+    final t = _drive(
+      (r) async => r.url.host == 'oauth2.googleapis.com'
+          ? http.Response(jsonEncode({'access_token': 'ya29.b', 'expires_in': 3600}), 200)
+          : r.headers['authorization'] == 'Bearer ya29.new'
+          ? http.Response('ok', 200)
+          : http.Response('{}', 401),
+    );
+    expect(await _get(t.drive), _failure<AuthFailure>());
+    await OAuthTokens(
+      access: 'ya29.new',
+      refresh: '1//new',
+      expiresAt: _now.add(const Duration(hours: 1)),
+    ).write(t.keychain, _space);
+    final before = t.requests.length;
+    expect(await _get(t.drive), isA<Ok<String>>());
+    expect(t.requests, hasLength(before + 1));
+  });
+
+  test('a 401 even with a token just refreshed is an AuthFailure: the space must be connected again', () async {
+    final t = _drive(
+      (r) async => r.url.host == 'oauth2.googleapis.com'
+          ? http.Response(jsonEncode({'access_token': 'ya29.b', 'expires_in': 3600}), 200)
+          : http.Response('{}', 401),
+    );
+    expect(await _get(t.drive), _failure<AuthFailure>());
+    expect(t.requests, hasLength(3));
   });
 
   test('a 403 for the missing drive.appdata scope is its own failure, not an AuthFailure', () async {

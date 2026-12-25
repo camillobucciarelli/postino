@@ -26,12 +26,8 @@ import 'mail_store.dart';
 import 'oauth/oauth_tokens.dart';
 import 'oauth/oauth_voce.dart';
 import 'postino_database.dart';
-import 'settings_sync.dart';
 import 'sync/credential_voci.dart';
 import 'sync_engine.dart';
-
-/// How long the removal of the Account di sincronizzazione waits for its tombstones to reach Drive.
-const _uploadWait = Duration(seconds: 15);
 
 @LazySingleton(as: AccountsRepository)
 class AccountsService(
@@ -46,8 +42,7 @@ class AccountsService(
   final AccountsLock _lock,
   final ServerDiscovery _discovery,
   final ConnectionTester _tester,
-  final AttachmentRepository _attachments,
-  final SettingsSync _settingsSync, {
+  final AttachmentRepository _attachments, {
   @ignoreParam final String Function(ProviderKind) _oauthClientOf = oauthClientIdOf,
 }) implements AccountsRepository {
   @override
@@ -163,9 +158,10 @@ class AccountsService(
   /// The Account here, attivo, and its synced voce (ADR 0016), in one transaction: the AccountsSettingsMirror sees
   /// both or neither. A known Account (da ricollegare, maybe from another device) keeps color and position, and its
   /// voce is written only if it says something else, so a reconnection does not move the voce's updatedAt.
-  /// With the sync off (the onboarding comes before «Sincronizza su…») a new voce is one written before the sync:
-  /// the copy of another device wins over its default color and position. With the sync on it is stamped now, so
-  /// an older tombstone does not remove an Account just connected on purpose.
+  /// Until a cycle with the Spazio di sincronizzazione goes through (the sync off, or just connected and maybe not yet
+  /// paired: ADR 0026) a new voce is one written before the sync: the copy of another device wins over its default
+  /// color and position. Afterwards it is stamped now, so an older tombstone does not remove an Account just connected
+  /// on purpose.
   Future<Account> _save(String id, String address, ProviderKind provider) => _db.transaction(() async {
     final all = await _store.accounts();
     final known = all.where((a) => a.id == id).firstOrNull;
@@ -182,30 +178,20 @@ class AccountsService(
     final voce = decodeAccountSettings(id, await _db.postinoSettingsDao.read(key));
     if (voce != null && sameAccountSettings(voce, account)) return account;
     final json = encodeAccountSettings(account);
-    final syncOff = await _settings.settingsSyncAccount() == null;
-    if (!syncOff || !await _db.postinoSettingsDao.writeBeforeSync(key, json)) {
+    if (await _settings.syncSpaceReached() || !await _db.postinoSettingsDao.writeBeforeSync(key, json)) {
       await _db.postinoSettingsDao.write(key, json, at: _clock.now());
     }
     return account;
   });
 
+  /// Drive is asked again if the Account has it, from a Postino before the Spazio di sincronizzazione (ADR 0026): the
+  /// new token takes the place of the old one on every device, and those not updated yet still sync with it.
   @override
-  Future<Result<void>> grantDriveAccess(String accountId) => _grant(accountId, drive: true);
-
-  @override
-  Future<Result<void>> grantRulesAccess(String accountId) => _grant(accountId, rules: true);
-
-  /// The consent for a Google permission more, with those the Account has: the new token takes the place of the old
-  /// one, so it must never give less (ADR 0019).
-  Future<Result<void>> _grant(String accountId, {bool drive = false, bool rules = false}) async {
+  Future<Result<void>> grantRulesAccess(String accountId) async {
     final account = (await _store.accounts()).where((a) => a.id == accountId).firstOrNull;
     if (account == null) return const Err(NotFoundFailure());
     final held = (await OAuthTokens.read(_keychain, accountId))?.scopes ?? const [];
-    switch (await _consent.run(
-      loginHint: account.address,
-      drive: drive || held.contains(driveScope),
-      rules: rules || held.contains(rulesScope),
-    )) {
+    switch (await _consent.run(loginHint: account.address, drive: held.contains(driveScope), rules: true)) {
       case Err(:final failure):
         return Err(failure);
       case Ok(:final value):
@@ -246,14 +232,6 @@ class AccountsService(
     if (account == null) return;
     // First: from here nothing of the Account goes to the Provider, whatever the keychain below takes.
     await _sync.removeAccount(accountId, () => _store.removeAccount(accountId, at: _clock.now()));
-    if (await _settings.settingsSyncAccount() == accountId) {
-      // Its tombstones go up first, while its credentials are still here (ADR 0016): else the other devices never
-      // see the removal. Offline or failed, they stay dirty until another Account is chosen for the sync.
-      // ponytail: at most _uploadWait, so «Rimuovi» never hangs on Drive.
-      await _settingsSync.syncNow().timeout(_uploadWait, onTimeout: () {});
-      // The Impostazioni di Postino no longer have a Drive to sync on.
-      await _settings.setSettingsSyncAccount(null);
-    }
     // After the delete: a download already running for the Account finds it removed and writes nothing. A cache
     // that cannot be emptied never stops the keychain cleanup.
     try {

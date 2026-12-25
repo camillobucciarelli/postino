@@ -12,10 +12,11 @@ import 'package:postino/core/domain/settings_entry.dart';
 import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/main.dart';
 
+import '../../support/fake_settings_backend.dart';
 import '../../support/harness.dart';
 
 void main() {
-  _driveTests();
+  _rulesTests();
   test('tokens go only to the keychain, never to the database', () async {
     final h = await Harness.create();
     h.providerFor('gmail:ada@gmail.com');
@@ -100,22 +101,34 @@ void main() {
     expect(voce.dirty, isTrue);
   });
 
-  test('a new Account with the sync on is stamped now, with the sync off before any synced copy', () async {
-    final h = await Harness.create();
-    h
-      ..providerFor('gmail:ada@gmail.com')
-      ..providerFor('gmail:bob@gmail.com');
-    final dao = getIt<PostinoDatabase>().postinoSettingsDao;
-    await getIt<AccountsRepository>().connectGmail();
-    final off = await dao.readRow('accounts/gmail:ada@gmail.com');
-    expect((off!.updatedAt, off.deviceId, off.dirty), (0, '', true));
+  test(
+    'a new Account is written before any synced copy until a cycle with the space goes through, then stamped now',
+    () async {
+      final h = await Harness.create();
+      h
+        ..providerFor('gmail:ada@gmail.com')
+        ..providerFor('gmail:bob@gmail.com');
+      final dao = getIt<PostinoDatabase>().postinoSettingsDao;
+      await getIt<AccountsRepository>().connectGmail();
+      final off = await dao.readRow('accounts/gmail:ada@gmail.com');
+      expect((off!.updatedAt, off.deviceId, off.dirty), (0, '', true));
 
-    await getIt<SettingsRepository>().setSettingsSyncAccount('gmail:ada@gmail.com');
-    h.consent.address = 'bob@gmail.com';
-    await getIt<AccountsRepository>().connectGmail();
-    final on = await dao.readRow('accounts/gmail:bob@gmail.com');
-    expect((on!.updatedAt, on.dirty), (h.clock.now().millisecondsSinceEpoch, true));
-  });
+      // The space connected but not reached, maybe not paired yet (ADR 0026).
+      final settings = getIt<SettingsRepository>();
+      await settings.setSyncSpace(testSpace);
+      h
+        ..providerFor('gmail:carl@gmail.com')
+        ..consent.address = 'carl@gmail.com';
+      await getIt<AccountsRepository>().connectGmail();
+      expect((await dao.readRow('accounts/gmail:carl@gmail.com'))!.updatedAt, 0);
+
+      await settings.setSyncSpaceReached(testSpace);
+      h.consent.address = 'bob@gmail.com';
+      await getIt<AccountsRepository>().connectGmail();
+      final on = await dao.readRow('accounts/gmail:bob@gmail.com');
+      expect((on!.updatedAt, on.dirty), (h.clock.now().millisecondsSinceEpoch, true));
+    },
+  );
 
   test('reconnecting an Account whose voce says something else writes it again, newer and to upload', () async {
     final h = await Harness.create();
@@ -203,8 +216,8 @@ void main() {
   });
 }
 
-void _driveTests() {
-  group('grantDriveAccess', () {
+void _rulesTests() {
+  group('grantRulesAccess', () {
     Future<Harness> connected() async {
       final h = await Harness.create();
       h.providerFor('gmail:ada@gmail.com');
@@ -212,12 +225,13 @@ void _driveTests() {
       return h;
     }
 
-    test('asks Drive for that address and replaces only its tokens', () async {
+    test('asks the filters for that address, never Drive if it has none, and replaces only its tokens', () async {
       final h = await connected();
-      final r = await getIt<AccountsRepository>().grantDriveAccess('gmail:ada@gmail.com');
+      final r = await getIt<AccountsRepository>().grantRulesAccess('gmail:ada@gmail.com');
 
       expect(r, isA<Ok<void>>());
-      expect(h.consent.lastDrive, isTrue);
+      expect(h.consent.lastRules, isTrue);
+      expect(h.consent.lastDrive, isFalse);
       expect(h.consent.lastLoginHint, 'ada@gmail.com');
       expect(h.keychain.values['oauth:gmail:ada@gmail.com'], contains('refresh-token-2'));
     });
@@ -226,16 +240,16 @@ void _driveTests() {
       final h = await connected();
       final before = Map.of(h.keychain.values);
 
-      h.consent.failure = const DriveScopeFailure();
+      h.consent.failure = const RulesScopeFailure();
       expect(
-        (await getIt<AccountsRepository>().grantDriveAccess('gmail:ada@gmail.com') as Err).failure,
-        isA<DriveScopeFailure>(),
+        (await getIt<AccountsRepository>().grantRulesAccess('gmail:ada@gmail.com') as Err).failure,
+        isA<RulesScopeFailure>(),
       );
 
       h.consent.failure = null;
       h.consent.address = 'bob@gmail.com';
       expect(
-        (await getIt<AccountsRepository>().grantDriveAccess('gmail:ada@gmail.com') as Err).failure,
+        (await getIt<AccountsRepository>().grantRulesAccess('gmail:ada@gmail.com') as Err).failure,
         isA<WrongAccountFailure>(),
       );
 
@@ -243,11 +257,11 @@ void _driveTests() {
       expect((await getIt<MailStore>().accounts()).single.status, AccountStatus.attivo);
     });
 
-    test('an Account removed during the Drive consent is not found and gets no credentials', () async {
+    test('an Account removed during the consent is not found and gets no credentials', () async {
       final h = await connected();
       final gate = Completer<void>();
       h.consent.gate = gate.future;
-      final grant = getIt<AccountsRepository>().grantDriveAccess('gmail:ada@gmail.com');
+      final grant = getIt<AccountsRepository>().grantRulesAccess('gmail:ada@gmail.com');
       await pumpEventQueue();
       await h.keychain.delete('oauth:gmail:ada@gmail.com');
       await getIt<PostinoDatabase>().accountsDao.deleteByAccount('gmail:ada@gmail.com');
@@ -257,11 +271,11 @@ void _driveTests() {
       expect(h.keychain.values.keys, isNot(contains('oauth:gmail:ada@gmail.com')));
     });
 
-    test('an unknown Account is not found, and Drive is not asked', () async {
+    test('an unknown Account is not found, and nothing is asked', () async {
       final h = await connected();
-      final r = await getIt<AccountsRepository>().grantDriveAccess('gmail:nobody@gmail.com');
+      final r = await getIt<AccountsRepository>().grantRulesAccess('gmail:nobody@gmail.com');
       expect((r as Err).failure, isA<NotFoundFailure>());
-      expect(h.consent.lastDrive, isFalse, reason: 'only the onboarding ran');
+      expect(h.consent.lastRules, isFalse, reason: 'only the onboarding ran');
     });
   });
 }

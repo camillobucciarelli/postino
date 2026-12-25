@@ -14,6 +14,7 @@ import 'package:postino/core/domain/rules/rule_saved.dart';
 import 'package:postino/core/domain/rules/rule_trait.dart';
 import 'package:postino/core/domain/rules/rules_backend.dart';
 import 'package:postino/core/domain/rules/rules_repository.dart';
+import 'package:postino/core/domain/sync_space_repository.dart';
 import 'package:postino/main.dart';
 
 import '../../../support/fake_mail_provider.dart';
@@ -181,10 +182,12 @@ void main() {
     expect(backend.log, ['create new1', 'delete f1']);
   });
 
-  test('the consent for Drive keeps the permission of the Regole', () async {
+  test('the consent of the Spazio di sincronizzazione leaves the permission of the Regole (ADR 0026)', () async {
     await withoutPermission(scopes: ['https://mail.google.com/', _filters]);
-    await getIt<AccountsRepository>().grantDriveAccess('a1');
-    expect((h.consent.lastDrive, h.consent.lastRules), (true, true));
+    final before = h.keychain.values['oauth:a1'];
+    h.consent.address = 'a1@example.com';
+    await getIt<SyncSpaceRepository>().connectDrive(confirmChange: (_, _) async => true);
+    expect(h.keychain.values['oauth:a1'], before);
   });
 
   test('refused, nothing is written and the Account keeps its tokens', () async {

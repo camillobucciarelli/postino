@@ -150,20 +150,20 @@ _Avoid_: Certificato, password, chiave privata
 ### Preferenze
 
 **Impostazioni di Postino**:
-Le preferenze dell'utente: Azioni per scorrimento, colori e ordine degli Account, momenti di ritorno di Posticipa, mittenti fidati, configurazione delle Etichette automatiche e, cifrate, le credenziali degli Account. Seguono l'utente tra i dispositivi tramite l'Account di sincronizzazione, oppure si esportano in un file che l'utente conserva, salva o condivide come preferisce.
+Le preferenze dell'utente: Azioni per scorrimento, colori e ordine degli Account, momenti di ritorno di Posticipa, mittenti fidati, configurazione delle Etichette automatiche e, cifrate, le credenziali degli Account. Seguono l'utente tra i dispositivi tramite lo Spazio di sincronizzazione, oppure si esportano in un file che l'utente conserva, salva o condivide come preferisce.
 _Avoid_: Config, profilo
 
-**Account di sincronizzazione**:
-L'Account scelto alla voce "Sincronizza su…" nel cui spazio Google (Drive) stanno le Impostazioni di Postino. È un'Impostazione del dispositivo; senza una scelta le Impostazioni di Postino restano locali.
-_Avoid_: Account principale, Account di backup
+**Spazio di sincronizzazione**:
+Lo spazio cloud dell'utente (Google Drive, Dropbox o un object storage S3), collegato alla voce "Sincronizza su…", in cui stanno le Impostazioni di Postino cifrate. Non è un Account: non ha posta, e rimuovere un Account non lo scollega. È un'Impostazione del dispositivo, al massimo uno alla volta; senza, le Impostazioni di Postino restano locali.
+_Avoid_: Account di sincronizzazione, Account di backup, cloud
 
 **Chiave di sincronizzazione**:
-Il segreto con cui le Impostazioni di Postino sono cifrate nello spazio Google dell'Account di sincronizzazione. Passa da un dispositivo all'altro solo con l'Abbinamento, mai attraverso Drive. Non è una Chiave: non identifica l'utente e non riguarda i Messaggi cifrati.
+Il segreto con cui le Impostazioni di Postino sono cifrate nello Spazio di sincronizzazione. Passa da un dispositivo all'altro solo con l'Abbinamento, mai attraverso lo Spazio. Non è una Chiave: non identifica l'utente e non riguarda i Messaggi cifrati.
 _Avoid_: Password di sincronizzazione, chiave di backup
 
 **Abbinamento**:
 Il passaggio della Chiave di sincronizzazione da un dispositivo che la possiede a uno nuovo, inquadrando un QR o digitando un codice. Un dispositivo non abbinato non legge né scrive le Impostazioni di Postino sincronizzate.
-_Avoid_: Pairing, associazione, collegamento (si collega un Account, si abbina un dispositivo)
+_Avoid_: Pairing, associazione, collegamento (si collega un Account o uno Spazio di sincronizzazione, si abbina un dispositivo)
 
 **Impostazioni del dispositivo**:
 Le preferenze che valgono solo per un dispositivo e non si sincronizzano tra dispositivi, a differenza delle Impostazioni di Postino. Ad esempio le Notifiche immediate, l'avvio al login, il tema, l'Observability e, per ogni Account, le Etichette che notificano la posta nuova (di default la sola posta in arrivo).

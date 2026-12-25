@@ -60,18 +60,40 @@ void main() {
     'a code nobody says is for access': 'Il tuo codice è 482913',
     'a word in capitals': 'SECURITY CODE REQUIRED WINDOWS1',
     'nothing about a code': 'Riunione alle 1030, stanza 4821',
+    'an order after a sentence': 'Codice OTP confermato. Il tuo ordine è 482913',
+    'an order id': 'Your order confirmed with security code. Order ID 482913',
+    'an order id under its label': 'Security code confirmed, you can sign in\nCase ID\n482913\nThanks',
+    'a help line': 'Codice di sicurezza modificato. Se non hai fatto accesso: Assistenza 48291357',
+    'an amount with its name': 'Codice di sicurezza verificato, accesso riuscito. Importo: 1500',
+    'an amount before the phrase': 'Totale 1500. Codice di sicurezza verificato',
+    'a discount after a sentence': 'Codice di verifica non più richiesto per accedere. Usa SCONTO20 entro domani',
+    'a day without slashes': 'Il codice di sicurezza è cambiato. 12032026. Se non hai fatto accesso scrivici',
+    'a receipt': 'Ricevuta POS. Codice di autorizzazione 482913. Conserva questa ricevuta',
+    'a case': 'Your verification code was changed. If you did not sign in, Case ID 48291357',
+    'a policy': 'La tua polizza 48291357 è attiva. Non condividere mai il codice OTP',
+    'a customer code': 'Il tuo codice cliente è 482913. Accedi con il codice',
+    'a place': 'Your sign-in code was used to log in from San Francisco, CA 94104',
     'empty': '',
   };
   none.forEach((what, text) {
     test('not $what', () => expect(findAccessCode(text), isNull));
   });
 
-  test('a long mail without a code is read quickly', () {
-    final text = 'verification code ${'482 '.padRight(4) * 20000}';
-    final watch = Stopwatch()..start();
-    findAccessCode(text);
-    expect(watch.elapsedMilliseconds, lessThan(2000));
-  });
+  // A list reads every row at each rebuild: no text may take time that grows out of its length.
+  for (final MapEntry(key: what, value: text) in {
+    'many numbers after a phrase': 'verification code ${'482 ' * 5000}',
+    'many codes before phrases': '482913 verification code ' * 500,
+    'the words of the link, repeated': '482913${' il tuo' * 200} x x otp',
+    'an indented mail': '482913${' ' * 5000}Enter it in the app to finish. This verification code expires',
+    'a long word': 'verification code ${'a' * 10000}',
+    'capitals and spaces': 'otp ${'AB1 - ' * 2000}',
+  }.entries) {
+    test('quickly: $what', () {
+      final watch = Stopwatch()..start();
+      findAccessCode(text);
+      expect(watch.elapsedMilliseconds, lessThan(500));
+    });
+  }
 
   test('the code as shown and as said', () {
     expect(const AccessCode('482913').grouped, '482 913');

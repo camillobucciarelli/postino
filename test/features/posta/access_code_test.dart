@@ -46,6 +46,7 @@ Future<void> _start(WidgetTester tester, {Size size = _phone, List<Message> Func
   gmail = await h.addAccount('a1');
   for (final m in codes?.call() ?? [_otp('m1', conversationId: 't')]) {
     gmail.deliver(m);
+    if (m.snippet.contains('codice')) gmail.bodies[m.id] = MessageBody(m.snippet, BodyKind.testo);
   }
   gmail.deliver(msg('m9', conversationId: 'u', subject: 'Pranzo', date: DateTime.utc(2026, 10)));
   if (deletes != null) await getIt<SettingsRepository>().setDeletesCopiedCode(enabled: deletes);
@@ -213,6 +214,44 @@ void main() {
     await _settle(tester);
     expect(h.clipboard.copied, ['482913']);
     expect(tester.widget<ConversationView>(find.byType(ConversationView)).conversationId, 'u');
+  });
+
+  testWidgets('two taps on the button are one: Annulla still brings the message back', (tester) async {
+    await _start(tester);
+    await _tap(tester, _row('m1'));
+    await tester.tap(find.text('Copia ed elimina'));
+    await tester.tap(find.text('Copia ed elimina'));
+    await _settle(tester);
+    expect(h.clipboard.copied, ['482913']);
+
+    await _tap(tester, find.text('Annulla'));
+    expect(await _labels(tester, 'm1'), [inboxLabelId]);
+  });
+
+  testWidgets('`y` with two codes in the Conversazione copies the latest', (tester) async {
+    await _start(
+      tester,
+      codes: () => [
+        _otp('m1', conversationId: 't', code: '104882', age: const Duration(minutes: 30)),
+        _otp('m2', conversationId: 't'),
+      ],
+    );
+    await _tap(tester, _row('m2'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyY);
+    await _settle(tester);
+    expect(h.clipboard.copied, ['482913']);
+    expect(await _labels(tester, 'm1'), [inboxLabelId]);
+  });
+
+  testWidgets('a reply of the user in the Conversazione does not hide the code that came after', (tester) async {
+    await _start(
+      tester,
+      codes: () => [
+        msg('m0', conversationId: 't', labelIds: [sentLabelId], date: DateTime.utc(2026, 10, 2)),
+        _otp('m1', conversationId: 't'),
+      ],
+    );
+    expect(_rowButton, findsOneWidget);
   });
 
   testWidgets('the menu of the row and the screen reader have it too', (tester) async {

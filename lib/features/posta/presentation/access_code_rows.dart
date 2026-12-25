@@ -38,12 +38,12 @@ mixin AccessCodeRows on State<MessageList> {
     super.dispose();
   }
 
-  /// The code [entry]'s row offers at [now]; none on a Bozza or a queued Inviati row (its Conversazione is its
+  /// The code [entry]'s row offers at [now], which also keeps the clock running that takes it away; none on a Bozza or a queued Inviati row (its Conversazione is its
   /// Message-ID).
   AccessCode? offeredCode(InboxEntry entry, DateTime now) {
     final InboxEntry(:message, :account) = entry;
     if (message.conversationId.startsWith('<') || !offersAccessCode(message, now)) return null;
-    final code = accessCodeOf(message, self: account.address);
+    final code = accessCodeOf(message, self: account.address, row: true);
     if (code != null) {
       _offered = true;
       _expiry ??= GetIt.I<Clock>().every(const Duration(minutes: 1)).listen((_) => _tick());

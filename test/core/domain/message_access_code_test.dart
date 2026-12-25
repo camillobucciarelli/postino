@@ -23,9 +23,21 @@ void main() {
     expect(code(m, body: const MessageBody(text, BodyKind.testo)), '482913');
   });
 
-  test('a body that leaves a doubt does not take away what the preview says', () {
+  test('two codes in the body are no code, whatever the preview says', () {
     const body = MessageBody('Codice di verifica 482913. Codice di verifica 104882.', BodyKind.testo);
-    expect(code(msg('1', snippet: text), body: body), '482913');
+    expect(code(msg('1', snippet: text), body: body), isNull);
+  });
+
+  test('a preview cut in the middle of the code offers nothing', () {
+    final long = 'Ciao Ada, qualcuno ha chiesto di entrare nel tuo account. '.padRight(90, 'x');
+    expect(code(msg('1', snippet: '$long. Codice di verifica 4829')), isNull);
+    expect(code(msg('1', snippet: '$long. Codice di verifica 4829 13')), isNull);
+    expect(code(msg('1', snippet: '$long. Codice di verifica 482913. Scade tra')), '482913');
+  });
+
+  test('a row has the Etichette of its Conversazione: a reply of the user does not hide the code', () {
+    final m = msg('1', snippet: text, labelIds: [inboxLabelId, sentLabelId]);
+    expect(accessCodeOf(m, self: 'me@example.com', row: true)?.value, '482913');
   });
 
   for (final label in [trashLabelId, spamLabelId, draftLabelId, sentLabelId]) {

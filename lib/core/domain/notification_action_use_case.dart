@@ -89,7 +89,7 @@ class NotificationActionUseCase(
     final copied = await _copyCode.copy(code);
     if (copied == CodeCopied.failed) return;
     if (copied == CodeCopied.deleteMessage) {
-      await _sync.act(conversation.accountId, [message.id], NotificationAction.copyCode.mailAction, replay: replay);
+      await _sync.act(conversation.accountId, [message.id], const Delete(), replay: replay);
     }
     await _dismiss(conversation.accountId, [message]);
   }

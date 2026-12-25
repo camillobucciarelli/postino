@@ -6,9 +6,9 @@ import 'package:get_it/get_it.dart';
 import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/mail_action.dart';
 import '../../../core/domain/mail_sync.dart';
-import '../../../core/domain/message.dart' show snoozedLabelId;
 import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
+import '../../../core/domain/still_snoozed.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'snooze_words.dart';
@@ -92,8 +92,8 @@ Future<List<String>> idsHere(String accountId, String conversationId, {String? v
 ];
 
 /// Once the whole Conversazione is here (a fetch ended): [action] on the messages [ids] lacked, unless [offer]'s
-/// Annulla came first, within what is left of its window, or a reply brought back what Posticipa took: it stays whole in
-/// the posta in arrivo (#443). [ids] grows with them, so that Annulla covers them too.
+/// Annulla came first, within what is left of its window, or what Posticipa took no longer waits for its momento
+/// ([stillSnoozed]). [ids] grows with them, so that Annulla covers them too.
 Future<void> reachOlder(
   String accountId,
   String conversationId,
@@ -108,10 +108,7 @@ Future<void> reachOlder(
       if (!ids.contains(id)) id,
   ];
   if (older.isEmpty || (offer?.taken ?? false)) return;
-  if (action is Snooze) {
-    final now = await GetIt.I<InboxRepository>().watchConversation(accountId, conversationId).first;
-    if (!now.any((m) => ids.contains(m.message.id) && m.message.labelIds.contains(snoozedLabelId))) return;
-  }
+  if (action is Snooze && !await stillSnoozed(GetIt.I<InboxRepository>(), accountId, conversationId, action)) return;
   // The rest of the same window: one Annulla for all of them.
   final left = offer?.until.difference(GetIt.I<Clock>().now());
   await sync.act(accountId, older, action, hold: left == null || left.isNegative ? null : left);

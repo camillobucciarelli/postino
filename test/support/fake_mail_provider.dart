@@ -187,7 +187,7 @@ class FakeMailProvider() implements MailProvider {
 
   // --- simulation ---
   /// The message [id] as the Provider has it now.
-  Message message(String id) => _messages[id]!;
+  Message message(String id) => (_messages[id] ?? _old[id])!;
 
   /// Gives message [messageId] an attachment [name] holding [bytes]; its id is `att-<name>`.
   Attachment attach(String messageId, String name, List<int> bytes, {String? mimeType}) {

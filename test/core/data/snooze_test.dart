@@ -1,5 +1,8 @@
 // Posticipa (#443) on the seam of the fake Provider: the real database, sync engine, queue and voci under it.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/background_notification_action.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/snooze_store.dart';
@@ -14,6 +17,7 @@ import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/notification_action.dart';
 import 'package:postino/core/domain/notification_action_use_case.dart';
+import 'package:postino/core/domain/outbox_repository.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/core/domain/snoozed.dart';
@@ -485,6 +489,100 @@ void main() {
     expect(await ids(inboxLabelId), ['new']);
     final now = h.clock.now().toLocal();
     expect((await momenti())['t-old']!.until, DateTime(now.year, now.month, now.day + 1, 8).toUtc());
+  });
+
+  for (final background in [false, true]) {
+    const tap = (conversation: (accountId: 'a', conversationId: 't-old'), action: NotificationAction.snooze);
+    Future<void> run() async =>
+        background ? runNotificationActionTask(tap) : getIt<NotificationActionUseCase>().run(tap);
+    final where = background ? 'in a background engine' : 'in the app';
+
+    test('Posticipa of a notification $where reaches the messages older than the sync window', () async {
+      a.deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)));
+      await run();
+      expect(placement(a.message('old')), Placement.snoozed);
+      expect(placement(a.message('first')), Placement.snoozed);
+      expect(await ids(inboxLabelId), ['new']);
+      expect(await momenti(), contains('t-old'));
+    });
+
+    test('Posticipa of a notification $where: a reply found with the older messages keeps it all here', () async {
+      a
+        ..deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)))
+        ..deliver(msg('reply', conversationId: 't-old', date: DateTime.utc(2026, 3)), signal: false);
+      const draft = OutgoingMessage(
+        messageId: '<bozza@example.com>',
+        from: 'a@example.com',
+        to: ['b@example.com'],
+        subject: 'Bozza',
+        body: '<p>Ciao</p>',
+      );
+      if (background) await getIt<OutboxRepository>().saveDraft('a', draft, updatedAt: 0);
+      await run();
+      if (background) expect(a.draftCalls, isEmpty, reason: 'the Bozza stays with the app (#211)');
+      expect(await ids(snoozedLabelId), isEmpty);
+      expect(await momenti(), isEmpty);
+      expect(placement(a.message('old')), Placement.inbox);
+      expect(placement(a.message('first')), Placement.inbox);
+    });
+  }
+
+  test('Posticipa of a notification: the older messages follow also when another download just brought them', () async {
+    // The replay of the Posticipa waits behind this download in the Account's queue.
+    a
+      ..deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)))
+      ..holdConversation = Completer();
+    final download = engine.completeConversation('a', 't-old');
+    final running = getIt<NotificationActionUseCase>().run((
+      conversation: (accountId: 'a', conversationId: 't-old'),
+      action: NotificationAction.snooze,
+    ));
+    while (!(await momenti()).containsKey('t-old')) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    a.holdConversation!.complete();
+    await download;
+    await running;
+    expect(placement(a.message('first')), Placement.snoozed);
+  });
+
+  test('Posticipa of a notification: a momento chosen while the older messages come stays', () async {
+    a
+      ..deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)))
+      ..holdConversation = Completer();
+    final running = getIt<NotificationActionUseCase>().run((
+      conversation: (accountId: 'a', conversationId: 't-old'),
+      action: NotificationAction.snooze,
+    ));
+    while (!(await momenti()).containsKey('t-old')) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    final monday = until.add(const Duration(days: 3));
+    await engine.act('a', ['old'], Snooze(monday), replay: false);
+    a.holdConversation!.complete();
+    await running;
+    expect((await momenti())['t-old']!.until, monday);
+  });
+
+  test('Posticipa of a notification: the older messages follow also when the move changed the ids (IMAP)', () async {
+    const conversation = (accountId: 'a', conversationId: 't-old');
+    a.deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)));
+    final useCase = getIt<NotificationActionUseCase>();
+    final taken = await useCase.run((conversation: conversation, action: NotificationAction.snooze), replay: false);
+    await engine.replayActions('a');
+    // What the Provider has after the move, brought by a sync that runs before the download.
+    final moved = a.message('old');
+    a
+      ..removeRemotely('old', signal: false)
+      ..deliver(
+        msg('old-2', conversationId: 't-old', messageId: moved.messageId, date: moved.date, labelIds: moved.labelIds),
+        signal: false,
+      );
+    final sync = engine.syncAll();
+    await useCase.snoozeOlder(conversation, taken!);
+    await sync;
+    expect(placement(a.message('first')), Placement.snoozed);
+    expect(await ids(inboxLabelId), ['new']);
   });
 
   test('one moved halfway by another device waits: a message already here is no reply', () async {

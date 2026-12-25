@@ -63,7 +63,10 @@ class OnDemandFetcher(
     // Unlike openConversation it does not mark the Conversazione read.
     final fetched = await _queue.run(accountId, () async {
       final fetched = await _fetchConversation(accountId, provider, conversationId);
-      if (fetched case Ok(:final value) when await _keep(accountId, value)) await _replay.run(accountId, provider);
+      // The Azioni alone: a background engine calls it too, and the Bozze have no cross-isolate claim (#211).
+      if (fetched case Ok(:final value) when await _keep(accountId, value)) {
+        await _replay.beforeSync(accountId, provider);
+      }
       return fetched;
     });
     return switch (fetched) {

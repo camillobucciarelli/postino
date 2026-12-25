@@ -62,13 +62,17 @@ bool _right(String text, _Phrase p, _Candidate c) {
 bool _around(String text, _Phrase p, _Candidate c) =>
     (c.start >= p.end ? c.start - p.end <= 160 : c.end <= p.start && p.start - c.end <= _gap) && _alone(text, p, c);
 
-/// [c] opens a line or a sentence, or follows a colon in the sentence of [p], and ends there too: «Order ID 482913»
+/// [c] opens a line or a sentence, or follows a colon or «è» in the sentence of a sure [p], and ends there
+/// too: «Order ID 482913»
 /// or «San Francisco, CA 94104» are named by the words before them.
 bool _alone(String text, _Phrase p, _Candidate c) {
   if (!_closes.hasMatch(text.substring(c.end, c.end + 3 > text.length ? text.length : c.end + 3))) return false;
   final before = text.substring(c.start < 4 ? 0 : c.start - 4, c.start);
   if (c.start == 0 || _opens.hasMatch(before)) return true;
-  return _colon.hasMatch(before) && c.start >= p.end && !_sentenceEnd.hasMatch(text.substring(p.end, c.start));
+  return p.strong &&
+      _says.hasMatch(before) &&
+      c.start >= p.end &&
+      !_sentenceEnd.hasMatch(text.substring(p.end, c.start));
 }
 
 /// Not what else a mail has in short numbers and capitals.
@@ -133,7 +137,7 @@ final _place = _words(
 
 /// What other codes are called too: only with [_support], without [_commerce], and digits only.
 final _weak = _words(
-  r'\b(?:il tuo|tuo|il) codice\b|\bcodice(?: di (?:conferma|attivazione|autorizzazione|identificazione))?\b|\b(?:your|the|this|confirmation|activation|authorization) code\b|\bcode\b',
+  r'\b(?:il tuo|tuo|il) codice\b|\bcodice(?: di (?:conferma|attivazione))?\b|\b(?:your|the|this|confirmation|activation) code\b|(?<!\b(?:authorization|customer|client|product|promo|area|zip|postal|country|tax|reference|error|status|bar|qr)[ -])\bcode\b',
 );
 
 /// What a mail with an access code says around it.
@@ -166,16 +170,16 @@ final _unit = _words(r'^ ?(?:[€$£%]|(?:eur|euro|usd|gbp|chf|punti|points|minu
 
 /// Between the phrase and the code after it, and between the code before it and the phrase.
 final _link = _words(
-  r'^(?:\s+(?:[èe]|is|seguente|following|per \S+(?: \S+)?|for \S+(?: \S+)?|to \S+ \S+)(?=[\s:]))?'
+  r'^(?:\s+(?:[èe]|is|seguente|following|(?:per|for|to) [^\s.!?:]+(?: [^\s.!?:]+){0,3}?(?: (?:[èe]|is))?)(?=[\s:]))?'
   r'[\s:.\-–—*"«“]*(?:G-)?$',
 );
 final _linkBack = _words(
-  r'^["»”*]?\s?(?:[-–—:]\s?)?(?:(?:[èe]|is)\s)?(?:(?:il tuo|il|the|your|tuo)\s(?:[^\s.!?]+\s)?)?$',
+  r'^["»”*]?\s?(?:[-–—:]\s?)?(?:(?:[èe]|is|as|come)\s)?(?:(?:il tuo|il|the|your|tuo)\s(?:[^\s.!?]+\s)?)?$',
 );
 
 /// Around a code on its own ([_alone]).
 final _opens = RegExp(r'''(?:\n|[.!?]\s?)["«“*]?$''');
-final _colon = RegExp(r'''[:：]\s?["«“*]?$''');
+final _says = RegExp(r'''(?:[:：]|\s(?:è|is))\s?["«“*]?$''');
 final _closes = RegExp(r'''^["»”*]?(?:$|\n|[.,;!]|\s\p{Lu})''', unicode: true);
 final _sentenceEnd = RegExp(r'[.!?](?:\s|$)');
 

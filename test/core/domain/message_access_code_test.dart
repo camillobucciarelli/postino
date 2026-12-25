@@ -37,7 +37,9 @@ void main() {
 
   test('a row has the Etichette of its Conversazione: a reply of the user does not hide the code', () {
     final m = msg('1', snippet: text, labelIds: [inboxLabelId, sentLabelId]);
-    expect(accessCodeOf(m, self: 'me@example.com', row: true)?.value, '482913');
+    String? row(List<String> own) => accessCodeOf(m, self: 'me@example.com', labelIds: own)?.value;
+    expect(row([inboxLabelId]), '482913');
+    expect(row([sentLabelId]), isNull, reason: 'the last message is the user’s, sent from an alias');
   });
 
   for (final label in [trashLabelId, spamLabelId, draftLabelId, sentLabelId]) {

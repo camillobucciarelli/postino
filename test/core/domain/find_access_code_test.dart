@@ -23,6 +23,11 @@ void main() {
             'Windows. 337201':
         '337201',
     'Codice di verifica: 482913. Richiesto il 12/03/2026 alle 10:45. Assistenza 800 123 456.': '482913',
+    'Il codice OTP da utilizzare è 482913. Non condividerlo': '482913',
+    "Il codice OTP per autorizzare l'operazione di importo 45,00 € è: 482913. Scade tra 5 minuti": '482913',
+    "Il codice temporaneo per completare l'accesso è 482913": '482913',
+    'Il codice per accedere a SPID è 482913': '482913',
+    'Use 482913 as your login code': '482913',
     // The subject and the body say it twice.
     '482913 is your login code\nYour login code is 482913': '482913',
     'Codice d’accesso 482913': '482913',
@@ -72,6 +77,11 @@ void main() {
     'a case': 'Your verification code was changed. If you did not sign in, Case ID 48291357',
     'a policy': 'La tua polizza 48291357 è attiva. Non condividere mai il codice OTP',
     'a customer code': 'Il tuo codice cliente è 482913. Accedi con il codice',
+    'a supply': 'Accedi alla tua area. Codice fornitura: 48291357',
+    'a SIM': 'Codice di attivazione SIM: 48291357. Accedi',
+    'a customer code in English': 'Never share your PIN. Customer code: 48291357',
+    'a payment': 'Payment approved. Authorization code: 482913. Card expires 12/28',
+    'a payment in Italian': 'Pagamento approvato. Codice di autorizzazione: 482913. Accedi per i dettagli',
     'a place': 'Your sign-in code was used to log in from San Francisco, CA 94104',
     'empty': '',
   };

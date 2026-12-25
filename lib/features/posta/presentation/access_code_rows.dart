@@ -43,7 +43,7 @@ mixin AccessCodeRows on State<MessageList> {
   AccessCode? offeredCode(InboxEntry entry, DateTime now) {
     final InboxEntry(:message, :account) = entry;
     if (message.conversationId.startsWith('<') || !offersAccessCode(message, now)) return null;
-    final code = accessCodeOf(message, self: account.address, row: true);
+    final code = accessCodeOf(message, self: account.address, labelIds: entry.ownLabelIds);
     if (code != null) {
       _offered = true;
       _expiry ??= GetIt.I<Clock>().every(const Duration(minutes: 1)).listen((_) => _tick());

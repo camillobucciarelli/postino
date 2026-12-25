@@ -27,6 +27,7 @@ import 'sync/new_mail_notifier.dart';
 import 'sync/notification_cleanup.dart';
 import 'sync/on_demand_fetcher.dart';
 import 'sync/outbox_sender.dart';
+import 'sync/pending_returns.dart';
 import 'sync/provider_factory.dart';
 import 'sync/queue_replay.dart';
 import 'sync/snooze_return.dart';
@@ -84,6 +85,7 @@ class SyncEngine(
     _outbox,
     _gate,
     _queue,
+    PendingReturns(_store, _cleanup, share: _snoozes.share),
   );
   late final _fetcher = OnDemandFetcher(_store, _gate, _queue, _replay, _cleanup, _snoozes, _clock, _log);
   late final _snoozes = SnoozeReturn(_store, _newMail, _clock, _settings);

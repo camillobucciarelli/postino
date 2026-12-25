@@ -8,6 +8,8 @@ import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/snooze_store.dart';
 import 'package:postino/core/data/snoozed_json.dart';
 import 'package:postino/core/data/sync/new_mail_notifier.dart';
+import 'package:postino/core/data/sync/notification_cleanup.dart';
+import 'package:postino/core/data/sync/pending_returns.dart';
 import 'package:postino/core/data/sync/snooze_return.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/account.dart';
@@ -19,6 +21,7 @@ import 'package:postino/core/domain/notification_action.dart';
 import 'package:postino/core/domain/notification_action_use_case.dart';
 import 'package:postino/core/domain/outbox_repository.dart';
 import 'package:postino/core/domain/result.dart';
+import 'package:postino/core/domain/settings_entry.dart';
 import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/core/domain/snoozed.dart';
 import 'package:postino/main.dart';
@@ -420,6 +423,149 @@ void main() {
     await back.refresh('a');
     expect(await back.due(account), isFalse);
     expect(settings.cycles, 1, reason: 'nothing due: the Impostazioni are not asked');
+  });
+
+  // What the other device chose before this one was online again comes with the Impostazioni.
+  for (final (what, chosen) in [('put off again', true), ('its momento taken away', false)]) {
+    test('brought back offline, but $what on another device before: stays in Posticipati', () async {
+      await engine.act('a', ['old'], Snooze(until));
+      h.clock.advance(const Duration(hours: 1));
+      final elsewhere = h.clock.now();
+      a.goOffline();
+      h.clock.advance(const Duration(days: 1));
+      await engine.syncAll();
+      expect(await ids(inboxLabelId), ['old', 'new']);
+      expect(h.notifications.visibleMessages, ['ritorno:t-old']);
+
+      final later = Snoozed(until: until.add(const Duration(days: 3)));
+      await getIt<PostinoDatabase>().postinoSettingsDao.applyRemote([
+        SettingsEntry(
+          key: snoozeKey('a', 't-old'),
+          value: chosen ? encodeSnoozed(later) : null,
+          updatedAt: elsewhere.millisecondsSinceEpoch,
+          deviceId: 'altro',
+          deleted: !chosen,
+        ),
+      ]);
+      a.goOnline();
+      await engine.syncAll();
+      expect(placement(a.message('old')), Placement.snoozed);
+      expect(a.message('old').isRead, isTrue);
+      expect(await ids(snoozedLabelId), ['old']);
+      expect((await view(snoozedLabelId)).single.unread, isFalse);
+      expect(h.notifications.visibleMessages, isEmpty);
+      expect(await momenti(), chosen ? {'t-old': later} : isEmpty);
+      if (!chosen) return;
+      h.clock.advance(const Duration(days: 3));
+      await engine.syncAll();
+      expect(placement(a.message('old')), Placement.inbox);
+      expect(h.notifications.visibleMessages, ['ritorno:t-old']);
+    });
+  }
+
+  test('brought back offline, then archived here: a momento of another device does not undo the archive', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.goOffline();
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    await engine.act('a', ['old'], const Archive());
+    a.goOnline();
+    await engine.syncAll();
+    expect(placement(a.message('old')), Placement.archive);
+    expect(await getIt<PostinoDatabase>().select(getIt<PostinoDatabase>().intents).get(), isEmpty);
+  });
+
+  test('brought back offline, and offline for more than a week: still back, da leggere', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.goOffline();
+    for (final days in [1, 8, 1]) {
+      h.clock.advance(Duration(days: days));
+      await engine.syncAll();
+    }
+    expect(await ids(inboxLabelId), ['old', 'new']);
+    a.goOnline();
+    await engine.syncAll();
+    expect(placement(a.message('old')), Placement.inbox);
+    expect(a.message('old').isRead, isFalse);
+  });
+
+  test('brought back online, its replay stopped, then put off again on another device: stays in Posticipati', () async {
+    final store = getIt<MailStore>();
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    final back = SnoozeReturn(store, getIt<NewMailNotifier>(), h.clock, FakeSettingsSyncControl());
+    expect(await back.due((await store.accounts()).single), isTrue);
+    h.clock.advance(const Duration(hours: 1));
+    final later = Snoozed(until: until.add(const Duration(days: 3)));
+    await getIt<PostinoDatabase>().postinoSettingsDao.applyRemote([
+      SettingsEntry(
+        key: snoozeKey('a', 't-old'),
+        value: encodeSnoozed(later),
+        updatedAt: h.clock.now().millisecondsSinceEpoch,
+        deviceId: 'altro',
+      ),
+    ]);
+    await engine.syncAll();
+    expect(placement(a.message('old')), Placement.snoozed);
+    expect(await momenti(), {'t-old': later});
+  });
+
+  test('brought back offline, then archived and put back by the user: in the posta in arrivo', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.goOffline();
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    await engine.act('a', ['old'], const Archive(), replay: false);
+    await engine.act('a', ['old'], const Restore(archivedToo: true), replay: false);
+    a.goOnline();
+    await engine.syncAll();
+    expect(placement(a.message('old')), Placement.inbox);
+    expect((await ids(inboxLabelId)).toSet(), {'old', 'new'});
+  });
+
+  test('brought back offline, archived and Annulla: a later momento of another device still wins', () async {
+    const hold = Duration(seconds: 5);
+    await engine.act('a', ['old'], Snooze(until));
+    a.goOffline();
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    await engine.act('a', ['old'], const Archive(), hold: hold);
+    expect(await engine.cancelAction('a', ['old'], const Archive()), isTrue);
+    h.clock.advance(const Duration(hours: 1));
+    final later = Snoozed(until: until.add(const Duration(days: 3)));
+    await getIt<PostinoDatabase>().postinoSettingsDao.applyRemote([
+      SettingsEntry(
+        key: snoozeKey('a', 't-old'),
+        value: encodeSnoozed(later),
+        updatedAt: h.clock.now().millisecondsSinceEpoch,
+        deviceId: 'altro',
+      ),
+    ]);
+    a.goOnline();
+    await engine.syncAll();
+    expect(placement(a.message('old')), Placement.snoozed);
+    expect(await momenti(), {'t-old': later});
+  });
+
+  test('the Impostazioni are read before an offline return is replayed, and only then', () async {
+    final store = getIt<MailStore>();
+    final account = (await store.accounts()).single;
+    final settings = FakeSettingsSyncControl();
+    final back = SnoozeReturn(store, getIt<NewMailNotifier>(), h.clock, settings);
+    final returns = PendingReturns(store, getIt<NotificationCleanup>(), share: back.share);
+    await engine.act('a', ['old'], Snooze(until));
+    await returns.check('a');
+    expect(settings.cycles, 0);
+    h.clock.advance(const Duration(days: 1));
+    a.goOffline();
+    await back.due(account, offline: true);
+    await returns.check('a');
+    expect(settings.cycles, 1);
+    expect(await ids(inboxLabelId), ['old', 'new'], reason: 'no other momento: it stays back');
+    a.goOnline();
+    await engine.syncAll();
+    await returns.check('a');
+    expect(settings.cycles, 1, reason: 'on the Provider: nothing left to check');
   });
 
   test('a momento that came before the move waits for it', () async {

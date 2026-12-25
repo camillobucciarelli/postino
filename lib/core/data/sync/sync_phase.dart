@@ -203,7 +203,7 @@ class SyncPhase(
         if (returned) {
           // First, so a device that sees the move already knows why.
           await _snoozes.share();
-          await _replay.beforeSync(accountId, provider);
+          await _replay.beforeSync(accountId, provider, readSettings: false);
           await _snoozes.settled(accountId, complete: complete);
         }
         debugPrint(
@@ -224,7 +224,7 @@ class SyncPhase(
         _streaks[accountId] = (failed: failed, logged: streak.logged || log);
         if (failure is RateLimitFailure) _pause(account, failure);
         // Offline what is due comes back all the same (#443).
-        if (failure is OfflineFailure) await _snoozes.due(account);
+        if (failure is OfflineFailure) await _snoozes.due(account, offline: true);
         if (failure is AuthFailure) {
           // Its cause, by Provider: the Account's id holds its address (#353).
           _log.record(failure, context: 'sync ${account.provider.name}, da ricollegare');

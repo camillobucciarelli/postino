@@ -1,16 +1,21 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../domain/mail_action.dart';
 import '../domain/message.dart';
 import '../domain/snoozed.dart';
+import 'action_codec.dart';
+import 'daos/messages_dao_notifications.dart';
 import 'postino_database.dart';
 import 'snoozed_json.dart';
 
 /// The momenti di ritorno of the Conversazioni posticipate (#443): voci of the Impostazioni di Postino, so the first
 /// device to run brings each back (ADR 0004). Which messages wait is their Etichetta Posticipati, never the voce.
 class SnoozeStore(final PostinoDatabase _db) {
-  /// The voce each «trattenuta» Azione replaced, by key, until its Annulla window ends.
-  final _before = <String, ({String? value, DateTime until})>{};
+  /// The voce each «trattenuta» Azione replaced, by key, until its Annulla window ends, and whether it was a return still
+  /// to send.
+  final _before = <String, ({String? value, bool pending, DateTime until})>{};
 
   /// [action] was queued on [messageIds]: Posticipa sets the momento of their Conversazioni, any other placement
   /// clears it once nothing of the Conversazione waits any more. With [heldUntil], [cancelled] takes it back.
@@ -23,6 +28,8 @@ class SnoozeStore(final PostinoDatabase _db) {
   }) async {
     if (action.attribute != placementAttribute) return;
     for (final conversationId in await _conversationsOf(accountId, messageIds)) {
+      // An Azione of the user: where it goes now is not our return any more.
+      final pending = await _dropPending(accountId, conversationId);
       final key = snoozeKey(accountId, conversationId);
       final old = await _db.postinoSettingsDao.read(key);
       final waits = await _waits(accountId, conversationId);
@@ -40,7 +47,7 @@ class SnoozeStore(final PostinoDatabase _db) {
       if (heldUntil == null) {
         _before.remove(key);
       } else {
-        _before[key] = (value: old, until: heldUntil);
+        _before[key] = (value: old, pending: pending, until: heldUntil);
       }
       await _db.postinoSettingsDao.write(key, value, at: at);
     }
@@ -60,6 +67,7 @@ class SnoozeStore(final PostinoDatabase _db) {
       final before = _before.remove(key);
       if (before == null || !now.isBefore(before.until)) continue;
       await _db.postinoSettingsDao.write(key, before.value, at: now);
+      if (before.pending) await _keepPending(accountId, {...await _pending(accountId), conversationId});
       any = true;
     }
     return any;
@@ -81,6 +89,67 @@ class SnoozeStore(final PostinoDatabase _db) {
     _before.remove(key);
     return _db.postinoSettingsDao.write(key, snoozed == null ? null : encodeSnoozed(snoozed), at: at);
   }
+
+  /// [snoozed] came back here, its move to the Provider queued. [offline], it is stamped just after the momento it
+  /// replaces, not now: another one chosen elsewhere meanwhile wins (ADR 0016), and [takeBackReturn] undoes the return.
+  Future<void> returned(String accountId, String conversationId, Snoozed snoozed, {required bool offline}) =>
+      _db.transaction(() async {
+        final at = offline ? DateTime.fromMillisecondsSinceEpoch(0) : snoozed.returnedAt!;
+        await set(accountId, conversationId, snoozed, at: at);
+        await _keepPending(accountId, {...await _pending(accountId), conversationId});
+      });
+
+  /// The Conversazioni that came back whose return is still queued; the others are forgotten.
+  Future<Set<String>> pendingReturns(String accountId) => _db.transaction(() async {
+    final kept = await _pending(accountId);
+    if (kept.isEmpty) return kept;
+    final queued = {
+      for (final id in kept)
+        if ((await _queuedReturns(accountId, id)).isNotEmpty) id,
+    };
+    if (queued.length < kept.length) await _keepPending(accountId, queued);
+    return queued;
+  });
+
+  /// Undoes the return still queued of the Conversazione: its messages are where they were, read as they were. What the
+  /// user did since stays.
+  Future<void> takeBackReturn(String accountId, String conversationId) => _db.transaction(() async {
+    const unread = MarkUnread();
+    for (final id in await _queuedReturns(accountId, conversationId)) {
+      await _db.intentsDao.rejected(accountId, id, placementAttribute, encodeValue(Placement.inbox));
+      await _db.intentsDao.rejected(accountId, id, unread.attribute, encodeValue(unread.wanted));
+    }
+    await _dropPending(accountId, conversationId);
+  });
+
+  /// The messages of the Conversazione with their move to the posta in arrivo in the queue.
+  Future<List<String>> _queuedReturns(String accountId, String conversationId) async => [
+    for (final id in await _db.messagesDao.messagesOf(accountId, conversationId))
+      if ((await _db.intentsDao.voce(accountId, id, placementAttribute))?.wanted == encodeValue(Placement.inbox)) id,
+  ];
+
+  /// Only of this device, so not a voce: kept across a restart.
+  static String _pendingKey(String accountId) => 'snooze_pending_returns.$accountId';
+
+  Future<Set<String>> _pending(String accountId) async =>
+      switch (await _db.deviceSettingsDao.read(_pendingKey(accountId))) {
+        final json? => (jsonDecode(json) as List<Object?>).cast<String>().toSet(),
+        null => {},
+      };
+
+  /// False when it was not pending.
+  Future<bool> _dropPending(String accountId, String conversationId) async {
+    final ids = await _pending(accountId);
+    if (!ids.remove(conversationId)) return false;
+    await _keepPending(accountId, ids);
+    return true;
+  }
+
+  Future<void> _keepPending(String accountId, Set<String> ids) =>
+      _db.deviceSettingsDao.write(_pendingKey(accountId), ids.isEmpty ? null : jsonEncode(ids.toList()));
+
+  /// The Account is removed (#174): nothing of it is kept.
+  Future<void> forgetPendingReturns(String accountId) => _keepPending(accountId, const {});
 
   /// The return of [snoozed] is concluded: the Provider moved it, or refused to.
   Future<void> concluded(String accountId, String conversationId, Snoozed snoozed) => _afterReturn(

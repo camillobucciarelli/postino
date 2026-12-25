@@ -127,25 +127,24 @@ class SnoozeReturn(
 
   /// Brings back what is due now, offline too: the Provider hears of it at the replay, which drops it if it came back
   /// elsewhere first ([MailStore.returnedElsewhere]). True when something was.
-  Future<bool> due(Account account) async {
+  /// [offline]: its replay waits for the network, and another device's momento may come first.
+  Future<bool> due(Account account, {bool offline = false}) async {
     final accountId = account.id;
     final now = _clock.now();
     final waits = await waiting(accountId);
+    // Back here, not on the Provider yet: its voce says so until it is, however long this device stays offline.
+    final pending = await _store.snoozes.pendingReturns(accountId);
     var any = false;
     for (final MapEntry(key: conversationId, value: snoozed) in (await _store.snoozes.of(accountId)).entries) {
       if (waits.containsKey(conversationId)) {
         if (!_toBring(snoozed, now)) continue;
         final newest = (await _restore(accountId, conversationId)).last;
         await _store.queue(accountId, [newest], const MarkUnread());
-        await _store.snoozes.set(
-          accountId,
-          conversationId,
-          Snoozed(until: snoozed.until, returnedAt: now),
-          at: now,
-        );
+        final back = Snoozed(until: snoozed.until, returnedAt: now);
+        await _store.snoozes.returned(accountId, conversationId, back, offline: offline);
         await _notify(account, conversationId);
         any = true;
-      } else if (now.difference(snoozed.returnedAt ?? snoozed.until) > keptFor) {
+      } else if (now.difference(snoozed.returnedAt ?? snoozed.until) > keptFor && !pending.contains(conversationId)) {
         await _store.snoozes.set(accountId, conversationId, null, at: now);
       }
     }

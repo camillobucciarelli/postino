@@ -59,6 +59,7 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
       _db.draftsDao.deleteByAccount,
       _db.outboxDao.deleteByAccount,
       _db.messageEmbeddingsDao.deleteByAccount,
+      snoozes.forgetPendingReturns,
       _db.accountsDao.deleteByAccount,
     ]) {
       await delete(accountId);

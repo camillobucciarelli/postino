@@ -19,8 +19,8 @@ import 'litehtml_exception.dart';
 /// documento (ADR 0025): va usato solo da quell'isolate.
 ///
 /// Il costruttore analizza `html` e applica gli stili per una viewport larga `width`; lancia [LitehtmlException] se
-/// il motore rifiuta l'HTML.
-class LitehtmlDocument(String html, double width) {
+/// il motore rifiuta l'HTML. `textScale` ingrandisce solo il testo (dimensione, interlinea, spaziatura).
+class LitehtmlDocument(String html, double width, {double textScale = 1}) {
   this {
     _checkWidth(width);
     // Le unità UTF-16 non superano i byte UTF-8: oltre il limite si evita anche di copiare la stringa.
@@ -34,13 +34,14 @@ class LitehtmlDocument(String html, double width) {
       ..fillRect = _own(NativeCallable<FillRectFn>.isolateLocal(_fillRect)).nativeFunction
       ..drawBorders = _own(NativeCallable<DrawBordersFn>.isolateLocal(_drawBorders)).nativeFunction
       ..drawImage = _own(NativeCallable<DrawImageFn>.isolateLocal(_drawImage)).nativeFunction
+      ..drawGradient = _own(NativeCallable<DrawGradientFn>.isolateLocal(_drawGradient)).nativeFunction
       ..setClip = _own(NativeCallable<SetClipFn>.isolateLocal(_setClip)).nativeFunction
       ..delClip = _own(NativeCallable<DelClipFn>.isolateLocal(_delClip)).nativeFunction
       ..loadImage = _own(NativeCallable<LoadImageFn>.isolateLocal(_loadImage)).nativeFunction;
     final source = html.toNativeUtf8(allocator: calloc);
     final status = calloc<Int32>();
     try {
-      _doc = lhCreate(source.cast(), source.length, width, _callbacks, status);
+      _doc = lhCreate(source.cast(), source.length, width, textScale, _callbacks, status);
       if (_doc == nullptr) {
         dispose();
         throw LitehtmlException(switch (status.value) {
@@ -63,8 +64,9 @@ class LitehtmlDocument(String html, double width) {
   Pointer<LhDoc> _doc = nullptr;
   final _sources = <String>[];
 
-  /// I `src` non vuoti degli `<img>`, in ordine di documento e senza doppioni: il chiamante li carica e li passa a
-  /// [setImage]. Finché un'immagine manca, al suo posto c'è un rettangolo grigio.
+  /// I `src` non vuoti di sfondi CSS e `<img>`, senza doppioni: il chiamante li carica e li passa a [setImage]. Finché
+  /// manca, al posto di un `<img>` c'è un rettangolo grigio e di uno sfondo il suo colore. Un [layout] a un'altra
+  /// larghezza può aggiungerne (media query).
   List<String> get imageSources => List.unmodifiable(_sources);
 
   /// Immagine caricata per [src], disegnata dal prossimo [record]. Restituisce true se la sua dimensione naturale
@@ -79,24 +81,28 @@ class LitehtmlDocument(String html, double width) {
     }
   }
 
-  /// Layout alla larghezza data; restituisce l'altezza del contenuto.
+  /// Layout alla larghezza data; restituisce l'altezza del contenuto. Le media query valgono per [mediaWidth] (di
+  /// norma [width]); un'immagine è larga al più [imageWidth] (di norma [width]).
   ///
   /// Lancia [LitehtmlException] se il layout fallisce: il documento non è più utilizzabile.
-  double layout(double width) {
+  double layout(double width, {double? mediaWidth, double? imageWidth}) {
     _checkWidth(width);
-    final height = lhRender(_live, width);
+    final height = lhRender(_live, width, mediaWidth ?? width, imageWidth ?? width);
     if (height < 0) throw const LitehtmlException(LitehtmlFailure.layout);
     return height;
   }
 
+  /// Larghezza del contenuto dell'ultimo [layout]: più di quella chiesta se qualcosa non ci sta.
+  double get contentWidth => lhContentWidth(_live);
+
   /// Registra i comandi di disegno dell'ultimo layout in una `Picture`.
   ui.Picture record() {
     final recorder = ui.PictureRecorder();
-    _commands.canvas = ui.Canvas(recorder);
+    _commands.begin(ui.Canvas(recorder));
     try {
       lhDraw(_live);
     } finally {
-      _commands.canvas = null;
+      _commands.end();
     }
     return recorder.endRecording();
   }
@@ -167,9 +173,17 @@ class LitehtmlDocument(String html, double width) {
     int weight,
     int italic,
     int decoration,
+    double letterSpacing,
     Pointer<LhFontMetrics> out,
   ) {
-    final (id, m) = _fonts.create(family.cast<Utf8>().toDartString(), size, weight, italic != 0, decoration);
+    final (id, m) = _fonts.create(
+      family.cast<Utf8>().toDartString(),
+      size,
+      weight,
+      italic != 0,
+      decoration,
+      letterSpacing: letterSpacing,
+    );
     out.ref
       ..height = m.height
       ..ascent = m.ascent
@@ -189,8 +203,11 @@ class LitehtmlDocument(String html, double width) {
 
   void _drawBorders(Pointer<LhBorders> borders) => _commands.drawBorders(borders.ref);
 
-  void _drawImage(Pointer<Char> src, Pointer<LhRect> rect, Pointer<Float> radii) =>
-      _commands.drawImage(src.cast<Utf8>().toDartString(), rect.ref, radii);
+  void _drawImage(Pointer<Char> src, Pointer<LhLayer> layer) =>
+      _commands.drawImage(src.cast<Utf8>().toDartString(), layer.ref);
+
+  void _drawGradient(Pointer<LhGradient> gradient, Pointer<LhLayer> layer) =>
+      _commands.drawGradient(gradient.ref, layer.ref);
 
   void _loadImage(Pointer<Char> src) => _sources.add(src.cast<Utf8>().toDartString());
 

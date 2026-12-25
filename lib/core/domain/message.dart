@@ -3,6 +3,8 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:equatable/equatable.dart';
 
+import 'account.dart';
+
 /// A file attached to a message; [id] is the Provider's, stable for the message (Gmail: the MIME part id).
 class const Attachment({
   /// Id dell'allegato lato Provider.
@@ -166,6 +168,15 @@ const trashLabelId = 'TRASH';
 /// Provider-side id of the Spam label: a message there is in no view (no Spam view yet), not in the inbox.
 const spamLabelId = 'SPAM';
 
+/// The id Posticipati (#443) has here, whatever its Provider calls it: the database stores this one on its messages.
+const snoozedLabelId = 'SNOOZED';
+
+/// The name of Posticipati on every Provider, in every language: the devices of one mailbox find each other's.
+const snoozedLabelName = 'Posticipati';
+
+/// Whether an Etichetta or folder named [name] is Posticipati.
+bool isSnoozedName(String name) => name.toLowerCase() == snoozedLabelName.toLowerCase();
+
 /// Intestazioni di un messaggio ricevuto o sincronizzato; il corpo sta in [MessageBody].
 class const Message({
   /// Provider-side id.
@@ -222,6 +233,11 @@ class const Message({
 }) extends Equatable {
   /// Crea un messaggio; cc, bcc e references partono vuoti.
   this;
+
+  /// Whether its Conversazione keeps its id when the message moves on [provider] (#443). Not on IMAP without a
+  /// Message-ID: the Conversazione has the id of the message, which changes. An unknown Provider is taken as IMAP.
+  bool keepsConversation(ProviderKind? provider) =>
+      (provider?.keepsMessageIds ?? false) || messageId.isNotEmpty || conversationId != id;
 
   @override
   List<Object?> get props => [

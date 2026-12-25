@@ -86,6 +86,9 @@ class FakeMailProvider() implements MailProvider {
   /// The ids of the messages [deferred] left behind.
   List<String> deferredIds = const [];
 
+  /// Messages of an earlier sync still waiting for their retry.
+  bool awaitingRetry = false;
+
   /// While set, syncs wait for it to complete: a slow Provider.
   Completer<void>? hold;
 
@@ -126,6 +129,9 @@ class FakeMailProvider() implements MailProvider {
 
   /// While set, an Etichetta Azione answers it even though the syncs work: a passing replay failure or a refusal.
   Failure? setLabelFailure;
+
+  /// While set, a placement Azione answers it.
+  Failure? placementFailure;
 
   /// Every Etichetta Azione that reached the Provider, refused ones too: (message id, label id, add).
   final labelCalls = <(String, String, bool)>[];
@@ -180,6 +186,9 @@ class FakeMailProvider() implements MailProvider {
   SyncBatch? lastIncremental;
 
   // --- simulation ---
+  /// The message [id] as the Provider has it now.
+  Message message(String id) => (_messages[id] ?? _old[id])!;
+
   /// Gives message [messageId] an attachment [name] holding [bytes]; its id is `att-<name>`.
   Attachment attach(String messageId, String name, List<int> bytes, {String? mimeType}) {
     final a = Attachment(id: 'att-$name', name: name, size: bytes.length, mimeType: mimeType);
@@ -347,6 +356,7 @@ class FakeMailProvider() implements MailProvider {
         ],
         bodies: _inboxBodies(messages),
         deferredMessageIds: deferredIds,
+        awaitingRetry: awaitingRetry,
         deferred: deferred,
         rateLimited: rateLimitedBatch,
       );
@@ -506,6 +516,9 @@ class FakeMailProvider() implements MailProvider {
     return created;
   });
 
+  /// The next Azione is applied, but its answer is lost.
+  bool loseAnswer = false;
+
   /// The conditional write of ADR 0008: applied when the attribute has [expected] or the wanted value already (or
   /// [expected] is null, or the Azione is Elimina), a Conflitto otherwise; the old `setRead`/`setLabel` hooks
   /// ([holdRead], [failSetRead], [readCalls], [setLabelFailure], [labelCalls]) still see the read and Etichette ones.
@@ -526,6 +539,7 @@ class FakeMailProvider() implements MailProvider {
       labelCalls.add((messageId, labelId, action.wanted == true));
       if (setLabelFailure case final f?) return Err(f);
     }
+    if (placementFailure case final f? when action.attribute == placementAttribute) return Err(f);
     final old = _old[messageId];
     final m = _messages[messageId] ?? old;
     if (m == null) return const Ok(ActionMessageGone());
@@ -539,7 +553,11 @@ class FakeMailProvider() implements MailProvider {
     } else {
       deliver(changed);
     }
-    return const Ok(ActionApplied());
+    if (loseAnswer) {
+      loseAnswer = false;
+      return const Err(OfflineFailure());
+    }
+    return Ok(ActionApplied(already: current == action.wanted));
   }
 
   /// Results per page of [search]: small, so the pages show.
@@ -606,6 +624,8 @@ Object valueOf(Message m, String attribute) => switch (attribute) {
         ? Placement.trash
         : m.labelIds.contains(inboxLabelId)
         ? Placement.inbox
+        : m.labelIds.contains(snoozedLabelId)
+        ? Placement.snoozed
         : Placement.archive,
   _ => m.labelIds.contains(labelIdOf(attribute)),
 };
@@ -623,9 +643,10 @@ Message withValue(Message m, String attribute, Object value) {
     placementAttribute => copyOf(
       m,
       labelIds: [
-        ...m.labelIds.where((l) => l != inboxLabelId && l != trashLabelId),
+        ...m.labelIds.where((l) => l != inboxLabelId && l != trashLabelId && l != snoozedLabelId),
         if (value == Placement.inbox) inboxLabelId,
         if (value == Placement.trash) trashLabelId,
+        if (value == Placement.snoozed) snoozedLabelId,
       ],
     ),
     _ => copyOf(m, labelIds: label(labelIdOf(attribute)!, on: value == true)),

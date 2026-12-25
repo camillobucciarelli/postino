@@ -190,6 +190,15 @@ litehtml::rendered_width litehtml::render_item_block::_render(pixel_t x, pixel_t
 {
 	containing_block_context self_size = calculate_containing_block_context(containing_block_size);
 
+	// PATCH postino: la larghezza di un blocco è nota prima del contenuto: il max-width si applica subito, invece di
+	// impaginare due volte (a ogni livello) e di dichiarare la larghezza naturale di prima del taglio.
+	if(!(containing_block_size.size_mode & containing_block_context::size_mode_content) &&
+	   self_size.max_width.type != containing_block_context::cbc_value_type_none && self_size.max_width >= 0 &&
+	   self_size.render_width > self_size.max_width)
+	{
+		self_size = self_size.new_width(self_size.max_width + (self_size.width - self_size.render_width), self_size.size_mode);
+	}
+
     //*****************************************
     // Render content
     //*****************************************
@@ -340,6 +349,13 @@ litehtml::rendered_width litehtml::render_item_block::_render(pixel_t x, pixel_t
 		}
 	}
 
+	// PATCH postino: max-width in px limita anche quanto il contenuto può allargare la tabella che lo contiene.
+	if(self_size.max_width.type == containing_block_context::cbc_value_type_absolute && self_size.max_width >= 0)
+	{
+		ret_width	  = std::min(ret_width, self_size.max_width.value);
+		ret_min_width = std::min(ret_min_width, self_size.max_width.value);
+	}
+
 	rendered_width ret;
 	ret.natural_width = ret_width + content_offset_width();
 	if(css().get_overflow() > overflow_visible && css().get_width().is_predefined() &&
@@ -348,7 +364,8 @@ litehtml::rendered_width litehtml::render_item_block::_render(pixel_t x, pixel_t
 		ret.min_width = content_offset_left() + content_offset_right();
 	} else
 	{
-		if(css().get_width().is_predefined())
+		// PATCH postino: una larghezza in % non è un minimo: allargherebbe la cella da cui dipende.
+		if(css().get_width().is_predefined() || css().get_width().units() == css_units_percentage)
 		{
 			ret.min_width = ret_min_width + content_offset_width();
 		} else

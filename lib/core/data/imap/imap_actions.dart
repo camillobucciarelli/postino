@@ -14,7 +14,7 @@ import 'imap_session.dart';
 
 /// The Azioni on IMAP (ADR 0008): the message is read once (flags and folder), compared with the expected and the
 /// wanted value, and written only if needed. Letto and Stella are `\Seen` and `\Flagged`, written conditionally
-/// with CONDSTORE where the server has it; Archivia, Elimina, Ripristina and the Etichette (folders) are a move.
+/// with CONDSTORE where the server has it; Archivia, Elimina, Ripristina, Posticipa and the Etichette (folders) are a move.
 /// Failures are thrown as [ImapFailed].
 class ImapActions(
   final ImapSession _session,
@@ -35,7 +35,7 @@ class ImapActions(
       if (at == null) return const ActionMessageGone();
       final current = _value(at, action);
       // Already as wanted: nothing to write.
-      if (current == action.wanted) return const ActionApplied();
+      if (current == action.wanted) return const ActionApplied(already: true);
       // Elimina never conflicts. Another folder or flag changed is another attribute: not a Conflitto.
       if (expected != null && current != expected && action is! Delete) {
         // Found under another id (moved elsewhere): the Conflitto is kept under it.
@@ -67,15 +67,15 @@ class ImapActions(
 
   static ImapFolder? _folder(List<ImapFolder> folders, String path) => folders.where((f) => f.path == path).firstOrNull;
 
-  /// The value of the attribute of [action] at [at]: a folder that is neither the inbox nor the Cestino is
-  /// archived, as on Gmail.
+  /// The value of the attribute of [action] at [at]: a folder that is neither the inbox, the Cestino nor
+  /// Posticipati is archived, as on Gmail.
   static Object _value(ImapPlace at, MailAction action) => switch (action) {
     MarkRead() || MarkUnread() => at.seen,
     Star() || Unstar() => at.flagged,
-    Archive() || Delete() || Restore() => switch (at.folder.role) {
+    Archive() || Delete() || Restore() || Snooze() => switch (at.folder.role) {
       FolderRole.inbox => Placement.inbox,
       FolderRole.trash => Placement.trash,
-      _ => Placement.archive,
+      _ => at.folder.isSnoozed ? Placement.snoozed : Placement.archive,
     },
     ApplyLabel(:final labelId) || RemoveLabel(:final labelId) => at.folder.labelId == labelId,
   };
@@ -87,7 +87,7 @@ class ImapActions(
         return storeFlag(c, at, seenFlag, add: action.wanted == true);
       case Star() || Unstar():
         return storeFlag(c, at, flaggedFlag, add: action.wanted == true);
-      case Archive() || Delete() || Restore():
+      case Archive() || Delete() || Restore() || Snooze():
         await _moves.move(c, at, await _moves.folderFor(c, folders, action.wanted as Placement));
       case ApplyLabel(:final labelId):
         // A folder deleted elsewhere: the Provider refuses, and the replay drops the voce.

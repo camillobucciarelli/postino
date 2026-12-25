@@ -516,6 +516,39 @@ void main() {
       },
     );
 
+    test('initial sync: Posticipati comes whole, older than the window too (#443)', () async {
+      final lists = <Map<String, String>>[];
+      final p = GmailProvider(
+        gmailAccount,
+        gmailKeychain(),
+        MockClient((r) async {
+          final path = r.url.path.substring(gmailApi.length);
+          if (path == 'labels') {
+            return gmailJson({
+              'labels': [
+                {'id': 'Label_9', 'name': 'Posticipati', 'type': 'user'},
+              ],
+            });
+          }
+          if (path == 'messages') {
+            lists.add(r.url.queryParameters);
+            return r.url.queryParameters['labelIds'] == 'Label_9'
+                ? gmailJson({
+                    'messages': [
+                      {'id': _f1, 'threadId': _f1},
+                    ],
+                  })
+                : gmailFixture('messages_empty');
+          }
+          return gmailFixture(path == 'profile' ? 'profile' : 'message_f1');
+        }),
+        FakeClock(gmailNow),
+        client: gmailTestClient,
+      );
+      expect(okValue(await p.initialSync()).messages.map((m) => m.id), [_f1]);
+      expect(lists.singleWhere((q) => q['labelIds'] == 'Label_9'), isNot(contains('q')));
+    });
+
     test('initial sync of an empty mailbox: no messages, still a cursor', () async {
       final g = RecordedGmail(
         (r, path) => switch (path) {

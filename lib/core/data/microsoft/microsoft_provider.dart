@@ -77,12 +77,11 @@ class MicrosoftProvider(
     // The cursor comes first: a folder that changes while listing shows up in the next incremental sync.
     final (_, folderLink) = await _folders.delta(null);
     final folders = await _folders.list();
-    final since = _clock.now().subtract(syncWindow);
     final messages = <String, Message>{};
     final bodies = <String, MessageBody>{};
     final links = <String, FolderLink>{};
     for (final f in folders) {
-      final d = await _delta.start(f.id, f.labelId, since, onPage: onPage);
+      final d = await _delta.start(f.id, f.labelId, await _since(f.id), onPage: onPage);
       messages.addAll(d.messages);
       bodies.addAll(d.bodies);
       links[f.id] = (label: f.labelId, link: d.link);
@@ -96,6 +95,11 @@ class MicrosoftProvider(
       ),
     );
   });
+
+  /// Where the first round of folder [id] starts: the window (ADR 0003), but all of Posticipati (#443), as a message
+  /// older than the window must be here to come back.
+  Future<DateTime> _since(String id) async =>
+      id == await _folders.snoozedId() ? DateTime.utc(1970) : _clock.now().subtract(syncWindow);
 
   /// A refused login wins over an unreadable [cursor], which is [NotFoundFailure].
   @override
@@ -114,7 +118,6 @@ class MicrosoftProvider(
     // ponytail: a folder gone (deleted, or moved into Cestino) takes its messages along through a new initial sync,
     // whose snapshot drops them; keep the ids per folder if folders get deleted often.
     if (was.messages.keys.any((id) => !synced.containsKey(id))) throw const OAuthFailed(NotFoundFailure());
-    final since = _clock.now().subtract(syncWindow);
     final messages = <String, Message>{};
     final bodies = <String, MessageBody>{};
     final removed = <String>{};
@@ -122,7 +125,7 @@ class MicrosoftProvider(
     for (final MapEntry(key: id, value: label) in synced.entries) {
       final link = was.messages[id]?.link;
       // A new folder starts with its first round.
-      final d = link == null ? await _delta.start(id, label, since) : await _delta.follow(link, label);
+      final d = link == null ? await _delta.start(id, label, await _since(id)) : await _delta.follow(link, label);
       messages.addAll(d.messages);
       bodies.addAll(d.bodies);
       removed.addAll(d.removed);

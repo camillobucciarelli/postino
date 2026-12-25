@@ -5,6 +5,7 @@ import 'package:html/dom.dart';
 import 'package:html/parser.dart' show parse;
 
 import '../../../core/domain/html_text.dart';
+import 'document_html.dart';
 import 'safe_html.dart' show dropHeadContent;
 
 /// A message body split for the Conversazione (ThreadView): what it says, its signature and the text it
@@ -93,7 +94,8 @@ BodyParts splitHtml(String html) {
     return BodyParts(original: html, body: html, bodyVisible: true);
   }
   dropHeadContent(doc);
-  final head = doc.head?.innerHtml ?? '';
+  // With its doctype: the parts are laid out by the same rules as the whole.
+  final head = '${doctypeHtml(doc)}${doc.head?.innerHtml ?? ''}';
   final quote = _takeQuote(root);
   final signature = _takeSignature(root);
   String part(List<Node> nodes) =>
@@ -104,7 +106,7 @@ BodyParts splitHtml(String html) {
       }).join()}';
   return BodyParts(
     original: html,
-    body: doc.outerHtml,
+    body: documentHtml(doc),
     bodyVisible: _visible(root),
     signature: signature == null ? null : part(signature),
     quote: quote == null ? null : part(quote),

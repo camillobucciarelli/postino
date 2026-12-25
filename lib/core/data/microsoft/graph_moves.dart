@@ -41,6 +41,18 @@ class GraphMoves(final GraphHttp _graph, final GraphFolders _folders, final Grap
     }
   }
 
+  /// Moves message [id] into Posticipati (#443), created at the first Posticipa, or again once deleted elsewhere.
+  Future<void> snooze(String id) async {
+    if (await _folders.snoozedId() case final folder?) {
+      try {
+        return await _move(id, folder);
+      } on OAuthFailed catch (e) {
+        if (e.failure is! NotFoundFailure || await _lookup.read(id) == null) rethrow;
+      }
+    }
+    await _move(id, (await _folders.create(snoozedLabelName)).id);
+  }
+
   Future<void> _move(String id, String destination) =>
       _graph.send('POST', 'messages/$id/move', body: {'destinationId': destination});
 }

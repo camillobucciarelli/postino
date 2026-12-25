@@ -128,6 +128,22 @@ void main() {
     expect(GraphCursor.decode(next.cursor)!.messages[folderId('inbox')]!.link, endsWith('inbox-delta-token-2'));
   });
 
+  test('Posticipati comes whole, older than the window too (#443)', () async {
+    final base = _route();
+    final g = RecordedGraph((r, path) {
+      final answer = base(r, path);
+      return path == 'mailFolders' && r.method == 'GET'
+          ? http.Response(answer.body.replaceAll('Viaggi', 'Posticipati'), 200, headers: answer.headers)
+          : answer;
+    });
+    okValue(await g.provider.initialSync());
+    String from(String folder) => g.urls
+        .firstWhere((u) => u.path.contains(folderId(folder)) && u.path.endsWith('/messages/delta'))
+        .queryParameters[r'$filter']!;
+    expect(from('viaggi'), 'receivedDateTime ge 1970-01-01T00:00:00.000Z');
+    expect(from('archive'), 'receivedDateTime ge 2026-07-30T12:00:00.000Z');
+  });
+
   test('an empty delta: nothing changed, and the cursor stays valid', () async {
     final g = RecordedGraph(_route(delta: (id) => graphFixture('delta_empty', folder: id)));
     final first = okValue(await g.provider.initialSync());

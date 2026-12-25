@@ -376,6 +376,9 @@ namespace litehtml
 			}
 
 			typed_pixel& operator=(const typed_pixel& v) = default;
+
+			// PATCH postino
+			bool same_as(const typed_pixel& v) const { return value == v.value && type == v.type; }
 		};
 
 		typed_pixel width;						// width of the containing block
@@ -401,6 +404,14 @@ namespace litehtml
 				context_idx(0),
 				size_mode(size_mode_normal)
 		{}
+
+		// PATCH postino: stesso spazio, quindi stesso layout (context_idx serve solo ai float condivisi).
+		bool same_as(const containing_block_context& v) const
+		{
+			return width.same_as(v.width) && render_width.same_as(v.render_width) &&
+				   min_width.same_as(v.min_width) && max_width.same_as(v.max_width) && height.same_as(v.height) &&
+				   min_height.same_as(v.min_height) && max_height.same_as(v.max_height) && size_mode == v.size_mode;
+		}
 
 		containing_block_context new_width(pixel_t w, uint32_t _size_mode = size_mode_normal) const
 		{
@@ -666,14 +677,20 @@ namespace litehtml
 		element_position_fixed,
 	};
 
-#define text_align_strings		"left;right;center;justify"
+// PATCH postino: `-webkit-*` di align= e <center> (allineano anche i blocchi figli), start/end (LTR).
+#define text_align_strings		"left;right;center;justify;-webkit-left;-webkit-right;-webkit-center;start;end"
 
 	enum text_align
 	{
 		text_align_left,
 		text_align_right,
 		text_align_center,
-		text_align_justify
+		text_align_justify,
+		text_align_webkit_left,
+		text_align_webkit_right,
+		text_align_webkit_center,
+		text_align_start,
+		text_align_end
 	};
 
 #define text_transform_strings		"none;capitalize;uppercase;lowercase"

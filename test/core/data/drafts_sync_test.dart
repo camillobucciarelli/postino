@@ -139,9 +139,10 @@ void main() {
   });
 
   test(
-    'a Bozza dropped as sent or deleted elsewhere leaves its copies to the launch: a composition may be open',
+    'a Bozza dropped as sent or deleted elsewhere keeps its copies while its composition is open, then they go',
     () async {
-      final files = GetIt.I<DeviceAttachments>();
+      final files = GetIt.I<DeviceAttachments>()..start();
+      addTearDown(files.stop);
       final copy = okValue(await files.add(pickedFile('a.txt', [1])));
       await engine.saveDraft('a', _draft(id, attachments: [copy]));
       await engine.flushDrafts('a');
@@ -149,7 +150,10 @@ void main() {
       await engine.saveDraft('a', _draft(id, body: '<p>2</p>', attachments: [copy]));
       await engine.flushDrafts('a');
       expect(await row(), isNull);
+      await pumpEventQueue();
       expect(await files.bytes(copy.attachment.id), isA<Ok<Object>>());
+      await files.release([copy]);
+      expect(await files.bytes(copy.attachment.id), isA<Err<Object>>());
     },
   );
 

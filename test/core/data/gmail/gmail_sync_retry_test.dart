@@ -126,6 +126,7 @@ void main() {
     final early = okValue(await g.provider.incrementalSync(first.cursor));
     expect(g.fetched, isEmpty, reason: 'not at every poll: it waits');
     expect(early.cursor, first.cursor);
+    expect(early.isComplete, isFalse, reason: 'its stored copy may be old');
 
     g.clock.advance(const Duration(minutes: 1));
     final again = okValue(await g.provider.incrementalSync(early.cursor));
@@ -142,6 +143,7 @@ void main() {
     expect(_ids(done), ['b']);
     expect(done.deferred, isNull);
     expect(done.cursor, '200', reason: 'nothing left to retry: the bare historyId');
+    expect(done.isComplete, isTrue);
   });
 
   test('a 5xx on one message defers it too, saying why', () async {

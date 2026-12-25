@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/domain/html_text.dart';
+import 'package:postino/features/posta/domain/link_table.dart';
 import 'package:postino/features/posta/domain/quoted_text.dart';
 import 'package:postino/features/posta/domain/safe_html.dart';
 
@@ -224,12 +225,34 @@ void main() {
     });
   });
 
+  test('an old doctype keeps its PUBLIC id through cleaning, splitting and link tokens', () {
+    const old = '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">';
+    final split = splitHtml(prepareHtml('$old<p>Ciao</p>', allowRemote: false).html);
+    expect(tokenizeLinks(split.body, nonce: 'n').html, startsWith(old));
+    const xhtml = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/s.dtd">';
+    expect(prepareHtml('$xhtml<p>Ciao</p>', allowRemote: false).html, startsWith(xhtml));
+  });
+
+  test('a quote inside a doctype id does not break the doctype, and what follows is cleaned as usual', () {
+    const html = "<!DOCTYPE html PUBLIC 'a\"b'><p>Ciao</p>";
+    expect(prepareHtml(html, allowRemote: false).html, startsWith('<!DOCTYPE html PUBLIC "ab"><html>'));
+    const early = "<!DOCTYPE html PUBLIC 'a\"><img src=\"https://tracker.example/p.png\">'>";
+    expect(prepareHtml(early, allowRemote: false).html, isNot(contains('tracker.example')));
+  });
+
+  test('the parts keep the doctype: litehtml picks its layout rules by it', () {
+    final p = splitHtml('<!DOCTYPE html><p>Ciao</p><div class="gmail_signature">Ada</div>');
+    expect(p.body, startsWith('<!DOCTYPE html>'));
+    expect(p.signature, startsWith('<!DOCTYPE html>'));
+    expect(splitHtml('<p>Ciao</p>').body, isNot(contains('DOCTYPE')));
+  });
+
   group('card tables with a marker (#63)', () {
     for (final (attr, pick) in [
       ('class="gmail_quote"', (BodyParts p) => p.original),
       ('id="Signature"', (BodyParts p) => p.signature),
     ]) {
-      test('$attr takes the decorated div, not the bare table', () {
+      test('$attr takes the table with its decoration', () {
         final p = splitHtml(
           prepareHtml(
             '<p>ciao</p><table $attr style="width:100%;border:1px solid red">'
@@ -238,10 +261,9 @@ void main() {
           ).html,
         );
         final taken = pick(p)!;
-        expect(taken, contains('<div'));
+        expect(taken, contains('<table'));
         expect(taken, contains('border:1px solid red'));
         expect(p.body, isNot(contains('border:1px')));
-        expect(p.body, isNot(contains('<div')));
       });
     }
   });

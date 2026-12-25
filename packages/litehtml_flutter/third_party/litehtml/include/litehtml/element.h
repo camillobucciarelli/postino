@@ -95,6 +95,7 @@ namespace litehtml
 		virtual bool				is_body() const;
 		virtual bool				is_break() const;
 		virtual bool				is_text() const;
+		virtual bool				is_word_continuation() const { return false; } // PATCH postino
 
 		virtual bool				on_mouse_over();
 		virtual bool				on_mouse_leave();

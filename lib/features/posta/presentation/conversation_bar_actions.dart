@@ -9,11 +9,14 @@ import 'shortcut_labels.dart';
 
 /// The Azioni of an open Conversazione on its bars (#369), each with its shortcut in the tooltip.
 typedef ConversationBarActions = ({
-  /// Archivia, or Ripristina in the Cestino.
+  /// Archivia, or Ripristina in the Cestino and in Posticipati.
   PostinoBarAction archive,
 
   /// Elimina; none in the Cestino.
   PostinoBarAction? delete,
+
+  /// Posticipa; none on what is not in the posta in arrivo.
+  PostinoBarAction? snooze,
   PostinoBarAction star,
   PostinoBarAction read,
   PostinoBarAction labels,
@@ -23,9 +26,10 @@ typedef ConversationBarActions = ({
 });
 
 /// The Azioni of the Conversazione: [apply] the MailActions ([starred]: it has the Stella, [read]: every message is
-/// read, [view] the list it is open from), [onLabels] the picker anchored to [labelsKey], Rispondi, Rispondi a tutti,
+/// read, [view] the list it is open from), [onLabels] the picker anchored to [labelsKey], [onSnooze]
+/// (null where it is not offered) the one anchored to [snoozeKey], Rispondi, Rispondi a tutti,
 /// Inoltra on the last message.
-/// With no room they leave the bar in order Etichette, letto/non letto, Stella (then Inoltra, Rispondi a tutti);
+/// With no room they leave the bar in order Etichette, letto/non letto, Stella, Posticipa (then Inoltra, Rispondi a tutti);
 /// Rispondi, Archivia (Ripristina) and Elimina never do.
 ConversationBarActions conversationBarActions(
   BuildContext context, {
@@ -36,6 +40,9 @@ ConversationBarActions conversationBarActions(
   required VoidCallback onLabels,
   required Key labelsKey,
   required FocusNode labelsFocus,
+  required VoidCallback? onSnooze,
+  required Key snoozeKey,
+  required FocusNode snoozeFocus,
   required VoidCallback onReply,
   required VoidCallback onReplyAll,
   required VoidCallback onForward,
@@ -56,6 +63,17 @@ ConversationBarActions conversationBarActions(
   return (
     archive: mail(archive, PostaAction.archive),
     delete: isTrash(view) ? null : mail(actions[1], PostaAction.delete),
+    snooze: onSnooze == null
+        ? null
+        : PostinoBarAction(
+            key: snoozeKey,
+            icon: PostinoIcons.clock,
+            label: snoozeLabel(context, view),
+            onPressed: onSnooze,
+            focusNode: snoozeFocus,
+            shortcut: keys(PostaAction.snooze),
+            overflow: 3,
+          ),
     star: mail(star, PostaAction.star, overflow: 2, selected: starred),
     read: mail(toggleRead, read ? PostaAction.markUnread : PostaAction.markRead, overflow: 1),
     labels: PostinoBarAction(
@@ -73,7 +91,7 @@ ConversationBarActions conversationBarActions(
       label: t.forward,
       onPressed: onForward,
       shortcut: keys(PostaAction.forward),
-      overflow: 3,
+      overflow: 4,
     ),
     replyAll: PostinoBarAction(
       key: const ValueKey('reply-all'),
@@ -81,7 +99,7 @@ ConversationBarActions conversationBarActions(
       label: t.replyAll,
       onPressed: onReplyAll,
       shortcut: keys(PostaAction.replyAll),
-      overflow: 4,
+      overflow: 5,
     ),
     reply: PostinoBarAction(
       key: const ValueKey('reply'),

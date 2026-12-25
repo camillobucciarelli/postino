@@ -29,6 +29,7 @@ class LitehtmlImages(
 ) {
   /// Gli stream ancora in attesa: uno a cui si è tolto l'ultimo listener è già liberato da Flutter.
   final _listening = <ImageStream, ImageStreamListener>{};
+  final _asked = <String>{};
   final _infos = <ImageInfo>[];
   var _pending = 0;
   var _failed = false;
@@ -37,9 +38,10 @@ class LitehtmlImages(
   /// Tutte arrivate: la `Picture` registrata adesso è completa (con un errore no: va riprovata).
   bool get complete => _pending == 0 && !_failed;
 
-  /// Avvia il caricamento di [sources]; una risposta già in cache arriva a `onImage` prima del ritorno.
+  /// Avvia il caricamento di [sources], tolte quelle già chieste; una risposta già in cache arriva a `onImage` prima del ritorno.
   void load(Iterable<String> sources) {
     for (final src in sources) {
+      if (!_asked.add(src)) continue;
       final provider = _provider(src);
       if (provider == null) continue;
       _pending++;

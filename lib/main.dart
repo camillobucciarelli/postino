@@ -34,6 +34,7 @@ import 'core/data/sync/periodic_schedule.dart';
 import 'core/data/sync_engine.dart';
 import 'core/domain/app_updater.dart';
 import 'core/domain/app_window.dart';
+import 'core/domain/device_attachments.dart';
 import 'core/domain/error_log.dart';
 import 'core/domain/immediate_notifications.dart';
 import 'core/domain/immediate_notifications_use_case.dart';
@@ -267,6 +268,7 @@ class _PostinoAppState() extends State<PostinoApp> {
   @override
   void initState() {
     super.initState();
+    getIt<DeviceAttachments>().start();
     getIt<SyncEngine>().start();
     getIt<SettingsSync>().start();
     getIt<AccountsSettingsMirror>().start();
@@ -382,6 +384,7 @@ class _PostinoAppState() extends State<PostinoApp> {
     unawaited(getIt<SettingsSync>().stop());
     unawaited(getIt<AccountsSettingsMirror>().stop());
     unawaited(getIt<PeriodicSchedule>().stop());
+    unawaited(getIt<DeviceAttachments>().stop());
     super.dispose();
   }
 

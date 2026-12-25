@@ -143,6 +143,12 @@ abstract final class PostinoIcons() {
     'M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7',
   ]);
 
+  /// Orologio (Posticipa).
+  static const clock = PostinoIconData(['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 1 0 0-17z', 'M12 7.5V12l3 2']);
+
+  /// Calendario (scegli una data).
+  static const calendar = PostinoIconData(['M4 6h16v14H4z', 'M4 10h16', 'M8 3.5V7', 'M16 3.5V7']);
+
   // ponytail: plus, search, settings and chevronRight are not in the Icon card; drawn in its style.
   /// Più (crea, aggiungi).
   static const plus = PostinoIconData(['M12 5v14', 'M5 12h14']);

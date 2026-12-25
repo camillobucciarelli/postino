@@ -46,6 +46,12 @@ TriageOutcomeView triageOutcomeView(Translations$smistamento$it t, TriageOutcome
       label: names.deleted,
       spoken: spoken.deleted,
     ),
+    TriageOutcome.snoozed => (
+      icon: PostinoIcons.clock,
+      tone: PostinoSwipeTone.snooze,
+      label: names.snoozed,
+      spoken: spoken.snoozed,
+    ),
     TriageOutcome.replied => (icon: PostinoIcons.reply, tone: null, label: names.replied, spoken: spoken.replied),
     TriageOutcome.skipped => (icon: PostinoIcons.arrowRight, tone: null, label: names.skipped, spoken: spoken.skipped),
   };

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:html/parser.dart' show parse;
 
+import 'document_html.dart';
 import 'link_label.dart';
 
 /// Where a link really goes (`href`, as the sender wrote it) and what it shows (`label`, or [unverifiableText]).
@@ -42,7 +43,7 @@ LinkTable tokenizeLinks(String html, {required String nonce}) {
     entries.add((href: _cleanHref(a.attributes['href']!), label: linkLabel(a, styled: styled)));
     a.attributes['href'] = 'https://$_host/l/$nonce/${entries.length - 1}';
   }
-  return LinkTable(doc.outerHtml, entries, nonce);
+  return LinkTable(documentHtml(doc), entries, nonce);
 }
 
 /// [href] as the HTML URL parser reads it: tabs and newlines removed, leading and trailing control characters and

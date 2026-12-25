@@ -1,3 +1,5 @@
+import 'message.dart';
+
 /// Why the name of a new Etichetta is refused.
 enum LabelNameError() {
   /// Nessun nome.
@@ -17,6 +19,7 @@ LabelNameError? labelNameError(String name, Iterable<String> existing) {
   if (n.isEmpty) return LabelNameError.empty;
   if (n.split('/').any((level) => level.trim().isEmpty)) return LabelNameError.emptyLevel;
   final lower = n.toLowerCase();
-  if (existing.any((e) => e.trim().toLowerCase() == lower)) return LabelNameError.duplicate;
+  // Posticipati is a place of Postino's (#443), not in the lists of the Etichette.
+  if (isSnoozedName(n) || existing.any((e) => e.trim().toLowerCase() == lower)) return LabelNameError.duplicate;
   return null;
 }

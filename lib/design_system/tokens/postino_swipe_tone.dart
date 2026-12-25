@@ -20,6 +20,9 @@ enum PostinoSwipeTone() {
 
   /// Applica Etichetta.
   label,
+
+  /// Posticipa.
+  snooze,
 }
 
 /// What a swipe shows: the Azione's label, icon and tone.
@@ -32,6 +35,7 @@ extension PostinoSwipeColors on PostinoColors {
     PostinoSwipeTone.archive => (swipeArchiveBg, swipeFg),
     PostinoSwipeTone.delete => (swipeDeleteBg, swipeFg),
     PostinoSwipeTone.read || PostinoSwipeTone.label => (swipeReadBg, swipeFg),
+    PostinoSwipeTone.snooze => (swipeSnoozeBg, swipeFg),
     PostinoSwipeTone.star => (swipeStarBg, swipeStarFg),
   };
 }

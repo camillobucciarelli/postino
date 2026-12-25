@@ -20,7 +20,7 @@ Siccome lo stack di quel thread non lo sceglie il pacchetto, i limiti di annidam
 
 Il margine è pensato sul thread più piccolo che può ospitare l'isolate UI. Da Flutter 3.29 su iOS e Android l'isolate UI gira sul thread principale della piattaforma (1 MB su iOS, 8 MB su Android); i thread secondari hanno di default 512 KB su iOS e Apple, circa 1 MB su Android e Windows. Questi valori sono di documentazione e non sono stati misurati sui dispositivi.
 
-Il tempo è limitato da tre budget: HTML al più 4 MiB (`tooLarge`), 500 000 chiamate di layout per `layout()` (`layout`: le tabelle e i flex annidati costano in modo esponenziale), 500 000 celle di tabella per documento (`failed`). Le newsletter di prova impaginano in ~2 100 chiamate e ~13 ms dall'HTML alla `Picture` (`docs/research/litehtml-misure.md`).
+Il tempo è limitato da tre budget: HTML al più 4 MiB (`tooLarge`), 500 000 chiamate di layout per `layout()` (`layout`: tabelle e flex annidati possono costare molto), 500 000 celle di tabella per documento (`failed`). Le newsletter di prova impaginano in ~2 100 chiamate e ~13 ms dall'HTML alla `Picture` (`docs/research/litehtml-misure.md`).
 
 ## Alternative considerate
 
@@ -31,6 +31,6 @@ Il tempo è limitato da tre budget: HTML al più 4 MiB (`tooLarge`), 500 000 chi
 ## Conseguenze
 
 - Un'email blocca il frame per il tempo di creazione e layout: ~10–15 ms a caldo per una newsletter tipica, ~70 ms per il primo documento del processo. Per un HTML ostile da 4 MiB senza annidamento sono ~1–1,5 s, misurati con callback finte: resta un limite noto.
-- Il layout delle tabelle annidate senza larghezze costa circa 3 volte per livello: da 11 livelli (18 con `width="100%"`) esaurisce il budget e l'email va al ripiego. Le newsletter di prova ne hanno meno; una cache delle misure delle celle in `render_table` è il rimedio se emergono email reali così.
+- Il layout di celle, inline-block e float alla stessa larghezza si riusa (dal 2026-12-24): 24 tabelle annidate, con o senza `width="100%"`, si impaginano in ~3 ms, prima il budget finiva fra 11 e 18. Con larghezze fisse in px il limite resta a 16–17 livelli; oltre, l'email va al ripiego.
 - Ogni patch a litehtml che aggiunge ricorsione va rimisurata con `stack_test.sh`. Lo stesso vale per un cambio di ottimizzazione in `hook/build.dart`.
 - Un HTML rifiutato (`LitehtmlException`) non è un crash: chi integra il motore (#383, fetta 2) ripiega su un altro motore.

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show TableUpdateQuery, UpdateKind;
 import 'package:enough_mail/enough_mail.dart' show MediaType;
 import 'package:file/file.dart';
 import 'package:flutter/foundation.dart';
@@ -10,22 +13,33 @@ import '../domain/platform_services.dart';
 import '../domain/result.dart';
 import 'attachment_cache.dart';
 import 'attachment_crypto.dart';
+import 'attachment_key_store.dart';
+import 'postino_database.dart';
 
 /// The files added from the device (#416), one per copy in [AttachmentStorage.drafts] under a random name: the
-/// attachment's id. Out of the cache: never evicted nor emptied with it, and the launch removes those no Bozza names.
-// ponytail: the copies are plain files in the app's private folder, not encrypted like the cache: the original is on
-// the device already; encrypt them with the cache key if backups of the app folder ever count.
+/// attachment's id. Out of the cache: never evicted nor emptied with it. Encrypted as the cache, with its key.
 @LazySingleton(as: DeviceAttachments)
-class DeviceAttachmentFiles(final AttachmentStorage _storage) implements DeviceAttachments {
-  static final _id = RegExp(r'^[0-9a-f]{32}$');
+class DeviceAttachmentFiles(final AttachmentStorage _storage, final AttachmentKeyStore _keys, final PostinoDatabase _db)
+    implements DeviceAttachments {
+  /// Marks an encrypted copy. Versions up to 1.7.0 left theirs in clear under the bare 32 digits: the name, saved in
+  /// the Bozza, tells the two apart, so a damaged encrypted copy never passes for one in clear.
+  static const _sealed = 'enc-';
+  static final _id = RegExp('^($_sealed)?[0-9a-f]{32}\$');
+
+  /// How many open compositions use each copy.
+  final _held = <String, int>{};
+  StreamSubscription<void>? _deletions;
 
   @override
   Future<Result<ForwardedAttachment>> add(PickedFile file) async {
+    final id = '$_sealed${hex(randomBytes(16))}';
+    // Before the copy exists: no cleanup finds it with neither a Bozza nor a composition.
+    _held[id] = 1;
     try {
       final bytes = await file.read();
       final name = safeFileName(file.name);
-      final id = hex(randomBytes(16));
-      await _storage.drafts.childFile(id).writeAsBytes(bytes, flush: true);
+      final sealed = (await cryptAttachment(encryptAttachment, bytes, await _keys.keys))!;
+      await _storage.drafts.childFile(id).writeAsBytes(sealed, flush: true);
       return Ok(
         ForwardedAttachment(
           null,
@@ -33,6 +47,7 @@ class DeviceAttachmentFiles(final AttachmentStorage _storage) implements DeviceA
         ),
       );
     } on Exception catch (e, s) {
+      _held.remove(id);
       return Err(UnexpectedFailure(e, s));
     }
   }
@@ -41,7 +56,10 @@ class DeviceAttachmentFiles(final AttachmentStorage _storage) implements DeviceA
   Future<Result<Uint8List>> bytes(String id) async {
     try {
       if (!_id.hasMatch(id)) return Err(UnexpectedFailure('not a device attachment: $id'));
-      return Ok(await _storage.drafts.childFile(id).readAsBytes());
+      final stored = await _storage.drafts.childFile(id).readAsBytes();
+      if (!id.startsWith(_sealed)) return Ok(stored);
+      final plain = await cryptAttachment(decryptAttachment, stored, await _keys.keys);
+      return plain == null ? Err(UnexpectedFailure('damaged device attachment: $id')) : Ok(plain);
     } on Exception catch (e, s) {
       return Err(UnexpectedFailure(e, s));
     }
@@ -52,10 +70,68 @@ class DeviceAttachmentFiles(final AttachmentStorage _storage) implements DeviceA
     final id = attachment.attachment.id;
     if (!attachment.fromDevice || !_id.hasMatch(id)) return;
     try {
-      await _storage.drafts.childFile(id).delete();
+      // Moved to another Bozza meanwhile (Annulla gives it a new Message-ID), or open in a composition.
+      if (_held.containsKey(id) || (await _db.draftsDao.deviceAttachmentIds()).contains(id)) return;
+      await _delete(_storage.drafts.childFile(id));
+    } on Object catch (e) {
+      debugPrint('[attachments] device copy left, ${e.runtimeType}');
+    }
+  }
+
+  @override
+  void hold(Iterable<ForwardedAttachment> attachments) {
+    for (final a in attachments.where((a) => a.fromDevice)) {
+      _held.update(a.attachment.id, (n) => n + 1, ifAbsent: () => 1);
+    }
+  }
+
+  @override
+  Future<void> release(Iterable<ForwardedAttachment> attachments) async {
+    final device = [...attachments.where((a) => a.fromDevice)];
+    for (final a in device) {
+      final n = (_held[a.attachment.id] ?? 1) - 1;
+      n > 0 ? _held[a.attachment.id] = n : _held.remove(a.attachment.id);
+    }
+    if (device.isNotEmpty) await _sweep();
+  }
+
+  /// Every way a Bozza goes ends in a delete on its table: sent, dropped elsewhere, its Account removed here or on
+  /// another device. After the commit, so a Bozza that only moved still names its copies.
+  @override
+  void start() => _deletions ??= _db
+      .tableUpdates(TableUpdateQuery.onTable(_db.drafts, limitUpdateKind: UpdateKind.delete))
+      .listen((_) => unawaited(_sweep()));
+
+  @override
+  Future<void> stop() async {
+    await _deletions?.cancel();
+    _deletions = null;
+  }
+
+  /// Deletes the copies that neither a Bozza nor an open composition uses.
+  Future<void> _sweep() async {
+    try {
+      final files = await _storage.drafts.list().toList();
+      // After the files, so every one listed was held by then; before the Bozze, so a composition closed meanwhile has
+      // saved its own.
+      final held = {..._held.keys};
+      final named = await _db.draftsDao.deviceAttachmentIds();
+      for (final f in files) {
+        final id = f.basename;
+        if (held.contains(id) || _held.containsKey(id) || named.contains(id)) continue;
+        await _delete(f);
+      }
+    } on Object catch (e) {
+      debugPrint('[attachments] cleanup: ${e.runtimeType}');
+    }
+  }
+
+  static Future<void> _delete(FileSystemEntity copy) async {
+    try {
+      await copy.delete();
     } on FileSystemException catch (e) {
-      // Gone already, or held open: the next launch removes what no Bozza names.
-      debugPrint('[attachments] device copy left, $e');
+      // Gone already, or held open: the next cleanup removes what no Bozza names.
+      debugPrint('[attachments] device copy left, ${e.runtimeType}');
     }
   }
 }

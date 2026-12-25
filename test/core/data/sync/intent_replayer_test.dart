@@ -19,6 +19,7 @@ void main() {
     h.clock,
     h.errorLog,
     pause: (_, _) {},
+    online: () => true,
     removed: (_) => removed,
   );
 

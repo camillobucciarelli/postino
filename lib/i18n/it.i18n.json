@@ -134,7 +134,8 @@
       "labelled": "Con Etichetta",
       "deleted": "Eliminate",
       "replied": "Risposte",
-      "skipped": "Saltate"
+      "skipped": "Saltate",
+      "snoozed": "Posticipate"
     },
     "announce": {
       "archived": "Archiviata",
@@ -144,7 +145,8 @@
       "labelled": "Etichette cambiate",
       "deleted": "Eliminata",
       "replied": "Risposta inviata",
-      "skipped": "Saltata"
+      "skipped": "Saltata",
+      "snoozed": "Posticipata"
     },
     "next": "Conversazione uscita dalla posta in arrivo"
   },
@@ -504,7 +506,8 @@
       "archive": "archiviato",
       "trash": "nel Cestino",
       "labeled": "con l'etichetta $name",
-      "unlabeled": "senza l'etichetta $name"
+      "unlabeled": "senza l'etichetta $name",
+      "snoozed": "posticipato"
     }
   },
   "azioni": {
@@ -522,7 +525,10 @@
     "undo": "Annulla",
     "more": "Altre azioni",
     "applyLabel": "Applica Etichetta",
-    "shiftKey": "Maiusc"
+    "shiftKey": "Maiusc",
+    "snooze": "Posticipa",
+    "snoozeChange": "Cambia momento",
+    "snoozeTomorrow": "Posticipa a domani"
   },
   "scorrimento": {
     "title": "Azioni per scorrimento",
@@ -579,5 +585,36 @@
     "removeSyncedNote": "L'Account e il suo accesso vengono rimossi da tutti i dispositivi abbinati.",
     "removeConfirm": "Rimuovi",
     "removeCancel": "Annulla"
+  },
+  "posticipa": {
+    "label": "Posticipati",
+    "emptyTitle": "Nessuna Conversazione posticipata",
+    "emptyBody": "Quando ne posticipi una, aspetta qui fino al suo momento.",
+    "title": "Posticipa fino a…",
+    "close": "Chiudi senza posticipare",
+    "tonight": "Stasera",
+    "tomorrowNight": "Domani sera",
+    "tomorrow": "Domani",
+    "monday": "Lunedì",
+    "pick": "Scegli data…",
+    "pickTitle": "Scegli data e ora",
+    "confirm": "Posticipa",
+    "cancel": "Annulla",
+    "past": "Questo momento è già passato: scegline uno futuro.",
+    "noMessageId": "Non puoi posticipare questo messaggio: non ha un identificativo, quindi Postino non potrebbe riportarlo.",
+    "notInInbox": "Puoi posticipare solo una Conversazione che è nella posta in arrivo.",
+    "today": "oggi alle $time",
+    "tomorrowAt": "domani alle $time",
+    "dayAt": "$day alle $time",
+    "done": "Posticipata a $when",
+    "until": "Torna $when",
+    "returned": "Posticipata",
+    "settingsTitle": "Orari di Posticipa",
+    "settingsIntro": "Quando torna una Conversazione posticipata. Gli orari valgono per tutti gli Account, anche per il pulsante della notifica. Quelle già posticipate tengono il loro momento.",
+    "morning": "Mattina",
+    "morningUse": "$time · Domani e Lunedì",
+    "evening": "Sera",
+    "eveningUse": "$time · Stasera e Domani sera",
+    "dismiss": "Chiudi"
   }
 }

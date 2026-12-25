@@ -3,6 +3,7 @@ import 'account_gate.dart';
 import 'account_queue.dart';
 import 'intent_replayer.dart';
 import 'outbox_sender.dart';
+import 'pending_returns.dart';
 import 'provider_factory.dart';
 
 /// Sends an Account's offline queue (ADR 0008): the Azioni and Bozze through [IntentReplayer], the due outbox
@@ -12,6 +13,7 @@ class QueueReplay(
   final OutboxSender _outbox,
   final AccountGate _gate,
   final AccountQueue _queue,
+  final PendingReturns _returns,
 ) {
   /// The intents and Bozze, then the due outbox entries.
   /// With [outboxOnly] only the outbox goes (the 10 s timer and the WorkManager isolate): Bozze uploads
@@ -22,7 +24,10 @@ class QueueReplay(
     if (_gate.removed(accountId)) return;
     // A send ahead of this one in the queue may have just paused the Account.
     if (_gate.paused(accountId)) return;
-    if (!outboxOnly) await _intents.replay(accountId, provider, flush: flush);
+    if (!outboxOnly) {
+      await _returns.check(accountId);
+      await _intents.replay(accountId, provider, flush: flush);
+    }
     // The replay may have just paused it (a rate-limited Etichetta): no send before the deadline.
     if (_gate.paused(accountId)) return;
     await _outbox.sendDue(accountId, provider);
@@ -49,8 +54,11 @@ class QueueReplay(
   }
 
   /// Before a sync, the Azioni: a value changed elsewhere since they were queued is a Conflitto, not overwritten.
-  Future<void> beforeSync(String accountId, MailProvider provider) async {
-    if (!_gate.paused(accountId)) await _intents.replayActions(accountId, provider);
+  /// Without [readSettings] the returns are checked against the momenti here: the Impostazioni were read just now.
+  Future<void> beforeSync(String accountId, MailProvider provider, {bool readSettings = true}) async {
+    if (_gate.paused(accountId)) return;
+    await _returns.check(accountId, read: readSettings);
+    await _intents.replayActions(accountId, provider);
   }
 
   /// After a sync, the Bozze and the outbox.

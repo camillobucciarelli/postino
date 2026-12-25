@@ -73,15 +73,15 @@ L'Etichetta di sistema dei messaggi eliminati: su Gmail l'etichetta `TRASH`, sui
 _Avoid_: Spazzatura, eliminati
 
 **Ripristina**:
-L'Azione che riporta i messaggi di una Conversazione dal Cestino alla posta in arrivo, sempre lì e non nella cartella d'origine. Si offre solo nel Cestino, al posto di Archivia, con la stessa scorciatoia `e` e lo stesso Annulla.
+L'Azione che riporta i messaggi di una Conversazione dal Cestino o da Posticipati alla posta in arrivo, sempre lì e non nella cartella d'origine. Si offre solo nel Cestino e in Posticipati, al posto di Archivia, con la stessa scorciatoia `e` e lo stesso Annulla.
 _Avoid_: Recupera, annulla eliminazione
 
 **Posticipa**:
-Nascondere un messaggio fino a un momento scelto, dopo il quale torna nella posta in arrivo. Il messaggio esce dalla posta in arrivo anche sul Provider e attende nell'Etichetta **Posticipati**, così tutti i dispositivi e la webmail restano d'accordo.
+Nascondere una Conversazione fino a un **momento di ritorno** scelto (Stasera, Domani, Lunedì o una data), dopo il quale torna nella posta in arrivo: da leggere, in cima alla lista, con il segno «Posticipata» e una notifica. I suoi messaggi escono dalla posta in arrivo anche sul Provider e attendono nell'Etichetta **Posticipati**, così tutti i dispositivi e la webmail restano d'accordo; nella webmail restano alla loro data. Una risposta arrivata prima la riporta subito. Si può posticipare solo una Conversazione che è nella posta in arrivo, o già posticipata per cambiarne il momento.
 _Avoid_: Snooze, rimanda, sospendi
 
 **Posticipati**:
-L'Etichetta in cui un messaggio posticipato attende sul Provider fino al suo momento di ritorno.
+L'Etichetta in cui un messaggio posticipato attende sul Provider fino al suo momento di ritorno. Nell'app è una vista fissa di ogni Account, non un'Etichetta che l'utente applica: il suo nome non si può dare a un'altra.
 _Avoid_: Snoozed, in sospeso
 
 **Conversazione**:
@@ -118,7 +118,7 @@ Una sessione concentrata in cui l'utente elabora le Conversazioni da leggere del
 _Avoid_: Triage, modalità smistamento
 
 **Azione**:
-Un'operazione su un messaggio (ad esempio Archivia, Elimina, Segna come letto, Stella, Posticipa) che l'utente associa alle quattro direzioni di scorrimento (sinistra e destra nella lista, tutte nella Sessione di smistamento) e, fino a due, ai pulsanti di una notifica di nuova posta. Di default sono Archivia a sinistra, Segna come letto a destra, Stella in alto ed Elimina in basso; nella notifica, Archivia e Segna come letto. Dalla notifica, Posticipa usa un momento fisso (domani alle 9:00).
+Un'operazione su un messaggio (ad esempio Archivia, Elimina, Segna come letto, Stella, Posticipa) che l'utente associa alle quattro direzioni di scorrimento (sinistra e destra nella lista, tutte nella Sessione di smistamento) e, fino a due, ai pulsanti di una notifica di nuova posta. Di default sono Archivia a sinistra, Segna come letto a destra, Stella in alto ed Elimina in basso; nella notifica, Archivia e Segna come letto. Dalla notifica, che non può chiedere, Posticipa usa «Domani» (alle 08:00, o all'orario scelto nelle Impostazioni).
 _Avoid_: Gesto, comando
 
 **Regola**:
@@ -150,20 +150,20 @@ _Avoid_: Certificato, password, chiave privata
 ### Preferenze
 
 **Impostazioni di Postino**:
-Le preferenze dell'utente: Azioni per scorrimento, colori e ordine degli Account, momenti di ritorno di Posticipa, mittenti fidati, configurazione delle Etichette automatiche e, cifrate, le credenziali degli Account. Seguono l'utente tra i dispositivi tramite l'Account di sincronizzazione, oppure si esportano in un file che l'utente conserva, salva o condivide come preferisce.
+Le preferenze dell'utente: Azioni per scorrimento, colori e ordine degli Account, momenti di ritorno di Posticipa, mittenti fidati, configurazione delle Etichette automatiche e, cifrate, le credenziali degli Account. Seguono l'utente tra i dispositivi tramite lo Spazio di sincronizzazione, oppure si esportano in un file che l'utente conserva, salva o condivide come preferisce.
 _Avoid_: Config, profilo
 
-**Account di sincronizzazione**:
-L'Account scelto alla voce "Sincronizza su…" nel cui spazio Google (Drive) stanno le Impostazioni di Postino. È un'Impostazione del dispositivo; senza una scelta le Impostazioni di Postino restano locali.
-_Avoid_: Account principale, Account di backup
+**Spazio di sincronizzazione**:
+Lo spazio cloud dell'utente (Google Drive, Dropbox o un object storage S3), collegato alla voce "Sincronizza su…", in cui stanno le Impostazioni di Postino cifrate. Non è un Account: non ha posta, e rimuovere un Account non lo scollega. È un'Impostazione del dispositivo, al massimo uno alla volta; senza, le Impostazioni di Postino restano locali.
+_Avoid_: Account di sincronizzazione, Account di backup, cloud
 
 **Chiave di sincronizzazione**:
-Il segreto con cui le Impostazioni di Postino sono cifrate nello spazio Google dell'Account di sincronizzazione. Passa da un dispositivo all'altro solo con l'Abbinamento, mai attraverso Drive. Non è una Chiave: non identifica l'utente e non riguarda i Messaggi cifrati.
+Il segreto con cui le Impostazioni di Postino sono cifrate nello Spazio di sincronizzazione. Passa da un dispositivo all'altro solo con l'Abbinamento, mai attraverso lo Spazio. Non è una Chiave: non identifica l'utente e non riguarda i Messaggi cifrati.
 _Avoid_: Password di sincronizzazione, chiave di backup
 
 **Abbinamento**:
 Il passaggio della Chiave di sincronizzazione da un dispositivo che la possiede a uno nuovo, inquadrando un QR o digitando un codice. Un dispositivo non abbinato non legge né scrive le Impostazioni di Postino sincronizzate.
-_Avoid_: Pairing, associazione, collegamento (si collega un Account, si abbina un dispositivo)
+_Avoid_: Pairing, associazione, collegamento (si collega un Account o uno Spazio di sincronizzazione, si abbina un dispositivo)
 
 **Impostazioni del dispositivo**:
 Le preferenze che valgono solo per un dispositivo e non si sincronizzano tra dispositivi, a differenza delle Impostazioni di Postino. Ad esempio le Notifiche immediate, l'avvio al login, il tema, l'Observability e, per ogni Account, le Etichette che notificano la posta nuova (di default la sola posta in arrivo).

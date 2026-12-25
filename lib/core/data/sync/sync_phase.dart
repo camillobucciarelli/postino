@@ -16,6 +16,7 @@ import 'new_mail_notifier.dart';
 import 'notification_cleanup.dart';
 import 'provider_factory.dart';
 import 'queue_replay.dart';
+import 'snooze_return.dart';
 import 'sync_status_board.dart';
 
 /// One sync of an Account (ADR 0008): the Azioni, the initial sync or the incremental one from the saved cursor,
@@ -32,6 +33,7 @@ class SyncPhase(
   final Connectivity _connectivity,
   final SyncStatusBoard _status,
   final Clock _clock,
+  final SnoozeReturn _snoozes,
 ) {
   /// Syncs of an Account failed in a row, offline ones too, before the streak goes in the log (#252): one or two
   /// may be the network, more with the device online is a sync that never gets through.
@@ -148,12 +150,25 @@ class SyncPhase(
         final fresh = await _newMail.fresh(account, unknown);
         // The messages the batch touched, the removed ones too (#238).
         final touched = full ? stale : {for (final m in value.messages) m.id, ...value.removedMessageIds};
+        // Before the commit, which must stay short (iOS, #213), and deletes the rows of the messages gone.
+        final conversations = await _cleanup.conversationsOf(accountId, touched);
+        await _snoozes.refresh(accountId);
+        final posticipate = await _snoozes.waiting(accountId);
+        var returned = false;
+        final complete = value.isComplete;
         // The cursor is saved here, from the complete batch: pages alone never save it.
         Future<void> commit() async {
           // Removed meanwhile (from another device too, ADR 0016): no notification for mail that is not here.
           if (!await _store.applySync(accountId, value, fullSnapshot: full)) return;
           await _newMail.notify(account, fresh);
-          await _cleanup.clean(accountId, touched);
+          returned = await _snoozes.afterSync(
+            account,
+            posticipate,
+            full ? await _snoozes.replies(accountId, value.messages) : unknown,
+            complete: complete,
+          );
+          await _cleanup.clean(accountId, touched, conversationIds: conversations);
+          await _cleanup.cleanReturned(accountId);
           await _cleanup.cleanTurnedOff(accountId);
           // Not awaited: its replay goes through the Account's queue, which this sync holds until it ends.
           if (!autoLabel) {
@@ -185,6 +200,12 @@ class SyncPhase(
         } finally {
           committing.remove(committed);
         }
+        if (returned) {
+          // First, so a device that sees the move already knows why.
+          await _snoozes.share();
+          await _replay.beforeSync(accountId, provider, readSettings: false);
+          await _snoozes.settled(accountId, complete: complete);
+        }
         debugPrint(
           '[sync] $accountId: ${full ? 'initial' : 'incremental'} sync end, '
           '${value.messages.length} messages, ${value.removedMessageIds.length} removed',
@@ -202,6 +223,8 @@ class SyncPhase(
         if (log) _log.record(failure, context: 'sync ${account.provider.name}, $failed di fila');
         _streaks[accountId] = (failed: failed, logged: streak.logged || log);
         if (failure is RateLimitFailure) _pause(account, failure);
+        // Offline what is due comes back all the same (#443).
+        if (failure is OfflineFailure) await _snoozes.due(account, offline: true);
         if (failure is AuthFailure) {
           // Its cause, by Provider: the Account's id holds its address (#353).
           _log.record(failure, context: 'sync ${account.provider.name}, da ricollegare');

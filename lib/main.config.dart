@@ -18,6 +18,7 @@ import 'package:postino/core/data/accounts_service.dart' as _i413;
 import 'package:postino/core/data/accounts_settings_mirror.dart' as _i400;
 import 'package:postino/core/data/app_updater_module.dart' as _i671;
 import 'package:postino/core/data/attachment_cache.dart' as _i696;
+import 'package:postino/core/data/attachment_key_store.dart' as _i142;
 import 'package:postino/core/data/auto_labels_store.dart' as _i452;
 import 'package:postino/core/data/channel_immediate_notifications.dart'
     as _i103;
@@ -43,23 +44,24 @@ import 'package:postino/core/data/postino_database.dart' as _i1028;
 import 'package:postino/core/data/report_sharer_module.dart' as _i439;
 import 'package:postino/core/data/search_store.dart' as _i934;
 import 'package:postino/core/data/settings_sync.dart' as _i311;
+import 'package:postino/core/data/snooze_times_store.dart' as _i559;
 import 'package:postino/core/data/swipe_actions_store.dart' as _i588;
 import 'package:postino/core/data/sync/auto_labeler.dart' as _i95;
 import 'package:postino/core/data/sync/new_mail_notifier.dart' as _i27;
 import 'package:postino/core/data/sync/notification_cleanup.dart' as _i555;
 import 'package:postino/core/data/sync/periodic_schedule.dart' as _i190;
-import 'package:postino/core/data/sync/settings_file_exchange.dart' as _i834;
+import 'package:postino/core/data/sync/settings_file_exchange.dart' as _i833;
 import 'package:postino/core/data/sync/sync_key_store.dart' as _i167;
 import 'package:postino/core/data/sync_engine.dart' as _i893;
 import 'package:postino/core/data/trusted_senders_store.dart' as _i412;
 import 'package:postino/core/domain/accounts_repository.dart' as _i382;
 import 'package:postino/core/domain/app_menu.dart' as _i247;
-import 'package:postino/core/domain/app_updater.dart' as _i833;
+import 'package:postino/core/domain/app_updater.dart' as _i834;
 import 'package:postino/core/domain/app_window.dart' as _i853;
 import 'package:postino/core/domain/attachment_repository.dart' as _i278;
 import 'package:postino/core/domain/auto_labels_repository.dart' as _i205;
 import 'package:postino/core/domain/connection_tester.dart' as _i967;
-import 'package:postino/core/domain/contacts_repository.dart' as _i787;
+import 'package:postino/core/domain/contacts_repository.dart' as _i788;
 import 'package:postino/core/domain/device_attachments.dart' as _i418;
 import 'package:postino/core/domain/error_log.dart' as _i346;
 import 'package:postino/core/domain/google_consent.dart' as _i902;
@@ -84,11 +86,12 @@ import 'package:postino/core/domain/screen_guard.dart' as _i616;
 import 'package:postino/core/domain/search_repository.dart' as _i71;
 import 'package:postino/core/domain/send_failures.dart' as _i866;
 import 'package:postino/core/domain/server_discovery.dart' as _i221;
-import 'package:postino/core/domain/settings_file_control.dart' as _i788;
+import 'package:postino/core/domain/settings_file_control.dart' as _i787;
 import 'package:postino/core/domain/settings_repository.dart' as _i307;
 import 'package:postino/core/domain/settings_sync_account_use_case.dart'
     as _i114;
 import 'package:postino/core/domain/settings_sync_control.dart' as _i355;
+import 'package:postino/core/domain/snooze_times_repository.dart' as _i218;
 import 'package:postino/core/domain/swipe_actions_repository.dart' as _i401;
 import 'package:postino/core/domain/system_tray.dart' as _i739;
 import 'package:postino/core/domain/text_embedder.dart' as _i374;
@@ -125,8 +128,8 @@ extension GetItInjectableX on _i174.GetIt {
     final mailStoreModule = _$MailStoreModule();
     final attachmentModule = _$AttachmentModule();
     final appUpdaterModule = _$AppUpdaterModule();
-    final syncModule = _$SyncModule();
     final settingsSyncModule = _$SettingsSyncModule();
+    final syncModule = _$SyncModule();
     gh.lazySingleton<_i681.AccountsLock>(() => _i681.AccountsLock());
     gh.lazySingleton<_i350.OpenConversation>(() => _i350.OpenConversation());
     gh.lazySingleton<_i1000.TriagePassed>(() => _i1000.TriagePassed());
@@ -234,6 +237,9 @@ extension GetItInjectableX on _i174.GetIt {
       ),
       registerFor: {_prod},
     );
+    gh.lazySingleton<_i142.AttachmentKeyStore>(
+      () => _i142.AttachmentKeyStore(gh<_i398.SecureStore>()),
+    );
     gh.singleton<_i902.GoogleConsent>(
       () => _i1009.GoogleWebConsent(
         gh<_i519.Client>(),
@@ -286,6 +292,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i71.SearchRepository>(
       () => _i934.SearchStore(gh<_i1028.PostinoDatabase>()),
     );
+    gh.lazySingleton<_i418.DeviceAttachments>(
+      () => _i877.DeviceAttachmentFiles(
+        gh<_i696.AttachmentStorage>(),
+        gh<_i142.AttachmentKeyStore>(),
+        gh<_i1028.PostinoDatabase>(),
+      ),
+    );
     gh.lazySingleton<_i307.SettingsRepository>(
       () => _i207.DeviceSettingsStore(gh<_i1028.PostinoDatabase>()),
     );
@@ -313,6 +326,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i307.SettingsRepository>(),
       ),
     );
+    gh.lazySingleton<_i218.SnoozeTimesRepository>(
+      () => _i559.SnoozeTimesStore(
+        gh<_i1028.PostinoDatabase>(),
+        gh<_i398.Clock>(),
+      ),
+    );
     gh.lazySingleton<_i401.SwipeActionsRepository>(
       () => _i588.SwipeActionsStore(
         gh<_i1028.PostinoDatabase>(),
@@ -325,7 +344,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i307.SettingsRepository>(),
       ),
     );
-    gh.lazySingleton<_i833.AppUpdater>(
+    gh.lazySingleton<_i787.SettingsFileControl>(
+      () => _i833.SettingsFileExchange(
+        gh<_i1028.PostinoDatabase>(),
+        gh<_i398.Clock>(),
+      ),
+    );
+    gh.lazySingleton<_i834.AppUpdater>(
       () => appUpdaterModule.appUpdater(
         gh<_i519.Client>(),
         gh<_i1028.PostinoDatabase>(),
@@ -339,7 +364,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i398.Clock>(),
       ),
     );
-    gh.lazySingleton<_i787.ContactsRepository>(
+    gh.lazySingleton<_i788.ContactsRepository>(
       () =>
           _i863.ContactsStore(gh<_i1028.PostinoDatabase>(), gh<_i398.Clock>()),
     );
@@ -356,28 +381,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i205.AutoLabelsRepository>(),
         gh<_i96.ModelDownload>(),
       ),
-    );
-    gh.lazySingleton<_i893.SyncEngine>(
-      () => _i893.SyncEngine(
-        gh<_i385.MailStore>(),
-        gh<_i700.OutboxRepository>(),
-        gh<_i398.Clock>(),
-        gh<_i398.Connectivity>(),
-        gh<_i398.BackgroundSender>(),
-        gh<_i27.NewMailNotifier>(),
-        gh<_i555.NotificationCleanup>(),
-        gh<_i95.AutoLabeler>(),
-        gh<_i346.ErrorLog>(),
-      ),
-    );
-    gh.lazySingleton<_i788.SettingsFileControl>(
-      () => _i834.SettingsFileExchange(gh<_i1028.PostinoDatabase>()),
-    );
-    gh.lazySingleton<_i705.MailSync>(
-      () => syncModule.mailSync(gh<_i893.SyncEngine>()),
-    );
-    gh.lazySingleton<_i418.DeviceAttachments>(
-      () => _i877.DeviceAttachmentFiles(gh<_i696.AttachmentStorage>()),
     );
     gh.factory<_i166.LaunchAtLoginUseCase>(
       () => _i166.LaunchAtLoginUseCase(
@@ -396,13 +399,25 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i681.AccountsLock>(),
       ),
     );
-    gh.factory<_i927.NotificationActionUseCase>(
-      () => _i927.NotificationActionUseCase(
-        gh<_i705.MailSync>(),
-        gh<_i845.InboxRepository>(),
-        gh<_i184.Notifications>(),
-        gh<_i307.SettingsRepository>(),
+    gh.lazySingleton<_i355.SettingsSyncControl>(
+      () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
+    );
+    gh.lazySingleton<_i893.SyncEngine>(
+      () => _i893.SyncEngine(
+        gh<_i385.MailStore>(),
+        gh<_i700.OutboxRepository>(),
+        gh<_i398.Clock>(),
+        gh<_i398.Connectivity>(),
+        gh<_i398.BackgroundSender>(),
+        gh<_i27.NewMailNotifier>(),
+        gh<_i555.NotificationCleanup>(),
+        gh<_i95.AutoLabeler>(),
+        gh<_i346.ErrorLog>(),
+        gh<_i355.SettingsSyncControl>(),
       ),
+    );
+    gh.lazySingleton<_i705.MailSync>(
+      () => syncModule.mailSync(gh<_i893.SyncEngine>()),
     );
     gh.lazySingleton<_i812.ConversationLabelIntents>(
       () => _i812.ConversationLabelIntents(
@@ -411,22 +426,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i398.Clock>(),
       ),
     );
+    gh.lazySingleton<_i278.AttachmentRepository>(
+      () => _i696.AttachmentCache(
+        gh<_i705.MailSync>(),
+        gh<_i142.AttachmentKeyStore>(),
+        gh<_i398.Clock>(),
+        gh<_i696.AttachmentStorage>(),
+      ),
+    );
     gh.factory<_i510.ReplyDraftUseCase>(
       () => _i510.ReplyDraftUseCase(
         gh<_i705.MailSync>(),
         gh<_i845.InboxRepository>(),
       ),
-    );
-    gh.lazySingleton<_i278.AttachmentRepository>(
-      () => _i696.AttachmentCache(
-        gh<_i705.MailSync>(),
-        gh<_i398.SecureStore>(),
-        gh<_i398.Clock>(),
-        gh<_i696.AttachmentStorage>(),
-      ),
-    );
-    gh.lazySingleton<_i355.SettingsSyncControl>(
-      () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
     );
     gh.lazySingleton<_i400.AccountsSettingsMirror>(
       () => _i400.AccountsSettingsMirror(
@@ -469,6 +481,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i307.SettingsRepository>(),
       ),
     );
+    gh.factory<_i927.NotificationActionUseCase>(
+      () => _i927.NotificationActionUseCase(
+        gh<_i705.MailSync>(),
+        gh<_i845.InboxRepository>(),
+        gh<_i382.AccountsRepository>(),
+        gh<_i184.Notifications>(),
+        gh<_i307.SettingsRepository>(),
+        gh<_i218.SnoozeTimesRepository>(),
+        gh<_i398.Clock>(),
+      ),
+    );
     gh.factory<_i51.ProviderSearchUseCase>(
       () => _i51.ProviderSearchUseCase(
         gh<_i382.AccountsRepository>(),
@@ -497,6 +520,6 @@ class _$AttachmentModule extends _i524.AttachmentModule {}
 
 class _$AppUpdaterModule extends _i671.AppUpdaterModule {}
 
-class _$SyncModule extends _i893.SyncModule {}
-
 class _$SettingsSyncModule extends _i311.SettingsSyncModule {}
+
+class _$SyncModule extends _i893.SyncModule {}

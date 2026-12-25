@@ -38,6 +38,7 @@ import 'package:workmanager/workmanager.dart';
 import '../test/support/fake_mail_provider.dart';
 import '../test/support/fake_notifications.dart';
 import '../test/support/fake_platform.dart';
+import '../test/support/fake_settings_sync_control.dart';
 import '../test/support/fake_text_embedder.dart';
 
 void main() {
@@ -85,6 +86,7 @@ void main() {
           _cleanup(),
           _labeler(),
           FakeErrorLog(),
+          FakeSettingsSyncControl(),
         ),
       );
     await outbox.enqueueOutgoing(
@@ -115,6 +117,7 @@ void main() {
       _cleanup(),
       _labeler(),
       FakeErrorLog(),
+      FakeSettingsSyncControl(),
     );
     await first.send('a', message);
     await first.stop();
@@ -132,6 +135,7 @@ void main() {
       _cleanup(),
       _labeler(),
       FakeErrorLog(),
+      FakeSettingsSyncControl(),
     )..start();
     addTearDown(restarted.stop);
     await tester.pumpAndSettle();

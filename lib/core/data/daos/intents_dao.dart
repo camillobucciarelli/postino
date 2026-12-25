@@ -51,9 +51,11 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
           final local = await attributes.read(accountId, messageId, attribute);
           // Gone from here (a sync removed it): nothing to change, nothing to replay.
           if (local == null) continue;
-          // Ripristina reaches only the messages in the Cestino: the Cestino shows its whole Conversazione, and a
-          // reply in Inviati or an archived message must stay where it is (#372), unless it asks for them too.
-          if (action is Restore && !action.archivedToo && local != Placement.trash.name) continue;
+          // Posticipa takes only what is in the posta in arrivo (#443).
+          if (action is Snooze && local != Placement.inbox.name) continue;
+          // Ripristina reaches only the messages in the Cestino or in Posticipati: the Cestino shows its whole
+          // Conversazione, and a reply in Inviati or an archived message must stay where it is (#372), unless it asks for them too.
+          if (action is Restore && !action.archivedToo && local == Placement.archive.name) continue;
           final key = _key(accountId, messageId, attribute);
           final existing = await (select(intents)..where(key)).getSingleOrNull();
           final conflict = await (select(
@@ -192,12 +194,13 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
       ).getSingleOrNull() !=
       null;
 
-  /// True when the message has an Etichetta dell'utente: one of the Account's labels (system ones are not there).
+  /// True when the message has an Etichetta dell'utente: one of the Account's labels (system ones are not there),
+  /// or Posticipati (#443), whose label id here is ours: what the user posticipated is organized too.
   Future<bool> hasUserLabel(String accountId, String messageId) async =>
       await customSelect(
-        'SELECT 1 FROM message_labels ml JOIN labels l ON l.account_id = ml.account_id AND l.id = ml.label_id '
-        'WHERE ml.account_id = ?1 AND ml.message_id = ?2 LIMIT 1',
-        variables: [Variable(accountId), Variable(messageId)],
+        'SELECT 1 FROM message_labels ml LEFT JOIN labels l ON l.account_id = ml.account_id AND l.id = ml.label_id '
+        'WHERE ml.account_id = ?1 AND ml.message_id = ?2 AND (l.id IS NOT NULL OR ml.label_id = ?3) LIMIT 1',
+        variables: [Variable(accountId), Variable(messageId), const Variable(snoozedLabelId)],
       ).getSingleOrNull() !=
       null;
 

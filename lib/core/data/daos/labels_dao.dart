@@ -24,18 +24,28 @@ class LabelsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabase
   /// The Account's labels, once.
   Future<List<LabelRow>> all(String accountId) => (select(labels)..where((t) => t.accountId.equals(accountId))).get();
 
-  /// The Account's own Etichette, by name.
+  /// The Account's own Etichette, by name; not Posticipati (#443), which is a place: put on or taken off by hand it
+  /// would leave a Conversazione hidden with no momento di ritorno.
   Stream<List<LabelRow>> watchLabels(String accountId) =>
       (select(labels)
-            ..where((t) => t.accountId.equals(accountId) & t.kind.equalsValue(LabelKind.etichetta))
+            ..where(
+              (t) =>
+                  t.accountId.equals(accountId) &
+                  t.kind.equalsValue(LabelKind.etichetta) &
+                  t.name.lower().equals(snoozedLabelName.toLowerCase()).not(),
+            )
             ..orderBy([(t) => OrderingTerm.asc(t.name)]))
           .watch();
 
   /// Every Account's Etichette of both kinds (the user's folders on IMAP and Microsoft), by name: the drawer's (#311).
-  /// Never a system folder, even one a creation named after it stored.
+  /// Never a system folder, even one a creation named after it stored, nor Posticipati (#443), which has its own voice.
   Stream<List<LabelRow>> watchAll() =>
       (select(labels)
-            ..where((t) => t.id.isNotIn(const [inboxLabelId, draftLabelId, sentLabelId, trashLabelId, spamLabelId]))
+            ..where(
+              (t) =>
+                  t.id.isNotIn(const [inboxLabelId, draftLabelId, sentLabelId, trashLabelId, spamLabelId]) &
+                  t.name.lower().equals(snoozedLabelName.toLowerCase()).not(),
+            )
             ..orderBy([(t) => OrderingTerm.asc(t.name)]))
           .watch();
 

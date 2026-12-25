@@ -1,13 +1,17 @@
 // document_container che inoltra misura e disegno alle callback Dart.
 #include "litehtml_c.h"
 #include "litehtml_export.h"
+#include "text_case.h"
+#include "word_split.h"
 
 #include <litehtml.h>
 
-#include <cctype>
+#include <algorithm>
 #include <cstdlib>
 #include <map>
+#include <set>
 #include <string>
+#include <vector>
 
 using namespace litehtml;
 
@@ -17,14 +21,7 @@ constexpr float kViewportHeight = 800;
 // Lato del segnaposto di un <img> senza src né dimensioni.
 constexpr float kPlaceholder = 24;
 
-// Chrome rende <center> e align=center con `-webkit-center`: centra anche i
-// blocchi figli (tabelle-bottone di MJML) e una <table> non lo eredita (torna a
-// `start`). litehtml usa `text-align:center` semplice. Approssimazione in CSS.
-// ponytail: copre i figli diretti; il vero `-webkit-center` va nel motore.
 constexpr const char *kUserCss =
-    "center table, div[align=center] table { text-align: left; }"
-    "center > table, [align=center] > table { margin-left: auto; "
-    "margin-right: auto; }"
     // Un <img> senza dimensioni dichiarate non esce dalla colonna (1200 px in
     // 360): stretto alle proporzioni, come fanno i client di posta. Con width
     // o height negli attributi resta com'è (spaziatori, layout a pixel).
@@ -54,8 +51,8 @@ lh_border to_border(const border &b) {
 
 class container final : public document_container {
 public:
-  explicit container(const lh_callbacks &cb, float width)
-      : cb_(cb), width(width) {}
+  container(const lh_callbacks &cb, float width, float text_scale)
+      : width(width), cb_(cb), text_scale_(text_scale) {}
 
   float width;
 
@@ -64,7 +61,7 @@ public:
     lh_font_metrics m{};
     auto id = cb_.create_font(d.family.c_str(), d.size, d.weight,
                               d.style == font_style_italic, d.decoration_line,
-                              &m);
+                              d.letter_spacing, &m);
     fm->font_size = d.size;
     fm->height = m.height;
     fm->ascent = m.ascent;
@@ -77,6 +74,28 @@ public:
     fm->sub_shift = d.size / 5;
     fm->super_shift = d.size / 3;
     return uint_ptr(id);
+  }
+
+  float text_scale() const override { return text_scale_; }
+
+  bool word_continues() const override { return continues_; }
+
+  // Oltre agli spazi si va a capo dopo un trattino fra lettere, come nei
+  // browser, e dentro le parole lunghissime (URL): meglio un URL spezzato di
+  // un'email intera rimpicciolita per farcelo stare.
+  void split_text(const char *text,
+                  const std::function<void(const char *)> &on_word,
+                  const std::function<void(const char *)> &on_space) override {
+    document_container::split_text(
+        text,
+        [&](const char *word) {
+          split_word(word, long_word(), [&](const std::string &piece, bool continues) {
+            continues_ = continues;
+            on_word(piece.c_str());
+          });
+          continues_ = false;
+        },
+        on_space);
   }
 
   // ponytail: i font vivono nel documento Dart e muoiono con lui.
@@ -109,9 +128,13 @@ public:
     cb_.fill_rect(&r, &r, radii, to_argb(m.color));
   }
 
-  // Il caricamento lo chiede collect_images, solo per gli <img>: gli sfondi
-  // CSS non si disegnano.
-  void load_image(const char *, const char *, bool) override {}
+  // litehtml la chiama per gli <img> (baseurl nullo: ci pensa collect_images)
+  // e per gli sfondi CSS, a ogni calcolo degli stili.
+  void load_image(const char *src, const char *baseurl, bool) override {
+    if (baseurl == nullptr || *src == 0) return;
+    backgrounds_.emplace(src, size(0, 0));
+    request(src);
+  }
 
   // Dimensione "intrinseca" di un <img> = attributi width/height se entrambi
   // numerici, come il rapporto d'aspetto che il browser ricava dagli attributi
@@ -129,18 +152,25 @@ public:
       float fallback = src.empty() ? kPlaceholder : 0;
       auto added = img_sizes_.emplace(
           src, size(declared ? w : fallback, declared ? h : fallback));
-      if (added.second && !src.empty()) cb_.load_image(src.c_str());
+      if (added.second && !src.empty()) request(src);
     }
     for (auto &child : el->children()) collect_images(child);
   }
 
-  void get_image_size(const char *src, const char *, size &sz) override {
-    auto it = img_sizes_.find(src);
-    sz = it == img_sizes_.end() ? size(0, 0) : it->second;
+  // baseurl nullo: un <img>; altrimenti uno sfondo (dimensioni naturali).
+  void get_image_size(const char *src, const char *baseurl,
+                      size &sz) override {
+    const auto &sizes = baseurl == nullptr ? img_sizes_ : backgrounds_;
+    auto it = sizes.find(src);
+    sz = it == sizes.end() ? size(0, 0) : it->second;
   }
 
   // Dimensione naturale arrivata dal caricamento; true se cambia il layout.
+  // Uno sfondo cambia solo il disegno.
   bool set_image_size(const std::string &src, float w, float h) {
+    // Anche se per ora è solo un <img>: una media query può farne uno sfondo, e
+    // non si richiede due volte.
+    backgrounds_[src] = size(w, h);
     auto it = img_sizes_.find(src);
     if (it == img_sizes_.end()) return false;
     if (it->second.width == w && it->second.height == h) return false;
@@ -148,31 +178,35 @@ public:
     return true;
   }
 
-  // Solo gli <img>; gli sfondi immagine no.
   void draw_image(uint_ptr, const background_layer &layer,
                   const std::string &url, const std::string &) override {
-    if (img_sizes_.count(url) == 0) return;
-    auto r = to_rect(layer.origin_box);
-    float radii[8];
-    to_radii(layer.border_radius, radii);
-    cb_.draw_image(url.c_str(), &r, radii);
+    auto bg = backgrounds_.find(url);
+    // Lo sfondo CSS ripete o ha un'origine diversa dal bordo; quello di un
+    // <img> (el_image::draw) no. Finché non è caricato resta il colore sotto.
+    if (img_sizes_.count(url) == 0 &&
+        (bg == backgrounds_.end() || bg->second.width <= 0)) {
+      return;
+    }
+    auto l = to_layer(layer);
+    cb_.draw_image(url.c_str(), &l);
   }
 
   void draw_solid_fill(uint_ptr, const background_layer &layer,
                        const web_color &color) override {
     fill(layer, color);
   }
-  // ponytail: gradienti = primo colore; Canvas.drawRect con Gradient se serve.
   void draw_linear_gradient(
       uint_ptr, const background_layer &layer,
       const background_layer::linear_gradient &g) override {
-    if (!g.color_points.empty()) fill(layer, g.color_points.front().color);
+    gradient(layer, g, {0, g.start.x, g.start.y, g.end.x, g.end.y});
   }
   void draw_radial_gradient(
       uint_ptr, const background_layer &layer,
       const background_layer::radial_gradient &g) override {
-    if (!g.color_points.empty()) fill(layer, g.color_points.front().color);
+    gradient(layer, g,
+             {1, g.position.x, g.position.y, g.radius.x, g.radius.y});
   }
+  // ponytail: conico = primo colore; nelle email non se ne vedono.
   void draw_conic_gradient(uint_ptr, const background_layer &layer,
                            const background_layer::conic_gradient &g) override {
     if (!g.color_points.empty()) fill(layer, g.color_points.front().color);
@@ -193,14 +227,13 @@ public:
   void on_mouse_event(const element::ptr &, mouse_event) override {}
   void set_cursor(const char *) override {}
 
-  // ponytail: solo ASCII; per Unicode serve una callback Dart.
   void transform_text(string &text, text_transform tt) override {
     if (tt == text_transform_uppercase) {
-      for (auto &c : text) c = char(std::toupper((unsigned char)c));
+      text = map_case(text, true, false);
     } else if (tt == text_transform_lowercase) {
-      for (auto &c : text) c = char(std::tolower((unsigned char)c));
-    } else if (tt == text_transform_capitalize && !text.empty()) {
-      text[0] = char(std::toupper((unsigned char)text[0]));
+      text = map_case(text, false, false);
+    } else if (tt == text_transform_capitalize) {
+      text = map_case(text, true, true);
     }
   }
 
@@ -242,6 +275,49 @@ public:
   }
 
 private:
+  void request(const std::string &src) {
+    if (requested_.insert(src).second) cb_.load_image(src.c_str());
+  }
+
+  // Con il testo ingrandito anche una parola normale può superare la colonna: si
+  // spezza prima, o la riduzione in scala annullerebbe l'ingrandimento.
+  size_t long_word() const {
+    if (text_scale_ <= 1) return kLongWord;
+    return std::max<size_t>(size_t(kLongWord / (text_scale_ * text_scale_)), 8);
+  }
+  static constexpr size_t kLongWord = 32;
+
+  static lh_layer to_layer(const background_layer &layer) {
+    lh_layer l{to_rect(layer.origin_box), to_rect(layer.clip_box),
+               to_rect(layer.border_box), {}, 0};
+    to_radii(layer.border_radius, l.radii);
+    if (layer.repeat == background_repeat_repeat ||
+        layer.repeat == background_repeat_repeat_x) {
+      l.repeat |= LH_REPEAT_X;
+    }
+    if (layer.repeat == background_repeat_repeat ||
+        layer.repeat == background_repeat_repeat_y) {
+      l.repeat |= LH_REPEAT_Y;
+    }
+    return l;
+  }
+
+  void gradient(const background_layer &layer,
+                const background_layer::gradient_base &g, lh_gradient out) {
+    std::vector<float> offsets;
+    std::vector<uint32_t> colors;
+    for (const auto &p : g.color_points) {
+      offsets.push_back(p.offset);
+      colors.push_back(to_argb(p.color));
+    }
+    if (offsets.empty()) return;
+    out.count = int32_t(offsets.size());
+    out.offsets = offsets.data();
+    out.colors = colors.data();
+    auto l = to_layer(layer);
+    cb_.draw_gradient(&out, &l);
+  }
+
   void fill(const background_layer &layer, const web_color &color) {
     auto r = to_rect(layer.border_box);
     auto clip = to_rect(layer.clip_box);
@@ -251,7 +327,11 @@ private:
   }
 
   lh_callbacks cb_;
+  float text_scale_;
+  bool continues_ = false;
   std::map<std::string, size> img_sizes_;
+  std::map<std::string, size> backgrounds_;
+  std::set<std::string> requested_;
 };
 
 } // namespace
@@ -264,12 +344,12 @@ struct lh_doc {
 };
 
 lh_doc *lh_create(const char *html, size_t length, float width,
-                  const lh_callbacks *cb, int32_t *status) {
+                  float text_scale, const lh_callbacks *cb, int32_t *status) {
   if (length > LH_MAX_HTML_BYTES) {
     *status = LH_TOO_LARGE;
     return nullptr;
   }
-  auto *d = new lh_doc{container(*cb, width), nullptr};
+  auto *d = new lh_doc{container(*cb, width, text_scale), nullptr};
   try {
     d->doc = document::createFromString(
         estring(std::string(html, length), encoding::utf_8), &d->cont,
@@ -291,20 +371,23 @@ lh_doc *lh_create(const char *html, size_t length, float width,
   return d;
 }
 
-float lh_render(lh_doc *d, float width) {
+float lh_render(lh_doc *d, float width, float media_width,
+                float image_width) {
   if (d->failed) return -1;
   try {
-    if (d->cont.width != width) {
-      d->cont.width = width;
+    if (d->cont.width != media_width) {
+      d->cont.width = media_width;
       d->doc->media_changed();
     }
-    d->doc->render(width);
+    d->doc->render(width, render_all, image_width);
     return d->doc->height();
   } catch (...) {
     d->failed = true;
     return -1;
   }
 }
+
+float lh_content_width(lh_doc *d) { return d->failed ? 0 : d->doc->width(); }
 
 void lh_draw(lh_doc *d) {
   if (d->failed) return;

@@ -17,7 +17,8 @@ class ImapFolderSync(final ImapSession _session) {
   /// Messages per FETCH.
   static const _page = 50;
 
-  /// The messages of [folder] whose INTERNALDATE is on or after [since], newest first, a page at a time.
+  /// The messages of [folder] whose INTERNALDATE is on or after [since], newest first, a page at a time. All of
+  /// Posticipati (#443): one older than the window must be here to come back.
   Future<FolderDelta> window(ImapClient c, ImapFolder folder, DateTime since, {FolderPage? onPage}) async {
     final box = await selectFolder(c, folder.path, condstore: _session.condstore);
     return _window(c, folder, box, since, onPage: onPage);
@@ -31,7 +32,7 @@ class ImapFolderSync(final ImapSession _session) {
     FolderPage? onPage,
   }) async {
     final uidValidity = box.uidValidity ?? 0;
-    final uids = (await search(c, 'SINCE ${imapDate(since)}'))..sort((a, b) => b - a);
+    final uids = (await search(c, folder.isSnoozed ? 'ALL' : 'SINCE ${imapDate(since)}'))..sort((a, b) => b - a);
     final messages = <ImapParsed>[];
     for (var i = 0; i < uids.length; i += _page) {
       final page = await _fetch(c, folder, uidValidity, uids.skip(i).take(_page).toList(), bodies: true);

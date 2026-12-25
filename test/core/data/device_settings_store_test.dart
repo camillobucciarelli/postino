@@ -68,7 +68,7 @@ void main() {
   });
 
   test('an unknown Azione delle notifiche reads as the default of its place', () async {
-    await db.deviceSettingsDao.write('notification_action_first', 'snooze');
+    await db.deviceSettingsDao.write('notification_action_first', 'forward');
     expect((await store.notificationActions()).first, NotificationAction.archive);
   });
 }

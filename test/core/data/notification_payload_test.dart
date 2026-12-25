@@ -31,13 +31,13 @@ void main() {
       action: NotificationAction.star,
     ));
     expect(decodePayload(arguments), isNull, reason: 'not a tap on the notification');
-    expect(decodeAction('["a1","t-a","snooze"]', null), isNull);
+    expect(decodeAction('["a1","t-a","forward"]', null), isNull);
   });
 
   test('no button, an unknown one or a summary: no Azione', () {
     expect(decodeAction('["a1","t-a"]', null), isNull);
     expect(decodeAction('["a1","t-a"]', ''), isNull);
-    expect(decodeAction('["a1","t-a"]', 'snooze'), isNull);
+    expect(decodeAction('["a1","t-a"]', 'forward'), isNull);
     expect(decodeAction('["a1"]', 'archive'), isNull);
   });
 

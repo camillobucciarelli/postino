@@ -422,40 +422,42 @@ void main() {
     expect(reads.last, const MarkRead());
   });
 
-  _onMac(
-    'at 900 with the sidebar expanded the header keeps its room: Etichette, letto and Stella leave first for «Altre '
-    'azioni»; Rispondi, Archivia and Elimina stay',
-    (tester) async {
-      await _start(tester, width: 900, sidebarExpanded: true);
-      await _tap(tester, _row('o1'));
-      expect(tester.takeException(), isNull);
-      for (final label in ['Archivia', 'Elimina', 'Rispondi']) {
-        expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
-      }
-      expect(find.bySemanticsLabel('Etichette'), findsNothing);
+  _onMac('at 900 with the sidebar expanded the header keeps its room: Etichette, letto, Stella and Posticipa leave first for «Altre '
+      'azioni»; Rispondi, Archivia and Elimina stay', (tester) async {
+    await _start(tester, width: 900, sidebarExpanded: true);
+    await _tap(tester, _row('o1'));
+    expect(tester.takeException(), isNull);
+    for (final label in ['Archivia', 'Elimina', 'Rispondi']) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+    }
+    expect(find.bySemanticsLabel('Etichette'), findsNothing);
 
-      await _tap(tester, find.byTooltip('Altre azioni'));
-      final menu = [
-        for (final e in find.byType(MenuItemButton).evaluate()) ((e.widget as MenuItemButton).child! as Text).data,
-      ];
-      expect(menu.take(3), ['Aggiungi Stella', 'Segna come non letto', 'Etichette']);
-      expect(menu, isNot(contains('Rispondi')));
-      // The first item has the focus: Invio picks it.
-      await _key(tester, LogicalKeyboardKey.enter);
-      expect(_tile(tester, 'o1').starred, isTrue);
+    await _tap(tester, find.byTooltip('Altre azioni'));
+    final menu = [
+      for (final e in find.byType(MenuItemButton).evaluate()) ((e.widget as MenuItemButton).child! as Text).data,
+    ];
+    expect(menu.take(4), ['Posticipa', 'Aggiungi Stella', 'Segna come non letto', 'Etichette']);
+    expect(menu, isNot(contains('Rispondi')));
+    // The first item has the focus: Invio picks it. Posticipa opens its picker, anchored to the bar.
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.byType(PostinoSnoozePicker), findsOneWidget);
+    await _escape(tester);
+    expect(find.byType(PostinoSnoozePicker), findsNothing);
+    await _tap(tester, find.byTooltip('Altre azioni'));
+    await _tap(tester, find.widgetWithText(MenuItemButton, 'Aggiungi Stella'));
+    expect(_tile(tester, 'o1').starred, isTrue);
 
-      // Etichette from the menu opens the picker, anchored to the bar.
-      await _tap(tester, find.byTooltip('Altre azioni'));
-      await _tap(tester, find.widgetWithText(MenuItemButton, 'Etichette'));
-      expect(find.widgetWithText(PostinoCheckboxTile, 'Fatture'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+    // Etichette from the menu opens the picker, anchored to the bar.
+    await _tap(tester, find.byTooltip('Altre azioni'));
+    await _tap(tester, find.widgetWithText(MenuItemButton, 'Etichette'));
+    expect(find.widgetWithText(PostinoCheckboxTile, 'Fatture'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
-      // Esc: the focus goes back to «Altre azioni», the Etichette button is not there.
-      await _escape(tester);
-      final more = find.byWidgetPredicate((w) => w is PostinoIconButton && w.label == 'Altre azioni');
-      expect(tester.widget<PostinoIconButton>(more).focusNode!.hasPrimaryFocus, isTrue);
-    },
-  );
+    // Esc: the focus goes back to «Altre azioni», the Etichette button is not there.
+    await _escape(tester);
+    final more = find.byWidgetPredicate((w) => w is PostinoIconButton && w.label == 'Altre azioni');
+    expect(tester.widget<PostinoIconButton>(more).focusNode!.hasPrimaryFocus, isTrue);
+  });
 
   _onMac('in Inviati Archivia never moves to a queued send: none left, the Conversazione closes and the send stays', (
     tester,

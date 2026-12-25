@@ -1,10 +1,11 @@
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:pointycastle/export.dart';
 
-/// The two halves of the cache key (#34): AES-256 for the content, HMAC-SHA256 for the tag.
+/// The two halves of the attachments' key (#34): AES-256 for the content, HMAC-SHA256 for the tag.
 typedef AttachmentKeys = ({Uint8List enc, Uint8List mac});
 
 const _ivLength = 16;
@@ -51,6 +52,13 @@ Uint8List? decryptAttachment(Uint8List sealed, AttachmentKeys keys) {
   if (diff != 0) return null;
   return _ctr(keys.enc, Uint8List.sublistView(body, 0, _ivLength), Uint8List.sublistView(body, _ivLength));
 }
+
+/// [encryptAttachment] or [decryptAttachment], in a background isolate past 1 MB: pure Dart AES would stall the UI.
+Future<Uint8List?> cryptAttachment(
+  Uint8List? Function(Uint8List, AttachmentKeys) op,
+  Uint8List data,
+  AttachmentKeys keys,
+) async => data.length > 1 << 20 ? Isolate.run(() => op(data, keys)) : op(data, keys);
 
 Uint8List _ctr(Uint8List key, Uint8List iv, Uint8List data) =>
     (CTRStreamCipher(AESEngine())..init(true, ParametersWithIV(KeyParameter(key), iv))).process(data);

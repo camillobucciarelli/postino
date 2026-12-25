@@ -47,7 +47,7 @@ SCRIVI SENZA FRETTA
 Rispondi, rispondi a tutti e inoltra con la citazione del messaggio originale. Le Bozze sono salvate sul Provider, quindi le ritrovi anche in un altro client. Dopo Invia hai un attimo per annullare l'invio; se sei offline, il messaggio resta in coda e parte da solo al ritorno della rete.
 
 IMPOSTAZIONI SU TUTTI I DISPOSITIVI
-Se lo attivi, Postino tiene allineati tra i tuoi dispositivi gli Account collegati, i colori, le Azioni a scorrimento e le Etichette automatiche, in un file cifrato nello spazio riservato all'app del tuo Google Drive. La chiave resta sui tuoi dispositivi: un dispositivo nuovo si abbina inquadrando un QR o digitando un codice. Mai la posta.
+Se lo attivi, Postino tiene allineati tra i tuoi dispositivi gli Account collegati, i colori, le Azioni a scorrimento e le Etichette automatiche, in un file cifrato nello spazio riservato all'app del tuo Google Drive: va bene qualsiasi account Google, anche senza Gmail in Postino. La chiave resta sui tuoi dispositivi: un dispositivo nuovo si abbina inquadrando un QR o digitando un codice. Mai la posta.
 
 SE QUALCOSA NON VA
 «Segnala un problema» prepara un'email con il log degli errori: la rileggi e decidi tu se inviarla. Postino non invia nulla da solo.

@@ -48,7 +48,8 @@ final class const UnexpectedFailure(
   String toString() => 'UnexpectedFailure($error)';
 }
 
-/// The Provider no longer accepts the Account's credentials: the Account becomes Da ricollegare.
+/// The Provider no longer accepts the Account's credentials: the Account becomes Da ricollegare. From the Spazio di
+/// sincronizzazione, its service refuses the token: the space must be connected again, no Account is touched (ADR 0026).
 final class const AuthFailure({
   /// Why the Provider refused, for the error log (#353): never tokens, addresses nor the Provider's free text.
   final String? reason,
@@ -169,8 +170,7 @@ final class const WrongAccountFailure(
 }
 
 /// Drive refused the file of the Impostazioni di Postino for lack of the `drive.appdata` scope, or the user did
-/// not grant it at the incremental consent: only that consent fixes it. Not an [AuthFailure]: the Account's mail still works and it never becomes
-/// Da ricollegare.
+/// not grant it at the consent: only connecting the Spazio di sincronizzazione again fixes it (ADR 0026).
 final class const DriveScopeFailure() extends Failure {
   /// Crea il fallimento.
   this;
@@ -240,7 +240,7 @@ final class const SyncKeyInvalidFailure() extends Failure {
 }
 
 /// The codice di abbinamento is malformed or does not open the file: a typo, or the code of a device that syncs on
-/// another Account di sincronizzazione (ADR 0019). Nothing was saved.
+/// another Spazio di sincronizzazione (ADR 0019, 0026). Nothing was saved.
 final class const PairingCodeFailure() extends Failure {
   /// Crea il fallimento.
   this;

@@ -16,7 +16,7 @@ import 'package:postino/core/domain/mail_sync.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_repository.dart';
-import 'package:postino/core/domain/settings_sync_account_use_case.dart';
+import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/main.dart';
 
 import '../../support/fake_mail_provider.dart';
@@ -237,18 +237,17 @@ void main() {
     expect(await h.keychain.read('oauth:$_ada'), contains('refresh-token-2'));
   });
 
-  test('a Drive consent that ends after the removal writes no tokens and chooses nothing', () async {
+  test('a consent for the Regole that ends after the removal writes no tokens', () async {
     final page = Completer<void>();
     h.consent.gate = page.future;
-    final choosing = getIt<SettingsSyncAccountUseCase>().choose(_ada);
+    final granting = accounts.grantRulesAccess(_ada);
     await pumpEventQueue();
 
     await accounts.remove(_ada);
     page.complete();
 
-    expect(await choosing, isA<Err<void>>());
+    expect(await granting, isA<Err<void>>());
     expect(await h.keychain.read('oauth:$_ada'), isNull);
-    expect(await getIt<SettingsRepository>().settingsSyncAccount(), isNull);
   });
 
   test('the attachment cache and its copies are emptied; a download still running is not cached', () async {
@@ -389,13 +388,9 @@ void main() {
       ..failure = null
       ..deleteFailure = Exception('denied');
     await accounts.connectWithPassword('ada@icloud.com', 'app-password-1');
-    final settings = getIt<SettingsRepository>();
-    await settings.setSettingsSyncAccount('icloud:ada@icloud.com');
-
     await accounts.remove('icloud:ada@icloud.com');
 
     expect(await getIt<MailStore>().accounts(), isEmpty);
-    expect(await settings.settingsSyncAccount(), isNull);
   });
 
   test('a Gmail Account removed sends nothing to Google: the grant is for every device, not this one (#353)', () async {
@@ -406,14 +401,21 @@ void main() {
     expect(await h.keychain.read('oauth:$_ada'), isNull);
   });
 
-  test('the Impostazioni di Postino stop syncing on the removed Account', () async {
-    final settings = getIt<SettingsRepository>();
-    await settings.setSettingsSyncAccount(_ada);
+  test(
+    'the sync stays on, with its own token, even in a space on the address of the removed Account (ADR 0026)',
+    () async {
+      final settings = getIt<SettingsRepository>();
+      const space = SyncSpace(SyncService.drive, 'ada@gmail.com');
+      await h.keychain.write('oauth:${space.id}', '{}');
+      await settings.setSyncSpace(space);
 
-    await accounts.remove(_ada);
+      await accounts.remove(_ada);
 
-    expect(await settings.settingsSyncAccount(), isNull);
-  });
+      expect(await settings.syncSpace(), space);
+      expect(await h.keychain.read('oauth:${space.id}'), '{}');
+      expect(await h.keychain.read('oauth:$_ada'), isNull);
+    },
+  );
 
   test('an IMAP Account loses its password in the keychain', () async {
     await accounts.connectWithPassword('ada@icloud.com', 'app-password-1');

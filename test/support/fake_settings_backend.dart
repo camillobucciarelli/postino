@@ -6,11 +6,15 @@ import 'package:postino/core/data/sync/sync_key.dart';
 import 'package:postino/core/data/sync/sync_key_store.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_backend.dart';
+import 'package:postino/core/domain/sync_space.dart';
 
 import 'fake_platform.dart';
 
 /// The Chiave di sincronizzazione the devices of a test share: paired.
 final testSyncKey = SyncKey.random();
+
+/// The Spazio di sincronizzazione of a test: on no Account's address, as it needs none.
+const testSpace = SyncSpace(SyncService.drive, 'sync@gmail.com');
 
 /// A device's keychain with [key] in it, as pairing leaves it; none with [key] null.
 SyncKeyStore keysWith(SyncKey? key, [FakeSecureStore? keychain]) {

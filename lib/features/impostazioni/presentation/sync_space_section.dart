@@ -5,68 +5,101 @@ import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
-import '../../../core/domain/account.dart';
 import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/settings_repository.dart';
-import '../../../core/domain/settings_sync_account_use_case.dart';
 import '../../../core/domain/settings_sync_control.dart';
+import '../../../core/domain/sync_space.dart';
+import '../../../core/domain/sync_space_repository.dart';
 import '../../../core/domain/sync_status.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'pairing_code_view.dart';
 import 'pairing_entry_dialog.dart';
-import 'sync_account_chooser.dart';
+import 'sync_space_chooser.dart';
 
-/// The «Sincronizza su…» group (ADR 0016): the entry with the current choice, what it does, and the progress or
-/// the error of the incremental consent to Drive, else the last cycle's outcome (#317): when it went through, or
-/// why it failed with «Riprova». It offers the Accounts that can keep the file, and shows nothing without one. With an
-/// Account chosen, the Abbinamento (ADR 0019): «Abbina un altro dispositivo» on a device that reads the file, the
-/// request to pair this one with «Inserisci il codice» when it does not (Non abbinato, Chiave non più valida), and
-/// «Rigenera la chiave» after a confirmation.
-class const SyncAccountSection({super.key}) extends StatefulWidget {
+/// The «Sincronizza su…» group (ADR 0026): the entry with the active Spazio di sincronizzazione, what it does, and the
+/// progress or the error of connecting it, else the last cycle's outcome (#317): when it went through, the request to
+/// connect the space again when the service refuses its token, or why it failed with «Riprova». With a space, the
+/// Abbinamento (ADR 0019): «Abbina un altro dispositivo» on a device that reads the file, the request to pair this one
+/// with «Inserisci il codice» when it does not (Non abbinato, Chiave non più valida), and «Rigenera la chiave» after a
+/// confirmation.
+class const SyncSpaceSection({super.key}) extends StatefulWidget {
   @override
-  State<SyncAccountSection> createState() => _SyncAccountSectionState();
+  State<SyncSpaceSection> createState() => _SyncSpaceSectionState();
 }
 
-class _SyncAccountSectionState() extends State<SyncAccountSection> {
-  late final _current = streamSignal(() => GetIt.I<SettingsRepository>().watchSettingsSyncAccount());
-  late final _hosts = streamSignal(() => GetIt.I<SettingsSyncAccountUseCase>().watchHosts());
+class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
+  late final _current = streamSignal(() => GetIt.I<SettingsRepository>().watchSyncSpace());
   late final _outcome = streamSignal(() => GetIt.I<SettingsSyncControl>().watchStatus());
   var _busy = false;
-  Failure? _failure;
+
+  /// Why connecting the space failed, or disconnecting it.
+  String? _error;
 
   @override
   void dispose() {
     _current.dispose();
-    _hosts.dispose();
     _outcome.dispose();
     super.dispose();
   }
 
-  List<Account> get _hostList => _hosts.value.value ?? const [];
-
   Future<void> _open() async {
     if (_busy) return;
-    final choice = await showSyncAccountChooser(context, _hostList, _current.value.value);
+    final choice = await showSyncSpaceChooser(context, _current.value.value?.service);
     if (choice == null || !mounted) return;
+    await switch (choice.service) {
+      SyncService.drive => _connect(),
+      null => _disconnect(),
+    };
+  }
+
+  /// The active space picked again too: it connects it again, or moves to another account of it.
+  Future<void> _connect() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
-      _failure = null;
+      _error = null;
     });
-    final result = await GetIt.I<SettingsSyncAccountUseCase>().choose(choice.accountId);
+    final result = await GetIt.I<SyncSpaceRepository>().connectDrive(confirmChange: _confirmChange);
     if (!mounted) return;
     setState(() {
       _busy = false;
-      // Backing out of Google's page is not an error.
-      _failure = switch (result) {
-        Err(:final failure) when failure is! CancelledFailure => failure,
-        _ => null,
+      _error = switch (result) {
+        // Backing out of Google's page, or of the change, is not an error.
+        Err(failure: CancelledFailure()) || Ok() => null,
+        Err(:final failure) => _connectError(failure),
       };
     });
-    // Picking the same Account again (the fix of a missing scope) changes no setting, so no cycle would start.
-    if (result is Ok && choice.accountId != null) unawaited(GetIt.I<SettingsSyncControl>().syncNow());
+    // Connecting the same space again changes no setting, so no cycle would start.
+    if (result is Ok) unawaited(GetIt.I<SettingsSyncControl>().syncNow());
   }
+
+  Future<void> _disconnect() async {
+    final result = await GetIt.I<SyncSpaceRepository>().disconnect();
+    if (!mounted) return;
+    setState(() => _error = result is Err ? context.t.impostazioni.syncDisconnectFailed : null);
+  }
+
+  Future<bool> _confirmChange(SyncSpace from, SyncSpace to) async {
+    // The section gone while the user was on Google's page: nobody can answer.
+    if (!mounted) return false;
+    final t = context.t.impostazioni;
+    // Google has answered: while the dialog asks, nothing is in progress behind it.
+    setState(() => _busy = false);
+    final confirmed = await showPostinoConfirmDialog(
+      context,
+      title: t.syncChangeTitle,
+      message: t.syncChangeMessage(from: _name(from), to: _name(to)),
+      note: t.syncChangeNote,
+      confirmLabel: t.syncChangeConfirm,
+      cancelLabel: t.syncCancel,
+    );
+    if (confirmed && mounted) setState(() => _busy = true);
+    return confirmed;
+  }
+
+  String _name(SyncSpace space) => '${syncServiceName(context, space.service)} · ${space.address}';
 
   Future<void> _regenerate() async {
     final t = context.t.impostazioni;
@@ -82,23 +115,16 @@ class _SyncAccountSectionState() extends State<SyncAccountSection> {
     // Its outcome goes on the board as a cycle's; offline it never starts one, so it is said here.
     final result = await GetIt.I<SettingsSyncControl>().regenerateKey();
     if (!mounted) return;
-    if (result case Err(failure: final OfflineFailure f)) setState(() => _failure = f);
+    if (result case Err(failure: OfflineFailure())) setState(() => _error = context.t.impostazioni.syncOffline);
   }
 
-  String _error(Failure failure) {
+  String _connectError(Failure failure) {
     final t = context.t.impostazioni;
     return switch (failure) {
-      DriveScopeFailure() || MissingPermissionFailure() => t.syncDenied,
-      WrongAccountFailure(:final expected) => t.syncWrongAccount(address: expected),
+      DriveScopeFailure() => t.syncDenied,
       OfflineFailure() => t.syncOffline,
       _ => t.syncFailed,
     };
-  }
-
-  /// Why the last cycle failed: what to do for a missing scope, otherwise the reason as it is, to be copied.
-  String _reason(Failure failure) {
-    final t = context.t.impostazioni;
-    return failure is DriveScopeFailure ? t.syncCycleScope : t.syncCycleReason(reason: '$failure');
   }
 
   /// When the last cycle went through: the time today, the date before.
@@ -116,25 +142,23 @@ class _SyncAccountSectionState() extends State<SyncAccountSection> {
   Widget build(BuildContext context) => SignalBuilder(
     builder: (context) {
       final t = context.t.impostazioni;
-      final id = _current.value.value;
-      final address = _hostList.where((a) => a.id == id).firstOrNull?.address;
-      if (_hostList.isEmpty) return const SizedBox.shrink();
-      final status = id == null ? null : _outcome.value.value?[id];
-      final consent = switch ((_busy, _failure)) {
+      final space = _current.value.value;
+      final status = space == null ? null : _outcome.value.value?[space.id];
+      final consent = switch ((_busy, _error)) {
         (true, _) => PostinoBanner(
           key: const ValueKey('sync-busy'),
           tone: PostinoBannerTone.info,
           title: t.syncBusy,
           leading: PostinoSpinner(label: t.syncBusy),
         ),
-        (false, final f?) => PostinoBanner(
+        (false, final error?) => PostinoBanner(
           key: const ValueKey('sync-error'),
           tone: PostinoBannerTone.danger,
-          title: _error(f),
+          title: error,
         ),
         _ => null,
       };
-      // Under the consent's banner, never hidden by it: the Account chosen still syncs (#317).
+      // Under the consent's banner, never hidden by it: the active space still syncs (#317).
       final locked = status?.failure is SyncNotPairedFailure || status?.failure is SyncKeyInvalidFailure;
       final Widget? outcome = switch (status) {
         // Not a failure to retry: this device must be paired (ADR 0019).
@@ -146,12 +170,21 @@ class _SyncAccountSectionState() extends State<SyncAccountSection> {
           actionLabel: t.syncPairEnter,
           onAction: () => unawaited(showPairingEntry(context)),
         ),
+        // Riprova would fail the same way: only a new consent gives the space a token that works (ADR 0026).
+        SyncStatus(failure: AuthFailure() || DriveScopeFailure()) => PostinoBanner(
+          key: const ValueKey('settings-sync-reconnect'),
+          tone: PostinoBannerTone.warning,
+          title: t.syncReconnectTitle,
+          message: t.syncReconnectBody,
+          actionLabel: t.syncReconnect,
+          onAction: () => unawaited(_connect()),
+        ),
         // A live region: the screen reader says it as it comes.
         SyncStatus(failure: final f?) && final s when s.failed => PostinoBanner(
           key: const ValueKey('settings-sync-error'),
           tone: PostinoBannerTone.danger,
           title: t.syncCycleFailed,
-          message: _reason(f),
+          message: t.syncCycleReason(reason: '$f'),
           actionLabel: context.t.syncStatus.retry,
           onAction: () => unawaited(GetIt.I<SettingsSyncControl>().syncNow()),
         ),
@@ -166,19 +199,19 @@ class _SyncAccountSectionState() extends State<SyncAccountSection> {
         title: t.syncSection,
         children: [
           PostinoSettingsItem(
-            key: const ValueKey('settings-sync-account'),
+            key: const ValueKey('settings-sync-space'),
             title: t.syncTitle,
-            subtitle: address ?? t.syncNone,
+            subtitle: space == null ? t.syncNone : _name(space),
             onTap: () => unawaited(_open()),
           ),
-          if (id != null && !locked)
+          if (space != null && !locked)
             PostinoSettingsItem(
               key: const ValueKey('settings-sync-pair-other'),
               title: t.syncPairOther,
               subtitle: t.syncPairOtherSubtitle,
               onTap: () => unawaited(showPairingCode(context)),
             ),
-          if (id != null)
+          if (space != null)
             PostinoSettingsItem(
               key: const ValueKey('settings-sync-regenerate'),
               title: t.syncRegenerate,

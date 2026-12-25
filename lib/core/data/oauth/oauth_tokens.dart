@@ -18,11 +18,11 @@ class const OAuthTokens({
   OAuthTokens.of(OAuthGrant g)
     : this(access: g.accessToken, refresh: g.refreshToken, expiresAt: g.expiresAt, scopes: g.scopes);
 
-  /// The keychain item of [accountId].
-  static String keychainKey(String accountId) => 'oauth:$accountId';
+  /// The keychain item of [ownerId]: an Account, or a Spazio di sincronizzazione (ADR 0026).
+  static String keychainKey(String ownerId) => 'oauth:$ownerId';
 
-  static Future<OAuthTokens?> read(SecureStore keychain, String accountId) async {
-    final raw = await keychain.read(keychainKey(accountId));
+  static Future<OAuthTokens?> read(SecureStore keychain, String ownerId) async {
+    final raw = await keychain.read(keychainKey(ownerId));
     if (raw == null) return null;
     final j = jsonDecode(raw) as Map<String, dynamic>;
     return OAuthTokens(
@@ -34,11 +34,11 @@ class const OAuthTokens({
     );
   }
 
-  /// Forgets the tokens of [accountId]: the Account was removed.
-  static Future<void> delete(SecureStore keychain, String accountId) => keychain.delete(keychainKey(accountId));
+  /// Forgets the tokens of [ownerId]: the Account was removed, or the space disconnected.
+  static Future<void> delete(SecureStore keychain, String ownerId) => keychain.delete(keychainKey(ownerId));
 
-  Future<void> write(SecureStore keychain, String accountId) => keychain.write(
-    keychainKey(accountId),
+  Future<void> write(SecureStore keychain, String ownerId) => keychain.write(
+    keychainKey(ownerId),
     jsonEncode({
       'access': access,
       'refresh': refresh,

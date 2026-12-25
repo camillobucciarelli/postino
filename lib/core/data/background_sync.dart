@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
 import 'sync/sync_owner.dart';
+import 'sync/sync_space_migration.dart';
 import 'sync_engine.dart';
 
 /// The background sync (#212), once the isolate has wired the app's DI (`sendOutboxDispatcher` in main.dart): Android's
@@ -17,10 +18,16 @@ Future<bool> runSyncTask({Duration? answerWithin, Duration? budget}) => _running
 /// What the task uses of the ~30 s iOS gives a BGAppRefreshTask, leaving the rest to end it before it expires.
 const iosBudget = Duration(seconds: 25);
 
+/// A keychain that never answers must not take the budget of the mail.
+const _migrationWithin = Duration(seconds: 5);
+
 Future<bool> _run(Duration? answerWithin, Duration? budget) async {
   final claim = answerWithin == null ? SyncOwner() : SyncOwner(answerWithin: answerWithin);
   Future<void> work() async {
     if (!await claim.tryClaim()) return;
+    // After an update the app may not have run yet: without its space the momenti of the other devices are not read
+    // (ADR 0026). The app itself tries again; here the mail waits no longer than this.
+    await GetIt.I<SyncSpaceMigration>().attempt().timeout(_migrationWithin, onTimeout: () => false);
     await GetIt.I<SyncEngine>().syncInBackground(budget: budget);
   }
 

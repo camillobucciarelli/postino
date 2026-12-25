@@ -29,7 +29,7 @@ void main() {
   for (final kind in ['gmail', 'icloud']) {
     test('A connects a new $kind Account with the sync on: running B gets it from the triggers alone', () async {
       final file = FakeSettingsBackend();
-      // Device A: the app in the DI, ada connected and chosen as the sync Account, SettingsSync started as main.dart.
+      // Device A: the app in the DI, ada connected and the space chosen, SettingsSync started as main.dart.
       final h = await Harness.create();
       await getIt.unregister<SettingsSync>();
       getIt.registerLazySingleton<SettingsSync>(
@@ -46,17 +46,17 @@ void main() {
       );
       h.providerFor('gmail:ada@gmail.com');
       await getIt<AccountsRepository>().connectGmail();
-      await getIt<SettingsRepository>().setSettingsSyncAccount('gmail:ada@gmail.com');
+      await getIt<SettingsRepository>().setSyncSpace(testSpace);
       getIt<SettingsSync>().start();
       addTearDown(() => getIt<SettingsSync>().stop());
       await settle(h, Duration.zero);
 
-      // Device B: its own database on the same file and clock, sync on the same Account, started as main.dart.
+      // Device B: its own database on the same file and clock, sync in the same space, started as main.dart.
       final bDb = PostinoDatabase.inMemory();
       final bSettings = DeviceSettingsStore(bDb);
       final bKeychain = FakeSecureStore();
       final bLock = AccountsLock();
-      await bSettings.setSettingsSyncAccount('gmail:ada@gmail.com');
+      await bSettings.setSyncSpace(testSpace);
       final bSync = SettingsSync(
         bDb,
         bSettings,
@@ -67,8 +67,7 @@ void main() {
         bLock,
         backendFor: (_) => file,
       )..start();
-      final bMirror = AccountsSettingsMirror(bDb, MailStore(bDb), bKeychain, bSettings, bLock, FakeAttachments())
-        ..start();
+      final bMirror = AccountsSettingsMirror(bDb, MailStore(bDb), bKeychain, bLock, FakeAttachments())..start();
       addTearDown(() async {
         await bMirror.stop();
         await bSync.stop();

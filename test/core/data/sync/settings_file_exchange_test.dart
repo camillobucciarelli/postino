@@ -226,7 +226,7 @@ void main() {
   /// The sync of [b] with [drive], on.
   Future<SettingsSync> syncOn(FakeSettingsBackend drive) async {
     final settings = DeviceSettingsStore(b);
-    await settings.setSettingsSyncAccount('a1');
+    await settings.setSyncSpace(testSpace);
     return SettingsSync(
       b,
       settings,

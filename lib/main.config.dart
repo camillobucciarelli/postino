@@ -54,6 +54,8 @@ import 'package:postino/core/data/sync/notification_cleanup.dart' as _i555;
 import 'package:postino/core/data/sync/periodic_schedule.dart' as _i190;
 import 'package:postino/core/data/sync/settings_file_exchange.dart' as _i833;
 import 'package:postino/core/data/sync/sync_key_store.dart' as _i167;
+import 'package:postino/core/data/sync/sync_space_migration.dart' as _i738;
+import 'package:postino/core/data/sync/sync_space_service.dart' as _i186;
 import 'package:postino/core/data/sync_engine.dart' as _i893;
 import 'package:postino/core/data/trusted_senders_store.dart' as _i412;
 import 'package:postino/core/domain/accounts_repository.dart' as _i382;
@@ -93,11 +95,10 @@ import 'package:postino/core/domain/send_failures.dart' as _i866;
 import 'package:postino/core/domain/server_discovery.dart' as _i221;
 import 'package:postino/core/domain/settings_file_control.dart' as _i787;
 import 'package:postino/core/domain/settings_repository.dart' as _i307;
-import 'package:postino/core/domain/settings_sync_account_use_case.dart'
-    as _i114;
 import 'package:postino/core/domain/settings_sync_control.dart' as _i355;
 import 'package:postino/core/domain/snooze_times_repository.dart' as _i218;
 import 'package:postino/core/domain/swipe_actions_repository.dart' as _i401;
+import 'package:postino/core/domain/sync_space_repository.dart' as _i92;
 import 'package:postino/core/domain/system_tray.dart' as _i739;
 import 'package:postino/core/domain/text_embedder.dart' as _i374;
 import 'package:postino/core/domain/trusted_senders_repository.dart' as _i359;
@@ -392,6 +393,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i96.ModelDownload>(),
       ),
     );
+    gh.lazySingleton<_i738.SyncSpaceMigration>(
+      () => _i738.SyncSpaceMigration(
+        gh<_i1028.PostinoDatabase>(),
+        gh<_i307.SettingsRepository>(),
+        gh<_i398.SecureStore>(),
+        gh<_i681.AccountsLock>(),
+        gh<_i519.Client>(),
+        gh<_i398.Clock>(),
+        gh<_i398.Connectivity>(),
+      ),
+    );
     gh.lazySingleton<_i27.NewMailNotifier>(
       () => _i27.NewMailNotifier(
         gh<_i385.MailStore>(),
@@ -405,6 +417,15 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i166.LaunchAtLoginUseCase(
         gh<_i462.LaunchAtLogin>(),
         gh<_i307.SettingsRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i92.SyncSpaceRepository>(
+      () => _i186.SyncSpaceService(
+        gh<_i902.GoogleConsent>(),
+        gh<_i398.SecureStore>(),
+        gh<_i307.SettingsRepository>(),
+        gh<_i681.AccountsLock>(),
+        gh<_i738.SyncSpaceMigration>(),
       ),
     );
     gh.lazySingleton<_i311.SettingsSync>(
@@ -464,7 +485,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1028.PostinoDatabase>(),
         gh<_i385.MailStore>(),
         gh<_i398.SecureStore>(),
-        gh<_i307.SettingsRepository>(),
         gh<_i681.AccountsLock>(),
         gh<_i278.AttachmentRepository>(),
       ),
@@ -483,7 +503,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i221.ServerDiscovery>(),
         gh<_i967.ConnectionTester>(),
         gh<_i278.AttachmentRepository>(),
-        gh<_i311.SettingsSync>(),
+      ),
+    );
+    gh.factory<_i927.NotificationActionUseCase>(
+      () => _i927.NotificationActionUseCase(
+        gh<_i705.MailSync>(),
+        gh<_i845.InboxRepository>(),
+        gh<_i382.AccountsRepository>(),
+        gh<_i184.Notifications>(),
+        gh<_i307.SettingsRepository>(),
+        gh<_i218.SnoozeTimesRepository>(),
+        gh<_i398.Clock>(),
+        gh<_i250.CopyAccessCodeUseCase>(),
       ),
     );
     gh.factory<_i802.ReportProblemUseCase>(
@@ -492,12 +523,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i382.AccountsRepository>(),
         gh<_i705.MailSync>(),
         gh<_i325.ReportSharer>(),
-      ),
-    );
-    gh.factory<_i114.SettingsSyncAccountUseCase>(
-      () => _i114.SettingsSyncAccountUseCase(
-        gh<_i382.AccountsRepository>(),
-        gh<_i307.SettingsRepository>(),
       ),
     );
     gh.lazySingleton<_i655.RulesRepository>(
@@ -511,18 +536,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i51.ProviderSearchUseCase(
         gh<_i382.AccountsRepository>(),
         gh<_i705.MailSync>(),
-      ),
-    );
-    gh.factory<_i927.NotificationActionUseCase>(
-      () => _i927.NotificationActionUseCase(
-        gh<_i705.MailSync>(),
-        gh<_i845.InboxRepository>(),
-        gh<_i382.AccountsRepository>(),
-        gh<_i184.Notifications>(),
-        gh<_i307.SettingsRepository>(),
-        gh<_i218.SnoozeTimesRepository>(),
-        gh<_i398.Clock>(),
-        gh<_i250.CopyAccessCodeUseCase>(),
       ),
     );
     return this;

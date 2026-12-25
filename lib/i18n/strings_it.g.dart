@@ -870,8 +870,11 @@ class Translations$impostazioni$it {
 	/// it: 'Nessuno'
 	String get syncNone => 'Nessuno';
 
-	/// it: 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel Google Drive dell'Account scelto. La chiave resta sui tuoi dispositivi. Postino chiede a Google l'accesso a quello spazio nascosto di Drive, non ai tuoi file.'
-	String get syncBody => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel Google Drive dell\'Account scelto. La chiave resta sui tuoi dispositivi. Postino chiede a Google l\'accesso a quello spazio nascosto di Drive, non ai tuoi file.';
+	/// it: 'Google Drive'
+	String get syncDrive => 'Google Drive';
+
+	/// it: 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel tuo Google Drive. Va bene qualsiasi account Google, anche se in Postino non ne usi la posta. La chiave resta sui tuoi dispositivi. Postino chiede a Google solo l'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.'
+	String get syncBody => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel tuo Google Drive. Va bene qualsiasi account Google, anche se in Postino non ne usi la posta. La chiave resta sui tuoi dispositivi. Postino chiede a Google solo l\'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.';
 
 	/// it: 'Sincronizza le Impostazioni su'
 	String get syncChooserTitle => 'Sincronizza le Impostazioni su';
@@ -885,14 +888,35 @@ class Translations$impostazioni$it {
 	/// it: 'Google non ha concesso l'accesso allo spazio nascosto di Drive. La sincronizzazione resta com'era.'
 	String get syncDenied => 'Google non ha concesso l\'accesso allo spazio nascosto di Drive. La sincronizzazione resta com\'era.';
 
-	/// it: 'Hai scelto un altro account Google. Scegli $address.'
-	String syncWrongAccount({required Object address}) => 'Hai scelto un altro account Google. Scegli ${address}.';
-
 	/// it: 'Sei offline. Riprova quando torna la rete.'
 	String get syncOffline => 'Sei offline. Riprova quando torna la rete.';
 
 	/// it: 'Non è stato possibile collegare Drive. Riprova.'
 	String get syncFailed => 'Non è stato possibile collegare Drive. Riprova.';
+
+	/// it: 'Non è stato possibile scollegare lo spazio. Riprova.'
+	String get syncDisconnectFailed => 'Non è stato possibile scollegare lo spazio. Riprova.';
+
+	/// it: 'Spazio di sincronizzazione da ricollegare'
+	String get syncReconnectTitle => 'Spazio di sincronizzazione da ricollegare';
+
+	/// it: 'Postino non ha accesso allo spazio nascosto di Drive. Ricollegalo: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.'
+	String get syncReconnectBody => 'Postino non ha accesso allo spazio nascosto di Drive. Ricollegalo: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.';
+
+	/// it: 'Ricollega'
+	String get syncReconnect => 'Ricollega';
+
+	/// it: 'Cambiare spazio di sincronizzazione?'
+	String get syncChangeTitle => 'Cambiare spazio di sincronizzazione?';
+
+	/// it: 'Questo dispositivo passa da $from a $to. Le sue Impostazioni si uniscono a quelle che trova nel nuovo spazio.'
+	String syncChangeMessage({required Object from, required Object to}) => 'Questo dispositivo passa da ${from} a ${to}. Le sue Impostazioni si uniscono a quelle che trova nel nuovo spazio.';
+
+	/// it: 'Gli altri dispositivi restano sullo spazio di prima finché non li sposti anche loro. Il file nello spazio di prima resta lì, cifrato.'
+	String get syncChangeNote => 'Gli altri dispositivi restano sullo spazio di prima finché non li sposti anche loro. Il file nello spazio di prima resta lì, cifrato.';
+
+	/// it: 'Cambia spazio'
+	String get syncChangeConfirm => 'Cambia spazio';
 
 	/// it: 'Impostazioni sincronizzate alle $time'
 	String syncDoneAt({required Object time}) => 'Impostazioni sincronizzate alle ${time}';
@@ -903,9 +927,6 @@ class Translations$impostazioni$it {
 	/// it: 'Impostazioni non sincronizzate'
 	String get syncCycleFailed => 'Impostazioni non sincronizzate';
 
-	/// it: 'Google non concede più l'accesso allo spazio nascosto di Drive: scegli di nuovo l'Account in «Sincronizza su…».'
-	String get syncCycleScope => 'Google non concede più l\'accesso allo spazio nascosto di Drive: scegli di nuovo l\'Account in «Sincronizza su…».';
-
 	/// it: 'Motivo: $reason'
 	String syncCycleReason({required Object reason}) => 'Motivo: ${reason}';
 
@@ -915,8 +936,8 @@ class Translations$impostazioni$it {
 	/// it: 'Mostra il codice da inserire sul nuovo dispositivo'
 	String get syncPairOtherSubtitle => 'Mostra il codice da inserire sul nuovo dispositivo';
 
-	/// it: 'Sul nuovo dispositivo collega questo stesso Account, sceglilo in «Sincronizza su…», poi inquadra questo QR, oppure digita o incolla il codice. Chi ha il codice può leggere le Impostazioni sincronizzate: non condividerlo.'
-	String get syncPairShowBody => 'Sul nuovo dispositivo collega questo stesso Account, sceglilo in «Sincronizza su…», poi inquadra questo QR, oppure digita o incolla il codice. Chi ha il codice può leggere le Impostazioni sincronizzate: non condividerlo.';
+	/// it: 'Sul nuovo dispositivo apri «Sincronizza su…» e collega questo stesso spazio, con lo stesso account, poi inquadra questo QR, oppure digita o incolla il codice. Chi ha il codice può leggere le Impostazioni sincronizzate: non condividerlo.'
+	String get syncPairShowBody => 'Sul nuovo dispositivo apri «Sincronizza su…» e collega questo stesso spazio, con lo stesso account, poi inquadra questo QR, oppure digita o incolla il codice. Chi ha il codice può leggere le Impostazioni sincronizzate: non condividerlo.';
 
 	/// it: 'QR del codice di abbinamento'
 	String get syncPairQrLabel => 'QR del codice di abbinamento';
@@ -945,8 +966,8 @@ class Translations$impostazioni$it {
 	/// it: 'Abbina questo dispositivo'
 	String get syncPairEnterTitle => 'Abbina questo dispositivo';
 
-	/// it: 'Su un dispositivo già abbinato apri «Sincronizza su…» › «Abbina un altro dispositivo», poi digita o incolla qui il codice. I due dispositivi devono sincronizzare sullo stesso Account.'
-	String get syncPairEnterBody => 'Su un dispositivo già abbinato apri «Sincronizza su…» › «Abbina un altro dispositivo», poi digita o incolla qui il codice. I due dispositivi devono sincronizzare sullo stesso Account.';
+	/// it: 'Su un dispositivo già abbinato apri «Sincronizza su…» › «Abbina un altro dispositivo», poi digita o incolla qui il codice. I due dispositivi devono sincronizzare sullo stesso spazio.'
+	String get syncPairEnterBody => 'Su un dispositivo già abbinato apri «Sincronizza su…» › «Abbina un altro dispositivo», poi digita o incolla qui il codice. I due dispositivi devono sincronizzare sullo stesso spazio.';
 
 	/// it: 'Codice di abbinamento'
 	String get syncPairEnterField => 'Codice di abbinamento';
@@ -969,8 +990,8 @@ class Translations$impostazioni$it {
 	/// it: 'Inquadratura della fotocamera'
 	String get syncPairScanPreview => 'Inquadratura della fotocamera';
 
-	/// it: 'Questo QR non è un codice di abbinamento valido. Inquadra quello di «Abbina un altro dispositivo», su un dispositivo che sincronizza sullo stesso Account in «Sincronizza su…».'
-	String get syncPairScanInvalid => 'Questo QR non è un codice di abbinamento valido. Inquadra quello di «Abbina un altro dispositivo», su un dispositivo che sincronizza sullo stesso Account in «Sincronizza su…».';
+	/// it: 'Questo QR non è un codice di abbinamento valido. Inquadra quello di «Abbina un altro dispositivo», su un dispositivo che sincronizza sullo stesso spazio in «Sincronizza su…».'
+	String get syncPairScanInvalid => 'Questo QR non è un codice di abbinamento valido. Inquadra quello di «Abbina un altro dispositivo», su un dispositivo che sincronizza sullo stesso spazio in «Sincronizza su…».';
 
 	/// it: 'Postino non ha il permesso di usare la fotocamera. Consentilo nelle impostazioni di sistema, oppure digita il codice.'
 	String get syncPairCameraDenied => 'Postino non ha il permesso di usare la fotocamera. Consentilo nelle impostazioni di sistema, oppure digita il codice.';
@@ -984,8 +1005,8 @@ class Translations$impostazioni$it {
 	/// it: 'Verifica del codice in corso…'
 	String get syncPairBusy => 'Verifica del codice in corso…';
 
-	/// it: 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso Account in «Sincronizza su…».'
-	String get syncPairInvalid => 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso Account in «Sincronizza su…».';
+	/// it: 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso spazio in «Sincronizza su…».'
+	String get syncPairInvalid => 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso spazio in «Sincronizza su…».';
 
 	/// it: 'Su Drive non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.'
 	String get syncPairNothing => 'Su Drive non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.';
@@ -996,8 +1017,8 @@ class Translations$impostazioni$it {
 	/// it: 'Questo dispositivo non è abbinato'
 	String get syncPairNeededTitle => 'Questo dispositivo non è abbinato';
 
-	/// it: 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo Account: fino ad allora le modifiche restano qui.'
-	String get syncPairNeededBody => 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo Account: fino ad allora le modifiche restano qui.';
+	/// it: 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.'
+	String get syncPairNeededBody => 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.';
 
 	/// it: 'Chiave di sincronizzazione non più valida'
 	String get syncKeyInvalidTitle => 'Chiave di sincronizzazione non più valida';
@@ -1648,6 +1669,9 @@ class Translations$accounts$it {
 
 	/// it: 'Postino resta tra le app autorizzate del tuo account Google: puoi toglierlo dalle impostazioni dell'account Google.'
 	String get removeGmailNote => 'Postino resta tra le app autorizzate del tuo account Google: puoi toglierlo dalle impostazioni dell\'account Google.';
+
+	/// it: 'La sincronizzazione resta attiva su Google Drive e conserva su questo dispositivo anche il permesso per questa posta. Per toglierlo, in «Sincronizza su…» scegli di nuovo Google Drive: Postino chiederà solo il permesso di Drive.'
+	String get removeSpaceNote => 'La sincronizzazione resta attiva su Google Drive e conserva su questo dispositivo anche il permesso per questa posta. Per toglierlo, in «Sincronizza su…» scegli di nuovo Google Drive: Postino chiederà solo il permesso di Drive.';
 
 	/// it: 'L'Account e il suo accesso vengono rimossi da tutti i dispositivi abbinati.'
 	String get removeSyncedNote => 'L\'Account e il suo accesso vengono rimossi da tutti i dispositivi abbinati.';
@@ -2523,22 +2547,29 @@ extension on Translations {
 			'impostazioni.syncSection' => 'Sincronizzazione',
 			'impostazioni.syncTitle' => 'Sincronizza su…',
 			'impostazioni.syncNone' => 'Nessuno',
-			'impostazioni.syncBody' => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel Google Drive dell\'Account scelto. La chiave resta sui tuoi dispositivi. Postino chiede a Google l\'accesso a quello spazio nascosto di Drive, non ai tuoi file.',
+			'impostazioni.syncDrive' => 'Google Drive',
+			'impostazioni.syncBody' => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel tuo Google Drive. Va bene qualsiasi account Google, anche se in Postino non ne usi la posta. La chiave resta sui tuoi dispositivi. Postino chiede a Google solo l\'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.',
 			'impostazioni.syncChooserTitle' => 'Sincronizza le Impostazioni su',
 			'impostazioni.syncCancel' => 'Annulla',
 			'impostazioni.syncBusy' => 'Accesso a Drive in corso…',
 			'impostazioni.syncDenied' => 'Google non ha concesso l\'accesso allo spazio nascosto di Drive. La sincronizzazione resta com\'era.',
-			'impostazioni.syncWrongAccount' => ({required Object address}) => 'Hai scelto un altro account Google. Scegli ${address}.',
 			'impostazioni.syncOffline' => 'Sei offline. Riprova quando torna la rete.',
 			'impostazioni.syncFailed' => 'Non è stato possibile collegare Drive. Riprova.',
+			'impostazioni.syncDisconnectFailed' => 'Non è stato possibile scollegare lo spazio. Riprova.',
+			'impostazioni.syncReconnectTitle' => 'Spazio di sincronizzazione da ricollegare',
+			'impostazioni.syncReconnectBody' => 'Postino non ha accesso allo spazio nascosto di Drive. Ricollegalo: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.',
+			'impostazioni.syncReconnect' => 'Ricollega',
+			'impostazioni.syncChangeTitle' => 'Cambiare spazio di sincronizzazione?',
+			'impostazioni.syncChangeMessage' => ({required Object from, required Object to}) => 'Questo dispositivo passa da ${from} a ${to}. Le sue Impostazioni si uniscono a quelle che trova nel nuovo spazio.',
+			'impostazioni.syncChangeNote' => 'Gli altri dispositivi restano sullo spazio di prima finché non li sposti anche loro. Il file nello spazio di prima resta lì, cifrato.',
+			'impostazioni.syncChangeConfirm' => 'Cambia spazio',
 			'impostazioni.syncDoneAt' => ({required Object time}) => 'Impostazioni sincronizzate alle ${time}',
 			'impostazioni.syncDoneOn' => ({required Object date}) => 'Impostazioni sincronizzate il ${date}',
 			'impostazioni.syncCycleFailed' => 'Impostazioni non sincronizzate',
-			'impostazioni.syncCycleScope' => 'Google non concede più l\'accesso allo spazio nascosto di Drive: scegli di nuovo l\'Account in «Sincronizza su…».',
 			'impostazioni.syncCycleReason' => ({required Object reason}) => 'Motivo: ${reason}',
 			'impostazioni.syncPairOther' => 'Abbina un altro dispositivo',
 			'impostazioni.syncPairOtherSubtitle' => 'Mostra il codice da inserire sul nuovo dispositivo',
-			'impostazioni.syncPairShowBody' => 'Sul nuovo dispositivo collega questo stesso Account, sceglilo in «Sincronizza su…», poi inquadra questo QR, oppure digita o incolla il codice. Chi ha il codice può leggere le Impostazioni sincronizzate: non condividerlo.',
+			'impostazioni.syncPairShowBody' => 'Sul nuovo dispositivo apri «Sincronizza su…» e collega questo stesso spazio, con lo stesso account, poi inquadra questo QR, oppure digita o incolla il codice. Chi ha il codice può leggere le Impostazioni sincronizzate: non condividerlo.',
 			'impostazioni.syncPairQrLabel' => 'QR del codice di abbinamento',
 			'impostazioni.syncPairCodeLabel' => 'Codice di abbinamento',
 			'impostazioni.syncPairClosesIn' => ({required Object time}) => 'Si chiude tra ${time}',
@@ -2548,7 +2579,7 @@ extension on Translations {
 			'impostazioni.syncPairNoKey' => 'Non c\'è ancora nulla da abbinare: le Impostazioni di questo dispositivo non sono ancora state sincronizzate.',
 			'impostazioni.syncPairEnter' => 'Inserisci il codice',
 			'impostazioni.syncPairEnterTitle' => 'Abbina questo dispositivo',
-			'impostazioni.syncPairEnterBody' => 'Su un dispositivo già abbinato apri «Sincronizza su…» › «Abbina un altro dispositivo», poi digita o incolla qui il codice. I due dispositivi devono sincronizzare sullo stesso Account.',
+			'impostazioni.syncPairEnterBody' => 'Su un dispositivo già abbinato apri «Sincronizza su…» › «Abbina un altro dispositivo», poi digita o incolla qui il codice. I due dispositivi devono sincronizzare sullo stesso spazio.',
 			'impostazioni.syncPairEnterField' => 'Codice di abbinamento',
 			'impostazioni.syncPairEnterHelper' => 'Inizia con P1. Spazi e trattini non contano.',
 			'impostazioni.syncPairEnterConfirm' => 'Abbina',
@@ -2556,16 +2587,16 @@ extension on Translations {
 			'impostazioni.syncPairScan' => 'Inquadra il QR',
 			'impostazioni.syncPairScanBody' => 'Inquadra il QR che mostra il dispositivo già abbinato in «Sincronizza su…» › «Abbina un altro dispositivo».',
 			'impostazioni.syncPairScanPreview' => 'Inquadratura della fotocamera',
-			'impostazioni.syncPairScanInvalid' => 'Questo QR non è un codice di abbinamento valido. Inquadra quello di «Abbina un altro dispositivo», su un dispositivo che sincronizza sullo stesso Account in «Sincronizza su…».',
+			'impostazioni.syncPairScanInvalid' => 'Questo QR non è un codice di abbinamento valido. Inquadra quello di «Abbina un altro dispositivo», su un dispositivo che sincronizza sullo stesso spazio in «Sincronizza su…».',
 			'impostazioni.syncPairCameraDenied' => 'Postino non ha il permesso di usare la fotocamera. Consentilo nelle impostazioni di sistema, oppure digita il codice.',
 			'impostazioni.syncPairCameraUnavailable' => 'La fotocamera non è disponibile. Digita il codice.',
 			'impostazioni.syncPairType' => 'Digita il codice',
 			'impostazioni.syncPairBusy' => 'Verifica del codice in corso…',
-			'impostazioni.syncPairInvalid' => 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso Account in «Sincronizza su…».',
+			'impostazioni.syncPairInvalid' => 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso spazio in «Sincronizza su…».',
 			'impostazioni.syncPairNothing' => 'Su Drive non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.',
 			'impostazioni.syncPairFailed' => ({required Object reason}) => 'Abbinamento non riuscito. Motivo: ${reason}',
 			'impostazioni.syncPairNeededTitle' => 'Questo dispositivo non è abbinato',
-			'impostazioni.syncPairNeededBody' => 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo Account: fino ad allora le modifiche restano qui.',
+			'impostazioni.syncPairNeededBody' => 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.',
 			'impostazioni.syncKeyInvalidTitle' => 'Chiave di sincronizzazione non più valida',
 			'impostazioni.syncKeyInvalidBody' => 'Le Impostazioni su Drive sono cifrate con un\'altra chiave. Abbina di nuovo questo dispositivo: le modifiche fatte qui restano e si caricano dopo.',
 			'impostazioni.syncRegenerate' => 'Rigenera la chiave',
@@ -2772,6 +2803,7 @@ extension on Translations {
 			'accounts.removeMessage' => 'Le email scaricate su questo dispositivo vengono eliminate; sul server restano come sono.',
 			'accounts.removeNote' => 'Le modifiche non ancora inviate al server vanno perse.',
 			'accounts.removeGmailNote' => 'Postino resta tra le app autorizzate del tuo account Google: puoi toglierlo dalle impostazioni dell\'account Google.',
+			'accounts.removeSpaceNote' => 'La sincronizzazione resta attiva su Google Drive e conserva su questo dispositivo anche il permesso per questa posta. Per toglierlo, in «Sincronizza su…» scegli di nuovo Google Drive: Postino chiederà solo il permesso di Drive.',
 			'accounts.removeSyncedNote' => 'L\'Account e il suo accesso vengono rimossi da tutti i dispositivi abbinati.',
 			'accounts.removeConfirm' => 'Rimuovi',
 			'accounts.removeCancel' => 'Annulla',
@@ -2803,6 +2835,8 @@ extension on Translations {
 			'posticipa.morningUse' => ({required Object time}) => '${time} · Domani e Lunedì',
 			'posticipa.evening' => 'Sera',
 			'posticipa.eveningUse' => ({required Object time}) => '${time} · Stasera e Domani sera',
+			_ => null,
+		} ?? switch (path) {
 			'posticipa.dismiss' => 'Chiudi',
 			'regole.title' => 'Regole',
 			'regole.page' => ({required Object account, required Object provider}) => '${account} · ${provider}',
@@ -2811,8 +2845,6 @@ extension on Translations {
 			'regole.empty' => 'Nessuna Regola: creane una per iniziare.',
 			'regole.loading' => 'Lettura delle Regole',
 			'regole.webTitle' => 'Modificabili solo in Gmail',
-			_ => null,
-		} ?? switch (path) {
 			'regole.webHint' => 'Modificabile solo in Gmail: si apre nel browser',
 			'regole.create' => 'Nuova Regola',
 			'regole.edit' => 'Modifica Regola',

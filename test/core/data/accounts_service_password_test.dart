@@ -20,6 +20,7 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/main.dart';
 
+import '../../support/fake_settings_backend.dart';
 import '../../support/harness.dart';
 
 const _fastmail = ServerSettings(
@@ -108,7 +109,8 @@ void main() {
     });
 
     test('IMAP, with the sync on: stamped now', () async {
-      await getIt<SettingsRepository>().setSettingsSyncAccount('gmail:x@gmail.com');
+      await getIt<SettingsRepository>().setSyncSpace(testSpace);
+      await getIt<SettingsRepository>().setSyncSpaceReached(testSpace);
       h.discovery.servers['ada@fastmail.com'] = _fastmail;
       await accounts.connectWithPassword('ada@fastmail.com', 'app-password-1');
 

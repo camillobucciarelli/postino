@@ -9,18 +9,18 @@ import '../oauth/oauth_failed.dart';
 import 'google_client.dart';
 import 'google_failure.dart';
 
-/// Drive v3 over HTTP for one Account: the transport under `DriveSettingsBackend`, as `GmailHttp` is under
-/// `GmailProvider`. Never an [AuthFailure] for a missing scope: that is a [DriveScopeFailure], so the Account's
-/// mail is never marked Da ricollegare because of Drive.
+/// Drive v3 over HTTP for one Spazio di sincronizzazione (ADR 0026), with the token kept under its id: the transport
+/// under `DriveSettingsBackend`, as `GmailHttp` is under `GmailProvider`. A token refused is an [AuthFailure], one
+/// without the scope a [DriveScopeFailure]: both ask to connect the space again, and no Account is touched.
 class DriveHttp(
-  String accountId,
+  String spaceId,
   SecureStore keychain,
   final http.Client _http,
   Clock clock, {
   GoogleClient client = const GoogleClient.fromEnvironment(),
   final Duration _timeout = const Duration(seconds: 30),
 }) {
-  this : _auth = OAuthAuth(accountId, keychain, _http, clock, client: client);
+  this : _auth = OAuthAuth(spaceId, keychain, _http, clock, client: client);
 
   final OAuthAuth _auth;
 
@@ -48,12 +48,14 @@ class DriveHttp(
       rethrow;
     }
     if (r.statusCode == 200 || r.statusCode == 204) return r;
-    // A new consent may save a token with the scope: the next call reads it (#395).
-    if (googleScopeMissing(r)) _auth.forget();
+    // Only a new consent gives a token that works: the next call reads it from the keychain (#395).
+    if (googleScopeMissing(r) || r.statusCode == 401) _auth.forget();
     throw OAuthFailed(switch (r.statusCode) {
       _ when googleRateLimited(r) => const RateLimitFailure(),
-      // The token lacks drive.appdata: only the incremental consent fixes it.
+      // The token lacks drive.appdata: only a new consent fixes it.
       _ when googleScopeMissing(r) => const DriveScopeFailure(),
+      // Still refused with a token just refreshed.
+      401 => const AuthFailure(reason: 'Drive: HTTP 401'),
       404 => const NotFoundFailure(),
       // With Google's reason, so the Drive API off (`accessNotConfigured`) reads apart from the rest (#317).
       _ => UnexpectedFailure(['Drive: HTTP ${r.statusCode}', ?googleReason(r)].join(' ')),

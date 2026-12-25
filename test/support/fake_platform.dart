@@ -170,6 +170,18 @@ class FakeDeviceAttachments(final Map<String, List<int>> files) implements Devic
 
   @override
   Future<void> remove(ForwardedAttachment attachment) async {}
+
+  @override
+  void hold(Iterable<ForwardedAttachment> attachments) {}
+
+  @override
+  Future<void> release(Iterable<ForwardedAttachment> attachments) async {}
+
+  @override
+  void start() {}
+
+  @override
+  Future<void> stop() async {}
 }
 
 /// Records every Save As instead of showing the dialog.

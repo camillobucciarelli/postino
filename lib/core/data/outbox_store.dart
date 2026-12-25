@@ -24,8 +24,9 @@ class OutboxStore(final PostinoDatabase _db) implements OutboxRepository {
 
   @override
   Future<LocalDraft?> localDraft(String accountId, String messageId) async {
-    final r = await _db.draftsDao.byId(accountId, messageId);
     final from = await addressOf(_db, accountId);
+    // Last: its files from the device may go once the row does (see DraftOpener).
+    final r = await _db.draftsDao.byId(accountId, messageId);
     // The Account removed meanwhile: no Bozza.
     if (r == null || from == null) return null;
     return (draft: _draft(r, from), pending: r.pending, updatedAt: r.updatedAt);

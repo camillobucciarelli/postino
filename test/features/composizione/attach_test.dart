@@ -350,6 +350,11 @@ void main() {
     await _start(tester, kind: ProviderKind.microsoft);
     await _write(tester);
     await _attach(tester, [(name: 'cresce.bin', size: 1, read: () async => Uint8List(4 * 1024 * 1024))]);
+    // Past 1 MB the copy is encrypted in a real isolate, out of the fake clock.
+    for (var i = 0; i < 100 && find.textContaining('non allegato').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await _settle(tester);
+    }
     expect(find.text('cresce.bin'), findsNothing);
     expect(
       find.text('«cresce.bin» non allegato: il messaggio supererebbe il limite di 3 MB del Provider'),
@@ -377,6 +382,71 @@ void main() {
     gate.complete();
     await _settle(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  _onMac('a composition closed during a copy leaves no copy behind', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    final gate = Completer<void>();
+    await _attach(tester, [_held('lento.bin', gate)]);
+    await tester.tap(find.byTooltip('Chiudi'));
+    await _settle(tester);
+    gate.complete();
+    await _settle(tester);
+    expect(_copies, isEmpty);
+  });
+
+  _onMac('a Bozza deleted elsewhere while open keeps its files for the next edit; closed without one, they go', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _write(tester);
+    final id = _openId();
+    await _attach(tester, [
+      pickedFile('a.txt', [1]),
+    ]);
+    Future<void> dropped() async {
+      await tester.runAsync(() => GetIt.I<PostinoDatabase>().draftsDao.remove(_id, id));
+      await _settle(tester);
+    }
+
+    await dropped();
+    expect(_copies, hasLength(1));
+    await tester.enterText(_field('Oggetto'), 'Di nuovo');
+    await _settle(tester);
+    expect(await _localNames(tester, id), ['a.txt']);
+
+    await dropped();
+    await tester.tap(find.byTooltip('Chiudi'));
+    await _settle(tester);
+    expect(_copies, isEmpty);
+  });
+
+  _onMac('closed while Invia prepares a message whose Bozza went elsewhere, its files are still read', (tester) async {
+    await _start(tester);
+    await _write(tester);
+    final id = _openId();
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await _settle(tester);
+      }
+    }
+
+    // The first one is decrypted in an isolate: the second is read only after the composition closed.
+    await _attach(tester, [pickedFile('grande.bin', Uint8List(8 << 20)), pickedFile('nota.txt', utf8.encode('ciao'))]);
+    await until(() => _copies.length == 2 && _button(tester, 'Invia').onPressed != null);
+    await tester.runAsync(() => GetIt.I<PostinoDatabase>().draftsDao.remove(_id, id));
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Invia'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Chiudi'));
+    await _settle(tester);
+    await until(() => _copies.isEmpty);
+    h.clock.advance(PostinoMotion.undoWindow);
+    await until(() => provider.sentRaw.isNotEmpty);
+    expect(provider.sentRaw.single, contains('nota.txt'));
+    expect(_copies, isEmpty);
   });
 
   _onMac('the sender cannot change while a file is being copied', (tester) async {

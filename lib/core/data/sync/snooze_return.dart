@@ -34,8 +34,14 @@ class SnoozeReturn(
 
   /// After a batch with the new messages [arrived]: what is due comes back, and what a reply came for. A Conversazione
   /// of [before] no longer waiting was moved elsewhere: by the device that brought it back, which this one notifies
-  /// too, or by the user, whose momento then goes. True when there is something to replay.
-  Future<bool> afterSync(Account account, Map<String, Set<String>> before, List<Message> arrived) async {
+  /// too, or by the user, whose momento then goes. Not [complete], the batch left messages for later: one stored here may
+  /// not be where the Provider has it, so nothing is said of the returns. True when there is something to replay.
+  Future<bool> afterSync(
+    Account account,
+    Map<String, Set<String>> before,
+    List<Message> arrived, {
+    required bool complete,
+  }) async {
     final accountId = account.id;
     final now = _clock.now();
     final waits = await waiting(accountId);
@@ -55,9 +61,12 @@ class SnoozeReturn(
     // Back once, the return concluded, and in Posticipati again: the user put it there elsewhere (or the Provider refused
     // the return), so no momento and it stays. As of the return, so a momento chosen since wins. Not at once: this batch
     // may be older than the move.
-    for (final id in waits.keys) {
-      if (momenti[id] case Snoozed(moved: true, :final returnedAt?) when now.difference(returnedAt) > finishAfter) {
-        await _store.snoozes.set(accountId, id, null, at: returnedAt);
+    if (complete) {
+      for (final id in waits.keys) {
+        if (momenti[id] case final Snoozed s && Snoozed(moved: true, :final returnedAt?)
+            when now.difference(returnedAt) > finishAfter) {
+          await _store.snoozes.dropReturned(accountId, id, s);
+        }
       }
     }
     final answered = {
@@ -70,7 +79,7 @@ class SnoozeReturn(
       await _store.snoozes.set(accountId, conversationId, null, at: now);
     }
     final returned = await due(account) || answered.isNotEmpty;
-    await _store.snoozes.settle(accountId);
+    if (complete) await _store.snoozes.settle(accountId);
     return returned;
   }
 
@@ -127,9 +136,11 @@ class SnoozeReturn(
   /// Tells the other devices what came back, now: a background task ends before the next cycle of the Impostazioni.
   Future<void> share() => _settings.syncNow().timeout(settingsWithin, onTimeout: () {});
 
-  /// After the replay of what came back: the others learn at once that it is concluded.
-  Future<void> settled(String accountId) async {
-    if (await _store.snoozes.settle(accountId)) await share();
+  /// After the replay of what came back: the others learn at once that it is concluded, refused too. [complete] as in
+  /// [afterSync].
+  Future<void> settled(String accountId, {required bool complete}) async {
+    if (complete) await _store.snoozes.settle(accountId);
+    await share();
   }
 
   /// Before a batch: when something that waits is due, the momenti of the other devices first. It may have come back

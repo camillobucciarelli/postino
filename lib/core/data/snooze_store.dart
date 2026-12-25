@@ -80,20 +80,29 @@ class SnoozeStore(final PostinoDatabase _db) {
       .postinoSettingsDao
       .write(snoozeKey(accountId, conversationId), snoozed == null ? null : encodeSnoozed(snoozed), at: at);
 
-  /// The return of [snoozed] is concluded: the Provider moved it, or refused to. Written as of the return, so a momento
-  /// chosen since, here or elsewhere, wins.
-  Future<void> concluded(String accountId, String conversationId, Snoozed snoozed) => set(
+  /// The return of [snoozed] is concluded: the Provider moved it, or refused to.
+  Future<void> concluded(String accountId, String conversationId, Snoozed snoozed) => _afterReturn(
     accountId,
     conversationId,
+    snoozed,
     Snoozed(until: snoozed.until, returnedAt: snoozed.returnedAt, moved: true),
-    at: snoozed.returnedAt!,
   );
 
-  /// Concludes the returns the Provider has: nothing of the Conversazione waits, nor is queued or in a Conflitto. True
-  /// when there was one.
-  Future<bool> settle(String accountId) async {
+  /// Clears the momento [snoozed], back once and in Posticipati again.
+  Future<void> dropReturned(String accountId, String conversationId, Snoozed snoozed) =>
+      _afterReturn(accountId, conversationId, snoozed, null);
+
+  /// [to] in place of [from], only while the voce is still that, and as of its return: a momento chosen since, here or
+  /// on another device, wins.
+  Future<void> _afterReturn(String accountId, String conversationId, Snoozed from, Snoozed? to) =>
+      _db.transaction(() async {
+        final stored = decodeSnoozed(await _db.postinoSettingsDao.read(snoozeKey(accountId, conversationId)));
+        if (stored == from) await set(accountId, conversationId, to, at: from.returnedAt!);
+      });
+
+  /// Concludes the returns the Provider has: nothing of the Conversazione waits, nor is queued or in a Conflitto.
+  Future<void> settle(String accountId) async {
     final waits = await waiting(accountId);
-    var any = false;
     for (final MapEntry(key: id, value: snoozed) in (await of(accountId)).entries) {
       if (snoozed.returnedAt == null || snoozed.moved || waits.containsKey(id)) continue;
       final messages = await _db
@@ -109,9 +118,7 @@ class SnoozeStore(final PostinoDatabase _db) {
       }
       if (open) continue;
       await concluded(accountId, id, snoozed);
-      any = true;
     }
-    return any;
   }
 
   /// The Conversazioni of the Account with a message in Posticipati, with the Message-ID of those messages: their

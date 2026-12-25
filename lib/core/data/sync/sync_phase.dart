@@ -154,6 +154,7 @@ class SyncPhase(
         await _snoozes.refresh(accountId);
         final posticipate = await _snoozes.waiting(accountId);
         var returned = false;
+        final complete = value.deferredMessageIds.isEmpty;
         // The cursor is saved here, from the complete batch: pages alone never save it.
         Future<void> commit() async {
           // Removed meanwhile (from another device too, ADR 0016): no notification for mail that is not here.
@@ -163,6 +164,7 @@ class SyncPhase(
             account,
             posticipate,
             full ? await _snoozes.replies(accountId, value.messages) : unknown,
+            complete: complete,
           );
           await _cleanup.clean(accountId, touched);
           await _cleanup.cleanReturned(accountId);
@@ -201,7 +203,7 @@ class SyncPhase(
           // First, so a device that sees the move already knows why.
           await _snoozes.share();
           await _replay.beforeSync(accountId, provider);
-          await _snoozes.settled(accountId);
+          await _snoozes.settled(accountId, complete: complete);
         }
         debugPrint(
           '[sync] $accountId: ${full ? 'initial' : 'incremental'} sync end, '

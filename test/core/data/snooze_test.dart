@@ -202,6 +202,30 @@ void main() {
     expect(h.notifications.visibleMessages, ['ritorno:t-late']);
   });
 
+  test('a batch that left messages for later says nothing of the returns', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    final back = h.clock.now();
+    final concluded = Snoozed(until: until, returnedAt: back, moved: true);
+    final open = Snoozed(until: until, returnedAt: back);
+    final store = SnoozeStore(getIt<PostinoDatabase>());
+    await store.set('a', 't-old', concluded, at: back);
+    await store.set('a', 't-new', open, at: back);
+    h.clock.advance(const Duration(minutes: 11));
+    a.deferredIds = ['old', 'reply'];
+    await engine.syncAll();
+    expect(await momenti(), {'t-old': concluded, 't-new': open});
+  });
+
+  test('what is written after a return never replaces a momento chosen meanwhile', () async {
+    final store = SnoozeStore(getIt<PostinoDatabase>());
+    final read = Snoozed(until: until, returnedAt: h.clock.now(), moved: true);
+    final chosen = Snoozed(until: until.add(const Duration(days: 1)));
+    await store.set('a', 't-old', chosen, at: h.clock.now());
+    await store.dropReturned('a', 't-old', read);
+    await store.concluded('a', 't-old', read);
+    expect(await momenti(), {'t-old': chosen});
+  });
+
   test('a return the Provider refuses is tried, and notified, once', () async {
     await engine.act('a', ['old'], Snooze(until));
     a.placementFailure = const RejectedFailure('OVERQUOTA');

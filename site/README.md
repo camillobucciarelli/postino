@@ -5,7 +5,7 @@ frammenti di `content/<lingua>/` nella cornice comune `layout.html`.
 
 ```bash
 tool/ci/site.sh                  # -> build/site, con brand/ e guida/
-tool/release/download_check.sh   # compila e controlla link, lingue, risorse esterne, HTML
+tool/ci/download_check.sh        # compila e controlla link, lingue, risorse esterne, HTML
 python3 -m http.server 4173 --directory build/site
 ```
 
@@ -21,10 +21,12 @@ Copista: una modifica va fatta in tutti e due.
   GitHub si va solo per il codice sorgente, la licenza e le segnalazioni.
 - **Nessuna richiesta a terzi e nessuno stile nel testo HTML.** L'unico script è `site.js`: ricorda la lingua scelta (nel
   browser) e alla prima visita della home apre quella del browser. Il menu della lingua funziona anche senza.
+- **I segnaposto (`__VERSION__`, `__BUILD__`) stanno solo nelle pagine di download**: li sostituisce `site.yml` di officina, che al push
+  pubblica solo le pagine senza. Le altre escono con una release o avviando `Site` a mano.
 - **Stesso percorso in ogni lingua**: italiano alla radice, inglese in `en/`. Il menu porta alla stessa pagina.
 - **Le etichette dell'app si prendono dall'app**: `@ui:<chiave>` diventa il testo tradotto dell'interfaccia. Una chiave che
   non esiste ferma la compilazione.
-- **Le pagine `beta/` non si collegano** finché `release.yml` non le pubblica.
+- **Le pagine `beta/` non si collegano** finché non esce la prima beta: fino ad allora rispondono 404.
 - **Colori, raggi e misure sono i token del design system** (`lib/design_system/tokens`), in testa a `sito.css`.
 - `guida/index.html` è la Guida per gli invitati (`docs/guida-invitati/`): l'app la apre, il suo indirizzo non cambia.
 

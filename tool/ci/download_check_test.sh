@@ -17,7 +17,7 @@ guide=$site/guida/index.html
 tool/ci/site.sh > /dev/null
 cp -R build/site "$site"
 
-tool/release/download_check.sh "$site" > /dev/null || { echo "the real site should pass"; exit 1; }
+tool/ci/download_check.sh "$site" > /dev/null || { echo "the real site should pass"; exit 1; }
 # Each case checks its own copy of the site; a few run at a time, because one takes some seconds.
 n=0
 pids=()
@@ -46,13 +46,13 @@ slip() { # <copy of the site> <what> <file in the site, or "guide"> <sed on it, 
 }
 fails_case() { # <copy> <what> <file> <slip>
   slip "$@" || return 1
-  if tool/release/download_check.sh "$1" > /dev/null 2>&1; then echo "should fail: $2"; return 1; fi
+  if tool/ci/download_check.sh "$1" > /dev/null 2>&1; then echo "should fail: $2"; return 1; fi
   rm -rf "$1"
 }
 passes_case() { # <copy> <what> <file> <slip> [sed on the guide]
   slip "$@" || return 1
   if [ -n "${5:-}" ]; then sed -E "$5" "$guide" > "$1/guida/index.html"; fi
-  tool/release/download_check.sh "$1" > /dev/null || { echo "should pass: $2"; return 1; }
+  tool/ci/download_check.sh "$1" > /dev/null || { echo "should pass: $2"; return 1; }
   rm -rf "$1"
 }
 # Two allowed links on developers.google.com: a page without the ML Kit one is still fine.
@@ -101,7 +101,8 @@ fails "support link gone from the product page" index.html 's|href="support.html
 fails "support link gone from the privacy page" en/privacy.html 's|href="support.html"|href="privacy.html"|g'
 fails "support contact other than the guide's" support.html 's|mailto:camillo@bucciarelli.dev|mailto:support@example.com|'
 fails "placeholder on a support page" en/support.html 's|<main id="contenuto">|&__VERSION__|'
-fails "placeholder on the product page" index.html 's|<main id="contenuto">|&__VERSION__|'
+fails "placeholder on the product page" index.html 's|<main id="contenuto">|&<!-- __BUILD__ -->|'
+fails "placeholder in the stylesheet" sito.css '1s|^|/* __SHORT_VERSION__ */|'
 fails "Open Graph image meta gone" index.html 's|<meta property="og:image" [^>]*>||'
 fails "Twitter card meta gone" en/index.html 's|<meta name="twitter:card" [^>]*>||'
 fails "missing Open Graph image" og.png rm

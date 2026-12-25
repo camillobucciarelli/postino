@@ -9,10 +9,10 @@
 # absolute URLs included; nothing is loaded from elsewhere (no script but site.js, no inline style, srcset, @import,
 # single-quoted link) and no host is named in an attribute but the site's own and those of the external links below
 # (only as those links, with their rel): a download never goes through GitHub's releases. The only mail link is the
-# guide's contact, and on the site only in the privacy and support pages. Only the download pages name __VERSION__, which
-# release.yml replaces, and the beta ones __BUILD__ (for the shared release, officina: release.yml does not publish them
-# yet, so no other page links them). Images in img/ are PNG and icons in icone/ SVG, and an icon loads nothing. A typo
-# stops the release before anything is published.
+# guide's contact, and on the site only in the privacy and support pages. Only the download pages name __VERSION__, and
+# the beta ones __BUILD__: officina's site.yml replaces them, and on a push leaves out any file with a placeholder. The
+# beta pages are online only from the first beta, so no other page links them. Images in img/ are PNG and icons in
+# icone/ SVG, and an icon loads nothing.
 # Usage: download_check.sh [built site]   (default: builds build/site)
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -168,16 +168,16 @@ while IFS= read -r file; do
       ;;
     *) links "$file" "$f" ;;
   esac
-  # A placeholder on a page published as it is would show.
+  # A placeholder, even in a comment, would keep any other page offline until the next release.
   case $it in
     download.html | beta/download.html) has "$file" __VERSION__ ;;
-    *) if contains "$file" __VERSION__ || contains "$file" __SHORT_VERSION__; then fail "$file: only the download pages name the version"; fi ;;
+    *) if contains "$file" __ && [[ $content =~ __[A-Z_]+__ ]]; then fail "$file: a placeholder outside the download pages"; fi ;;
   esac
   case $it in
     beta/download.html) has "$file" __BUILD__; has "$file" '<meta name="robots" content="noindex">' ;;
     *)
-      if contains "$file" __BUILD__; then fail "$file: __BUILD__ is replaced only in the beta pages"; fi
-      if grep -E 'href="[^"]*beta/download\.html"' "$file" | grep -vqE 'hreflang='; then fail "$file: links the beta page, not published yet"; fi
+      if contains "$file" __BUILD__; then fail "$file: only the beta pages name the build"; fi
+      if grep -E 'href="[^"]*beta/download\.html"' "$file" | grep -vqE 'hreflang='; then fail "$file: links the beta page, online only from the first beta"; fi
       ;;
   esac
 done < <(find "$dir" -name '*.html' | sort)
@@ -193,7 +193,7 @@ done
 links "$guide" guida/index.html "$contact"
 has "$guide" '<link rel="stylesheet" href="../sito.css">'
 if grep -nE '(href|src)="[^"#]+#' "$guide"; then fail "$guide: a #fragment of another page, maybe not online yet"; fi
-if grep -n '__VERSION__' "$dir/sito.css" "$guide"; then fail "__VERSION__ is replaced only in the download pages"; fi
+if grep -nE '__[A-Z_]+__' "$dir/sito.css" "$dir/site.js" "$guide"; then fail "a placeholder outside the download pages"; fi
 [ -s "$dir/og.png" ] || fail "$dir/og.png: missing or empty (tool/brand_icons.sh)"
 [ -s "$dir/site.js" ] || fail "$dir/site.js: missing or empty"
 if grep -nE "https?:|fetch|XMLHttp|import|sendBeacon|cookie" "$dir/site.js"; then fail "$dir/site.js: it may only handle the language"; fi

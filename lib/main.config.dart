@@ -107,6 +107,8 @@ import 'package:postino/features/impostazioni/presentation/mobile_qr_camera.dart
     as _i38;
 import 'package:postino/features/impostazioni/presentation/qr_camera.dart'
     as _i961;
+import 'package:postino/features/impostazioni/presentation/rule_writes.dart'
+    as _i797;
 import 'package:postino/features/posta/domain/conversation_label_intents.dart'
     as _i812;
 import 'package:postino/features/posta/domain/reply_draft_use_case.dart'
@@ -137,6 +139,7 @@ extension GetItInjectableX on _i174.GetIt {
     final syncModule = _$SyncModule();
     gh.lazySingleton<_i681.AccountsLock>(() => _i681.AccountsLock());
     gh.lazySingleton<_i350.OpenConversation>(() => _i350.OpenConversation());
+    gh.lazySingleton<_i797.RuleWrites>(() => _i797.RuleWrites());
     gh.lazySingleton<_i1000.TriagePassed>(() => _i1000.TriagePassed());
     gh.lazySingleton<_i247.AppMenu>(() => _i249.ChannelAppMenu());
     gh.lazySingleton<_i221.ServerDiscovery>(

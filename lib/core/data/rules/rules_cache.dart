@@ -20,6 +20,10 @@ class RulesCache(final PostinoDatabase _db) {
     await _db.deviceSettingsDao.write(_key(accountId), jsonEncode([for (final r in rules) _encode(r)]));
   });
 
+  /// [change] applied to the latest list, with no other write in between.
+  Future<void> update(String accountId, List<MailRule> Function(List<MailRule>) change) =>
+      _db.transaction(() async => write(accountId, change(await read(accountId) ?? const [])));
+
   Future<void> forget(String accountId) => _db.deviceSettingsDao.write(_key(accountId), null);
 
   static Map<String, dynamic> _encode(MailRule r) => {

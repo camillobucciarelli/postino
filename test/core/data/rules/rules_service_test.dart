@@ -105,6 +105,39 @@ void main() {
     expect(await known(), [MailRule.of('new1', _changed), _web]);
   });
 
+  test('a creation without an answer nor a list to check says that it is not known', () async {
+    await rules().refresh('a1');
+    backend
+      ..loseCreateAnswer = true
+      ..listFailure = const OfflineFailure();
+    final saved = await rules().save('a1', _changed, replacing: _old);
+    expect((saved as Err<RuleSaved>).failure, isA<RuleUnsureFailure>());
+    expect(backend.log, ['create new1'], reason: 'the old one stays while the new one is not certain');
+  });
+
+  for (final replacing in [null, _old]) {
+    test('saved again after the list already showed it, it is there once (${replacing?.id})', () async {
+      await rules().refresh('a1');
+      backend
+        ..loseCreateAnswer = true
+        ..listFailure = const OfflineFailure();
+      await rules().save('a1', _changed, replacing: replacing);
+      backend.listFailure = null;
+      await rules().refresh('a1');
+      backend.createFailure = const RejectedFailure('Filter already exists');
+      expect(await rules().save('a1', _changed, replacing: replacing), isA<Ok<RuleSaved>>());
+      expect((await known())!.map((r) => r.id), unorderedEquals([if (replacing == null) 'f1', 'w1', 'new1']));
+    });
+  }
+
+  test('an old Regola deleted without an answer is not said to be still there', () async {
+    await rules().refresh('a1');
+    backend.loseDeleteAnswer = true;
+    final saved = await rules().save('a1', _changed, replacing: _old);
+    expect((saved as Ok<RuleSaved>).value.oldKept, isFalse);
+    expect(await known(), [MailRule.of('new1', _changed), _web]);
+  });
+
   test('a Regola saved unchanged only reaches the mail already there', () async {
     await rules().save('a1', _old.content, replacing: _old, messageIds: ['m1']);
     expect(backend.log, isEmpty);

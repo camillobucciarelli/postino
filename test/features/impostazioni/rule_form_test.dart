@@ -59,7 +59,7 @@ void main() {
     final t = await openRules(tester);
     await tapRule(tester, ruleKey('rule-new'));
     await tapRule(tester, ruleKey('rule-save'));
-    expect(find.text('Compila almeno una condizione.'), findsOneWidget);
+    expect(find.text('Compila almeno una condizione.'), findsNWidgets(2), reason: 'by the field and by «Salva»');
     expect(find.text("Scegli almeno un'Azione."), findsOneWidget);
     await writeRule(tester, 'rule-from', 'a@b.it, c@d.it');
     await writeRule(tester, 'rule-subject', 'a OR b');
@@ -67,6 +67,17 @@ void main() {
     expect(find.text('Scrivi un solo indirizzo o dominio.'), findsOneWidget);
     expect(find.textContaining('niente virgolette'), findsOneWidget);
     expect(t.backend.log, isEmpty);
+  });
+
+  testWidgets('on a small screen what is missing is said where «Salva» is', (tester) async {
+    await openRules(tester, size: const Size(360, 700));
+    await tapRule(tester, ruleKey('rule-new'));
+    await tapRule(tester, ruleKey('rule-star'));
+    await tapRule(tester, ruleKey('rule-save'));
+    final error = find.descendant(of: ruleKey('rule-error'), matching: find.text('Compila almeno una condizione.'));
+    await tester.ensureVisible(ruleKey('rule-save'));
+    await tester.pumpAndSettle();
+    expect(error.hitTestable(), findsOneWidget);
   });
 
   testWidgets('a second Regola that says the same is refused', (tester) async {
@@ -109,6 +120,22 @@ void main() {
     await tapRule(tester, ruleKey('rule-save'));
     expect(ruleKey('rule-old-kept'), findsOneWidget);
     expect(ruleKey('rule-f1'), findsOneWidget);
+    expect(ruleKey('rule-new1'), findsOneWidget);
+  });
+
+  testWidgets('a save that may have reached Gmail says it, and the list shows it on the way back', (tester) async {
+    final t = await openRules(tester);
+    t.backend
+      ..loseCreateAnswer = true
+      ..listFailure = const OfflineFailure();
+    await tapRule(tester, ruleKey('rule-f1'));
+    await tapRule(tester, ruleKey('rule-star'));
+    await tapRule(tester, ruleKey('rule-save'));
+    expect(find.textContaining('potrebbe essere già attiva'), findsOneWidget);
+    t.backend.listFailure = null;
+    await pressEsc(tester);
+    await tester.tap(find.text('Scarta'));
+    await tester.pumpAndSettle();
     expect(ruleKey('rule-new1'), findsOneWidget);
   });
 
@@ -320,6 +347,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(ruleKey('rule-new'), findsOneWidget);
       expect(ruleKey('rule-new1'), findsOneWidget);
+    });
+
+    testWidgets('no Regola opens until it ends', (tester) async {
+      final (_, gate) = await saving(tester);
+      expect(tester.widget<PostinoSettingsItem>(ruleKey('rule-f1')).onTap, isNull);
+      expect(tester.widget<PostinoButton>(ruleKey('rule-new')).onPressed, isNull);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<PostinoSettingsItem>(ruleKey('rule-new1')).onTap, isNotNull);
+      expect(tester.widget<PostinoButton>(ruleKey('rule-new')).onPressed, isNotNull);
+    });
+
+    testWidgets('a save that fails after the list is left too is said once, when it is opened again', (tester) async {
+      final (backend, gate) = await saving(tester);
+      backend.createFailure = const RejectedFailure('no');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await _settle(tester);
+      expect(ruleKey('rule-new'), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      await tapRule(tester, ruleKey('settings-rules-a1'));
+      expect(ruleKey('rule-write-failed'), findsOneWidget);
+      await pressEsc(tester);
+      await tapRule(tester, ruleKey('settings-rules-a1'));
+      expect(ruleKey('rule-write-failed'), findsNothing);
     });
 
     testWidgets('a save refused is said in the list', (tester) async {

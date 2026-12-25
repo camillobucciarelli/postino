@@ -57,7 +57,7 @@ class const RulesBanners({
         },
         if (write case final write?)
           ...switch (written) {
-            null => [banner('rule-writing', PostinoBannerTone.info, t.saving, null)],
+            null => [banner('rule-writing', PostinoBannerTone.info, write.doing, null)],
             Err(:final failure) => [
               banner(
                 'rule-write-failed',

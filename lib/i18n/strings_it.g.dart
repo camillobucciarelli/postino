@@ -1907,6 +1907,9 @@ class Translations$regole$it {
 	/// it: 'Salvataggio della Regola'
 	String get saving => 'Salvataggio della Regola';
 
+	/// it: 'Eliminazione della Regola'
+	String get deleting => 'Eliminazione della Regola';
+
 	/// it: 'Conteggio dei messaggi'
 	String get counting => 'Conteggio dei messaggi';
 
@@ -1942,6 +1945,9 @@ class Translations$regole$it {
 
 	/// it: 'Serve la rete. Controlla la connessione e riprova.'
 	String get failedOffline => 'Serve la rete. Controlla la connessione e riprova.';
+
+	/// it: 'Gmail non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l'elenco.'
+	String get failedUnsure => 'Gmail non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l\'elenco.';
 
 	/// it: 'Gmail non accetta più l'accesso: ricollega l'Account.'
 	String get failedAuth => 'Gmail non accetta più l\'accesso: ricollega l\'Account.';
@@ -2848,6 +2854,7 @@ extension on Translations {
 			'regole.cancel' => 'Annulla',
 			'regole.save' => 'Salva Regola',
 			'regole.saving' => 'Salvataggio della Regola',
+			'regole.deleting' => 'Eliminazione della Regola',
 			'regole.counting' => 'Conteggio dei messaggi',
 			'regole.errorAddress' => 'Scrivi un solo indirizzo o dominio.',
 			'regole.errorSubject' => 'Scrivi solo parole: niente virgolette, parentesi, OR, AND o un meno davanti a una parola.',
@@ -2860,6 +2867,7 @@ extension on Translations {
 			'regole.failedCancelled' => 'Il consenso di Google non è stato completato.',
 			'regole.failedWrongAccount' => ({required Object address}) => 'Hai scelto un altro account Google: serve ${address}.',
 			'regole.failedOffline' => 'Serve la rete. Controlla la connessione e riprova.',
+			'regole.failedUnsure' => 'Gmail non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l\'elenco.',
 			'regole.failedAuth' => 'Gmail non accetta più l\'accesso: ricollega l\'Account.',
 			'regole.failedOther' => ({required Object reason}) => 'Gmail non ha accettato la richiesta. Motivo: ${reason}',
 			'regole.discardTitle' => 'Scartare le modifiche?',

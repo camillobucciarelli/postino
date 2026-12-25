@@ -19,6 +19,7 @@ String describe(Result<int> r) => switch (r) {
   Err(failure: IntegrityFailure()) => 'integrity',
   Err(failure: DriveScopeFailure()) => 'drive-scope',
   Err(failure: RulesScopeFailure()) => 'rules-scope',
+  Err(failure: RuleUnsureFailure()) => 'rule-unsure',
   Err(failure: ServerNotFoundFailure()) => 'server-not-found',
   Err(failure: AlreadyConnectedFailure()) => 'already-connected',
   Err(failure: UseGmailFailure()) => 'use-gmail',
@@ -50,6 +51,7 @@ void main() {
     expect(describe(const Err(RejectedFailure('x'))), 'rejected x');
     expect(describe(const Err(IntegrityFailure())), 'integrity');
     expect(describe(const Err(RulesScopeFailure())), 'rules-scope');
+    expect(describe(const Err(RuleUnsureFailure())), 'rule-unsure');
     expect(describe(const Err(ServerNotFoundFailure())), 'server-not-found');
     expect(describe(const Err(AlreadyConnectedFailure())), 'already-connected');
     expect(describe(const Err(UseGmailFailure())), 'use-gmail');

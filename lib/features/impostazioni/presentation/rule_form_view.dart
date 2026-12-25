@@ -144,7 +144,10 @@ class _RuleFormViewState() extends State<RuleFormView> {
       _error = null;
     });
     final e = _errors(content);
-    if ([e.from, e.to, e.subject, e.conditions, e.actions].nonNulls.isNotEmpty) return;
+    // Said beside «Salva» too: the field may be out of sight.
+    if ([e.from, e.to, e.subject, e.conditions, e.actions].nonNulls.firstOrNull case final first?) {
+      return _fail(t.failedTitle, first);
+    }
     if (widget.others.any((r) => r.editable && r.id != widget.rule?.id && r.content == content)) {
       return _fail(t.failedTitle, t.errorDuplicate);
     }
@@ -173,14 +176,18 @@ class _RuleFormViewState() extends State<RuleFormView> {
         if (!apply) ids = const [];
       }
     }
-    await _write(t.failedTitle, _repository.save(widget.account.id, content, replacing: widget.rule, messageIds: ids));
+    await _write(
+      t.saving,
+      t.failedTitle,
+      _repository.save(widget.account.id, content, replacing: widget.rule, messageIds: ids),
+    );
   }
 
-  Future<void> _write(String failedTitle, Future<Result<RuleSaved>> result) async {
-    final write = (result: result, failedTitle: failedTitle);
+  Future<void> _write(String doing, String failedTitle, Future<Result<RuleSaved>> result) async {
+    final write = (result: result, doing: doing, failedTitle: failedTitle);
     setState(() {
       _writing = write;
-      _busy = context.t.regole.saving;
+      _busy = doing;
       _error = null;
     });
     final outcome = await result;
@@ -205,6 +212,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
     );
     if (!confirmed || !mounted) return;
     await _write(
+      t.deleting,
       t.deleteFailedTitle,
       _repository
           .delete(widget.account.id, rule)

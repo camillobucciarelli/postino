@@ -72,17 +72,22 @@ class RulesService(
           created = value;
         case Err(:final failure):
           // The answer may be what got lost, now or at an earlier try, which Gmail then refuses as a double.
-          final there = await _find(backend, content);
-          if (there == null) return Err(failure);
-          created = there;
+          switch (await backend.list()) {
+            case Ok(:final value):
+              final there = value.where((r) => r.editable && r.content == content).firstOrNull;
+              if (there == null) return Err(failure);
+              created = there;
+            case Err():
+              return Err(failure is OfflineFailure ? const RuleUnsureFailure() : failure);
+          }
       }
       // The new one first: an edit cut short leaves two Regole, never none.
-      if (replacing != null) oldKept = await backend.delete(replacing.id) is Err;
+      if (replacing != null) oldKept = !await _gone(backend, replacing.id);
       await _changed(
         accountId,
         (rules) => [
           for (final r in rules)
-            if (r.id != replacing?.id) r else if (oldKept) ...[r, created] else created,
+            if (r.id == replacing?.id) ...[if (oldKept) r, created] else if (r.id != created.id) r,
           if (!rules.any((r) => r.id == replacing?.id)) created,
         ],
       );
@@ -115,13 +120,17 @@ class RulesService(
     return result;
   }
 
-  Future<MailRule?> _find(RulesBackend backend, RuleContent content) async => switch (await backend.list()) {
-    Ok(:final value) => value.where((r) => r.editable && r.content == content).firstOrNull,
-    Err() => null,
-  };
+  /// Deletes the Regola [id]: whether it is gone, even when only the answer got lost.
+  Future<bool> _gone(RulesBackend backend, String id) async {
+    if (await backend.delete(id) is Ok) return true;
+    return switch (await backend.list()) {
+      Ok(:final value) => !value.any((r) => r.id == id),
+      Err() => false,
+    };
+  }
 
   Future<void> _changed(String accountId, List<MailRule> Function(List<MailRule>) change) async {
     _writes.update(accountId, (n) => n + 1, ifAbsent: () => 1);
-    await _cache.write(accountId, change(await _cache.read(accountId) ?? const []));
+    await _cache.update(accountId, change);
   }
 }

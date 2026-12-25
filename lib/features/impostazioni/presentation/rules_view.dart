@@ -19,6 +19,7 @@ import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
 import 'rule_traits_text.dart';
 import 'rule_write.dart';
+import 'rule_writes.dart';
 import 'rules_banners.dart';
 
 /// Impostazioni › Account › Regole (#444): the Regole of [accountId] as they are on the Provider, then those that can be
@@ -36,6 +37,7 @@ class const RulesView({
 
 class _RulesViewState() extends State<RulesView> with AccountsSignal {
   final _repository = GetIt.I<RulesRepository>();
+  final _writes = GetIt.I<RuleWrites>();
   late final _rules = streamSignal(() => _repository.watch(widget.accountId));
   late final _labels = streamSignal(() => GetIt.I<InboxRepository>().watchLabels(widget.accountId));
   late final StreamSubscription<bool> _network;
@@ -43,7 +45,10 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
   /// The outcome of the latest reading; null while the first one runs.
   Result<void>? _read;
 
-  /// The write of the latest form, and how it went (null while it goes on).
+  /// How many readings started or went out of date offline: only the latest one counts.
+  var _reads = 0;
+
+  /// The latest write, and how it went (null while it goes on).
   RuleWrite? _write;
   Result<RuleSaved>? _written;
 
@@ -52,13 +57,19 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     super.initState();
     _network = GetIt.I<Connectivity>().onChanged.listen((online) {
       if (online) return unawaited(_refresh());
+      _reads++;
       setState(() => _read = const Err(OfflineFailure()));
     });
     unawaited(_refresh());
+    if (_writes.of(widget.accountId) case final write?) {
+      _write = write;
+      unawaited(_follow(write));
+    }
   }
 
   @override
   void dispose() {
+    if (_written != null) _writes.said(widget.accountId);
     unawaited(_network.cancel());
     _rules.dispose();
     _labels.dispose();
@@ -66,18 +77,28 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
   }
 
   Future<void> _refresh() async {
+    final reading = ++_reads;
     final read = await _repository.refresh(widget.accountId);
-    if (mounted) setState(() => _read = read);
+    if (mounted && reading == _reads) setState(() => _read = read);
   }
 
   Future<void> _open(MailRule? rule) async {
+    _writes.said(widget.accountId);
     setState(() => _write = _written = null);
     final write = await widget.onOpenRule(rule);
-    if (!mounted || write == null) return;
+    if (!mounted) return;
+    // A save that failed may have reached the Provider all the same: the list says what is there.
+    if (write == null) return unawaited(_refresh());
+    _writes.started(widget.accountId, write);
     setState(() => _write = write);
+    await _follow(write);
+  }
+
+  Future<void> _follow(RuleWrite write) async {
     final written = await write.result;
-    // Another form may be open already, with its own.
-    if (mounted && identical(_write, write)) setState(() => _written = written);
+    if (!mounted) return;
+    setState(() => _written = written);
+    if (written is Err) unawaited(_refresh());
   }
 
   @override
@@ -91,6 +112,8 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
         final labels = _labels.value.value ?? const <Label>[];
         final rules = _rules.value.value;
         final ready = _read is Ok;
+        // A Regola opened while it is being replaced would come back as a second one.
+        final writable = ready && (_write == null || _written != null);
         final web = account == null ? null : _repository.webPage(account);
         final mine = [...?rules?.where((r) => r.editable)];
         final others = [...?rules?.where((r) => !r.editable)];
@@ -128,7 +151,7 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
                         child: Text(t.empty, style: PostinoText.preview.copyWith(color: context.pc.inkMuted)),
                       ),
                     ),
-                  for (final r in mine) _row(context, r, labels, onTap: ready ? () => unawaited(_open(r)) : null),
+                  for (final r in mine) _row(context, r, labels, onTap: writable ? () => unawaited(_open(r)) : null),
                 ],
               ),
             Container(
@@ -139,7 +162,7 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
                 label: t.create,
                 icon: PostinoIcons.plus,
                 variant: PostinoButtonVariant.secondary,
-                onPressed: ready ? () => unawaited(_open(null)) : null,
+                onPressed: writable ? () => unawaited(_open(null)) : null,
               ),
             ),
             if (others.isNotEmpty)

@@ -894,6 +894,7 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String get cancel => 'Cancel';
 	@override String get save => 'Save rule';
 	@override String get saving => 'Saving the rule';
+	@override String get deleting => 'Deleting the rule';
 	@override String get counting => 'Counting the messages';
 	@override String get errorAddress => 'Enter a single address or domain.';
 	@override String get errorSubject => 'Enter plain words: no quotes, brackets, OR, AND, or a minus before a word.';
@@ -906,6 +907,7 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String get failedCancelled => 'Google\'s consent was not completed.';
 	@override String failedWrongAccount({required Object address}) => 'You chose another Google account: it must be ${address}.';
 	@override String get failedOffline => 'The network is needed. Check the connection and try again.';
+	@override String get failedUnsure => 'Gmail did not answer: the rule may already be active. When the network is back, check the list.';
 	@override String get failedAuth => 'Gmail no longer accepts the sign-in: reconnect the account.';
 	@override String failedOther({required Object reason}) => 'Gmail did not accept the request. Reason: ${reason}';
 	@override String get discardTitle => 'Discard changes?';
@@ -1629,6 +1631,7 @@ extension on TranslationsEn {
 			'regole.cancel' => 'Cancel',
 			'regole.save' => 'Save rule',
 			'regole.saving' => 'Saving the rule',
+			'regole.deleting' => 'Deleting the rule',
 			'regole.counting' => 'Counting the messages',
 			'regole.errorAddress' => 'Enter a single address or domain.',
 			'regole.errorSubject' => 'Enter plain words: no quotes, brackets, OR, AND, or a minus before a word.',
@@ -1641,6 +1644,7 @@ extension on TranslationsEn {
 			'regole.failedCancelled' => 'Google\'s consent was not completed.',
 			'regole.failedWrongAccount' => ({required Object address}) => 'You chose another Google account: it must be ${address}.',
 			'regole.failedOffline' => 'The network is needed. Check the connection and try again.',
+			'regole.failedUnsure' => 'Gmail did not answer: the rule may already be active. When the network is back, check the list.',
 			'regole.failedAuth' => 'Gmail no longer accepts the sign-in: reconnect the account.',
 			'regole.failedOther' => ({required Object reason}) => 'Gmail did not accept the request. Reason: ${reason}',
 			'regole.discardTitle' => 'Discard changes?',

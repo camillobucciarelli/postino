@@ -7,6 +7,7 @@ String ruleFailureText(Translations t, Failure failure) => switch (failure) {
   CancelledFailure() => t.regole.failedCancelled,
   WrongAccountFailure(:final expected) => t.regole.failedWrongAccount(address: expected),
   OfflineFailure() => t.regole.failedOffline,
+  RuleUnsureFailure() => t.regole.failedUnsure,
   AuthFailure() => t.regole.failedAuth,
   _ => t.regole.failedOther(reason: '$failure'),
 };

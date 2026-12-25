@@ -183,6 +183,12 @@ final class const RulesScopeFailure() extends Failure {
   this;
 }
 
+/// The answer to the creation of a Regola got lost, and so did the list that would tell whether it is there.
+final class const RuleUnsureFailure() extends Failure {
+  /// Crea il fallimento.
+  this;
+}
+
 /// Autodiscovery found no servers for the address of a password Account: the user enters them by hand.
 final class const ServerNotFoundFailure() extends Failure {
   /// Crea il fallimento.

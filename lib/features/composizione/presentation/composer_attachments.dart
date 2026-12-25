@@ -51,6 +51,29 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
     }
   }
 
+  /// The Bozza opened with [saved]: their copies stay while the composition is open.
+  void openAttachments(List<ForwardedAttachment> saved) => _files.hold(attachments = saved);
+
+  /// The composition closed and [lastSave] ended: the copies no Bozza names go.
+  Future<void> closeAttachments(Future<void> lastSave) async {
+    try {
+      await lastSave;
+    } finally {
+      await _files.release(attachments);
+    }
+  }
+
+  /// Runs [send] with the copies held: closing the composition meanwhile does not delete what it still reads.
+  Future<R> sendingAttachments<R>(Future<R> Function() send) async {
+    final sent = attachments;
+    _files.hold(sent);
+    try {
+      return await send();
+    } finally {
+      await _files.release(sent);
+    }
+  }
+
   int _total(ForwardedAttachment added) => attachments.fold(added.attachment.size, (sum, a) => sum + a.attachment.size);
 
   Future<void> _attach() async {
@@ -73,12 +96,15 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
         continue;
       }
       final added = await _files.add(file);
-      // Closed meanwhile: the copy no Bozza names goes at a later launch.
-      if (!mounted) return;
+      // Closed meanwhile: no Bozza will name the copy.
+      if (!mounted) {
+        if (added case Ok(:final value)) await _files.release([value]);
+        return;
+      }
       switch (added) {
         case Ok(:final value) when limit != null && estimatedMimeBytes(_total(value), body) > limit:
           // It grew after the check: the copy goes, the file counts as over the limit.
-          await _files.remove(value);
+          await _files.release([value]);
           tooLarge.add(t.quotedName(name: safeFileName(file.name)));
         case Ok(:final value):
           setState(() => attachments = [...attachments, value]);
@@ -101,6 +127,6 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
     if (sending) return;
     setState(() => attachments = [...attachments]..remove(a));
     await save();
-    await _files.remove(a);
+    await _files.release([a]);
   }
 }

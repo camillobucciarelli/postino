@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:file/file.dart';
@@ -14,6 +13,7 @@ import '../domain/message.dart';
 import '../domain/platform_services.dart';
 import '../domain/result.dart';
 import 'attachment_crypto.dart';
+import 'attachment_key_store.dart';
 
 /// Where attachments live: [cache] holds them encrypted, [temp] their decrypted copies for other apps, [drafts] the
 /// files added from the device to a Bozza (#416). [cap] bounds the cache in bytes (500 MB; smaller only in tests).
@@ -61,17 +61,12 @@ class AttachmentStorage._(final Directory cache, final Directory temp, final Dir
 @LazySingleton(as: AttachmentRepository)
 class AttachmentCache(
   final MailSync _sync,
-  final SecureStore _keychain,
+  final AttachmentKeyStore _keys,
   final Clock _clock,
   final AttachmentStorage _storage,
 ) implements AttachmentRepository {
-  static const _keyName = 'attachments_key';
-
   /// What encryption adds to a file.
   static const overhead = attachmentOverhead;
-
-  /// Loaded once; a keychain error is not remembered, so the next try asks again.
-  Future<AttachmentKeys>? _keys;
 
   /// Never throws: a file system or keychain error is an [UnexpectedFailure].
   @override
@@ -108,11 +103,11 @@ class AttachmentCache(
     Future<void>? cancel,
     bool Function() cancelled,
   ) async {
-    final keys = await (_keys ??= _loadKeys());
+    final keys = await _keys.keys;
     final cached = _cached(accountId, messageId, attachment.id);
     Uint8List? plain;
     if (cached.existsSync()) {
-      plain = await _crypt(decryptAttachment, await cached.readAsBytes(), keys);
+      plain = await cryptAttachment(decryptAttachment, await cached.readAsBytes(), keys);
       if (plain == null) {
         // Damaged (or from another key): downloaded again.
         await cached.delete();
@@ -144,7 +139,7 @@ class AttachmentCache(
       // (a message at 50), so the peak stays around 4x that; stream to disk and encrypt in chunks if a Provider
       // ever serves files of hundreds of MB.
       if (plain.length + overhead <= _storage.cap) {
-        final sealed = (await _crypt(encryptAttachment, plain, keys))!;
+        final sealed = (await cryptAttachment(encryptAttachment, plain, keys))!;
         if (cancelled()) return const Err(CancelledFailure());
         // Written aside then renamed: a crash never leaves half a file under the real name.
         // A name of its own per write: two downloads of the same attachment never share a staging file.
@@ -191,8 +186,8 @@ class AttachmentCache(
     try {
       final cached = _cached(accountId, messageId, attachmentId);
       if (cached.existsSync()) {
-        final keys = await (_keys ??= _loadKeys());
-        final plain = await _crypt(decryptAttachment, await cached.readAsBytes(), keys);
+        final keys = await _keys.keys;
+        final plain = await cryptAttachment(decryptAttachment, await cached.readAsBytes(), keys);
         if (plain != null) return Ok(plain);
       }
     } on Exception catch (e) {
@@ -257,31 +252,4 @@ class AttachmentCache(
       total -= stat.size;
     }
   }
-
-  Future<AttachmentKeys> _loadKeys() async {
-    final String hex;
-    try {
-      hex = await _readOrCreateKey();
-    } catch (_) {
-      _keys = null;
-      rethrow;
-    }
-    return attachmentKeysFromHex(hex);
-  }
-
-  Future<String> _readOrCreateKey() async {
-    var key = await _keychain.read(_keyName);
-    if (key == null) {
-      key = newAttachmentKeyHex();
-      await _keychain.write(_keyName, key);
-    }
-    return key;
-  }
-
-  /// In a background isolate past 1 MB: pure Dart AES would stall the UI.
-  static Future<Uint8List?> _crypt(
-    Uint8List? Function(Uint8List, AttachmentKeys) op,
-    Uint8List data,
-    AttachmentKeys keys,
-  ) async => data.length > 1 << 20 ? Isolate.run(() => op(data, keys)) : op(data, keys);
 }

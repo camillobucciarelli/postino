@@ -32,6 +32,7 @@ class _SwipeActionsViewState() extends State<SwipeActionsView> {
     SwipeAction.star => context.t.scorrimento.star,
     SwipeAction.delete => context.t.azioni.delete,
     SwipeAction.applyLabel => context.t.azioni.applyLabel,
+    SwipeAction.snooze => context.t.azioni.snooze,
   };
 
   Widget _section(BuildContext context, SwipeDirection direction, SwipeAction chosen) => PostinoSettingsSection(

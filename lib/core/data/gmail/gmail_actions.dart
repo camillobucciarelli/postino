@@ -20,13 +20,18 @@ class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
       if (e.failure is NotFoundFailure) return const ActionMessageGone();
       rethrow;
     }
-    final current = _value(labels, action);
+    // Asked only when it matters: the first time it costs one GET. The ids of the system labels are uppercase.
+    final snoozedId =
+        action is Snooze || action.attribute == placementAttribute && labels.any((l) => l != l.toUpperCase())
+        ? await _labels.snoozedId()
+        : null;
+    final current = _value(labels, action, snoozedId);
     // Already as wanted: nothing to write.
-    if (current == action.wanted) return const ActionApplied();
+    if (current == action.wanted) return const ActionApplied(already: true);
     // Elimina never conflicts.
     if (expected != null && current != expected && action is! Delete) return ActionConflict(current);
     try {
-      await _write(messageId, action, labels);
+      await _write(messageId, action, labels, snoozedId);
     } on OAuthFailed catch (e) {
       // Deleted between the read and the write.
       if (e.failure is NotFoundFailure) return const ActionMessageGone();
@@ -41,35 +46,50 @@ class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
   }
 
   /// The value of the attribute of [action] given the message's [labels].
-  static Object _value(Set<String> labels, MailAction action) => switch (action) {
+  static Object _value(Set<String> labels, MailAction action, String? snoozedId) => switch (action) {
     MarkRead() || MarkUnread() => !labels.contains('UNREAD'),
     Star() || Unstar() => labels.contains(starredLabelId),
-    Archive() || Delete() || Restore() =>
+    Archive() || Delete() || Restore() || Snooze() =>
       labels.contains(trashLabelId)
           ? Placement.trash
           : labels.contains(inboxLabelId)
           ? Placement.inbox
+          : labels.contains(snoozedId)
+          ? Placement.snoozed
           : Placement.archive,
     ApplyLabel(:final labelId) || RemoveLabel(:final labelId) => labels.contains(labelId),
   };
 
   /// One write (5 quota units): a `messages.modify`, or `trash`.
-  Future<void> _write(String messageId, MailAction action, Set<String> labels) => switch (action) {
-    MarkRead() || MarkUnread() => _labels.set(messageId, 'UNREAD', add: action.wanted == false),
-    Star() || Unstar() => _labels.set(messageId, starredLabelId, add: action.wanted == true),
-    ApplyLabel(:final labelId) => _labels.set(messageId, labelId, add: true),
-    RemoveLabel(:final labelId) => _labels.set(messageId, labelId, add: false),
-    Delete() => _gmail.send('POST', 'messages/$messageId/trash'),
-    // Not `untrash`: it gives back the labels the message had, the inbox only if it had it.
-    Restore() => _gmail.send(
-      'POST',
-      'messages/$messageId/modify',
-      body: {
-        'addLabelIds': [inboxLabelId],
-        'removeLabelIds': [trashLabelId],
-      },
-    ),
-    // Out of the Cestino too, in the same modify.
-    Archive() => _labels.remove(messageId, [inboxLabelId, if (labels.contains(trashLabelId)) trashLabelId]),
-  };
+  Future<void> _write(String messageId, MailAction action, Set<String> labels, String? snoozedId) async =>
+      switch (action) {
+        MarkRead() || MarkUnread() => _labels.set(messageId, 'UNREAD', add: action.wanted == false),
+        Star() || Unstar() => _labels.set(messageId, starredLabelId, add: action.wanted == true),
+        ApplyLabel(:final labelId) => _labels.set(messageId, labelId, add: true),
+        RemoveLabel(:final labelId) => _labels.set(messageId, labelId, add: false),
+        Delete() => _gmail.send('POST', 'messages/$messageId/trash'),
+        // Not `untrash`: it gives back the labels the message had, the inbox only if it had it.
+        Restore() => _gmail.send(
+          'POST',
+          'messages/$messageId/modify',
+          body: {
+            'addLabelIds': [inboxLabelId],
+            'removeLabelIds': [trashLabelId, ?snoozedId],
+          },
+        ),
+        Snooze() => _gmail.send(
+          'POST',
+          'messages/$messageId/modify',
+          body: {
+            'addLabelIds': [snoozedId ?? (await _labels.create(snoozedLabelName)).id],
+            'removeLabelIds': [inboxLabelId, if (labels.contains(trashLabelId)) trashLabelId],
+          },
+        ),
+        // Out of the Cestino and of Posticipati too, in the same modify.
+        Archive() => _labels.remove(messageId, [
+          inboxLabelId,
+          if (labels.contains(trashLabelId)) trashLabelId,
+          if (labels.contains(snoozedId)) ?snoozedId,
+        ]),
+      };
 }

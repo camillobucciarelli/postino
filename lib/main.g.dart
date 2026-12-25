@@ -17,34 +17,35 @@ List<RouteEntity> get routes => [
   ),
   RouteEntity(key: '/impostazioni/dispositivo', uri: Uri.parse('/impostazioni/dispositivo'), routeBuilder: b4Builder),
   RouteEntity(key: '/impostazioni', uri: Uri.parse('/impostazioni'), routeBuilder: b5Builder),
-  RouteEntity(key: '/impostazioni/scorrimento', uri: Uri.parse('/impostazioni/scorrimento'), routeBuilder: b6Builder),
+  RouteEntity(key: '/impostazioni/posticipa', uri: Uri.parse('/impostazioni/posticipa'), routeBuilder: b6Builder),
+  RouteEntity(key: '/impostazioni/scorrimento', uri: Uri.parse('/impostazioni/scorrimento'), routeBuilder: b7Builder),
   RouteEntity(
     key: '/posta/[accountId]/bozza/[messageId]',
     parent: '/posta',
     uri: Uri.parse('/posta/[accountId]/bozza/[messageId]'),
-    routeBuilder: b7Builder,
+    routeBuilder: b8Builder,
   ),
   RouteEntity(
     key: '/posta/[accountId]/conversazione/[conversationId]',
     parent: '/posta',
     uri: Uri.parse('/posta/[accountId]/conversazione/[conversationId]'),
-    routeBuilder: b8Builder,
+    routeBuilder: b9Builder,
   ),
   RouteEntity(
     key: '/posta/[accountId]/etichetta/[labelId]',
     parent: '/posta',
     uri: Uri.parse('/posta/[accountId]/etichetta/[labelId]'),
-    routeBuilder: b9Builder,
+    routeBuilder: b10Builder,
   ),
   RouteEntity(
     key: '/posta/[accountId]',
     parent: '/posta',
     uri: Uri.parse('/posta/[accountId]'),
-    routeBuilder: b10Builder,
+    routeBuilder: b11Builder,
   ),
-  RouteEntity(key: '/posta', uri: Uri.parse('/posta'), routeBuilder: b11Builder),
-  RouteEntity(key: '/sezione', uri: Uri.parse('/sezione'), routeBuilder: b12Builder),
-  RouteEntity(key: '/smistamento', uri: Uri.parse('/smistamento'), routeBuilder: b13Builder),
+  RouteEntity(key: '/posta', uri: Uri.parse('/posta'), routeBuilder: b12Builder),
+  RouteEntity(key: '/sezione', uri: Uri.parse('/sezione'), routeBuilder: b13Builder),
+  RouteEntity(key: '/smistamento', uri: Uri.parse('/smistamento'), routeBuilder: b14Builder),
 ];
 
 const routePaths = (
@@ -59,6 +60,7 @@ const routePaths = (
       notifiche: '/impostazioni/[accountId]/notifiche',
     ),
     dispositivo: '/impostazioni/dispositivo',
+    posticipa: '/impostazioni/posticipa',
     scorrimento: '/impostazioni/scorrimento',
   ),
   posta: (

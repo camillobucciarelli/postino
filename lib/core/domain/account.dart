@@ -16,6 +16,9 @@ enum ProviderKind() {
 
   /// Whether an Etichetta is a folder: applying one moves the message, so it offers Annulla like Archivia (#146).
   bool get labelsAreFolders => this != gmail;
+
+  /// Whether a message keeps its id when it moves; on IMAP the id is its place in the folder.
+  bool get keepsMessageIds => this == gmail || this == microsoft;
 }
 
 /// Stato di collegamento di un Account.

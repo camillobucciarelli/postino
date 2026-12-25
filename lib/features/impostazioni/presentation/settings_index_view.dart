@@ -30,6 +30,7 @@ class const SettingsIndexView({
   required final void Function(String accountId) onOpenAutoLabels,
   required final void Function(String accountId) onOpenNotifications,
   required final VoidCallback onOpenSwipe,
+  required final VoidCallback onOpenSnoozeTimes,
   required final VoidCallback onReportProblem,
   required final VoidCallback onAddAccount,
 }) extends StatefulWidget {
@@ -113,6 +114,11 @@ class _SettingsIndexViewState() extends State<SettingsIndexView> with AccountsSi
                 key: const ValueKey('settings-swipe'),
                 title: context.t.scorrimento.title,
                 onTap: widget.onOpenSwipe,
+              ),
+              PostinoSettingsItem(
+                key: const ValueKey('settings-snooze-times'),
+                title: context.t.posticipa.settingsTitle,
+                onTap: widget.onOpenSnoozeTimes,
               ),
               PostinoSettingsItem(
                 key: const ValueKey('settings-report-problem'),

@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/inbox_repository.dart';
+import '../../../core/domain/mail_action.dart';
 import '../../../core/domain/message.dart';
 import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/swipe_actions.dart';
@@ -22,6 +23,7 @@ import 'posta_shortcuts.dart';
 import 'refresh_mail.dart';
 import 'row_motion.dart';
 import 'section_heading.dart';
+import 'snooze_row.dart';
 
 /// List of Conversazioni (Posta unificata, an Account's inbox, an Etichetta); reads only from the local database
 /// through [InboxRepository]. Pull-to-refresh asks for a sync; the rows update when it writes the database.
@@ -338,10 +340,22 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
     // A Bozza or a queued Inviati row (its Conversazione is its Message-ID) is no Conversazione.
     if (key == null || e == null || !_listFocused() || key.$2.startsWith('<')) return;
     if (key == widget.selected && widget.cursor?.act != null) return widget.cursor!.act!(shortcut);
+    if (shortcut == PostaAction.snooze) return _snooze(key);
     final action = mailActionFor(shortcut, starred: isStarred(e), view: widget.view);
     if (action == null) return;
     unawaited(actOnStoredConversation(context, key.$1, key.$2, action, view: widget.view));
-    if (leavesList(action)) _step(key);
+    if (leavesList(action, widget.view)) _step(key);
+  }
+
+  /// `b` on the row [key]: the momento picker over it, then on as [_actOnRow].
+  void _snooze((String, String) key) {
+    final row = _nodes[key]?.context;
+    if (row == null || isTrash(widget.view)) return;
+    unawaited(
+      snoozeRow(row, key.$1, key.$2, returnFocus: _nodes[key], view: widget.view).then((done) {
+        if (done && mounted && leavesList(const Snooze(), widget.view)) _step(key);
+      }),
+    );
   }
 
   /// A swipe sends [key]'s row ([ik] in its section) off the screen on [side]. An Azione that changes nothing

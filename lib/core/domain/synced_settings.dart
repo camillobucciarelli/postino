@@ -1,10 +1,14 @@
 /// The closed list of Impostazioni di Postino that sync (ADR 0004, 0015, 0016, 0019), by key prefix.
 /// Everything else, and every Impostazione del dispositivo, stays on the device.
 /// The voci of credentials join by their own rule ([isCredentialSetting]).
-const syncedSettingPrefixes = ['auto_labels/', 'swipe/', accountsSettingPrefix];
+const syncedSettingPrefixes = ['auto_labels/', 'swipe/', accountsSettingPrefix, snoozeSettingPrefix, 'snooze_times/'];
 
 /// The prefix of the voci `accounts/<accountId>`: one per Account collegato.
 const accountsSettingPrefix = 'accounts/';
+
+/// The prefix of the voci `snooze/<accountId>/<conversationId>`: the momento di ritorno of each Conversazione
+/// posticipata (#443).
+const snoozeSettingPrefix = 'snooze/';
 
 /// The prefix of the voci of the credentials of an Account (ADR 0019).
 const credentialsSettingPrefix = 'credentials/';

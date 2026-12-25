@@ -16,12 +16,16 @@ import 'outbox_store.dart';
 import 'postino_database.dart';
 import 'row_mappers.dart';
 import 'search_index.dart';
+import 'snooze_store.dart';
 
 /// A voce of the offline queue, decoded: `expected` null forces the write.
 typedef QueuedAction = ({String messageId, MailAction action, Object? expected});
 
 @lazySingleton
 class MailStore(final PostinoDatabase _db) implements InboxRepository {
+  /// The momenti di ritorno of the Conversazioni posticipate (#443).
+  late final snoozes = SnoozeStore(_db);
+
   Future<void> addAccount(Account a) => _db.accountsDao.upsert(a);
 
   Future<List<Account>> accounts() async => [for (final r in await _db.accountsDao.byPosition()) accountOf(r)];
@@ -55,6 +59,7 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
       _db.draftsDao.deleteByAccount,
       _db.outboxDao.deleteByAccount,
       _db.messageEmbeddingsDao.deleteByAccount,
+      snoozes.forgetPendingReturns,
       _db.accountsDao.deleteByAccount,
     ]) {
       await delete(accountId);
@@ -97,7 +102,11 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
     if (await _db.intentsDao.touches(accountId, id)) return null;
     final r = await _db.messagesDao.watchOne(accountId, id).first;
     if (r == null || withBody && !await _db.bodiesDao.has(accountId, id)) return null;
-    return messageOf(r.$1, r.$2);
+    // As the Provider names it: the changes it reports are on its own ids, Posticipati included (#443).
+    final snoozedId = r.$2.contains(snoozedLabelId)
+        ? (await _db.labelsDao.all(accountId)).where((l) => isSnoozedName(l.name)).firstOrNull?.id
+        : null;
+    return messageOf(r.$1, [for (final l in r.$2) l == snoozedLabelId ? snoozedId ?? l : l]);
   });
 
   /// The messages of [messages] the Account does not have yet.
@@ -143,8 +152,9 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   @override
   Stream<List<InboxEntry>> watchMessages(String accountId, String labelId) => _entries(accountId, labelId);
 
-  Stream<List<InboxEntry>> _entries(String? accountId, String labelId) =>
-      _db.messagesDao.watchMessages(accountId: accountId, labelId: labelId).map(inboxEntriesOf);
+  Stream<List<InboxEntry>> _entries(String? accountId, String labelId) => _db.messagesDao
+      .watchMessages(accountId: accountId, labelId: labelId)
+      .map((rows) => inOrderOf(labelId, inboxEntriesOf(rows)));
 
   @override
   Stream<List<ConversationMessage>> watchConversation(String accountId, String conversationId, {String? view}) => _db
@@ -181,9 +191,26 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   Future<void> queue(String accountId, Iterable<String> messageIds, MailAction action, {DateTime? heldUntil}) =>
       _db.intentsDao.queue(accountId, messageIds, action, heldUntil: heldUntil?.millisecondsSinceEpoch);
 
-  /// Annulla of a «trattenuta» Azione: out of the queue, the messages back as they were. False when none was held.
+  /// An Azione of the user at [at]: [queue], and the momento di ritorno it sets or clears (#443), in one transaction.
+  Future<void> act(
+    String accountId,
+    Iterable<String> messageIds,
+    MailAction action, {
+    required DateTime at,
+    DateTime? heldUntil,
+  }) => _db.transaction(() async {
+    await queue(accountId, messageIds, action, heldUntil: heldUntil);
+    await snoozes.queued(accountId, messageIds, action, at: at, heldUntil: heldUntil);
+  });
+
+  /// Annulla of a «trattenuta» Azione: out of the queue, the messages and their momento di ritorno back as they were.
+  /// False when none was held.
   Future<bool> cancelHeld(String accountId, Iterable<String> messageIds, MailAction action, DateTime now) =>
-      _db.intentsDao.cancelHeld(accountId, messageIds, action, now: now.millisecondsSinceEpoch);
+      _db.transaction(() async {
+        final held = await _db.intentsDao.cancelHeld(accountId, messageIds, action, now: now.millisecondsSinceEpoch);
+        // A Posticipa on what waits already changes its momento only: nothing of it is in the queue.
+        return await snoozes.cancelled(accountId, messageIds, action, now: now) || held;
+      });
 
   /// The Account's voci to replay at [now], decoded; the «trattenute» ones wait for their deadline.
   Future<List<QueuedAction>> pendingActions(String accountId, DateTime now) async => [
@@ -223,9 +250,34 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
         movedTo: movedTo,
       );
 
+  /// Whether [q] was the return of a Conversazione posticipata (#443), not an Azione of the user. Then nothing of it
+  /// goes on: the message is where the Provider has it ([providerValue], when not in the posta in arrivo), and it is
+  /// not marked da leggere again, as the user may have read it where it came back first.
+  Future<bool> returnedElsewhere(String accountId, QueuedAction q, {Object? providerValue}) =>
+      _db.transaction(() async {
+        // Posticipata here without reaching the Provider, it never left the posta in arrivo: nobody brought it back.
+        if (q.action is! Restore || q.expected != Placement.snoozed) return false;
+        final conversationId = await _db.messagesDao.conversationOf(accountId, q.messageId);
+        if (conversationId == null) return false;
+        if ((await snoozes.of(accountId))[conversationId]?.returnedAt == null) return false;
+        await actionDone(accountId, q);
+        const unread = MarkUnread();
+        await _db.intentsDao.rejected(accountId, q.messageId, unread.attribute, encodeValue(unread.wanted));
+        if (providerValue != null) {
+          await _db.attributesDao.write(accountId, q.messageId, placementAttribute, encodeValue(providerValue));
+        }
+        return true;
+      });
+
   /// The Provider refused the voce: it leaves the queue and the change is undone here.
-  Future<void> actionRejected(String accountId, QueuedAction q) =>
-      _db.intentsDao.rejected(accountId, q.messageId, q.action.attribute, encodeValue(q.action.wanted));
+  Future<void> actionRejected(String accountId, QueuedAction q) async {
+    await _db.intentsDao.rejected(accountId, q.messageId, q.action.attribute, encodeValue(q.action.wanted));
+    if (q.action is! Restore) return;
+    // The return of a Conversazione posticipata (#443) is tried once: refused, it would be again.
+    final conversationId = await _db.messagesDao.conversationOf(accountId, q.messageId);
+    final snoozed = (await snoozes.of(accountId))[conversationId];
+    if (snoozed?.returnedAt != null) await snoozes.concluded(accountId, conversationId!, snoozed!);
+  }
 
   @override
   Stream<List<Conflict>> watchConflicts({String? accountId}) => _db.conflictsDao

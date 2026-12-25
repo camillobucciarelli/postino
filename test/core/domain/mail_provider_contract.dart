@@ -548,6 +548,27 @@ void mailProviderActionContract(String name, CreateHarness create) {
       expect((await now('a')).labelIds, allOf(contains(inboxLabelId), isNot(contains(trashLabelId))));
     });
 
+    test('Posticipa takes a message out of the inbox into one place, and Ripristina brings it back (#443)', () async {
+      await h.deliver(msg('a'));
+      await h.deliver(msg('b'));
+      for (final key in ['a', 'b']) {
+        final done = await h.provider.applyAction(h.idOf(key), const Snooze(), expected: Placement.inbox);
+        expect(_ok(done), isA<ActionApplied>());
+        expect((await now(key)).labelIds, isNot(contains(inboxLabelId)));
+      }
+      final a = await now('a');
+      expect(a.labelIds, (await now('b')).labelIds, reason: 'the place is made once');
+      expect(
+        _ok(await h.provider.applyAction(a.id, const Archive(), expected: Placement.inbox)),
+        isA<ActionConflict>().having((c) => c.providerValue, 'providerValue', Placement.snoozed),
+      );
+      expect(
+        _ok(await h.provider.applyAction(a.id, const Restore(), expected: Placement.snoozed)),
+        isA<ActionApplied>(),
+      );
+      expect((await now('a')).labelIds.where((l) => l != 'UNREAD'), [inboxLabelId]);
+    });
+
     test('no expected value: forced', () async {
       await h.deliver(msg('a', isRead: true));
       expect(_ok(await h.provider.applyAction(h.idOf('a'), const MarkUnread())), isA<ActionApplied>());

@@ -134,7 +134,8 @@
       "labelled": "Labeled",
       "deleted": "Deleted",
       "replied": "Replied",
-      "skipped": "Skipped"
+      "skipped": "Skipped",
+      "snoozed": "Snoozed"
     },
     "announce": {
       "archived": "Archived",
@@ -144,7 +145,8 @@
       "labelled": "Labels changed",
       "deleted": "Deleted",
       "replied": "Reply sent",
-      "skipped": "Skipped"
+      "skipped": "Skipped",
+      "snoozed": "Snoozed"
     },
     "next": "Conversation left the inbox"
   },
@@ -504,7 +506,8 @@
       "archive": "archived",
       "trash": "in the Trash",
       "labeled": "labelled $name",
-      "unlabeled": "not labelled $name"
+      "unlabeled": "not labelled $name",
+      "snoozed": "snoozed"
     }
   },
   "azioni": {
@@ -522,7 +525,10 @@
     "undo": "Undo",
     "more": "More actions",
     "applyLabel": "Apply Label",
-    "shiftKey": "Shift"
+    "shiftKey": "Shift",
+    "snooze": "Snooze",
+    "snoozeChange": "Change time",
+    "snoozeTomorrow": "Snooze until tomorrow"
   },
   "scorrimento": {
     "title": "Swipe actions",
@@ -579,5 +585,36 @@
     "removeSyncedNote": "The Account and its access are removed from all paired devices.",
     "removeConfirm": "Remove",
     "removeCancel": "Cancel"
+  },
+  "posticipa": {
+    "label": "Snoozed",
+    "emptyTitle": "No snoozed conversations",
+    "emptyBody": "When you snooze one, it waits here until its time.",
+    "title": "Snooze until…",
+    "close": "Close without snoozing",
+    "tonight": "This evening",
+    "tomorrowNight": "Tomorrow evening",
+    "tomorrow": "Tomorrow",
+    "monday": "Monday",
+    "pick": "Pick a date…",
+    "pickTitle": "Pick a date and time",
+    "confirm": "Snooze",
+    "cancel": "Cancel",
+    "past": "That time has already passed: pick a later one.",
+    "noMessageId": "You can't snooze this message: it has no identifier, so Postino could not bring it back.",
+    "notInInbox": "You can snooze only a conversation that is in the inbox.",
+    "today": "today at $time",
+    "tomorrowAt": "tomorrow at $time",
+    "dayAt": "$day at $time",
+    "done": "Snoozed until $when",
+    "until": "Back $when",
+    "returned": "Snoozed",
+    "settingsTitle": "Snooze times",
+    "settingsIntro": "When a snoozed conversation comes back. The times apply to every account, and to the notification button too. The ones already snoozed keep their time.",
+    "morning": "Morning",
+    "morningUse": "$time · Tomorrow and Monday",
+    "evening": "Evening",
+    "eveningUse": "$time · This evening and Tomorrow evening",
+    "dismiss": "Close"
   }
 }

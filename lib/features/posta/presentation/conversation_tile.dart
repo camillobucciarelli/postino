@@ -7,6 +7,7 @@ import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/inbox_sections.dart';
 import 'message_time.dart';
+import 'snooze_words.dart';
 
 /// The tile of a Conversazione's row in a list: [entry]'s latest message, its Stella (of any message, #366), its
 /// Etichette among [accountLabels], and all of it read as one button. [node] is null for a copy with no focus.
@@ -24,13 +25,15 @@ PostinoMessageTile conversationTile(
   Map<CustomSemanticsAction, VoidCallback>? semanticActions,
 }) {
   final t = context.t.list;
-  final InboxEntry(message: m, account: a, :count, :unread, :status) = entry;
+  final InboxEntry(message: m, account: a, :count, :unread, :status, :snoozed) = entry;
   final starred = isStarred(entry);
   final labels = [
     for (final l in accountLabels)
       if (l.kind == LabelKind.etichetta && m.labelIds.contains(l.id)) l.name,
   ];
-  final time = messageTime(m.date, now, Localizations.localeOf(context).languageCode, t.yesterday);
+  final locale = Localizations.localeOf(context).languageCode;
+  final time = messageTime(m.date, now, locale, t.yesterday);
+  final sign = snoozed == null ? null : snoozeSign(context.t, snoozed, now, locale);
   return PostinoMessageTile(
     key: ValueKey('row-${a.id}-${m.id}'),
     focusNode: node,
@@ -43,6 +46,7 @@ PostinoMessageTile conversationTile(
     starred: starred,
     count: count,
     labels: labels,
+    snoozed: sign,
     conflict: conflict,
     selected: selected,
     onTap: onTap,
@@ -55,6 +59,7 @@ PostinoMessageTile conversationTile(
       if (m.snippet.isNotEmpty) m.snippet,
       ?status,
       if (conflict) context.t.conflitti.sign,
+      ?sign,
       if (starred) t.starred,
       if (showAccount) t.account(name: a.name),
       ...labels,

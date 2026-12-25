@@ -14,7 +14,7 @@ import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 
 /// The drawer: Posta unificata, then each Account as a group that opens and closes (remembered on the device, #311),
-/// holding its Posta in arrivo, Bozze, Inviata, Cestino and Etichette (the user's folders included).
+/// holding its Posta in arrivo, Bozze, Inviata, Posticipati, Cestino and Etichette (the user's folders included).
 /// [onOpenSettings], when given, adds the Impostazioni at the end, [onReportProblem] Segnala un problema (#117). Routing is the caller's: features don't know the routes.
 class const PostaDrawer({
   super.key,
@@ -99,10 +99,11 @@ class _PostaDrawerState() extends State<PostaDrawer> with AccountsSignal {
                         unreadLabel: unreadLabel(any: folders.contains((a.id, inboxLabelId))),
                         onTap: () => widget.onOpenAccount(a.id),
                       ),
-                      // Bozze, Inviata and Cestino show no unread, as before; the Etichette do.
+                      // Bozze, Inviata, Posticipati and Cestino show no unread, as before; the Etichette do.
                       for (final (id, name, icon, counts) in [
                         (draftLabelId, t.bozze.title, PostinoIcons.pencil, false),
                         (sentLabelId, t.inviati.title, PostinoIcons.send, false),
+                        (snoozedLabelId, t.posticipa.label, PostinoIcons.clock, false),
                         // ponytail: Microsoft's Cestino is not synced (GraphFolders._unsynced): no entry until #318.
                         if (a.provider != ProviderKind.microsoft) (trashLabelId, t.cestino, PostinoIcons.trash, false),
                         for (final l in byAccount[a.id] ?? const <Label>[]) (l.id, l.name, PostinoIcons.tag, true),

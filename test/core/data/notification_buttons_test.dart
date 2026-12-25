@@ -27,8 +27,8 @@ void main() {
   test('Apple: one category per choice with buttons; Elimina destructive, Elimina and Archivia after unlocking', () {
     final categories = {for (final c in darwinCategories(_label)) c.identifier: c};
 
-    // 4 with one button, 12 with two different ones.
-    expect(categories, hasLength(16));
+    // 5 with one button, 20 with two different ones.
+    expect(categories, hasLength(25));
     final defaults = categories[darwinCategoryOf(buttonsOf(notificationActionsDefault))]!;
     expect(
       [for (final a in defaults.actions) (a.identifier, a.title)],

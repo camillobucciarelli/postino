@@ -17,8 +17,12 @@ Future<void> runNotificationActionTask(NotificationActionTap tap, {Duration? ans
   final accountId = tap.conversation.accountId;
   final owner = answerWithin == null ? SyncOwner() : SyncOwner(answerWithin: answerWithin);
   try {
-    await GetIt.I<NotificationActionUseCase>().run(tap, replay: false);
-    if (await owner.tryClaim()) await GetIt.I<MailSync>().replayActions(accountId);
+    final useCase = GetIt.I<NotificationActionUseCase>();
+    final taken = await useCase.run(tap, replay: false);
+    if (!await owner.tryClaim()) return;
+    await GetIt.I<MailSync>().replayActions(accountId);
+    // After the replay: the OS may end the engine during this download.
+    if (taken != null) await useCase.snoozeOlder(tap.conversation, taken);
   } on Object catch (e) {
     // The type only: the error may quote the message.
     debugPrint('[notifiche] $accountId: action failed, ${e.runtimeType}');

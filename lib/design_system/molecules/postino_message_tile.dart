@@ -60,6 +60,10 @@ class const PostinoMessageTile({
   /// Open Conflitto: the row shows the local version with the `alert` sign (icon, not only color); [semanticLabel] should say it.
   final bool conflict = false,
 
+  /// Of a Conversazione posticipata (#443), under the preview with the `clock` sign: that it came back («Posticipata») or
+  /// until when it waits; [semanticLabel] should say it.
+  final String? snoozed,
+
   /// Azioni semantiche personalizzate della riga (VoiceOver «azioni»): le stesse dello scorrimento.
   final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions,
 }) extends StatelessWidget {
@@ -204,6 +208,20 @@ class const PostinoMessageTile({
                                   maxLines: large ? d.previewLines * 2 : d.previewLines,
                                   overflow: TextOverflow.ellipsis,
                                   style: PostinoText.preview.copyWith(color: c.listItemFgRead),
+                                ),
+                              if (snoozed case final s?)
+                                Padding(
+                                  key: const ValueKey('snoozed'),
+                                  padding: const EdgeInsets.only(top: PostinoSpacing.s1),
+                                  child: Row(
+                                    spacing: PostinoSpacing.s1,
+                                    children: [
+                                      PostinoIcon(PostinoIcons.clock, size: PostinoSize.iconSm, color: c.brand),
+                                      Expanded(
+                                        child: Text(s, style: PostinoText.metaStrong.copyWith(color: c.brand)),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               if (labels.isNotEmpty)
                                 Padding(

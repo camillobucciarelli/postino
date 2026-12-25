@@ -18,7 +18,7 @@ List<AndroidNotificationAction> androidButtons(List<NotificationAction> actions,
         NotificationAction.archive => SemanticAction.archive,
         NotificationAction.markRead => SemanticAction.markAsRead,
         NotificationAction.delete => SemanticAction.delete,
-        NotificationAction.star => SemanticAction.none,
+        NotificationAction.star || NotificationAction.snooze => SemanticAction.none,
       },
     ),
 ];
@@ -61,7 +61,7 @@ List<DarwinNotificationCategory> darwinCategories(ActionLabel label) {
               options: {
                 if (a == NotificationAction.delete) DarwinNotificationActionOption.destructive,
                 // What takes mail out of the inbox asks to unlock first: not from a locked phone's screen.
-                if (a == NotificationAction.delete || a == NotificationAction.archive)
+                if (a == NotificationAction.delete || a == NotificationAction.archive || a == NotificationAction.snooze)
                   DarwinNotificationActionOption.authenticationRequired,
               },
             ),

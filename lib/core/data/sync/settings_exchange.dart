@@ -78,6 +78,7 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
     // A voce this Postino cannot read that is newer than the copy here wins all the same: it stays in the file as it
     // is, and the copy here waits, dirty, without making the file differ at each cycle.
     final merged = mergeSettings(local, entries)..removeWhere((k, e) => hidden.unread[k]?.winsOver(e) ?? false);
+    _dropMomentiOfRemoved(merged);
     // Voci outside the closed list (a newer Postino's) stay in the file but never come here.
     final won = wonSettings(local, merged).toList();
     await _credentials.arrive(
@@ -146,6 +147,24 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
           case UnreadableRemote(:final failure):
             return failure;
         }
+    }
+  }
+
+  /// The momenti di ritorno (#443) of a removed Account that only another device had: they go as tombstones too.
+  static void _dropMomentiOfRemoved(Map<String, SettingsEntry> merged) {
+    final removed = [
+      for (final e in merged.values)
+        if (e.deleted && e.key.startsWith(accountsSettingPrefix)) e.key.substring(accountsSettingPrefix.length),
+    ];
+    for (final e in merged.values.toList()) {
+      if (e.deleted || !removed.any((id) => e.key.startsWith('$snoozeSettingPrefix$id/'))) continue;
+      merged[e.key] = SettingsEntry(
+        key: e.key,
+        value: null,
+        updatedAt: e.updatedAt,
+        deviceId: e.deviceId,
+        deleted: true,
+      );
     }
   }
 

@@ -29,6 +29,10 @@ class const SyncBatch({
   /// snapshot keeps their stored copy until then.
   final List<String> deferredMessageIds = const [],
 
+  /// Whether messages an earlier sync left behind still wait for their retry in the cursor, not asked for in this one:
+  /// their stored copy may be old.
+  final bool awaitingRetry = false,
+
   /// Why messages failed for the first time in this sync (#252); null when none did. Those failing again on a retry
   /// say nothing more: the log would get a line every hour.
   final Failure? deferred,
@@ -40,6 +44,9 @@ class const SyncBatch({
   /// Crea un batch; senza argomenti le liste sono vuote e le Etichette non lette.
   this;
 
+  /// Whether what is stored after this sync is what the Provider has: no changed message is left for later.
+  bool get isComplete => deferredMessageIds.isEmpty && !awaitingRetry;
+
   @override
   List<Object?> get props => [
     cursor,
@@ -48,6 +55,7 @@ class const SyncBatch({
     removedMessageIds,
     bodies,
     deferredMessageIds,
+    awaitingRetry,
     deferred,
     rateLimited,
   ];

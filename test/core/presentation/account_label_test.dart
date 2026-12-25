@@ -78,9 +78,16 @@ void main() {
 
   _onMac('the Etichette automatiche say which of the two Accounts they are of', (tester) async {
     await _start(tester);
-    await tester.tap(find.byKey(const ValueKey('drawer-impostazioni')));
+    // Below the fold with three Accounts.
+    final settings = find.byKey(const ValueKey('drawer-impostazioni'));
+    await tester.ensureVisible(settings);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('settings-auto-labels-$_imap')));
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    final entry = find.byKey(const ValueKey('settings-auto-labels-$_imap'));
+    await tester.ensureVisible(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
     await tester.pumpAndSettle();
     expect(find.text('Impostazioni · ada@acme.com · IMAP'), findsOneWidget);
   });

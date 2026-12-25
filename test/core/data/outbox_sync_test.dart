@@ -25,6 +25,7 @@ import 'package:postino/core/domain/outbox_repository.dart';
 import 'package:postino/core/domain/platform_services.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/send_limit.dart';
+import 'package:postino/core/domain/settings_sync_control.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/fake_platform.dart';
@@ -249,6 +250,7 @@ void main() {
       GetIt.I<NotificationCleanup>(),
       GetIt.I<AutoLabeler>(),
       GetIt.I<ErrorLog>(),
+      GetIt.I<SettingsSyncControl>(),
     )..start();
     addTearDown(restarted.stop);
     await pumpEventQueue();
@@ -526,6 +528,7 @@ void main() {
       GetIt.I<NotificationCleanup>(),
       GetIt.I<AutoLabeler>(),
       GetIt.I<ErrorLog>(),
+      GetIt.I<SettingsSyncControl>(),
     );
     await Future.wait([engine.flushOutbox('a'), other.flushOutbox('a')]);
     expect(a.sendCalls, 1);
@@ -753,6 +756,7 @@ void main() {
       GetIt.I<NotificationCleanup>(),
       GetIt.I<AutoLabeler>(),
       GetIt.I<ErrorLog>(),
+      GetIt.I<SettingsSyncControl>(),
     );
     await other.send('a', _message(id));
     h.clock.advance(sendWindow);

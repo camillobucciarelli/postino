@@ -10,7 +10,7 @@ import '../tables/messages_table.dart';
 part 'attributes_dao.g.dart';
 
 /// The attributes an Azione changes, as the message has them here, encoded by `action_codec.dart`:
-/// `read` and `starred` are columns, the placement is the INBOX and TRASH labels, an Etichetta its label.
+/// `read` and `starred` are columns, the placement is the INBOX, TRASH and Posticipati labels, an Etichetta its label.
 @DriftAccessor(tables: [Messages, MessageLabels])
 class AttributesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabase> with _$AttributesDaoMixin {
   /// The message's value for [attribute]; null when the message is not here.
@@ -33,6 +33,8 @@ class AttributesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoData
             ? Placement.trash
             : labels.contains(inboxLabelId)
             ? Placement.inbox
+            : labels.contains(snoozedLabelId)
+            ? Placement.snoozed
             : Placement.archive,
       _ => labels.contains(labelIdOf(attribute)),
     });
@@ -56,6 +58,7 @@ class AttributesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoData
       case placementAttribute:
         await _label(accountId, messageId, inboxLabelId, on: v == Placement.inbox);
         await _label(accountId, messageId, trashLabelId, on: v == Placement.trash);
+        await _label(accountId, messageId, snoozedLabelId, on: v == Placement.snoozed);
       default:
         await _label(accountId, messageId, labelIdOf(attribute)!, on: v == true);
     }

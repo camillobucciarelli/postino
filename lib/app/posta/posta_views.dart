@@ -5,7 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:routefly/routefly.dart';
 
 import '../../core/domain/mail_sync.dart';
-import '../../core/domain/message.dart' show draftLabelId, inboxLabelId, sentLabelId;
+import '../../core/domain/message.dart' show draftLabelId, inboxLabelId, sentLabelId, snoozedLabelId;
 import '../../core/presentation/app_update_banner.dart';
 import '../../core/presentation/model_download_banner.dart';
 import '../../design_system/design_system.dart';
@@ -84,12 +84,16 @@ Widget postaLabelView(String accountId, String labelId, {(String, String)? selec
         ...postaBanners,
       ],
       fab: WriteFab(accountId: accountId, cursor: cursor, onWrite: openDraft),
-      body: MessageList(
-        watch: (r) => r.watchMessages(accountId, labelId),
-        view: labelId,
-        selected: selected,
-        cursor: cursor,
-        onOpen: openConversation,
+      body: Builder(
+        builder: (context) => MessageList(
+          watch: (r) => r.watchMessages(accountId, labelId),
+          view: labelId,
+          selected: selected,
+          cursor: cursor,
+          emptyTitle: labelId == snoozedLabelId ? context.t.posticipa.emptyTitle : null,
+          emptyBody: labelId == snoozedLabelId ? context.t.posticipa.emptyBody : null,
+          onOpen: openConversation,
+        ),
       ),
     );
 

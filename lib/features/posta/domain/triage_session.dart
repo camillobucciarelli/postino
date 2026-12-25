@@ -9,6 +9,7 @@ enum TriageOutcome() {
   unstarred,
   labelled,
   deleted,
+  snoozed,
   replied,
   skipped;
 

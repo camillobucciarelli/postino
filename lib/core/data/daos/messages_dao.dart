@@ -2,7 +2,9 @@ import 'package:drift/drift.dart';
 
 import '../../domain/mail_provider.dart';
 import '../../domain/message.dart';
+import '../../domain/synced_settings.dart';
 import '../postino_database.dart';
+import '../row_mappers.dart' show ListedMessage;
 import '../search_index.dart';
 import '../tables/accounts_table.dart';
 import '../tables/bodies_table.dart';
@@ -36,6 +38,14 @@ class MessagesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDataba
                 ..limit(1))
               .get())
           .isNotEmpty;
+
+  /// The Conversazione of the message with Provider id [id]; null if the Account has no such message.
+  Future<String?> conversationOf(String accountId, String id) async =>
+      (await (select(messages)
+                ..where((t) => t.accountId.equals(accountId) & t.id.equals(id))
+                ..limit(1))
+              .getSingleOrNull())
+          ?.conversationId;
 
   /// The Message-ID (RFC 5322) of the message with Provider id [id]; null if the Account has no such message.
   Future<String?> rfcMessageId(String accountId, String id) async =>
@@ -139,8 +149,23 @@ class MessagesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDataba
           );
         }
       });
+      await _nameSnoozed(accountId);
       await _keepIntents(accountId, {for (final m in batch.messages) m.id});
     });
+  }
+
+  /// Posticipati (#443) has the Provider's id there and [snoozedLabelId] here: its messages take ours. Over all of
+  /// them, as the pages of the initial sync come before the list of the Etichette.
+  Future<void> _nameSnoozed(String accountId) async {
+    for (final l in await attachedDatabase.labelsDao.all(accountId)) {
+      if (!isSnoozedName(l.name)) continue;
+      await customUpdate(
+        'UPDATE OR REPLACE message_labels SET label_id = ?1 WHERE account_id = ?2 AND label_id = ?3',
+        variables: [const Variable(snoozedLabelId), Variable(accountId), Variable(l.id)],
+        updates: {messageLabels},
+        updateKind: UpdateKind.update,
+      );
+    }
   }
 
   /// What the user did here wins over what the Provider still says: until its voce is replayed, and while its
@@ -195,10 +220,8 @@ class MessagesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDataba
   /// view (see [inView]: one in the Cestino or Spam counts only there), each with its Account;
   /// of every Account, or only of [accountId], with each message's label ids and whether the view shows it ([inView]:
   /// a message in the Cestino is not part of its Conversazione's row in the inbox). Grouping is the caller's.
-  Stream<List<(AccountRow, MessageRow, List<String>, bool)>> watchMessages({
-    String? accountId,
-    String labelId = inboxLabelId,
-  }) {
+  /// With what the voce of its Posticipa says (#443), if it has one.
+  Stream<List<ListedMessage>> watchMessages({String? accountId, String labelId = inboxLabelId}) {
     final m = messages;
     final a = accounts;
     final t = alias(messages, 't');
@@ -217,17 +240,30 @@ class MessagesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDataba
         );
     final counts = inView(m, Variable(labelId));
     final query = select(m).join([innerJoin(a, a.id.equalsExp(m.accountId))])
-      ..addColumns([labelIds, counts])
+      ..addColumns([labelIds, counts, _snooze])
       ..where(existsQuery(withLabel))
       ..orderBy([OrderingTerm.desc(m.date), OrderingTerm.asc(m.id)]);
     if (accountId != null) query.where(m.accountId.equals(accountId));
     return query.watch().map(
       (rows) => [
         for (final r in rows)
-          (r.readTable(a), r.readTable(m), r.read(labelIds)?.split('\n') ?? const [], r.read(counts) ?? true),
+          (
+            account: r.readTable(a),
+            message: r.readTable(m),
+            labelIds: r.read(labelIds)?.split('\n') ?? const [],
+            shown: r.read(counts) ?? true,
+            snoozed: r.read(_snooze),
+          ),
       ],
     );
   }
+
+  /// The voce `snooze/<accountId>/<conversationId>` of a `messages` row.
+  late final _snooze = CustomExpression<String>(
+    "(SELECT s.value FROM postino_settings s WHERE s.deleted = 0 AND s.key = '$snoozeSettingPrefix' || "
+    "messages.account_id || '/' || messages.conversation_id)",
+    watchedTables: [attachedDatabase.postinoSettings],
+  );
 
   /// The label ids of a `messages` row, one per line.
   CustomExpression<String> get labelIds => CustomExpression<String>(

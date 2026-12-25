@@ -10,9 +10,11 @@ import 'package:postino/core/data/auto_labels_store.dart';
 import 'package:postino/core/data/device_settings_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/settings_sync.dart';
+import 'package:postino/core/data/snooze_store.dart';
 import 'package:postino/core/data/swipe_actions_store.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_document.dart';
+import 'package:postino/core/domain/snoozed.dart';
 import 'package:postino/core/domain/swipe_actions.dart';
 import 'package:postino/core/domain/sync_status.dart';
 
@@ -174,6 +176,22 @@ void main() {
     expect(await a.labels.watch('a1').first, isEmpty);
     expect(await b.labels.watch('a1').first, isEmpty);
     expect(file.entries()['auto_labels/a1'], containsPair('deleted', true));
+  });
+
+  test('a momento only another device had goes with its Account', () async {
+    tick();
+    await SnoozeStore(b.db).set('a1', 't1', Snoozed(until: clock.now()), at: clock.now());
+    await SnoozeStore(b.db).set('a2', 't2', Snoozed(until: clock.now()), at: clock.now());
+    await a.db.postinoSettingsDao.tombstoneAccount('a1', at: clock.now());
+    for (final d in [a, b, a, b]) {
+      await d.sync.syncNow();
+    }
+    expect(await SnoozeStore(b.db).of('a1'), isEmpty);
+    expect(await SnoozeStore(b.db).of('a2'), hasLength(1));
+    expect(file.entries()['snooze/a1/t1'], containsPair('deleted', true));
+    final writes = file.writes;
+    await a.sync.syncNow();
+    expect(file.writes, writes, reason: 'settled');
   });
 
   test('the Impostazioni del dispositivo and voci outside the closed list never reach the file', () async {

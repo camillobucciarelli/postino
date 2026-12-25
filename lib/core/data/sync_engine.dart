@@ -15,6 +15,7 @@ import '../domain/platform_services.dart';
 import '../domain/provider_search_page.dart';
 import '../domain/result.dart';
 import '../domain/search_query.dart';
+import '../domain/settings_sync_control.dart';
 import '../domain/sync_status.dart';
 import 'mail_store.dart';
 import 'sync/account_gate.dart';
@@ -26,8 +27,10 @@ import 'sync/new_mail_notifier.dart';
 import 'sync/notification_cleanup.dart';
 import 'sync/on_demand_fetcher.dart';
 import 'sync/outbox_sender.dart';
+import 'sync/pending_returns.dart';
 import 'sync/provider_factory.dart';
 import 'sync/queue_replay.dart';
+import 'sync/snooze_return.dart';
 import 'sync/sync_hold.dart';
 import 'sync/sync_owner.dart';
 import 'sync/sync_phase.dart';
@@ -50,6 +53,7 @@ class SyncEngine(
   final NotificationCleanup _cleanup,
   final AutoLabeler _labeler,
   final ErrorLog _log,
+  final SettingsSyncControl _settings,
 ) implements MailSync {
   late final _gate = AccountGate(_store, _clock);
   final _queue = AccountQueue();
@@ -69,12 +73,22 @@ class SyncEngine(
     pause: _gate.pause,
   );
   late final _replay = QueueReplay(
-    IntentReplayer(_store, _outboxStore, _clock, _log, pause: _gate.pause, removed: _gate.removed),
+    IntentReplayer(
+      _store,
+      _outboxStore,
+      _clock,
+      _log,
+      pause: _gate.pause,
+      online: () => _connectivity.isOnline,
+      removed: _gate.removed,
+    ),
     _outbox,
     _gate,
     _queue,
+    PendingReturns(_store, _cleanup, share: _snoozes.share),
   );
-  late final _fetcher = OnDemandFetcher(_store, _gate, _queue, _replay, _cleanup, _clock, _log);
+  late final _fetcher = OnDemandFetcher(_store, _gate, _queue, _replay, _cleanup, _snoozes, _clock, _log);
+  late final _snoozes = SnoozeReturn(_store, _newMail, _clock, _settings);
   late final _status = SyncStatusBoard(_clock);
   late final _phase = SyncPhase(
     _store,
@@ -87,6 +101,7 @@ class SyncEngine(
     _connectivity,
     _status,
     _clock,
+    _snoozes,
   );
   late final _triggers = SyncTriggers(
     _store,
@@ -299,13 +314,14 @@ class SyncEngine(
     // Applied here at once: a message no longer unread in the inbox loses its notification (#238).
     final touched = messageIds.toSet();
     if (hold == null) {
-      await _store.queue(accountId, messageIds, action);
+      await _store.act(accountId, messageIds, action, at: _clock.now());
       _cleanInQueue(accountId, touched);
       // One replay for all of them: with a rate limit each would wait out the transport's backoff again.
       if (!replay) return;
       return _replay.ifActive(accountId);
     }
-    await _store.queue(accountId, messageIds, action, heldUntil: _clock.now().add(hold));
+    final now = _clock.now();
+    await _store.act(accountId, messageIds, action, at: now, heldUntil: now.add(hold));
     _cleanInQueue(accountId, touched);
     late final StreamSubscription<void> timer;
     timer = _clock.every(hold).listen((_) {

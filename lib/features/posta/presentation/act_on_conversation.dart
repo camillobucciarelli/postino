@@ -8,15 +8,17 @@ import '../../../core/domain/mail_action.dart';
 import '../../../core/domain/mail_sync.dart';
 import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
+import '../../../core/domain/still_snoozed.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'snooze_words.dart';
 
 /// An «Annulla» on screen: when it ends, and whether the user took it.
 class UndoOffer(final DateTime until) {
   bool taken = false;
 }
 
-/// Applies [action] to [messageIds] (a whole Conversazione) here at once. Archivia, Elimina and Ripristina are held for
+/// Applies [action] to [messageIds] (a whole Conversazione) here at once. Archivia, Elimina, Ripristina and Posticipa are held for
 /// `undoWindow` behind «Annulla» under [context]'s messenger: within it nothing leaves the device. Annulla takes back
 /// the ids [messageIds] holds then, so a caller may add the ones it acts on later.
 UndoOffer? actOnConversation(BuildContext context, String accountId, List<String> messageIds, MailAction action) {
@@ -25,6 +27,9 @@ UndoOffer? actOnConversation(BuildContext context, String accountId, List<String
     Archive() => t.archived,
     Delete() => t.deleted,
     Restore() => t.restored,
+    Snooze(:final until?) => context.t.posticipa.done(
+      when: snoozeMoment(context.t, until, GetIt.I<Clock>().now(), Localizations.localeOf(context).languageCode),
+    ),
     _ => null,
   };
   final sync = GetIt.I<MailSync>();
@@ -87,7 +92,8 @@ Future<List<String>> idsHere(String accountId, String conversationId, {String? v
 ];
 
 /// Once the whole Conversazione is here (a fetch ended): [action] on the messages [ids] lacked, unless [offer]'s
-/// Annulla came first, within what is left of its window; [ids] grows with them, so that Annulla covers them too.
+/// Annulla came first, within what is left of its window, or what Posticipa took no longer waits for its momento
+/// ([stillSnoozed]). [ids] grows with them, so that Annulla covers them too.
 Future<void> reachOlder(
   String accountId,
   String conversationId,
@@ -102,6 +108,7 @@ Future<void> reachOlder(
       if (!ids.contains(id)) id,
   ];
   if (older.isEmpty || (offer?.taken ?? false)) return;
+  if (action is Snooze && !await stillSnoozed(GetIt.I<InboxRepository>(), accountId, conversationId, action)) return;
   // The rest of the same window: one Annulla for all of them.
   final left = offer?.until.difference(GetIt.I<Clock>().now());
   await sync.act(accountId, older, action, hold: left == null || left.isNegative ? null : left);

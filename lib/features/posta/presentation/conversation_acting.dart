@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../core/domain/account.dart';
 import '../../../core/domain/inbox_repository.dart' show ConversationMessage;
 import '../../../core/domain/mail_action.dart';
 import '../../../core/domain/mail_sync.dart';
@@ -10,13 +11,17 @@ import 'act_on_conversation.dart';
 import 'conversation_actions.dart';
 import 'conversation_view.dart';
 import 'posta_shortcuts.dart';
+import 'snooze_picker.dart';
 
 /// The Azioni of an open Conversazione (#146): its header buttons, the shortcuts and the row menu of its row, on
-/// every message. Archivia, Elimina and Ripristina take it out of the list: the next one opens (or it closes); non letto
+/// every message. Archivia, Elimina, Ripristina and Posticipa take it out of the list: the next one opens (or it closes); non letto
 /// closes it, or the opening would read it again. They reach the messages its view shows only, as the opening.
 mixin ConversationActing on State<ConversationView> {
   /// The messages shown, null until the database answers.
   List<ConversationMessage>? get shownMessages;
+
+  /// The Account's Provider, null until the Accounts are known.
+  ProviderKind? get provider;
 
   /// The opening running (or done): it reads what it fetches, so non letto waits for it.
   Future<void> get opening;
@@ -39,10 +44,33 @@ mixin ConversationActing on State<ConversationView> {
     final cursor = widget.cursor;
     if (cursor?.act == _onShortcut) cursor!.act = null;
     if (cursor?.apply == applyAction) cursor!.apply = null;
+    snoozeFocus.dispose();
     super.dispose();
   }
 
+  /// The «Posticipa» button, and where its picker goes when it is in the «more» menu: [barKey] and [moreFocus].
+  final snoozeKey = GlobalKey();
+  final snoozeFocus = FocusNode(debugLabel: 'Posticipa');
+  GlobalKey get barKey;
+  FocusNode get moreFocus;
+
+  /// Whether Posticipa is offered: not on a Conversazione that is archived, or in the Cestino.
+  bool get snoozable => !isTrash(widget.view) && canSnooze([...?shownMessages?.map((m) => m.message)], provider);
+
+  /// Posticipa (its button, `b`): asks when, then as any Azione.
+  void openSnooze() {
+    final button = snoozeKey.currentContext;
+    final anchor = button ?? barKey.currentContext;
+    if (anchor == null || !snoozable) return;
+    unawaited(
+      pickSnooze(anchor, returnFocus: button != null ? snoozeFocus : moreFocus).then((until) {
+        if (until != null && mounted) applyAction(Snooze(until));
+      }),
+    );
+  }
+
   void _onShortcut(PostaAction shortcut) {
+    if (shortcut == PostaAction.snooze) return openSnooze();
     if (mailActionFor(shortcut, starred: _starred, view: widget.view) case final action?) applyAction(action);
   }
 
@@ -69,7 +97,7 @@ mixin ConversationActing on State<ConversationView> {
       // An opening still running brings older messages: they get it too, under the same Annulla.
       unawaited(opening.then((_) => reachOlder(accountId, conversationId, ids, action, offer, view: widget.view)));
     }
-    final leaving = leavesList(action);
+    final leaving = leavesList(action, widget.view);
     if (leaving && (widget.cursor?.leave?.call((widget.accountId, widget.conversationId)) ?? false)) return;
     if (leaving || action is MarkUnread) {
       closing = true;

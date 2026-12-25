@@ -14,7 +14,10 @@ enum NotificationAction() {
   star,
 
   /// Elimina: to the Cestino, without asking (ADR 0008).
-  delete;
+  delete,
+
+  /// Posticipa (#443) to «Domani»: a notification cannot ask when.
+  snooze;
 
   /// The Azione it applies to the messages of the Conversazione.
   MailAction get mailAction => switch (this) {
@@ -22,6 +25,8 @@ enum NotificationAction() {
     markRead => const MarkRead(),
     star => const Star(),
     delete => const Delete(),
+    // Its momento is the use case's, which knows the time.
+    snooze => const Snooze(),
   };
 }
 

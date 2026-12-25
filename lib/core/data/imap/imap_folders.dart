@@ -37,6 +37,9 @@ class const ImapFolder(final String path, final FolderRole role) {
     _ => folderLabelId(path),
   };
 
+  /// Posticipati (#443), known by its name: an ordinary folder for the server.
+  bool get isSnoozed => role == FolderRole.user && isSnoozedName(path);
+
   /// An Etichetta of the user (Archive too: it has no system id): a [LabelKind.cartella] named by its full path,
   /// so a folder nested deeper than the first level shows where it sits.
   Label? get label => role == FolderRole.user || role == FolderRole.archive

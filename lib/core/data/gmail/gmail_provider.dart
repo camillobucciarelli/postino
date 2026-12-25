@@ -70,7 +70,12 @@ class GmailProvider(
     final historyId = (await _gmail.get('profile'))['historyId'] as String;
     final labels = await _labels.list();
     final after = _clock.now().subtract(syncWindow).millisecondsSinceEpoch ~/ 1000;
-    final ids = await _list({'q': 'after:$after'});
+    // What waits in Posticipati comes whole (#443): one older than the window must be here to come back.
+    final snoozed = labels.where((l) => isSnoozedName(l.name)).firstOrNull?.id;
+    final ids = {
+      ...await _list({'q': 'after:$after'}),
+      if (snoozed != null) ...await _list({'labelIds': snoozed}),
+    }.toList();
     final inbox = (await _list({'q': 'after:$after', 'labelIds': inboxLabelId})).toSet();
     // Page by page: each one is handed over (and stored) before the next is fetched.
     final fetched = <String, (Message, MessageBody?)?>{};
@@ -186,6 +191,7 @@ class GmailProvider(
         ],
         bodies: _inboxBodies(fetched),
         deferredMessageIds: failed.keys.toList(),
+        awaitingRetry: next.retries.isNotEmpty,
         deferred: [
           for (final MapEntry(:key, :value) in failed.entries)
             if (!was.retries.containsKey(key)) value,

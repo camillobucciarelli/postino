@@ -11,6 +11,9 @@ class const InboxEntry({
   /// The latest message of the Conversazione; its `labelIds` are those of every message of it.
   required final Message message,
 
+  /// The Etichette of [message] alone, without those of the rest of its Conversazione; null for a message not sent yet.
+  final List<String>? ownLabelIds,
+
   /// L'Account a cui appartiene.
   required final Account account,
 
@@ -30,7 +33,7 @@ class const InboxEntry({
   this;
 
   @override
-  List<Object?> get props => [message, account, count, unread, status, snoozed];
+  List<Object?> get props => [message, ownLabelIds, account, count, unread, status, snoozed];
 }
 
 /// A message of an open Conversazione, with its body once downloaded.

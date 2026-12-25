@@ -19,6 +19,7 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
   static const _settingsSyncAccount = 'settings_sync_account';
   static const _firstAction = 'notification_action_first';
   static const _secondAction = 'notification_action_second';
+  static const _deletesCopiedCode = 'deletes_copied_code';
   static const _none = 'none';
   static const _labels = 'notification_labels:';
   static const _labelsOff = 'notification_labels_off:';
@@ -91,6 +92,17 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
   }
 
   @override
+  Future<bool> deletesCopiedCode() async => _parse(await _db.deviceSettingsDao.read(_deletesCopiedCode)) ?? true;
+
+  @override
+  Stream<bool> watchDeletesCopiedCode() =>
+      _db.deviceSettingsDao.watch(_deletesCopiedCode).map((v) => _parse(v) ?? true);
+
+  @override
+  Future<void> setDeletesCopiedCode({required bool enabled}) =>
+      _db.deviceSettingsDao.write(_deletesCopiedCode, enabled.toString());
+
+  @override
   Future<Set<String>> notificationLabels(String accountId) async =>
       _ids(await _db.deviceSettingsDao.read('$_labels$accountId')) ?? notificationLabelsDefault;
 
@@ -139,10 +151,12 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
   Future<NotificationAction?> _action(String key, NotificationAction fallback) async {
     final raw = await _db.deviceSettingsDao.read(key);
     if (raw == _none) return null;
-    return NotificationAction.values.asNameMap()[raw] ?? fallback;
+    return NotificationAction.choices.asNameMap()[raw] ?? fallback;
   }
 
-  Future<bool?> _bool(String key) async => switch (await _db.deviceSettingsDao.read(key)) {
+  Future<bool?> _bool(String key) async => _parse(await _db.deviceSettingsDao.read(key));
+
+  static bool? _parse(String? value) => switch (value) {
     'true' => true,
     'false' => false,
     _ => null,

@@ -97,6 +97,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$accounts$it accounts = Translations$accounts$it.internal(_root);
 	late final Translations$posticipa$it posticipa = Translations$posticipa$it.internal(_root);
 	late final Translations$regole$it regole = Translations$regole$it.internal(_root);
+	late final Translations$codice$it codice = Translations$codice$it.internal(_root);
 }
 
 // Path: sidebar
@@ -1061,6 +1062,12 @@ class Translations$impostazioni$it {
 
 	/// it: 'Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate.'
 	String get fileImportFailedBody => 'Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate.';
+
+	/// it: 'Elimina il messaggio dopo la copia del codice'
+	String get deletesCopiedCode => 'Elimina il messaggio dopo la copia del codice';
+
+	/// it: 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.'
+	String get deletesCopiedCodeBody => 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.';
 }
 
 // Path: segnalazione
@@ -1984,6 +1991,51 @@ class Translations$regole$it {
 	late final Translations$regole$trait$it trait = Translations$regole$trait$it.internal(_root);
 }
 
+// Path: codice
+class Translations$codice$it {
+	Translations$codice$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Codice di accesso'
+	String get title => 'Codice di accesso';
+
+	/// it: 'Copia $code'
+	String copy({required Object code}) => 'Copia ${code}';
+
+	/// it: 'Copia codice'
+	String get copyGeneric => 'Copia codice';
+
+	/// it: 'Copia ed elimina'
+	String get copyAndDelete => 'Copia ed elimina';
+
+	/// it: 'Copia il codice di accesso'
+	String get copyMenu => 'Copia il codice di accesso';
+
+	/// it: 'Copia il codice $code'
+	String copyLabel({required Object code}) => 'Copia il codice ${code}';
+
+	/// it: 'Copia il codice $code ed elimina il messaggio'
+	String copyAndDeleteLabel({required Object code}) => 'Copia il codice ${code} ed elimina il messaggio';
+
+	/// it: 'codice di accesso $code'
+	String sign({required Object code}) => 'codice di accesso ${code}';
+
+	/// it: 'Codice copiato.'
+	String get copied => 'Codice copiato.';
+
+	/// it: 'Codice copiato, messaggio eliminato.'
+	String get copiedAndDeleted => 'Codice copiato, messaggio eliminato.';
+
+	/// it: 'Il sistema non ha copiato il codice. Il messaggio resta qui.'
+	String get failed => 'Il sistema non ha copiato il codice. Il messaggio resta qui.';
+
+	/// it: 'Chiudi'
+	String get dismiss => 'Chiudi';
+}
+
 // Path: smistamento.outcomes
 class Translations$smistamento$outcomes$it {
 	Translations$smistamento$outcomes$it.internal(this._root);
@@ -2528,6 +2580,8 @@ extension on Translations {
 			'impostazioni.fileImported' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, zero: 'Nessuna voce da importare: le Impostazioni qui sono già aggiornate', one: 'Importata ${n} voce', other: 'Importate ${n} voci', ), 
 			'impostazioni.fileImportFailed' => 'Importazione non riuscita',
 			'impostazioni.fileImportFailedBody' => 'Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate.',
+			'impostazioni.deletesCopiedCode' => 'Elimina il messaggio dopo la copia del codice',
+			'impostazioni.deletesCopiedCodeBody' => 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.',
 			'segnalazione.action' => 'Segnala un problema',
 			'segnalazione.subject' => 'Problema in Postino',
 			'segnalazione.intro' => 'Descrivi qui cosa è andato storto. Sotto trovi il log degli errori di Postino: senza password né token, rileggilo prima di inviare.',
@@ -2751,10 +2805,10 @@ extension on Translations {
 			'regole.empty' => 'Nessuna Regola: creane una per iniziare.',
 			'regole.loading' => 'Lettura delle Regole',
 			'regole.webTitle' => 'Modificabili solo in Gmail',
-			'regole.webHint' => 'Modificabile solo in Gmail: si apre nel browser',
-			'regole.create' => 'Nuova Regola',
 			_ => null,
 		} ?? switch (path) {
+			'regole.webHint' => 'Modificabile solo in Gmail: si apre nel browser',
+			'regole.create' => 'Nuova Regola',
 			'regole.edit' => 'Modifica Regola',
 			'regole.offlineTitle' => 'Sei offline',
 			'regole.offlineBody' => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.',
@@ -2834,6 +2888,18 @@ extension on Translations {
 			'regole.trait.delete' => 'elimina',
 			'regole.trait.forward' => ({required Object value}) => 'inoltra a ${value}',
 			'regole.trait.otherAction' => 'altra Azione',
+			'codice.title' => 'Codice di accesso',
+			'codice.copy' => ({required Object code}) => 'Copia ${code}',
+			'codice.copyGeneric' => 'Copia codice',
+			'codice.copyAndDelete' => 'Copia ed elimina',
+			'codice.copyMenu' => 'Copia il codice di accesso',
+			'codice.copyLabel' => ({required Object code}) => 'Copia il codice ${code}',
+			'codice.copyAndDeleteLabel' => ({required Object code}) => 'Copia il codice ${code} ed elimina il messaggio',
+			'codice.sign' => ({required Object code}) => 'codice di accesso ${code}',
+			'codice.copied' => 'Codice copiato.',
+			'codice.copiedAndDeleted' => 'Codice copiato, messaggio eliminato.',
+			'codice.failed' => 'Il sistema non ha copiato il codice. Il messaggio resta qui.',
+			'codice.dismiss' => 'Chiudi',
 			_ => null,
 		};
 	}

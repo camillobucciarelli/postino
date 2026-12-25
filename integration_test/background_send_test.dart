@@ -156,7 +156,7 @@ const _message = OutgoingMessage(
 NewMailNotifier _notifier(MailStore store) {
   final db = PostinoDatabase.inMemory();
   addTearDown(db.close);
-  return NewMailNotifier(store, FakeNotifications(), OpenConversation(), DeviceSettingsStore(db));
+  return NewMailNotifier(store, FakeNotifications(), OpenConversation(), DeviceSettingsStore(db), SystemClock());
 }
 
 /// The notifications' cleanup, with notifications that are only recorded: no sync runs here.

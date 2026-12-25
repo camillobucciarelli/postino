@@ -112,6 +112,16 @@ abstract final class PostinoText() {
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
+  /// Codice di accesso nella sua scheda, da leggere a colpo d'occhio; cifre tabellari. Flutter: PostinoText.accessCode.
+  static const accessCode = TextStyle(
+    fontFamily: sans,
+    fontSize: 30,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.2,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   /// Bottoni, voci di drawer, tab, voci di menu. Flutter: labelLarge.
   static const label = TextStyle(fontFamily: sans, fontSize: 15, height: 1.3333, fontWeight: FontWeight.w600);
 

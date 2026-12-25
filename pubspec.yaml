@@ -80,6 +80,9 @@ dependencies:
   # nei job `gate / build` della CI.
   litehtml_flutter:
     path: packages/litehtml_flutter
+  # Gli appunti di Android per un Codice di accesso (#466): un plugin, perché serve anche all'engine delle notifiche.
+  secret_clipboard:
+    path: packages/secret_clipboard
 
 dev_dependencies:
   flutter_test:

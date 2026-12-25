@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'access_code.dart';
 import 'notification_action.dart';
 
 /// A Conversazione of an Account: what a notification opens.
@@ -28,10 +29,13 @@ class const MailNotification({
 
   /// Its buttons, in order (#211): the Azioni delle notifiche.
   final List<NotificationAction> actions = const [],
+
+  /// The Codice di accesso its [NotificationAction.copyCode] button copies (#466), named on it where the OS allows.
+  final AccessCode? code,
 }) extends Equatable {
   /// Crea una notifica.
   this;
 
   @override
-  List<Object?> get props => [conversation, messageId, accountAddress, sender, subject, preview, actions];
+  List<Object?> get props => [conversation, messageId, accountAddress, sender, subject, preview, actions, code];
 }

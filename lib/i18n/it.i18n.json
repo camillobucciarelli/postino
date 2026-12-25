@@ -354,7 +354,9 @@
       "other": "Importate $n voci"
     },
     "fileImportFailed": "Importazione non riuscita",
-    "fileImportFailedBody": "Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate."
+    "fileImportFailedBody": "Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate.",
+    "deletesCopiedCode": "Elimina il messaggio dopo la copia del codice",
+    "deletesCopiedCodeBody": "Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta."
   },
   "segnalazione": {
     "action": "Segnala un problema",
@@ -711,5 +713,19 @@
       "forward": "inoltra a $value",
       "otherAction": "altra Azione"
     }
+  },
+  "codice": {
+    "title": "Codice di accesso",
+    "copy": "Copia $code",
+    "copyGeneric": "Copia codice",
+    "copyAndDelete": "Copia ed elimina",
+    "copyMenu": "Copia il codice di accesso",
+    "copyLabel": "Copia il codice $code",
+    "copyAndDeleteLabel": "Copia il codice $code ed elimina il messaggio",
+    "sign": "codice di accesso $code",
+    "copied": "Codice copiato.",
+    "copiedAndDeleted": "Codice copiato, messaggio eliminato.",
+    "failed": "Il sistema non ha copiato il codice. Il messaggio resta qui.",
+    "dismiss": "Chiudi"
   }
 }

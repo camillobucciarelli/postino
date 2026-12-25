@@ -628,17 +628,22 @@ void main() {
   test("Posticipa of a notification: the whole Conversazione, to tomorrow's morning", () async {
     a.deliver(msg('unread', conversationId: 't-old'));
     await engine.syncAll();
-    await getIt<NotificationActionUseCase>().run((
-      conversation: (accountId: 'a', conversationId: 't-old'),
-      action: NotificationAction.snooze,
-    ));
+    await getIt<NotificationActionUseCase>().run(
+      const NotificationActionTap(
+        conversation: (accountId: 'a', conversationId: 't-old'),
+        action: NotificationAction.snooze,
+      ),
+    );
     expect(await ids(inboxLabelId), ['new']);
     final now = h.clock.now().toLocal();
     expect((await momenti())['t-old']!.until, DateTime(now.year, now.month, now.day + 1, 8).toUtc());
   });
 
   for (final background in [false, true]) {
-    const tap = (conversation: (accountId: 'a', conversationId: 't-old'), action: NotificationAction.snooze);
+    const tap = NotificationActionTap(
+      conversation: (accountId: 'a', conversationId: 't-old'),
+      action: NotificationAction.snooze,
+    );
     Future<void> run() async =>
         background ? runNotificationActionTask(tap) : getIt<NotificationActionUseCase>().run(tap);
     final where = background ? 'in a background engine' : 'in the app';
@@ -679,10 +684,12 @@ void main() {
       ..deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)))
       ..holdConversation = Completer();
     final download = engine.completeConversation('a', 't-old');
-    final running = getIt<NotificationActionUseCase>().run((
-      conversation: (accountId: 'a', conversationId: 't-old'),
-      action: NotificationAction.snooze,
-    ));
+    final running = getIt<NotificationActionUseCase>().run(
+      const NotificationActionTap(
+        conversation: (accountId: 'a', conversationId: 't-old'),
+        action: NotificationAction.snooze,
+      ),
+    );
     while (!(await momenti()).containsKey('t-old')) {
       await Future<void>.delayed(Duration.zero);
     }
@@ -696,10 +703,12 @@ void main() {
     a
       ..deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)))
       ..holdConversation = Completer();
-    final running = getIt<NotificationActionUseCase>().run((
-      conversation: (accountId: 'a', conversationId: 't-old'),
-      action: NotificationAction.snooze,
-    ));
+    final running = getIt<NotificationActionUseCase>().run(
+      const NotificationActionTap(
+        conversation: (accountId: 'a', conversationId: 't-old'),
+        action: NotificationAction.snooze,
+      ),
+    );
     while (!(await momenti()).containsKey('t-old')) {
       await Future<void>.delayed(Duration.zero);
     }
@@ -714,7 +723,10 @@ void main() {
     const conversation = (accountId: 'a', conversationId: 't-old');
     a.deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)));
     final useCase = getIt<NotificationActionUseCase>();
-    final taken = await useCase.run((conversation: conversation, action: NotificationAction.snooze), replay: false);
+    final taken = await useCase.run(
+      const NotificationActionTap(conversation: conversation, action: NotificationAction.snooze),
+      replay: false,
+    );
     await engine.replayActions('a');
     // What the Provider has after the move, brought by a sync that runs before the download.
     final moved = a.message('old');
@@ -772,10 +784,12 @@ void main() {
       b.deliver(msg('INBOX/1/9', conversationId: 'INBOX/1/9', messageId: ''));
       await engine.syncAll();
       expect(h.notifications.shown.last.actions, [if (snoozed) NotificationAction.snooze]);
-      await getIt<NotificationActionUseCase>().run((
-        conversation: (accountId: 'b', conversationId: 'INBOX/1/9'),
-        action: NotificationAction.snooze,
-      ));
+      await getIt<NotificationActionUseCase>().run(
+        const NotificationActionTap(
+          conversation: (accountId: 'b', conversationId: 'INBOX/1/9'),
+          action: NotificationAction.snooze,
+        ),
+      );
       final waits = await getIt<InboxRepository>().watchMessages('b', snoozedLabelId).first;
       expect(waits, hasLength(snoozed ? 1 : 0));
       expect(await getIt<MailStore>().snoozes.of('b'), hasLength(snoozed ? 1 : 0));

@@ -354,7 +354,9 @@
       "other": "$n entries imported"
     },
     "fileImportFailed": "Import failed",
-    "fileImportFailedBody": "The file cannot be read or holds no Postino settings. This device's settings have not changed."
+    "fileImportFailedBody": "The file cannot be read or holds no Postino settings. This device's settings have not changed.",
+    "deletesCopiedCode": "Delete the message after copying its code",
+    "deletesCopiedCodeBody": "When you copy an access code, its message goes to the Trash. Off, the message stays."
   },
   "segnalazione": {
     "action": "Report a problem",
@@ -711,5 +713,19 @@
       "forward": "forward to $value",
       "otherAction": "another action"
     }
+  },
+  "codice": {
+    "title": "Access code",
+    "copy": "Copy $code",
+    "copyGeneric": "Copy code",
+    "copyAndDelete": "Copy and delete",
+    "copyMenu": "Copy the access code",
+    "copyLabel": "Copy the code $code",
+    "copyAndDeleteLabel": "Copy the code $code and delete the message",
+    "sign": "access code $code",
+    "copied": "Code copied.",
+    "copiedAndDeleted": "Code copied, message deleted.",
+    "failed": "The system did not copy the code. The message stays here.",
+    "dismiss": "Close"
   }
 }

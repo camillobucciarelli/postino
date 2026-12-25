@@ -1,3 +1,5 @@
+import 'package:equatable/equatable.dart';
+
 import 'mail_action.dart';
 import 'mail_notification.dart';
 
@@ -17,7 +19,13 @@ enum NotificationAction() {
   delete,
 
   /// Posticipa (#443) to «Domani»: a notification cannot ask when.
-  snooze;
+  snooze,
+
+  /// Copies the Codice di accesso of the message (#466): offered on its own, never one of the user's [choices].
+  copyCode;
+
+  /// The Azioni the user chooses among for the two buttons.
+  static const choices = [archive, markRead, star, delete, snooze];
 
   /// The Azione it applies to the messages of the Conversazione.
   MailAction get mailAction => switch (this) {
@@ -27,6 +35,8 @@ enum NotificationAction() {
     delete => const Delete(),
     // Its momento is the use case's, which knows the time.
     snooze => const Snooze(),
+    // Once copied, on that message alone, if the Impostazioni say so.
+    copyCode => const Delete(),
   };
 }
 
@@ -40,4 +50,19 @@ const notificationActionsDefault = (first: NotificationAction.archive, second: N
 List<NotificationAction> buttonsOf(NotificationActions actions) => {?actions.first, ?actions.second}.toList();
 
 /// A tap on the button of an Azione in the notification of a Conversazione.
-typedef NotificationActionTap = ({ConversationKey conversation, NotificationAction action});
+class const NotificationActionTap({
+  /// La Conversazione della notifica.
+  required final ConversationKey conversation,
+
+  /// L'Azione del pulsante.
+  required final NotificationAction action,
+
+  /// The message of the notification: only [NotificationAction.copyCode] needs it, the others act on the Conversazione.
+  final String? messageId,
+}) extends Equatable {
+  /// Crea un tocco.
+  this;
+
+  @override
+  List<Object?> get props => [conversation, action, messageId];
+}

@@ -29,6 +29,7 @@ export 'atoms/postino_text_field.dart';
 export 'molecules/postino_attachment_chip.dart';
 export 'molecules/postino_banner.dart';
 export 'molecules/postino_choice_row.dart';
+export 'molecules/postino_code_card.dart';
 export 'molecules/postino_confirm_dialog.dart';
 export 'molecules/postino_context_menu.dart';
 export 'molecules/postino_date_time_picker.dart';

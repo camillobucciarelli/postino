@@ -11,7 +11,8 @@ abstract interface class Notifications() {
 
   /// Prepares the notifications, in `main()` before `runApp`: [channelName] names them in the system settings
   /// (Android), [openLabel] is their default action (Linux), [newMessages] the title of an Account's group summary of
-  /// that many messages (Android), [actionLabel] the title of a button (#211), [sendFailedTitle] the title of a failed
+  /// that many messages (Android), [actionLabel] the title of a button (#211), [copyCodeLabel] the one of «Copia» with
+  /// its Codice di accesso where the OS allows (#466), [sendFailedTitle] the title of a failed
   /// send's notification (#422). [onAction] runs a button tapped in this isolate: while the app
   /// runs, on every platform; the one that launched the app too. Null where this isolate is not the app's (a
   /// background task, #212): the buttons are not taken here. Returns what the notification that launched the app
@@ -22,6 +23,7 @@ abstract interface class Notifications() {
     required String sendFailedTitle,
     required String Function(int count) newMessages,
     required String Function(NotificationAction action) actionLabel,
+    required String Function(String code) copyCodeLabel,
     required void Function(NotificationActionTap tap)? onAction,
   });
 

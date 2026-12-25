@@ -15,23 +15,47 @@ void main() {
   });
 
   test('a button of a Conversazione is its Azione on it (#211)', () {
-    expect(decodeAction('["a1","t-a"]', 'archive'), (
-      conversation: (accountId: 'a1', conversationId: 't-a'),
-      action: NotificationAction.archive,
-    ));
+    expect(
+      decodeAction('["a1","t-a"]', 'archive'),
+      const NotificationActionTap(
+        conversation: (accountId: 'a1', conversationId: 't-a'),
+        action: NotificationAction.archive,
+      ),
+    );
   });
 
   test('a button that carries its own payload (Windows: payload and actionId are its arguments)', () {
-    final arguments = encodeAction((
-      conversation: (accountId: 'a1', conversationId: 't-a'),
-      action: NotificationAction.star,
-    ));
-    expect(decodeAction(arguments, arguments), (
-      conversation: (accountId: 'a1', conversationId: 't-a'),
-      action: NotificationAction.star,
-    ));
+    final arguments = encodeAction(
+      const NotificationActionTap(
+        conversation: (accountId: 'a1', conversationId: 't-a'),
+        action: NotificationAction.star,
+      ),
+    );
+    expect(
+      decodeAction(arguments, arguments),
+      const NotificationActionTap(
+        conversation: (accountId: 'a1', conversationId: 't-a'),
+        action: NotificationAction.star,
+      ),
+    );
     expect(decodePayload(arguments), isNull, reason: 'not a tap on the notification');
     expect(decodeAction('["a1","t-a","forward"]', null), isNull);
+  });
+
+  test('a message with a Codice di accesso (#466): its id comes back with the button, a tap still opens', () {
+    const target = ConversationTarget((accountId: 'a1', conversationId: 't-a'));
+    final payload = encodePayload(target, messageId: 'm1');
+    const copy = NotificationActionTap(
+      conversation: (accountId: 'a1', conversationId: 't-a'),
+      action: NotificationAction.copyCode,
+      messageId: 'm1',
+    );
+
+    expect(decodePayload(payload), target);
+    expect(decodeAction(payload, null), isNull);
+    expect(decodeAction(payload, 'copyCode'), copy);
+    expect(decodeAction(encodeAction(copy), null), copy, reason: 'Windows, and the relay between isolates');
+    expect(decodePayload(encodeAction(copy)), isNull);
   });
 
   test('no button, an unknown one or a summary: no Azione', () {

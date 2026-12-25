@@ -69,8 +69,12 @@ mixin ConversationActing on State<ConversationView> {
     );
   }
 
+  /// `y`: the latest Codice di accesso of the Conversazione.
+  void copyLatestCode();
+
   void _onShortcut(PostaAction shortcut) {
     if (shortcut == PostaAction.snooze) return openSnooze();
+    if (shortcut == PostaAction.copyCode) return copyLatestCode();
     if (mailActionFor(shortcut, starred: _starred, view: widget.view) case final action?) applyAction(action);
   }
 
@@ -97,12 +101,18 @@ mixin ConversationActing on State<ConversationView> {
       // An opening still running brings older messages: they get it too, under the same Annulla.
       unawaited(opening.then((_) => reachOlder(accountId, conversationId, ids, action, offer, view: widget.view)));
     }
-    final leaving = leavesList(action, widget.view);
-    if (leaving && (widget.cursor?.leave?.call((widget.accountId, widget.conversationId)) ?? false)) return;
-    if (leaving || action is MarkUnread) {
-      closing = true;
-      widget.onBack();
-    }
+    if (leavesList(action, widget.view)) return leaveConversation();
+    if (action is MarkUnread) _close();
+  }
+
+  /// The Conversazione left the list: the next one opens, or this one closes.
+  void leaveConversation() {
+    if (!(widget.cursor?.leave?.call((widget.accountId, widget.conversationId)) ?? false)) _close();
+  }
+
+  void _close() {
+    closing = true;
+    widget.onBack();
   }
 
   /// The state of the bar's toggles: the Conversazione has the Stella; every message is read.

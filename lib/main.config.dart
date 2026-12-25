@@ -39,6 +39,7 @@ import 'package:postino/core/data/mail_store.dart' as _i385;
 import 'package:postino/core/data/microsoft/microsoft_consent.dart' as _i801;
 import 'package:postino/core/data/model_module.dart' as _i260;
 import 'package:postino/core/data/outbox_store.dart' as _i37;
+import 'package:postino/core/data/platform_secret_clipboard.dart' as _i909;
 import 'package:postino/core/data/platform_services.dart' as _i524;
 import 'package:postino/core/data/postino_database.dart' as _i1028;
 import 'package:postino/core/data/report_sharer_module.dart' as _i439;
@@ -63,6 +64,7 @@ import 'package:postino/core/domain/attachment_repository.dart' as _i278;
 import 'package:postino/core/domain/auto_labels_repository.dart' as _i205;
 import 'package:postino/core/domain/connection_tester.dart' as _i967;
 import 'package:postino/core/domain/contacts_repository.dart' as _i788;
+import 'package:postino/core/domain/copy_access_code_use_case.dart' as _i250;
 import 'package:postino/core/domain/device_attachments.dart' as _i418;
 import 'package:postino/core/domain/error_log.dart' as _i346;
 import 'package:postino/core/domain/google_consent.dart' as _i902;
@@ -86,6 +88,7 @@ import 'package:postino/core/domain/report_sharer.dart' as _i325;
 import 'package:postino/core/domain/rules/rules_repository.dart' as _i655;
 import 'package:postino/core/domain/screen_guard.dart' as _i616;
 import 'package:postino/core/domain/search_repository.dart' as _i71;
+import 'package:postino/core/domain/secret_clipboard.dart' as _i725;
 import 'package:postino/core/domain/send_failures.dart' as _i866;
 import 'package:postino/core/domain/server_discovery.dart' as _i221;
 import 'package:postino/core/domain/settings_file_control.dart' as _i787;
@@ -164,6 +167,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.singleton<_i398.SecureStore>(
       () => _i524.KeychainStore(),
+      registerFor: {_prod},
+    );
+    gh.lazySingleton<_i725.SecretClipboard>(
+      () => _i909.PlatformSecretClipboard(),
       registerFor: {_prod},
     );
     gh.lazySingleton<_i398.PeriodicSync>(
@@ -304,14 +311,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i307.SettingsRepository>(
       () => _i207.DeviceSettingsStore(gh<_i1028.PostinoDatabase>()),
     );
-    gh.lazySingleton<_i27.NewMailNotifier>(
-      () => _i27.NewMailNotifier(
-        gh<_i385.MailStore>(),
-        gh<_i184.Notifications>(),
-        gh<_i350.OpenConversation>(),
-        gh<_i307.SettingsRepository>(),
-      ),
-    );
     gh.lazySingleton<_i845.InboxRepository>(
       () => mailStoreModule.inboxRepository(gh<_i385.MailStore>()),
     );
@@ -338,6 +337,12 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i588.SwipeActionsStore(
         gh<_i1028.PostinoDatabase>(),
         gh<_i398.Clock>(),
+      ),
+    );
+    gh.factory<_i250.CopyAccessCodeUseCase>(
+      () => _i250.CopyAccessCodeUseCase(
+        gh<_i725.SecretClipboard>(),
+        gh<_i307.SettingsRepository>(),
       ),
     );
     gh.factory<_i758.ImmediateNotificationsUseCase>(
@@ -382,6 +387,15 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i320.AutoLabelSwitchUseCase(
         gh<_i205.AutoLabelsRepository>(),
         gh<_i96.ModelDownload>(),
+      ),
+    );
+    gh.lazySingleton<_i27.NewMailNotifier>(
+      () => _i27.NewMailNotifier(
+        gh<_i385.MailStore>(),
+        gh<_i184.Notifications>(),
+        gh<_i350.OpenConversation>(),
+        gh<_i307.SettingsRepository>(),
+        gh<_i398.Clock>(),
       ),
     );
     gh.factory<_i166.LaunchAtLoginUseCase>(
@@ -490,6 +504,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i705.MailSync>(),
       ),
     );
+    gh.factory<_i51.ProviderSearchUseCase>(
+      () => _i51.ProviderSearchUseCase(
+        gh<_i382.AccountsRepository>(),
+        gh<_i705.MailSync>(),
+      ),
+    );
     gh.factory<_i927.NotificationActionUseCase>(
       () => _i927.NotificationActionUseCase(
         gh<_i705.MailSync>(),
@@ -499,12 +519,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i307.SettingsRepository>(),
         gh<_i218.SnoozeTimesRepository>(),
         gh<_i398.Clock>(),
-      ),
-    );
-    gh.factory<_i51.ProviderSearchUseCase>(
-      () => _i51.ProviderSearchUseCase(
-        gh<_i382.AccountsRepository>(),
-        gh<_i705.MailSync>(),
+        gh<_i250.CopyAccessCodeUseCase>(),
       ),
     );
     return this;

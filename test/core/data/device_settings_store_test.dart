@@ -71,4 +71,16 @@ void main() {
     await db.deviceSettingsDao.write('notification_action_first', 'forward');
     expect((await store.notificationActions()).first, NotificationAction.archive);
   });
+
+  test('copying a Codice di accesso deletes its message until switched off (#466)', () async {
+    final seen = <bool>[];
+    final sub = store.watchDeletesCopiedCode().listen(seen.add);
+    addTearDown(sub.cancel);
+    await pumpEventQueue();
+    expect(await store.deletesCopiedCode(), isTrue);
+    await store.setDeletesCopiedCode(enabled: false);
+    await pumpEventQueue();
+    expect(await store.deletesCopiedCode(), isFalse);
+    expect(seen, [true, false]);
+  });
 }

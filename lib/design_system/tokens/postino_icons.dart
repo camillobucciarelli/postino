@@ -49,6 +49,9 @@ abstract final class PostinoIcons() {
   /// Spunta.
   static const check = PostinoIconData(['M5 12.5l4.5 4.5L19 7.5']);
 
+  /// Copia negli appunti.
+  static const copy = PostinoIconData(['M9 9h11v11H9z', 'M5.5 15H4V4h11v1.5']);
+
   /// Menu (tre righe).
   static const menu = PostinoIconData(['M4 7h16', 'M4 12h16', 'M4 17h16']);
 

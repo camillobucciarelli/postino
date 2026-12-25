@@ -22,6 +22,7 @@ import 'attachment_actions.dart';
 import 'conversation_acting.dart';
 import 'conversation_bar_actions.dart';
 import 'conversation_body.dart';
+import 'conversation_codes.dart';
 import 'conversation_conflicts.dart';
 import 'conversation_labels.dart';
 import 'conversation_on_screen.dart';
@@ -59,7 +60,7 @@ class const ConversationView({
 
 class _ConversationViewState()
     extends State<ConversationView>
-    with AccountsSignal, ConversationOnScreen, ConversationActing {
+    with AccountsSignal, ConversationOnScreen, ConversationActing, ConversationCodes {
   final _sync = GetIt.I<MailSync>();
   final _replyDraft = GetIt.I<ReplyDraftUseCase>();
   final _subs = <StreamSubscription<Object?>>[];
@@ -73,6 +74,8 @@ class _ConversationViewState()
 
   @override
   ProviderKind? get provider => _account?.provider;
+  @override
+  String? get address => _account?.address;
   List<Label> _labels = const [];
 
   /// Decided once per message, when it first shows up: reading it does not collapse it.
@@ -342,6 +345,9 @@ class _ConversationViewState()
                       expanded: _expanded,
                       failed: _failed,
                       attachments: _attachments,
+                      codeOf: codeOf,
+                      deletesCopiedCode: deletesCopiedCode,
+                      onCopyCode: (id, code) => unawaited(copyCode(id, code)),
                       onToggle: _toggle,
                       onFetchBody: _fetchBody,
                       onAct: (kind, id) => unawaited(_act(kind, messageId: id)),

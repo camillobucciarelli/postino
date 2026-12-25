@@ -58,6 +58,7 @@ void main() {
       sendFailedTitle: 'Invio non riuscito',
       newMessages: (n) => '$n nuovi messaggi',
       actionLabel: (a) => a.name,
+      copyCodeLabel: (code) => 'Copia $code',
       onAction: null,
     );
     final service = ChannelImmediateNotifications();

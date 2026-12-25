@@ -16,7 +16,10 @@ import 'package:postino/main.dart';
 import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
 
-const _tap = (conversation: (accountId: 'a', conversationId: 't'), action: NotificationAction.archive);
+const _tap = NotificationActionTap(
+  conversation: (accountId: 'a', conversationId: 't'),
+  action: NotificationAction.archive,
+);
 const _draft = OutgoingMessage(
   messageId: '<bozza@example.com>',
   from: 'a@example.com',

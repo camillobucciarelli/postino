@@ -79,6 +79,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$accounts$en accounts = _Translations$accounts$en._(_root);
 	@override late final _Translations$posticipa$en posticipa = _Translations$posticipa$en._(_root);
 	@override late final _Translations$regole$en regole = _Translations$regole$en._(_root);
+	@override late final _Translations$codice$en codice = _Translations$codice$en._(_root);
 }
 
 // Path: sidebar
@@ -518,6 +519,8 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	);
 	@override String get fileImportFailed => 'Import failed';
 	@override String get fileImportFailedBody => 'The file cannot be read or holds no Postino settings. This device\'s settings have not changed.';
+	@override String get deletesCopiedCode => 'Delete the message after copying its code';
+	@override String get deletesCopiedCodeBody => 'When you copy an access code, its message goes to the Trash. Off, the message stays.';
 }
 
 // Path: segnalazione
@@ -921,6 +924,27 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String applyConfirm({required Object n}) => 'Apply to ${n}';
 	@override String get applyOnlyNew => 'New ones only';
 	@override late final _Translations$regole$trait$en trait = _Translations$regole$trait$en._(_root);
+}
+
+// Path: codice
+class _Translations$codice$en extends Translations$codice$it {
+	_Translations$codice$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Access code';
+	@override String copy({required Object code}) => 'Copy ${code}';
+	@override String get copyGeneric => 'Copy code';
+	@override String get copyAndDelete => 'Copy and delete';
+	@override String get copyMenu => 'Copy the access code';
+	@override String copyLabel({required Object code}) => 'Copy the code ${code}';
+	@override String copyAndDeleteLabel({required Object code}) => 'Copy the code ${code} and delete the message';
+	@override String sign({required Object code}) => 'access code ${code}';
+	@override String get copied => 'Code copied.';
+	@override String get copiedAndDeleted => 'Code copied, message deleted.';
+	@override String get failed => 'The system did not copy the code. The message stays here.';
+	@override String get dismiss => 'Close';
 }
 
 // Path: smistamento.outcomes
@@ -1337,6 +1361,8 @@ extension on TranslationsEn {
 			'impostazioni.fileImported' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Nothing to import: the settings here are already up to date', one: '${n} entry imported', other: '${n} entries imported', ), 
 			'impostazioni.fileImportFailed' => 'Import failed',
 			'impostazioni.fileImportFailedBody' => 'The file cannot be read or holds no Postino settings. This device\'s settings have not changed.',
+			'impostazioni.deletesCopiedCode' => 'Delete the message after copying its code',
+			'impostazioni.deletesCopiedCodeBody' => 'When you copy an access code, its message goes to the Trash. Off, the message stays.',
 			'segnalazione.action' => 'Report a problem',
 			'segnalazione.subject' => 'Problem in Postino',
 			'segnalazione.intro' => 'Describe here what went wrong. Below is Postino\'s error log: it has no passwords or tokens, read it before sending.',
@@ -1560,10 +1586,10 @@ extension on TranslationsEn {
 			'regole.empty' => 'No rules yet: create one to start.',
 			'regole.loading' => 'Reading the rules',
 			'regole.webTitle' => 'Editable only in Gmail',
-			'regole.webHint' => 'Editable only in Gmail: opens in the browser',
-			'regole.create' => 'New rule',
 			_ => null,
 		} ?? switch (path) {
+			'regole.webHint' => 'Editable only in Gmail: opens in the browser',
+			'regole.create' => 'New rule',
 			'regole.edit' => 'Edit rule',
 			'regole.offlineTitle' => 'You\'re offline',
 			'regole.offlineBody' => 'This is the latest list. Changing rules needs the network; on Gmail they keep working.',
@@ -1643,6 +1669,18 @@ extension on TranslationsEn {
 			'regole.trait.delete' => 'delete',
 			'regole.trait.forward' => ({required Object value}) => 'forward to ${value}',
 			'regole.trait.otherAction' => 'another action',
+			'codice.title' => 'Access code',
+			'codice.copy' => ({required Object code}) => 'Copy ${code}',
+			'codice.copyGeneric' => 'Copy code',
+			'codice.copyAndDelete' => 'Copy and delete',
+			'codice.copyMenu' => 'Copy the access code',
+			'codice.copyLabel' => ({required Object code}) => 'Copy the code ${code}',
+			'codice.copyAndDeleteLabel' => ({required Object code}) => 'Copy the code ${code} and delete the message',
+			'codice.sign' => ({required Object code}) => 'access code ${code}',
+			'codice.copied' => 'Code copied.',
+			'codice.copiedAndDeleted' => 'Code copied, message deleted.',
+			'codice.failed' => 'The system did not copy the code. The message stays here.',
+			'codice.dismiss' => 'Close',
 			_ => null,
 		};
 	}

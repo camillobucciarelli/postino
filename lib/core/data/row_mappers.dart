@@ -47,6 +47,7 @@ List<InboxEntry> inboxEntriesOf(List<ListedMessage> rows) {
         account: accountOf(g.first.account),
         // The Conversazione's labels: those of any of its messages shown.
         message: messageOf(g.first.message, {for (final r in g) ...r.labelIds}.toList()),
+        ownLabelIds: g.first.labelIds.toList(),
         count: g.length,
         unread: g.any((r) => !r.message.isRead),
         snoozed: decodeSnoozed(g.first.snoozed),

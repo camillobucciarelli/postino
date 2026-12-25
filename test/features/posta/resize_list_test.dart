@@ -34,6 +34,15 @@ class _FakeSettings([var double? saved]) implements SettingsRepository {
   Future<bool?> sidebarExpanded() async => null;
 
   @override
+  Future<bool> deletesCopiedCode() async => true;
+
+  @override
+  Stream<bool> watchDeletesCopiedCode() => Stream.value(true);
+
+  @override
+  Future<void> setDeletesCopiedCode({required bool enabled}) async {}
+
+  @override
   Future<Set<String>> collapsedAccounts() async => const {};
 
   @override

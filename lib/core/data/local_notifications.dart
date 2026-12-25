@@ -25,7 +25,8 @@ DidReceiveBackgroundNotificationResponseCallback? backgroundActionEntry;
 /// messaggi» from two messages on, the `threadIdentifier` on iOS and macOS (the system writes their summary); Windows
 /// and Linux have no native group, nor a summary.
 /// Up to two buttons (#211): in the app's isolate on macOS, Linux and Windows (which brings the app forward);
-/// in a background engine on iOS and Android, relayed to the app's isolate when it runs ([relayToApp]).
+/// in a background engine on iOS and Android, relayed to the app's isolate when it runs ([relayToApp]); «Copia codice»
+/// on iOS in the app's, brought forward (#466).
 @LazySingleton(as: Notifications, env: [Environment.prod])
 class LocalNotifications() implements Notifications {
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -69,6 +70,7 @@ class LocalNotifications() implements Notifications {
   DateTime Function() now = DateTime.now;
 
   ActionLabel _actionLabel = (action) => action.name;
+  String Function(String code) _copyCodeLabel = (code) => code;
 
   /// The app's isolate takes the buttons the background engine runs while it lives.
   ReceivePort? _relay;
@@ -80,17 +82,19 @@ class LocalNotifications() implements Notifications {
     required String sendFailedTitle,
     required String Function(int count) newMessages,
     required String Function(NotificationAction action) actionLabel,
+    required String Function(String code) copyCodeLabel,
     required void Function(NotificationActionTap tap)? onAction,
   }) async {
     _channelName = channelName;
     _sendFailedTitle = sendFailedTitle;
     _newMessages = newMessages;
     _actionLabel = actionLabel;
-    final darwin = DarwinInitializationSettings(
+    _copyCodeLabel = copyCodeLabel;
+    DarwinInitializationSettings darwin({required bool copyInForeground}) => DarwinInitializationSettings(
       requestAlertPermission: false,
       requestSoundPermission: false,
       requestBadgePermission: false,
-      notificationCategories: darwinCategories(actionLabel),
+      notificationCategories: darwinCategories(actionLabel, copyInForeground: copyInForeground),
     );
     _relay?.close();
     // Only the app's isolate takes the relayed buttons: a background task must not take the name from it.
@@ -98,8 +102,8 @@ class LocalNotifications() implements Notifications {
     await _plugin.initialize(
       settings: InitializationSettings(
         android: const AndroidInitializationSettings('@drawable/ic_stat_postino'),
-        iOS: darwin,
-        macOS: darwin,
+        iOS: darwin(copyInForeground: true),
+        macOS: darwin(copyInForeground: false),
         linux: LinuxInitializationSettings(defaultActionName: openLabel),
         windows: const WindowsInitializationSettings(
           appName: 'Postino',
@@ -133,8 +137,7 @@ class LocalNotifications() implements Notifications {
 
   @override
   Future<void> show(MailNotification notification) async {
-    final MailNotification(:conversation, :messageId, :accountAddress, :sender, :subject, :preview, :actions) =
-        notification;
+    final MailNotification(:conversation, :messageId, :sender, :subject, :preview, :code) = notification;
     final accountId = conversation.accountId;
     final body = [subject, preview].where((s) => s.isNotEmpty).join('\n');
     final id = notificationId(accountId, messageId);
@@ -142,8 +145,9 @@ class LocalNotifications() implements Notifications {
       id: id,
       title: sender,
       body: body,
-      payload: encodePayload(ConversationTarget(conversation)),
-      notificationDetails: _details(conversation, body, actions),
+      // The id of the message, never its code: the payload stays with the OS.
+      payload: encodePayload(ConversationTarget(conversation), messageId: code == null ? null : messageId),
+      notificationDetails: _details(notification, body),
     );
     if (!_android) return;
     _cancelled.remove(id);
@@ -238,9 +242,13 @@ class LocalNotifications() implements Notifications {
     if (mobileOrMac.contains(defaultTargetPlatform)) await _plugin.openAppNotificationSettings();
   }
 
-  /// A message's notification, in the group of its [conversation]'s Account; with the buttons of [actions] (#211).
-  NotificationDetails _details(ConversationKey conversation, String body, List<NotificationAction> actions) {
+  /// A message's [notification], in the group of its Account; with the buttons of its Azioni (#211). «Copia» names the
+  /// code (#466) but on iOS and macOS, whose titles are set at [start].
+  NotificationDetails _details(MailNotification notification, String body) {
+    final MailNotification(:conversation, :actions, :code, :messageId) = notification;
     final accountId = conversation.accountId;
+    String label(NotificationAction a) =>
+        a == NotificationAction.copyCode && code != null ? _copyCodeLabel(code.grouped) : _actionLabel(a);
     final darwin = DarwinNotificationDetails(
       threadIdentifier: accountId,
       categoryIdentifier: darwinCategoryOf(actions),
@@ -254,12 +262,12 @@ class LocalNotifications() implements Notifications {
         category: AndroidNotificationCategory.email,
         groupKey: accountId,
         styleInformation: BigTextStyleInformation(body),
-        actions: androidButtons(actions, _actionLabel),
+        actions: androidButtons(actions, label),
       ),
       iOS: darwin,
       macOS: darwin,
-      linux: LinuxNotificationDetails(actions: linuxButtons(actions, _actionLabel)),
-      windows: WindowsNotificationDetails(actions: windowsButtons(conversation, actions, _actionLabel)),
+      linux: LinuxNotificationDetails(actions: linuxButtons(actions, label)),
+      windows: WindowsNotificationDetails(actions: windowsButtons(conversation, actions, label, messageId: messageId)),
     );
   }
 

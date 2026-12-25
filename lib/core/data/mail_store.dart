@@ -15,6 +15,7 @@ import 'daos/messages_dao_notifications.dart';
 import 'outbox_store.dart';
 import 'postino_database.dart';
 import 'row_mappers.dart';
+import 'rules/rules_cache.dart';
 import 'search_index.dart';
 import 'snooze_store.dart';
 
@@ -60,6 +61,7 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
       _db.outboxDao.deleteByAccount,
       _db.messageEmbeddingsDao.deleteByAccount,
       snoozes.forgetPendingReturns,
+      RulesCache(_db).forget,
       _db.accountsDao.deleteByAccount,
     ]) {
       await delete(accountId);

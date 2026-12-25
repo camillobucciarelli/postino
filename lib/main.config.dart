@@ -43,6 +43,7 @@ import 'package:postino/core/data/platform_secret_clipboard.dart' as _i909;
 import 'package:postino/core/data/platform_services.dart' as _i524;
 import 'package:postino/core/data/postino_database.dart' as _i1028;
 import 'package:postino/core/data/report_sharer_module.dart' as _i439;
+import 'package:postino/core/data/rules/rules_service.dart' as _i508;
 import 'package:postino/core/data/search_store.dart' as _i934;
 import 'package:postino/core/data/settings_sync.dart' as _i311;
 import 'package:postino/core/data/snooze_times_store.dart' as _i559;
@@ -84,6 +85,7 @@ import 'package:postino/core/domain/outbox_repository.dart' as _i700;
 import 'package:postino/core/domain/platform_services.dart' as _i398;
 import 'package:postino/core/domain/provider_search_use_case.dart' as _i51;
 import 'package:postino/core/domain/report_sharer.dart' as _i325;
+import 'package:postino/core/domain/rules/rules_repository.dart' as _i655;
 import 'package:postino/core/domain/screen_guard.dart' as _i616;
 import 'package:postino/core/domain/search_repository.dart' as _i71;
 import 'package:postino/core/domain/secret_clipboard.dart' as _i725;
@@ -105,6 +107,8 @@ import 'package:postino/features/impostazioni/presentation/mobile_qr_camera.dart
     as _i38;
 import 'package:postino/features/impostazioni/presentation/qr_camera.dart'
     as _i961;
+import 'package:postino/features/impostazioni/presentation/rule_writes.dart'
+    as _i797;
 import 'package:postino/features/posta/domain/conversation_label_intents.dart'
     as _i812;
 import 'package:postino/features/posta/domain/reply_draft_use_case.dart'
@@ -135,6 +139,7 @@ extension GetItInjectableX on _i174.GetIt {
     final syncModule = _$SyncModule();
     gh.lazySingleton<_i681.AccountsLock>(() => _i681.AccountsLock());
     gh.lazySingleton<_i350.OpenConversation>(() => _i350.OpenConversation());
+    gh.lazySingleton<_i797.RuleWrites>(() => _i797.RuleWrites());
     gh.lazySingleton<_i1000.TriagePassed>(() => _i1000.TriagePassed());
     gh.lazySingleton<_i247.AppMenu>(() => _i249.ChannelAppMenu());
     gh.lazySingleton<_i221.ServerDiscovery>(
@@ -493,6 +498,13 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i114.SettingsSyncAccountUseCase(
         gh<_i382.AccountsRepository>(),
         gh<_i307.SettingsRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i655.RulesRepository>(
+      () => _i508.RulesService(
+        gh<_i1028.PostinoDatabase>(),
+        gh<_i382.AccountsRepository>(),
+        gh<_i705.MailSync>(),
       ),
     );
     gh.factory<_i51.ProviderSearchUseCase>(

@@ -42,6 +42,10 @@ abstract interface class AccountsRepository() {
   /// Account Da ricollegare.
   Future<Result<void>> grantDriveAccess(String accountId);
 
+  /// Incremental consent to change the Regole of [accountId] (ADR 0010), like [grantDriveAccess]: the permissions the
+  /// Account already has stay, or nothing is written. [RulesScopeFailure] if the user did not grant it.
+  Future<Result<void>> grantRulesAccess(String accountId);
+
   /// Rimozione dell'Account [accountId] (#174): its sync and IDLE stop, everything of it is deleted here (messages,
   /// Etichette, Bozze, queued Azioni, which are never sent, and Conflitti) with its credentials in the keychain;
   /// nothing is revoked at the Provider (#353). Nothing changes on the server. Nothing if there is no such Account.

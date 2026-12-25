@@ -28,6 +28,14 @@ String draftPath(String accountId, String messageId) =>
 String autoLabelsPath(String accountId) =>
     _fill(routePaths.impostazioni.$accountId.etichette, {'accountId': accountId});
 
+/// The Regole of an Account.
+String rulesPath(String accountId) => _fill(routePaths.impostazioni.$accountId.regole, {'accountId': accountId});
+
+/// The form of the Regola [ruleId], or of a new one.
+String rulePath(String accountId, [String? ruleId]) => ruleId == null
+    ? _fill(routePaths.impostazioni.$accountId.nuovaRegola, {'accountId': accountId})
+    : _fill(routePaths.impostazioni.$accountId.regola.$ruleId, {'accountId': accountId, 'ruleId': ruleId});
+
 /// The notifications of an Account.
 String notificationSettingsPath(String accountId) =>
     _fill(routePaths.impostazioni.$accountId.notifiche, {'accountId': accountId});

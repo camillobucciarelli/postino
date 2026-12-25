@@ -78,6 +78,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$passwordForm$en passwordForm = _Translations$passwordForm$en._(_root);
 	@override late final _Translations$accounts$en accounts = _Translations$accounts$en._(_root);
 	@override late final _Translations$posticipa$en posticipa = _Translations$posticipa$en._(_root);
+	@override late final _Translations$regole$en regole = _Translations$regole$en._(_root);
 	@override late final _Translations$codice$en codice = _Translations$codice$en._(_root);
 }
 
@@ -445,8 +446,6 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get notificationsAllowed => 'Allowed';
 	@override String get notificationsDenied => 'Not allowed: new mail arrives without an alert.';
 	@override String get notificationsAllow => 'Allow';
-	@override String get deletesCopiedCode => 'Delete the message after copying its code';
-	@override String get deletesCopiedCodeBody => 'When you copy an access code, its message goes to the Trash. Off, the message stays.';
 	@override String get notificationActionFirst => 'First notification action';
 	@override String get notificationActionSecond => 'Second notification action';
 	@override String get notificationActionNone => 'None';
@@ -520,6 +519,8 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	);
 	@override String get fileImportFailed => 'Import failed';
 	@override String get fileImportFailedBody => 'The file cannot be read or holds no Postino settings. This device\'s settings have not changed.';
+	@override String get deletesCopiedCode => 'Delete the message after copying its code';
+	@override String get deletesCopiedCodeBody => 'When you copy an access code, its message goes to the Trash. Off, the message stays.';
 }
 
 // Path: segnalazione
@@ -838,6 +839,95 @@ class _Translations$posticipa$en extends Translations$posticipa$it {
 	@override String get dismiss => 'Close';
 }
 
+// Path: regole
+class _Translations$regole$en extends Translations$regole$it {
+	_Translations$regole$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Rules';
+	@override String page({required Object account, required Object provider}) => '${account} · ${provider}';
+	@override String get intro => 'They are Gmail filters: they work with your devices off too, and the webmail shows the same.';
+	@override String listTitle({required Object account}) => 'Rules of ${account}';
+	@override String get empty => 'No rules yet: create one to start.';
+	@override String get loading => 'Reading the rules';
+	@override String get webTitle => 'Editable only in Gmail';
+	@override String get webHint => 'Editable only in Gmail: opens in the browser';
+	@override String get create => 'New rule';
+	@override String get edit => 'Edit rule';
+	@override String get offlineTitle => 'You\'re offline';
+	@override String get offlineBody => 'This is the latest list. Changing rules needs the network; on Gmail they keep working.';
+	@override String get offlineEmptyBody => 'Reading and changing rules needs the network; they keep working in Gmail.';
+	@override String get loadFailedTitle => 'List not updated';
+	@override String loadFailedBody({required Object reason}) => 'This is the latest list, read-only. ${reason}';
+	@override String get retry => 'Try again';
+	@override String get oldKeptTitle => 'The previous rule may still be there';
+	@override String get oldKeptBody => 'The edited rule is active, but Gmail did not confirm that it deleted the previous one. If it is still in the list, open it and delete it.';
+	@override String get mailFailedTitle => 'Mail already received not completed';
+	@override String get mailFailedBody => 'The rule is saved and works for new messages. Its actions did not reach all the mail already received.';
+	@override String get gone => 'This rule is no longer there.';
+	@override String get when => 'When a message arrives';
+	@override String get whenBody => 'All the conditions you fill in must match.';
+	@override String get from => 'From';
+	@override String get fromHelp => 'name@domain.com or @domain.com';
+	@override String get to => 'To';
+	@override String get toHelp => 'one of your addresses';
+	@override String get subject => 'Subject contains';
+	@override String get subjectHelp => 'words in the subject';
+	@override String get hasAttachment => 'Has an attachment';
+	@override String get then => 'Then';
+	@override String get applyLabel => 'Apply label';
+	@override String get noLabel => 'None';
+	@override String get chooseLabel => 'Choose the label';
+	@override String get createLabel => 'Create label';
+	@override String get unknownLabel => 'deleted';
+	@override String get archive => 'Archive';
+	@override String get star => 'Star';
+	@override String get markRead => 'Mark as read';
+	@override String get delete => 'Delete';
+	@override String deleteBody({required Object account}) => 'Messages go to the Trash of ${account}. Excludes the other actions.';
+	@override String get existing => 'Mail already received';
+	@override String get existingSwitch => 'Apply to the inbox too';
+	@override String get existingBody => 'Only once, when you save. First you see how many messages they are.';
+	@override String get note => 'It becomes a Gmail filter: it works with your devices off too. The first time, Google asks for permission to change filters.';
+	@override String get cancel => 'Cancel';
+	@override String get save => 'Save rule';
+	@override String get saving => 'Saving the rule';
+	@override String get deleting => 'Deleting the rule';
+	@override String get counting => 'Counting the messages';
+	@override String get errorAddress => 'Enter a single address or domain.';
+	@override String get errorSubject => 'Enter plain words: no quotes, brackets, OR, AND, or a minus before a word.';
+	@override String get errorNoCondition => 'Fill in at least one condition.';
+	@override String get errorNoAction => 'Choose at least one action.';
+	@override String get errorDuplicate => 'There is already an identical rule.';
+	@override String get failedTitle => 'Rule not saved';
+	@override String get deleteFailedTitle => 'Rule not deleted';
+	@override String get failedDenied => 'Google did not give permission to change filters. Try again and allow access.';
+	@override String get failedCancelled => 'Google\'s consent was not completed.';
+	@override String failedWrongAccount({required Object address}) => 'You chose another Google account: it must be ${address}.';
+	@override String get failedOffline => 'The network is needed. Check the connection and try again.';
+	@override String get failedUnsure => 'Gmail did not answer: the rule may already be active. When the network is back, check the list.';
+	@override String get failedAuth => 'Gmail no longer accepts the sign-in: reconnect the account.';
+	@override String failedOther({required Object reason}) => 'Gmail did not accept the request. Reason: ${reason}';
+	@override String get discardTitle => 'Discard changes?';
+	@override String get discardBody => 'The changes to this rule are not saved.';
+	@override String get discard => 'Discard';
+	@override String get keepEditing => 'Keep editing';
+	@override String get remove => 'Delete rule';
+	@override String get removeTitle => 'Delete this rule?';
+	@override String get removeBody => 'New messages no longer follow it. Those already received stay as they are.';
+	@override String get removeConfirm => 'Delete';
+	@override String applyTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Apply to ${n} message?',
+		other: 'Apply to ${n} messages?',
+	);
+	@override String applyBody({required Object account, required Object actions}) => 'In the inbox of ${account}: ${actions}. This can\'t be undone.';
+	@override String applyConfirm({required Object n}) => 'Apply to ${n}';
+	@override String get applyOnlyNew => 'New ones only';
+	@override late final _Translations$regole$trait$en trait = _Translations$regole$trait$en._(_root);
+}
+
 // Path: codice
 class _Translations$codice$en extends Translations$codice$it {
 	_Translations$codice$en._(TranslationsEn root) : this._root = root, super.internal(root);
@@ -953,6 +1043,29 @@ class _Translations$conflitti$values$en extends Translations$conflitti$values$it
 	@override String labeled({required Object name}) => 'labelled ${name}';
 	@override String unlabeled({required Object name}) => 'not labelled ${name}';
 	@override String get snoozed => 'snoozed';
+}
+
+// Path: regole.trait
+class _Translations$regole$trait$en extends Translations$regole$trait$it {
+	_Translations$regole$trait$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String from({required Object value}) => 'from: ${value}';
+	@override String to({required Object value}) => 'to: ${value}';
+	@override String subject({required Object value}) => 'subject contains “${value}”';
+	@override String get hasAttachment => 'has an attachment';
+	@override String words({required Object value}) => 'contains the words “${value}”';
+	@override String withoutWords({required Object value}) => 'does not contain the words “${value}”';
+	@override String get otherCondition => 'another condition';
+	@override String applyLabel({required Object value}) => 'apply label ${value}';
+	@override String get archive => 'archive';
+	@override String get star => 'star';
+	@override String get markRead => 'mark as read';
+	@override String get delete => 'delete';
+	@override String forward({required Object value}) => 'forward to ${value}';
+	@override String get otherAction => 'another action';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -1181,8 +1294,6 @@ extension on TranslationsEn {
 			'impostazioni.notificationsAllowed' => 'Allowed',
 			'impostazioni.notificationsDenied' => 'Not allowed: new mail arrives without an alert.',
 			'impostazioni.notificationsAllow' => 'Allow',
-			'impostazioni.deletesCopiedCode' => 'Delete the message after copying its code',
-			'impostazioni.deletesCopiedCodeBody' => 'When you copy an access code, its message goes to the Trash. Off, the message stays.',
 			'impostazioni.notificationActionFirst' => 'First notification action',
 			'impostazioni.notificationActionSecond' => 'Second notification action',
 			'impostazioni.notificationActionNone' => 'None',
@@ -1252,6 +1363,8 @@ extension on TranslationsEn {
 			'impostazioni.fileImported' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, zero: 'Nothing to import: the settings here are already up to date', one: '${n} entry imported', other: '${n} entries imported', ), 
 			'impostazioni.fileImportFailed' => 'Import failed',
 			'impostazioni.fileImportFailedBody' => 'The file cannot be read or holds no Postino settings. This device\'s settings have not changed.',
+			'impostazioni.deletesCopiedCode' => 'Delete the message after copying its code',
+			'impostazioni.deletesCopiedCodeBody' => 'When you copy an access code, its message goes to the Trash. Off, the message stays.',
 			'segnalazione.action' => 'Report a problem',
 			'segnalazione.subject' => 'Problem in Postino',
 			'segnalazione.intro' => 'Describe here what went wrong. Below is Postino\'s error log: it has no passwords or tokens, read it before sending.',
@@ -1468,6 +1581,98 @@ extension on TranslationsEn {
 			'posticipa.evening' => 'Evening',
 			'posticipa.eveningUse' => ({required Object time}) => '${time} · This evening and Tomorrow evening',
 			'posticipa.dismiss' => 'Close',
+			'regole.title' => 'Rules',
+			'regole.page' => ({required Object account, required Object provider}) => '${account} · ${provider}',
+			'regole.intro' => 'They are Gmail filters: they work with your devices off too, and the webmail shows the same.',
+			'regole.listTitle' => ({required Object account}) => 'Rules of ${account}',
+			'regole.empty' => 'No rules yet: create one to start.',
+			'regole.loading' => 'Reading the rules',
+			'regole.webTitle' => 'Editable only in Gmail',
+			_ => null,
+		} ?? switch (path) {
+			'regole.webHint' => 'Editable only in Gmail: opens in the browser',
+			'regole.create' => 'New rule',
+			'regole.edit' => 'Edit rule',
+			'regole.offlineTitle' => 'You\'re offline',
+			'regole.offlineBody' => 'This is the latest list. Changing rules needs the network; on Gmail they keep working.',
+			'regole.offlineEmptyBody' => 'Reading and changing rules needs the network; they keep working in Gmail.',
+			'regole.loadFailedTitle' => 'List not updated',
+			'regole.loadFailedBody' => ({required Object reason}) => 'This is the latest list, read-only. ${reason}',
+			'regole.retry' => 'Try again',
+			'regole.oldKeptTitle' => 'The previous rule may still be there',
+			'regole.oldKeptBody' => 'The edited rule is active, but Gmail did not confirm that it deleted the previous one. If it is still in the list, open it and delete it.',
+			'regole.mailFailedTitle' => 'Mail already received not completed',
+			'regole.mailFailedBody' => 'The rule is saved and works for new messages. Its actions did not reach all the mail already received.',
+			'regole.gone' => 'This rule is no longer there.',
+			'regole.when' => 'When a message arrives',
+			'regole.whenBody' => 'All the conditions you fill in must match.',
+			'regole.from' => 'From',
+			'regole.fromHelp' => 'name@domain.com or @domain.com',
+			'regole.to' => 'To',
+			'regole.toHelp' => 'one of your addresses',
+			'regole.subject' => 'Subject contains',
+			'regole.subjectHelp' => 'words in the subject',
+			'regole.hasAttachment' => 'Has an attachment',
+			'regole.then' => 'Then',
+			'regole.applyLabel' => 'Apply label',
+			'regole.noLabel' => 'None',
+			'regole.chooseLabel' => 'Choose the label',
+			'regole.createLabel' => 'Create label',
+			'regole.unknownLabel' => 'deleted',
+			'regole.archive' => 'Archive',
+			'regole.star' => 'Star',
+			'regole.markRead' => 'Mark as read',
+			'regole.delete' => 'Delete',
+			'regole.deleteBody' => ({required Object account}) => 'Messages go to the Trash of ${account}. Excludes the other actions.',
+			'regole.existing' => 'Mail already received',
+			'regole.existingSwitch' => 'Apply to the inbox too',
+			'regole.existingBody' => 'Only once, when you save. First you see how many messages they are.',
+			'regole.note' => 'It becomes a Gmail filter: it works with your devices off too. The first time, Google asks for permission to change filters.',
+			'regole.cancel' => 'Cancel',
+			'regole.save' => 'Save rule',
+			'regole.saving' => 'Saving the rule',
+			'regole.deleting' => 'Deleting the rule',
+			'regole.counting' => 'Counting the messages',
+			'regole.errorAddress' => 'Enter a single address or domain.',
+			'regole.errorSubject' => 'Enter plain words: no quotes, brackets, OR, AND, or a minus before a word.',
+			'regole.errorNoCondition' => 'Fill in at least one condition.',
+			'regole.errorNoAction' => 'Choose at least one action.',
+			'regole.errorDuplicate' => 'There is already an identical rule.',
+			'regole.failedTitle' => 'Rule not saved',
+			'regole.deleteFailedTitle' => 'Rule not deleted',
+			'regole.failedDenied' => 'Google did not give permission to change filters. Try again and allow access.',
+			'regole.failedCancelled' => 'Google\'s consent was not completed.',
+			'regole.failedWrongAccount' => ({required Object address}) => 'You chose another Google account: it must be ${address}.',
+			'regole.failedOffline' => 'The network is needed. Check the connection and try again.',
+			'regole.failedUnsure' => 'Gmail did not answer: the rule may already be active. When the network is back, check the list.',
+			'regole.failedAuth' => 'Gmail no longer accepts the sign-in: reconnect the account.',
+			'regole.failedOther' => ({required Object reason}) => 'Gmail did not accept the request. Reason: ${reason}',
+			'regole.discardTitle' => 'Discard changes?',
+			'regole.discardBody' => 'The changes to this rule are not saved.',
+			'regole.discard' => 'Discard',
+			'regole.keepEditing' => 'Keep editing',
+			'regole.remove' => 'Delete rule',
+			'regole.removeTitle' => 'Delete this rule?',
+			'regole.removeBody' => 'New messages no longer follow it. Those already received stay as they are.',
+			'regole.removeConfirm' => 'Delete',
+			'regole.applyTitle' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Apply to ${n} message?', other: 'Apply to ${n} messages?', ), 
+			'regole.applyBody' => ({required Object account, required Object actions}) => 'In the inbox of ${account}: ${actions}. This can\'t be undone.',
+			'regole.applyConfirm' => ({required Object n}) => 'Apply to ${n}',
+			'regole.applyOnlyNew' => 'New ones only',
+			'regole.trait.from' => ({required Object value}) => 'from: ${value}',
+			'regole.trait.to' => ({required Object value}) => 'to: ${value}',
+			'regole.trait.subject' => ({required Object value}) => 'subject contains “${value}”',
+			'regole.trait.hasAttachment' => 'has an attachment',
+			'regole.trait.words' => ({required Object value}) => 'contains the words “${value}”',
+			'regole.trait.withoutWords' => ({required Object value}) => 'does not contain the words “${value}”',
+			'regole.trait.otherCondition' => 'another condition',
+			'regole.trait.applyLabel' => ({required Object value}) => 'apply label ${value}',
+			'regole.trait.archive' => 'archive',
+			'regole.trait.star' => 'star',
+			'regole.trait.markRead' => 'mark as read',
+			'regole.trait.delete' => 'delete',
+			'regole.trait.forward' => ({required Object value}) => 'forward to ${value}',
+			'regole.trait.otherAction' => 'another action',
 			'codice.title' => 'Access code',
 			'codice.copy' => ({required Object code}) => 'Copy ${code}',
 			'codice.copyGeneric' => 'Copy code',
@@ -1475,8 +1680,6 @@ extension on TranslationsEn {
 			'codice.copyMenu' => 'Copy the access code',
 			'codice.copyLabel' => ({required Object code}) => 'Copy the code ${code}',
 			'codice.copyAndDeleteLabel' => ({required Object code}) => 'Copy the code ${code} and delete the message',
-			_ => null,
-		} ?? switch (path) {
 			'codice.sign' => ({required Object code}) => 'access code ${code}',
 			'codice.copied' => 'Code copied.',
 			'codice.copiedAndDeleted' => 'Code copied, message deleted.',

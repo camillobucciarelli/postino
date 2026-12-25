@@ -24,10 +24,13 @@ class ImpostazioniPage extends StatelessWidget {
     onReportProblem: reportProblem,
     onAddAccount: () => unawaited(showAddAccountDialog(context)),
     onOpenAutoLabels: (accountId) => unawaited(Routefly.push<void>(autoLabelsPath(accountId))),
+    onOpenRules: (accountId) => unawaited(Routefly.push<void>(rulesPath(accountId))),
     onOpenNotifications: (accountId) => unawaited(Routefly.push<void>(notificationSettingsPath(accountId))),
   );
 }
 
-/// Back to the page the Impostazioni were pushed over, or to the Posta unificata when nothing is under them.
-void goBackOrToPosta(BuildContext context) =>
-    Navigator.of(context).canPop() ? Routefly.pop<void>(context) : Routefly.navigate(routePaths.posta.path);
+/// Back to the page the Impostazioni were pushed over, giving it [result], or to the Posta unificata when nothing is
+/// under them.
+void goBackOrToPosta(BuildContext context, [Object? result]) => Navigator.of(context).canPop()
+    ? Routefly.pop<Object?>(context, result: result)
+    : Routefly.navigate(routePaths.posta.path);

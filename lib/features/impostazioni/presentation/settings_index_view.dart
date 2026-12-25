@@ -6,6 +6,7 @@ import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
 import '../../../core/domain/platform_services.dart';
+import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/account_label.dart';
 import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
@@ -29,6 +30,7 @@ class const SettingsIndexView({
   required final VoidCallback onOpenDevice,
   required final void Function(String accountId) onOpenAutoLabels,
   required final void Function(String accountId) onOpenNotifications,
+  required final void Function(String accountId) onOpenRules,
   required final VoidCallback onOpenSwipe,
   required final VoidCallback onOpenSnoozeTimes,
   required final VoidCallback onReportProblem,
@@ -105,6 +107,12 @@ class _SettingsIndexViewState() extends State<SettingsIndexView> with AccountsSi
                   title: context.t.etichetteAutomatiche.title,
                   onTap: () => widget.onOpenAutoLabels(a.id),
                 ),
+                if (GetIt.I<RulesRepository>().supports(a))
+                  PostinoSettingsItem(
+                    key: ValueKey('settings-rules-${a.id}'),
+                    title: context.t.regole.title,
+                    onTap: () => widget.onOpenRules(a.id),
+                  ),
               ],
             ),
           PostinoSettingsSection(

@@ -9,14 +9,16 @@ class FakeGoogleConsent() implements GoogleConsent {
   int runs = 0;
   String? lastLoginHint;
   bool? lastDrive;
+  bool? lastRules;
 
   /// While set, the consent waits for it (the user is on Google's page).
   Future<void>? gate;
 
   @override
-  Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false}) async {
+  Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false, bool rules = false}) async {
     lastLoginHint = loginHint;
     lastDrive = drive;
+    lastRules = rules;
     await gate;
     final f = failure;
     if (f != null) return Err(f);
@@ -27,7 +29,12 @@ class FakeGoogleConsent() implements GoogleConsent {
         accessToken: 'access-token-$runs',
         refreshToken: 'refresh-token-$runs',
         expiresAt: DateTime.utc(2030),
-        scopes: ['https://mail.google.com/', 'openid', if (drive) 'https://www.googleapis.com/auth/drive.appdata'],
+        scopes: [
+          'https://mail.google.com/',
+          'openid',
+          if (drive) 'https://www.googleapis.com/auth/drive.appdata',
+          if (rules) 'https://www.googleapis.com/auth/gmail.settings.filters',
+        ],
       ),
     );
   }

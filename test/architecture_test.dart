@@ -119,6 +119,12 @@ List<String> violations(String file, String source) {
             t.endsWith('core/data/sync/file_settings_backend.dart'))) {
       bad('only the settings backend factory may import a concrete SettingsBackend');
     }
+    // ADR 0010: the same for the Regole.
+    if (file.startsWith('core/data/') &&
+        file != 'core/data/rules/rules_backend_factory.dart' &&
+        t.endsWith('core/data/gmail/gmail_rules.dart')) {
+      bad('only the rules backend factory may import a concrete RulesBackend');
+    }
   }
   return out;
 }
@@ -290,6 +296,11 @@ void main() {
         violations('core/data/sync/settings_file_exchange.dart', "import 'file_settings_backend.dart';"),
         contains(contains('only the settings backend factory')),
       );
+    });
+    test('only the rules backend factory may import the Gmail Regole', () {
+      const import = "import '../gmail/gmail_rules.dart';";
+      expect(violations('core/data/rules/rules_service.dart', import), contains(contains('only the rules backend')));
+      expect(violations('core/data/rules/rules_backend_factory.dart', import), isEmpty);
     });
     for (final uri in [
       'package:postino/core/domain/account.dart',

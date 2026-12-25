@@ -20,6 +20,7 @@ import '../domain/synced_settings.dart';
 import 'account_credentials.dart';
 import 'account_settings_json.dart';
 import 'accounts_lock.dart';
+import 'gmail/google_scopes.dart';
 import 'imap/password_credentials.dart';
 import 'mail_store.dart';
 import 'oauth/oauth_tokens.dart';
@@ -189,10 +190,22 @@ class AccountsService(
   });
 
   @override
-  Future<Result<void>> grantDriveAccess(String accountId) async {
+  Future<Result<void>> grantDriveAccess(String accountId) => _grant(accountId, drive: true);
+
+  @override
+  Future<Result<void>> grantRulesAccess(String accountId) => _grant(accountId, rules: true);
+
+  /// The consent for a Google permission more, with those the Account has: the new token takes the place of the old
+  /// one, so it must never give less (ADR 0019).
+  Future<Result<void>> _grant(String accountId, {bool drive = false, bool rules = false}) async {
     final account = (await _store.accounts()).where((a) => a.id == accountId).firstOrNull;
     if (account == null) return const Err(NotFoundFailure());
-    switch (await _consent.run(loginHint: account.address, drive: true)) {
+    final held = (await OAuthTokens.read(_keychain, accountId))?.scopes ?? const [];
+    switch (await _consent.run(
+      loginHint: account.address,
+      drive: drive || held.contains(driveScope),
+      rules: rules || held.contains(rulesScope),
+    )) {
       case Err(:final failure):
         return Err(failure);
       case Ok(:final value):

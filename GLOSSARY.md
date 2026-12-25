@@ -154,7 +154,7 @@ Le preferenze dell'utente: Azioni per scorrimento, colori e ordine degli Account
 _Avoid_: Config, profilo
 
 **Spazio di sincronizzazione**:
-Lo spazio cloud dell'utente (Google Drive o Dropbox), collegato alla voce "Sincronizza su…", in cui stanno le Impostazioni di Postino cifrate. Non è un Account: non ha posta, e rimuovere un Account non lo scollega. È un'Impostazione del dispositivo, al massimo uno alla volta; senza, le Impostazioni di Postino restano locali.
+Lo spazio cloud dell'utente (Google Drive, Dropbox o un object storage S3), collegato alla voce "Sincronizza su…", in cui stanno le Impostazioni di Postino cifrate. Non è un Account: non ha posta, e rimuovere un Account non lo scollega. È un'Impostazione del dispositivo, al massimo uno alla volta; senza, le Impostazioni di Postino restano locali.
 _Avoid_: Account di sincronizzazione, Account di backup, cloud
 
 **Chiave di sincronizzazione**:

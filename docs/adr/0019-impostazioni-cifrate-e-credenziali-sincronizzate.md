@@ -6,7 +6,7 @@ updated: 2026-12-25
 
 # Impostazioni cifrate su Drive, con le credenziali degli Account, e chiave trasferita per abbinamento
 
-> Aggiornata dall'[ADR 0026](0026-spazio-di-sincronizzazione.md): lo Spazio di sincronizzazione (Google Drive o Dropbox), con un token proprio che non entra nel file, sostituisce l'Account di sincronizzazione. Cifratura, chiave e Abbinamento non cambiano. Il codice segue ancora l'Account di sincronizzazione finché #459 non è implementata.
+> Aggiornata dall'[ADR 0026](0026-spazio-di-sincronizzazione.md): lo Spazio di sincronizzazione (Google Drive, Dropbox o un object storage S3), con un token proprio che non entra nel file, sostituisce l'Account di sincronizzazione. Cifratura, chiave e Abbinamento non cambiano. Il codice segue ancora l'Account di sincronizzazione finché #459 non è implementata.
 
 Decisione del proprietario: un Account sincronizzato non deve più arrivare «da ricollegare» su un altro dispositivo. Le Impostazioni di Postino portano quindi anche le credenziali degli Account (refresh token OAuth di Google e Microsoft, password e server di iCloud e IMAP). Per questo l'intero file su Drive è cifrato, e su Drive non resta nulla in chiaro. La Chiave di sincronizzazione non passa mai da Drive: passa da un dispositivo all'altro con l'Abbinamento, inquadrando un QR come fa WhatsApp oppure digitando o incollando un codice. Questa ADR supera la regola «Token e credenziali non vanno mai nel file» dell'[ADR 0016](0016-sincronizzazione-impostazioni.md). Precisa anche l'[ADR 0001](0001-nessun-backend.md): i token lasciano il dispositivo, ma solo cifrati e solo verso lo spazio Drive dell'utente. Il server resta assente.
 

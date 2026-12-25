@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # I test `imap` avviano GreenMail con Java: senza, si saltano e i mutanti del codice IMAP sopravvivono.
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'

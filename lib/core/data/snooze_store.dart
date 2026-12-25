@@ -74,11 +74,13 @@ class SnoozeStore(final PostinoDatabase _db) {
     };
   }
 
-  /// Sets the momento of the Conversazione; null clears it.
+  /// Sets the momento of the Conversazione; null clears it. A pending Annulla no longer gives back the one before.
   // ponytail: a tombstone per Conversazione ever posticipata stays in the file; prune the old ones if it grows big.
-  Future<void> set(String accountId, String conversationId, Snoozed? snoozed, {required DateTime at}) => _db
-      .postinoSettingsDao
-      .write(snoozeKey(accountId, conversationId), snoozed == null ? null : encodeSnoozed(snoozed), at: at);
+  Future<void> set(String accountId, String conversationId, Snoozed? snoozed, {required DateTime at}) {
+    final key = snoozeKey(accountId, conversationId);
+    _before.remove(key);
+    return _db.postinoSettingsDao.write(key, snoozed == null ? null : encodeSnoozed(snoozed), at: at);
+  }
 
   /// The return of [snoozed] is concluded: the Provider moved it, or refused to.
   Future<void> concluded(String accountId, String conversationId, Snoozed snoozed) => _afterReturn(

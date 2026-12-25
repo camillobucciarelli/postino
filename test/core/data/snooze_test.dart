@@ -500,6 +500,18 @@ void main() {
     expect((await momenti())['t-old']!.until, until);
   });
 
+  test('Annulla of a new momento does not bring back the old one once a reply came', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    final later = Snooze(until.add(const Duration(days: 3)));
+    await engine.act('a', ['old'], later, hold: const Duration(seconds: 8));
+    a.deliver(msg('reply', conversationId: 't-old', date: DateTime.utc(2026, 3)), signal: false);
+    await engine.completeConversation('a', 't-old');
+    expect(await momenti(), isEmpty);
+    await engine.cancelAction('a', ['old'], later);
+    expect(await momenti(), isEmpty);
+    expect(await ids(snoozedLabelId), isEmpty);
+  });
+
   test('an older message, downloaded by opening the Conversazione, is no reply', () async {
     await engine.act('a', ['old'], Snooze(until));
     a.deliverOutsideWindow(msg('first', conversationId: 't-old', date: DateTime.utc(2020)));

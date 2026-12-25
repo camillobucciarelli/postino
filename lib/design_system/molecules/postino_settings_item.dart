@@ -39,7 +39,8 @@ class const PostinoSettingsItem({
     final item = MergeSemantics(
       child: Semantics(
         button: onTap != null,
-        hint: externalHint,
+        // Read-only for now, it opens nothing.
+        hint: onTap == null ? null : externalHint,
         child: Material(
           color: c.surface,
           child: InkWell(

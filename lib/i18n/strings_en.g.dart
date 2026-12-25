@@ -855,6 +855,7 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String get edit => 'Edit rule';
 	@override String get offlineTitle => 'You\'re offline';
 	@override String get offlineBody => 'This is the latest list. Changing rules needs the network; on Gmail they keep working.';
+	@override String get offlineEmptyBody => 'Reading and changing rules needs the network; they keep working in Gmail.';
 	@override String get loadFailedTitle => 'List not updated';
 	@override String loadFailedBody({required Object reason}) => 'This is the latest list, read-only. ${reason}';
 	@override String get retry => 'Try again';
@@ -1566,6 +1567,7 @@ extension on TranslationsEn {
 			'regole.edit' => 'Edit rule',
 			'regole.offlineTitle' => 'You\'re offline',
 			'regole.offlineBody' => 'This is the latest list. Changing rules needs the network; on Gmail they keep working.',
+			'regole.offlineEmptyBody' => 'Reading and changing rules needs the network; they keep working in Gmail.',
 			'regole.loadFailedTitle' => 'List not updated',
 			'regole.loadFailedBody' => ({required Object reason}) => 'This is the latest list, read-only. ${reason}',
 			'regole.retry' => 'Try again',

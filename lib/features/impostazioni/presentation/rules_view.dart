@@ -17,17 +17,18 @@ import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
-import 'rule_failure_text.dart';
 import 'rule_traits_text.dart';
+import 'rule_write.dart';
+import 'rules_banners.dart';
 
 /// Impostazioni › Account › Regole (#444): the Regole of [accountId] as they are on the Provider, then those that can be
 /// changed only there. The latest list shows at once, read-only until it is read again (offline it stays so).
-/// Routing is the caller's: [onOpenRule] opens the form of a Regola (null: a new one) and gives back how it went.
+/// Routing is the caller's: [onOpenRule] opens the form of a Regola (null: a new one) and gives back the write it started.
 class const RulesView({
   super.key,
   required final String accountId,
   required final VoidCallback onBack,
-  required final Future<RuleSaved?> Function(MailRule? rule) onOpenRule,
+  required final Future<RuleWrite?> Function(MailRule? rule) onOpenRule,
 }) extends StatefulWidget {
   @override
   State<RulesView> createState() => _RulesViewState();
@@ -41,7 +42,10 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
 
   /// The outcome of the latest reading; null while the first one runs.
   Result<void>? _read;
-  RuleSaved? _saved;
+
+  /// The write of the latest form, and how it went (null while it goes on).
+  RuleWrite? _write;
+  Result<RuleSaved>? _written;
 
   @override
   void initState() {
@@ -67,9 +71,13 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
   }
 
   Future<void> _open(MailRule? rule) async {
-    setState(() => _saved = null);
-    final saved = await widget.onOpenRule(rule);
-    if (mounted) setState(() => _saved = saved);
+    setState(() => _write = _written = null);
+    final write = await widget.onOpenRule(rule);
+    if (!mounted || write == null) return;
+    setState(() => _write = write);
+    final written = await write.result;
+    // Another form may be open already, with its own.
+    if (mounted && identical(_write, write)) setState(() => _written = written);
   }
 
   @override
@@ -97,7 +105,13 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
           onBack: widget.onBack,
           intro: t.intro,
           sections: [
-            ..._banners(context),
+            RulesBanners(
+              read: _read,
+              listed: rules != null,
+              write: _write,
+              written: _written,
+              onRetry: () => unawaited(_refresh()),
+            ),
             if (rules == null && _read == null)
               Padding(
                 padding: const EdgeInsets.only(top: PostinoSpacing.s6),
@@ -160,61 +174,5 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     subtitle: ruleTraitsText(context.t, rule.actions, labels, separator: ', '),
     externalHint: externalHint,
     onTap: onTap,
-  );
-
-  List<Widget> _banners(BuildContext context) {
-    final t = context.t.regole;
-    final saved = _saved;
-    return [
-      if (_read case Err(:final failure))
-        failure is OfflineFailure
-            ? _spaced(
-                PostinoBanner(
-                  key: const ValueKey('rules-offline'),
-                  tone: PostinoBannerTone.offline,
-                  title: t.offlineTitle,
-                  message: t.offlineBody,
-                  actionLabel: t.retry,
-                  onAction: () => unawaited(_refresh()),
-                  spaced: false,
-                ),
-              )
-            : _spaced(
-                PostinoBanner(
-                  key: const ValueKey('rules-failed'),
-                  tone: PostinoBannerTone.warning,
-                  title: t.loadFailedTitle,
-                  message: t.loadFailedBody(reason: ruleFailureText(context.t, failure)),
-                  actionLabel: t.retry,
-                  onAction: () => unawaited(_refresh()),
-                  spaced: false,
-                ),
-              ),
-      if (saved != null && saved.oldKept)
-        _spaced(
-          PostinoBanner(
-            key: const ValueKey('rule-old-kept'),
-            tone: PostinoBannerTone.warning,
-            title: t.oldKeptTitle,
-            message: t.oldKeptBody,
-            spaced: false,
-          ),
-        ),
-      if (saved != null && saved.mailFailed)
-        _spaced(
-          PostinoBanner(
-            key: const ValueKey('rule-mail-failed'),
-            tone: PostinoBannerTone.warning,
-            title: t.mailFailedTitle,
-            message: t.mailFailedBody,
-            spaced: false,
-          ),
-        ),
-    ];
-  }
-
-  static Widget _spaced(Widget banner) => Padding(
-    padding: const EdgeInsets.fromLTRB(PostinoSpacing.s4, PostinoSpacing.s4, PostinoSpacing.s4, 0),
-    child: banner,
   );
 }

@@ -2,7 +2,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:routefly/routefly.dart';
 
-import '../../../core/domain/rules/rule_saved.dart';
+import '../../../features/impostazioni/presentation/rule_write.dart';
 import '../../../features/impostazioni/presentation/rules_view.dart';
 import '../../posta/route_query.dart';
 import '../../route_paths.dart';
@@ -19,7 +19,7 @@ class RulesPage extends StatelessWidget {
     return RulesView(
       accountId: accountId,
       onBack: () => goBackOrToPosta(context),
-      onOpenRule: (rule) => Routefly.push<RuleSaved?>(rulePath(accountId, rule?.id)),
+      onOpenRule: (rule) => Routefly.push<RuleWrite?>(rulePath(accountId, rule?.id)),
     );
   }
 }

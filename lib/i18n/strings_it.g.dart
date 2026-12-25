@@ -1792,6 +1792,9 @@ class Translations$regole$it {
 	/// it: 'Vedi l'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.'
 	String get offlineBody => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.';
 
+	/// it: 'Per leggere e modificare le Regole serve la rete; su Gmail continuano a funzionare.'
+	String get offlineEmptyBody => 'Per leggere e modificare le Regole serve la rete; su Gmail continuano a funzionare.';
+
 	/// it: 'Elenco non aggiornato'
 	String get loadFailedTitle => 'Elenco non aggiornato';
 
@@ -2755,6 +2758,7 @@ extension on Translations {
 			'regole.edit' => 'Modifica Regola',
 			'regole.offlineTitle' => 'Sei offline',
 			'regole.offlineBody' => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.',
+			'regole.offlineEmptyBody' => 'Per leggere e modificare le Regole serve la rete; su Gmail continuano a funzionare.',
 			'regole.loadFailedTitle' => 'Elenco non aggiornato',
 			'regole.loadFailedBody' => ({required Object reason}) => 'Vedi l\'ultimo elenco, in sola lettura. ${reason}',
 			'regole.retry' => 'Riprova',

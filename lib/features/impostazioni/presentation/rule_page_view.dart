@@ -3,20 +3,20 @@ import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
-import '../../../core/domain/rules/rule_saved.dart';
 import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
 import 'rule_form_view.dart';
+import 'rule_write.dart';
 
 /// The page of the form (#444): waits for the Account and the known Regole, then shows the form of [ruleId] (null: a new
-/// one), or says that it is no longer there. [onClose] goes back to the list, with how a save went.
+/// one), or says that it is no longer there. [onClose] goes back to the list, with the write that the form started.
 class const RulePageView({
   super.key,
   required final String accountId,
-  required final void Function([RuleSaved? saved]) onClose,
+  required final void Function([RuleWrite? write]) onClose,
   final String? ruleId,
 }) extends StatefulWidget {
   @override

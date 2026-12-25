@@ -17,13 +17,17 @@ import '../../../core/presentation/account_label.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
+import 'rule_actions_section.dart';
 import 'rule_apply_dialog.dart';
+import 'rule_conditions_section.dart';
 import 'rule_failure_text.dart';
-import 'rule_form_sections.dart';
+import 'rule_form_errors.dart';
+import 'rule_form_footer.dart';
 import 'rule_traits_text.dart';
+import 'rule_write.dart';
 
 /// The form of a Regola of [account] (#444): [rule], or a new one. A failure leaves it as filled in; leaving with unsaved
-/// changes asks first. [onClose] goes back to the list, with how the save went.
+/// changes asks first. [onClose] goes back to the list, with the write that ended or goes on without the form.
 class const RuleFormView({
   super.key,
   required final Account account,
@@ -31,7 +35,7 @@ class const RuleFormView({
 
   /// The Regole known, to refuse a second one that says the same.
   required final List<MailRule> others,
-  required final void Function([RuleSaved? saved]) onClose,
+  required final void Function([RuleWrite? write]) onClose,
 }) extends StatefulWidget {
   @override
   State<RuleFormView> createState() => _RuleFormViewState();
@@ -55,6 +59,13 @@ class _RuleFormViewState() extends State<RuleFormView> {
   /// What is running, for the banner; null when idle.
   String? _busy;
   ({String title, String message})? _error;
+
+  /// The write under way: leaving does not stop it.
+  RuleWrite? _writing;
+
+  /// How many times the count of the mail started or was given up: only the latest one goes on to save.
+  var _counts = 0;
+  var _closed = false;
 
   @override
   void initState() {
@@ -99,8 +110,12 @@ class _RuleFormViewState() extends State<RuleFormView> {
   }
 
   Future<void> _leave() async {
-    // Nothing to discard while it saves: the save goes on.
-    if (_dirty && _busy == null) {
+    // Nothing to discard while it saves: the save goes on, and the list says how it went.
+    if (_writing case final write?) return _close(write);
+    // The count of the mail stops here, so that no save starts behind the question.
+    _counts++;
+    if (_busy != null) setState(() => _busy = null);
+    if (_dirty) {
       final t = context.t.regole;
       final discard = await showPostinoConfirmDialog(
         context,
@@ -111,7 +126,14 @@ class _RuleFormViewState() extends State<RuleFormView> {
       );
       if (!discard || !mounted) return;
     }
-    widget.onClose();
+    _close();
+  }
+
+  /// Once: the write may end while the page is going away.
+  void _close([RuleWrite? write]) {
+    if (_closed) return;
+    _closed = true;
+    widget.onClose(write);
   }
 
   Future<void> _save() async {
@@ -128,9 +150,10 @@ class _RuleFormViewState() extends State<RuleFormView> {
     }
     var ids = const <String>[];
     if (_existing) {
+      final count = ++_counts;
       setState(() => _busy = t.counting);
       final found = await _repository.matching(widget.account.id, content);
-      if (!mounted) return;
+      if (!mounted || count != _counts) return;
       switch (found) {
         case Err(:final failure):
           return _fail(t.failedTitle, ruleFailureText(context.t, failure));
@@ -150,14 +173,24 @@ class _RuleFormViewState() extends State<RuleFormView> {
         if (!apply) ids = const [];
       }
     }
-    setState(() => _busy = t.saving);
-    final result = await _repository.save(widget.account.id, content, replacing: widget.rule, messageIds: ids);
+    await _write(t.failedTitle, _repository.save(widget.account.id, content, replacing: widget.rule, messageIds: ids));
+  }
+
+  Future<void> _write(String failedTitle, Future<Result<RuleSaved>> result) async {
+    final write = (result: result, failedTitle: failedTitle);
+    setState(() {
+      _writing = write;
+      _busy = context.t.regole.saving;
+      _error = null;
+    });
+    final outcome = await result;
     if (!mounted) return;
-    switch (result) {
-      case Ok(:final value):
-        widget.onClose(value);
+    _writing = null;
+    switch (outcome) {
+      case Ok():
+        _close(write);
       case Err(:final failure):
-        _fail(t.failedTitle, ruleFailureText(context.t, failure));
+        _fail(failedTitle, ruleFailureText(context.t, failure));
     }
   }
 
@@ -171,18 +204,17 @@ class _RuleFormViewState() extends State<RuleFormView> {
       cancelLabel: t.cancel,
     );
     if (!confirmed || !mounted) return;
-    setState(() {
-      _busy = t.saving;
-      _error = null;
-    });
-    final result = await _repository.delete(widget.account.id, rule);
-    if (!mounted) return;
-    switch (result) {
-      case Ok():
-        widget.onClose();
-      case Err(:final failure):
-        _fail(t.deleteFailedTitle, ruleFailureText(context.t, failure));
-    }
+    await _write(
+      t.deleteFailedTitle,
+      _repository
+          .delete(widget.account.id, rule)
+          .then(
+            (r) => switch (r) {
+              Ok() => const Ok(RuleSaved()),
+              Err(:final failure) => Err(failure),
+            },
+          ),
+    );
   }
 
   void _fail(String title, String message) => setState(() {
@@ -193,7 +225,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
   @override
   Widget build(BuildContext context) => PopScope(
     // The system's Indietro asks too.
-    canPop: !_dirty || _busy != null,
+    canPop: !_dirty && _busy == null,
     onPopInvokedWithResult: (popped, _) => popped ? null : unawaited(_leave()),
     child: EscapeToGoBack(
       onBack: () => unawaited(_leave()),
@@ -201,13 +233,14 @@ class _RuleFormViewState() extends State<RuleFormView> {
         builder: (context) {
           final t = context.t.regole;
           final account = widget.account;
+          final rule = widget.rule;
           final errors = _checked ? _errors(_content) : noRuleErrors;
           void choose(RuleContent choices) => setState(() {
             _choices = choices;
             _error = null;
           });
           return PostinoSettingsPage(
-            title: widget.rule == null ? t.create : t.edit,
+            title: rule == null ? t.create : t.edit,
             subtitle: t.page(account: account.name, provider: providerName(context, account.provider)),
             account: (color: PostinoAccountColor.values[account.color], initial: account.initial),
             onBack: () => unawaited(_leave()),
@@ -239,62 +272,17 @@ class _RuleFormViewState() extends State<RuleFormView> {
                   ),
                 ],
               ),
-              _footer(context),
+              RuleFormFooter(
+                busy: _busy,
+                error: _error,
+                onDelete: rule == null ? null : () => unawaited(_delete(rule)),
+                onCancel: () => unawaited(_leave()),
+                onSave: () => unawaited(_save()),
+              ),
             ],
           );
         },
       ),
     ),
   );
-
-  Widget _footer(BuildContext context) {
-    final t = context.t.regole;
-    final rule = widget.rule;
-    final idle = _busy == null;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(PostinoSpacing.s4, PostinoSpacing.s6, PostinoSpacing.s4, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: PostinoSpacing.s4,
-        children: [
-          PostinoSelectable(
-            child: Text(t.note, style: PostinoText.preview.copyWith(color: context.pc.inkMuted)),
-          ),
-          if (_busy case final busy?)
-            PostinoBanner(
-              key: const ValueKey('rule-busy'),
-              tone: PostinoBannerTone.info,
-              title: busy,
-              leading: PostinoSpinner(label: busy),
-              spaced: false,
-            ),
-          if (_error case final e?)
-            PostinoBanner(
-              key: const ValueKey('rule-error'),
-              tone: PostinoBannerTone.danger,
-              title: e.title,
-              message: e.message,
-              spaced: false,
-            ),
-          PostinoDialogActions(
-            children: [
-              if (rule != null)
-                PostinoButton(
-                  key: const ValueKey('rule-delete'),
-                  label: t.remove,
-                  variant: PostinoButtonVariant.ghost,
-                  onPressed: idle ? () => unawaited(_delete(rule)) : null,
-                ),
-              PostinoButton(label: t.cancel, variant: PostinoButtonVariant.ghost, onPressed: () => unawaited(_leave())),
-              PostinoButton(
-                key: const ValueKey('rule-save'),
-                label: t.save,
-                onPressed: idle ? () => unawaited(_save()) : null,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

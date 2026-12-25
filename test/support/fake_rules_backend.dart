@@ -26,6 +26,10 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
 
   /// While set, [list] waits for it before answering what it read.
   Future<void>? listGate;
+
+  /// While set, the writes and the search for the mail wait for them.
+  Future<void>? writeGate;
+  Future<void>? matchingGate;
   int _next = 1;
 
   Result<T>? _refused<T>(Failure? failure) => switch ((granted(), failure)) {
@@ -46,6 +50,7 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
 
   @override
   Future<Result<MailRule>> create(RuleContent content) async {
+    await writeGate;
     if (_refused<MailRule>(createFailure) case final no?) return no;
     final rule = MailRule.of('new${_next++}', content);
     log.add('create ${rule.id}');
@@ -62,7 +67,10 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
   }
 
   @override
-  Future<Result<List<String>>> matching(RuleContent content) async => Ok(inbox);
+  Future<Result<List<String>>> matching(RuleContent content) async {
+    await matchingGate;
+    return Ok(inbox);
+  }
 
   @override
   Future<Result<void>> apply(RuleContent content, List<String> messageIds) async {

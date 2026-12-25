@@ -630,6 +630,7 @@
     "edit": "Edit rule",
     "offlineTitle": "You're offline",
     "offlineBody": "This is the latest list. Changing rules needs the network; on Gmail they keep working.",
+    "offlineEmptyBody": "Reading and changing rules needs the network; they keep working in Gmail.",
     "loadFailedTitle": "List not updated",
     "loadFailedBody": "This is the latest list, read-only. $reason",
     "retry": "Try again",

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/oauth/oauth_tokens.dart';
+import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/accounts_repository.dart';
 import 'package:postino/core/domain/result.dart';
@@ -15,6 +16,7 @@ import 'package:postino/core/domain/rules/rules_backend.dart';
 import 'package:postino/core/domain/rules/rules_repository.dart';
 import 'package:postino/main.dart';
 
+import '../../../support/fake_mail_provider.dart';
 import '../../../support/fake_rules_backend.dart';
 import '../../../support/harness.dart';
 
@@ -32,12 +34,13 @@ final _changed = RuleContent(from: 'a@b.it', archive: true);
 void main() {
   late Harness h;
   late FakeRulesBackend backend;
+  late FakeMailProvider mail;
   RulesRepository rules() => getIt<RulesRepository>();
   Future<List<MailRule>?> known() => rules().watch('a1').first;
 
   setUp(() async {
     h = await Harness.create();
-    await h.addAccount('a1');
+    mail = await h.addAccount('a1');
     h.consent.address = 'a1@example.com';
     backend = FakeRulesBackend([_old, _web]);
     getIt.registerSingleton<RulesBackend>(backend, instanceName: 'a1');
@@ -98,6 +101,8 @@ void main() {
     await rules().save('a1', _old.content, replacing: _old, messageIds: ['m1']);
     expect(backend.log, isEmpty);
     expect(backend.applied, ['m1']);
+    await pumpEventQueue();
+    expect(mail.initialSyncs, 1, reason: 'the list shows what the Azioni did');
   });
 
   test('a Regola saved whose mail fails is saved, and says it', () async {
@@ -136,6 +141,13 @@ void main() {
     expect(backend.log, isEmpty);
     expect((await OAuthTokens.read(h.keychain, 'a1'))!.refresh, 'r');
     expect((await getIt<AccountsRepository>().watchAccounts().first).single.status, AccountStatus.attivo);
+  });
+
+  test('a copy that another version wrote is read as none', () async {
+    await rules().refresh('a1');
+    final db = getIt<PostinoDatabase>();
+    await db.customStatement("UPDATE device_settings SET value = '[{}]' WHERE key LIKE 'rules.%'");
+    expect(await rules().watch('a1').first, isNull);
   });
 
   test('a list read before a write does not undo it', () async {

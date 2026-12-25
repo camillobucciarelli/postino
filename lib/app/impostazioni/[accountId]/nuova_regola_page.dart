@@ -13,5 +13,5 @@ class NewRulePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      RulePageView(accountId: Routefly.query.param('accountId'), onClose: ([saved]) => goBackOrToPosta(context, saved));
+      RulePageView(accountId: Routefly.query.param('accountId'), onClose: ([write]) => goBackOrToPosta(context, write));
 }

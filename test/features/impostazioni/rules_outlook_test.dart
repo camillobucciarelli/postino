@@ -135,7 +135,8 @@ void main() {
     await tester.pump();
     await pressEsc(tester);
     await tapRule(tester, ruleKey('settings-rules-a1'));
-    expect(tester.widget<PostinoBanner>(ruleKey('rules-consent')).onAction, isNull);
+    // A browser closed without an answer: it can be opened again.
+    expect(tester.widget<PostinoBanner>(ruleKey('rules-consent')).onAction, isNotNull);
     gate.complete();
     await tester.pumpAndSettle();
     expect(t.h.microsoft.runs, 1);

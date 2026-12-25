@@ -22,11 +22,11 @@ abstract interface class RulesRepository() {
   /// Reads the list again from the Provider, with the permission the Account already has.
   Future<Result<void>> refresh(String accountId);
 
-  /// Asks the user for the permission that the Regole of [accountId] need. While one is asked, a second call waits for
-  /// the same answer.
+  /// Asks the user for the permission that the Regole of [accountId] need. Asked again, the browser opens again: the
+  /// first page may have been closed without an answer.
   Future<Result<void>> allow(String accountId);
 
-  /// The answer of an [allow] still open in the browser, which outlives the page that asked; null if there is none.
+  /// The answer of the latest [allow] still open in the browser, which outlives the page that asked; null if there is none.
   Future<Result<void>>? allowing(String accountId);
 
   /// [content] as the Provider of [accountId] gives it back once saved, to compare it with those of the list.

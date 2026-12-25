@@ -1,4 +1,6 @@
 // The Regole of an Outlook Account through the repository (#445): changed where they are, read only with a permission.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/oauth/oauth_tokens.dart';
 import 'package:postino/core/domain/account.dart';
@@ -67,7 +69,6 @@ void main() {
     expect(h.microsoft.runs, 0);
     final asked = rules().allow('a1');
     expect(rules().allowing('a1'), isNotNull);
-    expect(rules().allow('a1'), same(asked));
     expect(await asked, isA<Ok<void>>());
     expect(rules().allowing('a1'), isNull);
     expect(h.microsoft.runs, 1);
@@ -76,6 +77,23 @@ void main() {
     expect(await known(), [_mine, _off]);
     final tokens = await OAuthTokens.read(h.keychain, 'a1');
     expect(tokens!.scopes, containsAll(['Mail.ReadWrite', 'Mail.Send', 'MailboxSettings.ReadWrite']));
+  });
+
+  test('asked again, the browser opens again, and the first answer does not hide the second', () async {
+    final first = Completer<void>();
+    final second = Completer<void>();
+    h.microsoft.gate = first.future;
+    final one = rules().allow('a1');
+    await pumpEventQueue();
+    h.microsoft.gate = second.future;
+    final two = rules().allow('a1');
+    first.complete();
+    await one;
+    expect(rules().allowing('a1'), same(two));
+    second.complete();
+    await two;
+    expect(rules().allowing('a1'), isNull);
+    expect(h.microsoft.runs, 2);
   });
 
   test('a write without the permission never opens the browser', () async {

@@ -43,7 +43,7 @@ class RulesService(
   Stream<List<MailRule>?> watch(String accountId) => _cache.watch(accountId);
 
   @override
-  Future<Result<void>> refresh(String accountId) async {
+  Future<Result<void>> refresh(String accountId) => _guarded(() async {
     final writes = _writes[accountId];
     switch (await _backendFor(accountId).list()) {
       case Ok(:final value):
@@ -52,14 +52,16 @@ class RulesService(
       case Err(:final failure):
         return Err(failure);
     }
-  }
+  });
 
   @override
-  Future<Result<void>> allow(String accountId) =>
-      _allowing[accountId] ??= _guarded(() => _accounts.grantRulesAccess(accountId)).whenComplete(() {
-        // Not returned: it is this very future, which would wait for itself.
-        unawaited(_allowing.remove(accountId));
-      });
+  Future<Result<void>> allow(String accountId) {
+    late final Future<Result<void>> asked;
+    asked = _guarded(() => _accounts.grantRulesAccess(accountId)).whenComplete(() {
+      if (identical(_allowing[accountId], asked)) unawaited(_allowing.remove(accountId));
+    });
+    return _allowing[accountId] = asked;
+  }
 
   @override
   Future<Result<void>>? allowing(String accountId) => _allowing[accountId];

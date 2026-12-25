@@ -1,6 +1,5 @@
 // Microsoft Graph as seen over HTTP: the token endpoint and a simulated Outlook.com mailbox (folders, messages,
 // delta queries), shaped like the responses of test/fixtures/graph.
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart' show expect;
@@ -83,8 +82,11 @@ class GraphHarness({
   /// Each message and the folder it is in.
   final _mailbox = <String, (Message, String)>{};
 
-  /// What the search by category fails with: a [TimeoutException] is thrown, any other error answers 400.
-  Object? categoriesFailure;
+  /// The search by category answers 400.
+  bool categoriesRefused = false;
+
+  /// While set, the search by category answers only once it completes.
+  Future<void>? categoriesGate;
 
   /// The Outlook categories of the messages that have some, by id.
   final categories = <String, List<String>>{};
@@ -281,6 +283,7 @@ class GraphHarness({
   Future<http.Response> _handle(http.Request r) async {
     requests.add(r);
     onRequest?.call(r);
+    if ((r.url.queryParameters[r'$filter'] ?? '').startsWith('categories/any')) await categoriesGate;
     if (_offline) throw http.ClientException('Failed host lookup');
     if (r.url.host == tokenHost) return graphFixture(_authBroken ? 'token_invalid_grant' : 'token_refresh');
     if (!_accepted.contains(r.headers['authorization']?.substring('Bearer '.length))) {
@@ -362,8 +365,7 @@ class GraphHarness({
 
   /// The messages of any folder with the category of `categories/any(c:c eq '<name>')`.
   http.Response _categorized(String filter) {
-    if (categoriesFailure case final TimeoutException e) throw e;
-    if (categoriesFailure != null) {
+    if (categoriesRefused) {
       return graphJson({
         'error': {'code': 'ErrorInvalidUrlQueryFilter'},
       }, 400);

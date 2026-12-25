@@ -49,7 +49,8 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
   /// How many readings started or went out of date offline: only the latest one counts.
   var _reads = 0;
 
-  /// Asking for the permission of the list, and why it did not come.
+  /// The latest consent this page waits for, whether it was asked here, and why the permission did not come.
+  Future<Result<void>>? _consent;
   var _asking = false;
   Failure? _refused;
 
@@ -66,8 +67,8 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
       setState(() => _read = const Err(OfflineFailure()));
     });
     unawaited(_refresh());
-    // Asked by this page before the user left it.
-    if (_repository.allowing(widget.accountId) case final asked?) unawaited(_allow(asked));
+    // Asked before the user left this page. «Consenti» stays on: a browser closed there never answers (loopback).
+    if (_repository.allowing(widget.accountId) case final asked?) unawaited(_followConsent(asked));
     if (_writes.of(widget.accountId) case final write?) {
       _write = write;
       unawaited(_follow(write));
@@ -89,10 +90,16 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     if (mounted && reading == _reads) setState(() => _read = read);
   }
 
-  Future<void> _allow(Future<Result<void>> asked) async {
-    _asking = true;
+  void _allow() {
+    setState(() => _asking = true);
+    unawaited(_followConsent(_repository.allow(widget.accountId)));
+  }
+
+  Future<void> _followConsent(Future<Result<void>> asked) async {
+    _consent = asked;
     final allowed = await asked;
-    if (!mounted) return;
+    // Asked again meanwhile: the new one tells.
+    if (!mounted || !identical(_consent, asked)) return;
     setState(
       () => _refused = switch (allowed) {
         // Backing out leaves the page as it was, and so does an Account removed meanwhile.
@@ -162,7 +169,7 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
               written: _written,
               provider: provider,
               onRetry: () => unawaited(_refresh()),
-              onAllow: _asking ? null : () => setState(() => unawaited(_allow(_repository.allow(widget.accountId)))),
+              onAllow: _asking ? null : _allow,
               refused: _refused,
             ),
             if (rules == null && _read == null)

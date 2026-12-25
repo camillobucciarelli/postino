@@ -30,6 +30,8 @@ String describe(Result<int> r) => switch (r) {
   Err(failure: SyncKeyInvalidFailure()) => 'sync-key-invalid',
   Err(failure: PairingCodeFailure()) => 'pairing-code',
   Err(failure: NothingToPairFailure()) => 'nothing-to-pair',
+  Err(failure: PlainSettingsFailure()) => 'plain-settings',
+  Err(failure: NewerSettingsFailure()) => 'newer-settings',
 };
 
 void main() {

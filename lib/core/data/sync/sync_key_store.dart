@@ -28,9 +28,14 @@ class SyncKeyStore(@Named(deviceOnlyKeychainName) final SecureStore _keychain) {
   Future<void> writePending(SyncKey key) => writeDeviceOnly(_keychain, pendingName, key.encode());
 
   /// Forgets the regenerated key: promoted, or never used by the file.
-  Future<void> clearPending() async {
-    await _keychain.delete(pendingName);
-    await _keychain.delete('$pendingName.device_only');
+  Future<void> clearPending() => _clear(pendingName);
+
+  /// Puts back [key], or no key at all, after a change that did not go through.
+  Future<void> restore(SyncKey? key) => key == null ? _clear(name) : write(key);
+
+  Future<void> _clear(String item) async {
+    await _keychain.delete(item);
+    await _keychain.delete('$item.device_only');
   }
 
   Future<SyncKey?> _read(String item) async => switch (await readDeviceOnly(_keychain, item)) {

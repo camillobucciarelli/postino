@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../atoms/postino_selectable.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
@@ -29,37 +30,60 @@ class const PostinoOnboardingLayout({
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    return Scaffold(
-      // On wide windows the step keeps a readable width, centered.
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: PostinoSize.readingMaxWidth),
-            child: CustomScrollView(
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: const EdgeInsets.all(PostinoSpacing.s6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: PostinoSpacing.s16),
-                        Text(title, style: PostinoText.display.copyWith(color: c.ink)),
-                        const SizedBox(height: PostinoSpacing.s2),
-                        Text(message, style: PostinoText.body.copyWith(color: c.inkMuted)),
-                        const Spacer(),
-                        ?error,
-                        primaryAction,
-                        if (secondaryAction case final secondary?) ...[
-                          const SizedBox(height: PostinoSpacing.s2),
-                          secondary,
+    return Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      child: Scaffold(
+        // On wide windows the step keeps a readable width, centered.
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: PostinoSize.readingMaxWidth),
+              // Measured by laying it out, never by intrinsics: those run ahead of a Banner that is opening or closing.
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.all(PostinoSpacing.s6),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: PostinoSpacing.s16),
+                              // A step replaces the one before in place, with no route: the screen reader still says it.
+                              Semantics(
+                                namesRoute: true,
+                                header: true,
+                                child: Text(title, style: PostinoText.display.copyWith(color: c.ink)),
+                              ),
+                              const SizedBox(height: PostinoSpacing.s2),
+                              PostinoSelectable(
+                                child: Text(message, style: PostinoText.body.copyWith(color: c.inkMuted)),
+                              ),
+                              const SizedBox(height: PostinoSpacing.s6),
+                            ],
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ?error,
+                              primaryAction,
+                              if (secondaryAction case final secondary?) ...[
+                                const SizedBox(height: PostinoSpacing.s2),
+                                secondary,
+                              ],
+                            ],
+                          ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),

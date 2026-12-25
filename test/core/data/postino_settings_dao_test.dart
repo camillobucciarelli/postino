@@ -25,6 +25,32 @@ void main() {
     expect(await db.postinoSettingsDao.watchDirty().first, 1);
   });
 
+  test(
+    'the removals of the Accounts give way to any copy elsewhere; the live voci and those of no Account do not',
+    () async {
+      final dao = db.postinoSettingsDao;
+      for (final key in ['accounts/a1', 'auto_labels/a1', 'credentials/imap:a1', 'snooze/a1/c1', 'snooze_times/x']) {
+        await dao.write(key, null, at: _t);
+      }
+      await dao.write('accounts/a2', '{}', at: _t);
+      await dao.yieldAccountTombstones();
+      expect(
+        {
+          for (final e in await dao.entries())
+            if (e.updatedAt > 0) e.key,
+        },
+        {'snooze_times/x', 'accounts/a2'},
+      );
+      expect(await dao.watchDirty().first, 2);
+
+      const old = SettingsEntry(key: 'accounts/a1', value: '{}', updatedAt: 0, deviceId: '');
+      await dao.applyRemote([old]);
+      expect(await dao.read('accounts/a1'), '{}');
+      // Connected again by hand, the voce is a new one, not one from before the sync.
+      expect(await dao.writeBeforeSync('auto_labels/a1', '{}'), isFalse);
+    },
+  );
+
   test('the device id is random once, then stable', () async {
     final id = await db.deviceSettingsDao.deviceId();
     expect(id, hasLength(32));

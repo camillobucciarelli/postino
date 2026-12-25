@@ -12,8 +12,9 @@ import 'password_account_form.dart';
 
 /// The choice of Provider for a new Account, the same in the onboarding and in «Aggiungi Account»: «Collega Gmail» and «Collega Outlook»
 /// (the Provider's consent, its failure in a `danger` Banner above), «Collega iCloud» and «Altro IMAP» (the password form).
-/// [onConnected] runs once the Account exists.
-class const AccountChoices({super.key, final VoidCallback? onConnected}) extends StatefulWidget {
+/// [onConnected] runs once the Account exists. With [autofocus] the focus starts on the first one.
+class const AccountChoices({super.key, final VoidCallback? onConnected, final bool autofocus = false})
+    extends StatefulWidget {
   @override
   State<AccountChoices> createState() => _AccountChoicesState();
 }
@@ -54,6 +55,7 @@ class _AccountChoicesState() extends State<AccountChoices> {
         children: [
           PostinoButton(
             label: context.t.onboarding.connectGmail,
+            autofocus: widget.autofocus,
             onPressed: () => _consent(ProviderKind.gmail),
             size: PostinoButtonSize.lg,
           ),

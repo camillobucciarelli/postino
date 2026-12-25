@@ -31,7 +31,10 @@ Account di posta (qualsiasi) ──► solo posta
 
 **Dispositivo nuovo.** L'utente collega lo spazio e poi fa l'Abbinamento. Gli Account e le loro credenziali arrivano dal file, con le eccezioni dell'ADR 0019. I due dispositivi devono usare lo stesso spazio: stesso servizio e stesso account cloud.
 
-- Collegare, abbinare e scollegare lo spazio è possibile anche senza Account, dall'onboarding. Oggi senza Account le Impostazioni non si raggiungono (`OnboardingGate`). Serve anche dopo aver rimosso l'ultimo Account, perché la sincronizzazione resta accesa.
+- Collegare, abbinare e scollegare lo spazio è possibile anche senza Account, dall'onboarding. Senza Account le Impostazioni non si raggiungono (`OnboardingGate`). Serve anche dopo aver rimosso l'ultimo Account, perché la sincronizzazione resta accesa.
+- Dall'onboarding il file si legge soltanto: se manca, di solito l'account Google è sbagliato, quindi non si crea. Token, chiave e spazio si salvano in quest'ordine, solo quando la chiave ha aperto il file: fino ad allora il token resta in memoria. Un errore riporta tutto com'era; un'app chiusa di forza tra una scrittura e l'altra può lasciare nel Portachiavi un token senza spazio, che nessuno usa.
+- Chi riprende vuole gli Account del file: le rimozioni fatte prima su quel dispositivo cedono a qualunque copia nel file e non si caricano. Altrimenti il primo ciclo toglierebbe quegli Account da tutti i dispositivi.
+- Se la chiave rimasta sul dispositivo apre già il file (spazio scollegato e poi ripreso), il codice non si chiede: chi non ha un altro dispositivo non potrebbe averlo.
 - Finché il primo ciclo con lo spazio non riesce, un Account nuovo scrive la sua voce come a sincronizzazione spenta (`updatedAt` 0, ADR 0016). Altrimenti chi collega lo spazio, poi un Account e solo dopo si abbina imporrebbe a tutti i dispositivi colore e posizione predefiniti.
 
 **Rimuovere un Account.** Non spegne la sincronizzazione e non tocca lo spazio, nemmeno con lo stesso account Google. I tombstone si caricano come ogni altra voce, quindi le attese e i casi speciali per l'Account di sincronizzazione (ADR 0016, «Account collegati») non servono più.

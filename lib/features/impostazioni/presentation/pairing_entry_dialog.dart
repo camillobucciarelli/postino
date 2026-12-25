@@ -10,18 +10,18 @@ import 'qr_camera.dart';
 
 /// «Abbina questo dispositivo» (ADR 0019): the codice di abbinamento typed or pasted, or read from the QR with the
 /// camera where there is one («Inquadra il QR», #321); both go through the same [SettingsSyncControl.pair]. The key is
-/// kept only once it opened the file on Drive; a wrong code, offline, or no file to pair with say why and keep the
+/// kept only once it opened the file on Drive. [pair] takes its place for a space not active yet; a wrong code, offline, or no file to pair with say why and keep the
 /// dialog open, the camera scanning. True once paired; Esc and «Annulla» answer false.
-Future<bool> showPairingEntry(BuildContext context) async =>
+Future<bool> showPairingEntry(BuildContext context, {Future<Result<void>> Function(String code)? pair}) async =>
     await showPostinoDialog<bool>(
       context,
       title: context.t.impostazioni.syncPairEnterTitle,
       cancelValue: false,
-      child: const _PairingEntry(),
+      child: _PairingEntry(pair: pair ?? GetIt.I<SettingsSyncControl>().pair),
     ) ??
     false;
 
-class const _PairingEntry() extends StatefulWidget {
+class const _PairingEntry({required final Future<Result<void>> Function(String code) pair}) extends StatefulWidget {
   @override
   State<_PairingEntry> createState() => _PairingEntryState();
 }
@@ -49,7 +49,7 @@ class _PairingEntryState() extends State<_PairingEntry> {
       _busy = true;
       _error = null;
     });
-    final result = await GetIt.I<SettingsSyncControl>().pair(code);
+    final result = await widget.pair(code);
     if (!mounted) return;
     final t = context.t.impostazioni;
     if (result is Ok) return Navigator.of(context).pop(true);

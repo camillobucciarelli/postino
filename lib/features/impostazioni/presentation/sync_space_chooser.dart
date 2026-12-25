@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/domain/sync_space.dart';
+import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 
@@ -16,11 +17,6 @@ Future<SyncSpaceChoice?> showSyncSpaceChooser(BuildContext context, SyncService?
       title: context.t.impostazioni.syncChooserTitle,
       child: _Chooser(current: current),
     );
-
-/// The name the user knows [service] by.
-String syncServiceName(BuildContext context, SyncService service) => switch (service) {
-  SyncService.drive => context.t.impostazioni.syncDrive,
-};
 
 class const _Chooser({required final SyncService? current}) extends StatefulWidget {
   @override

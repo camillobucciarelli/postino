@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/app/route_paths.dart';
+import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/mail_action.dart';
@@ -116,6 +117,28 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('label-a1-$snoozedLabelId')));
     expect(_tile(tester, 'm1').snoozed, 'Torna domani alle 08:00');
     expect(find.text('Posticipati'), findsWidgets);
+  });
+
+  testWidgets('a reply not yet here when it is posticipata: the whole Conversazione stays in arrivo', (tester) async {
+    await _start(tester);
+    gmail.deliver(msg('reply', conversationId: 't', date: DateTime.utc(2026, 10, 3)), signal: false);
+    await _menu(tester, 'm1', 'Posticipa');
+    await _tap(tester, _choice('Domani'));
+    await _expire(tester);
+    expect((_place('m1'), _place('reply')), (Placement.inbox, Placement.inbox));
+    expect(_row('reply'), findsOneWidget);
+    expect(await getIt<MailStore>().snoozes.of('a1'), isEmpty);
+  });
+
+  testWidgets('an older message, downloaded once it is posticipata, goes with it', (tester) async {
+    await _start(tester);
+    gmail.deliverOutsideWindow(msg('first', conversationId: 't', date: DateTime.utc(2020)));
+    await _menu(tester, 'm1', 'Posticipa');
+    await _tap(tester, _choice('Domani'));
+    await _expire(tester);
+    expect(_place('m1'), Placement.snoozed);
+    final waits = await getIt<MailStore>().snoozes.waiting('a1');
+    expect(waits['t'], hasLength(2));
   });
 
   testWidgets('closing the picker does nothing, and gives the focus back to the row', (tester) async {

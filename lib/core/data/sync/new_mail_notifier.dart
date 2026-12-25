@@ -76,6 +76,7 @@ class NewMailNotifier(
     // An OS that does not answer one call will not answer the next: the sync does not wait once per message.
     if (!answered) return;
     for (final m in notified) {
+      final offered = await _offered(account, m, actions);
       final answered = await _safely(
         accountId,
         () => _notifications.show(
@@ -89,10 +90,7 @@ class NewMailNotifier(
             },
             subject: m.subject,
             preview: m.snippet,
-            actions: [
-              for (final a in actions)
-                if (_offers(account, m, a)) a,
-            ],
+            actions: offered,
           ),
         ),
       );
@@ -100,13 +98,27 @@ class NewMailNotifier(
     }
   }
 
-  /// Archivia and Posticipa take a message out of the inbox: elsewhere they would do nothing (#413). Posticipa not on
-  /// one whose momento would be lost (#443).
-  static bool _offers(Account account, Message m, NotificationAction action) => switch (action) {
-    NotificationAction.archive => m.labelIds.contains(inboxLabelId),
-    NotificationAction.snooze => m.labelIds.contains(inboxLabelId) && m.keepsConversation(account.provider),
-    _ => true,
-  };
+  /// The buttons for [m]. Archivia and Posticipa take a message out of the inbox: elsewhere they would do nothing (#413).
+  /// Posticipa takes the whole Conversazione, so not on one with a message that would lose its momento (#443).
+  Future<List<NotificationAction>> _offered(Account account, Message m, List<NotificationAction> actions) async {
+    final inInbox = m.labelIds.contains(inboxLabelId);
+    final snoozes = inInbox && actions.contains(NotificationAction.snooze) && await _canSnooze(account, m);
+    return [
+      for (final a in actions)
+        if (switch (a) {
+          NotificationAction.archive => inInbox,
+          NotificationAction.snooze => snoozes,
+          _ => true,
+        })
+          a,
+    ];
+  }
+
+  Future<bool> _canSnooze(Account account, Message m) async =>
+      m.keepsConversation(account.provider) &&
+      (await _store.watchConversation(account.id, m.conversationId).first).every(
+        (other) => other.message.keepsConversation(account.provider),
+      );
 
   static String _idOf(Message m) => m.id;
 

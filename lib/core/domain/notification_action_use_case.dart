@@ -46,7 +46,7 @@ class NotificationActionUseCase(
     if (whole) {
       final accounts = await _accounts.watchAccounts().first;
       final provider = accounts.where((a) => a.id == conversation.accountId).firstOrNull?.provider;
-      // It could not come back. The notification does not offer it, unless another message of the Conversazione did.
+      // It could not come back: its notification does not offer it, unless such a message came after.
       if (!messages.every((m) => m.keepsConversation(provider))) return;
     }
     final ids = [

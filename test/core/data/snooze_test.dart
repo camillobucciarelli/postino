@@ -526,6 +526,18 @@ void main() {
     });
   }
 
+  test('on IMAP the notification of a reply to a message without Message-ID does not offer Posticipa', () async {
+    final b = await h.addAccount('b', provider: ProviderKind.imap);
+    await engine.syncAll();
+    await getIt<SettingsRepository>().setNotificationActions((first: NotificationAction.snooze, second: null));
+    b.deliver(msg('INBOX/1/9', conversationId: 'INBOX/1/9', messageId: ''));
+    await engine.syncAll();
+    b.deliver(msg('INBOX/1/10', conversationId: 'INBOX/1/9'));
+    await engine.syncAll();
+    expect(h.notifications.shown.last.messageId, 'INBOX/1/10');
+    expect(h.notifications.shown.last.actions, isEmpty);
+  });
+
   test("the Provider's id of Posticipati is ours here, from the pages of the initial sync too", () async {
     final dao = getIt<PostinoDatabase>().messagesDao;
     await dao.applySync(

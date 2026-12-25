@@ -25,6 +25,7 @@ import 'rule_form_errors.dart';
 import 'rule_form_footer.dart';
 import 'rule_traits_text.dart';
 import 'rule_write.dart';
+import 'rule_writes.dart';
 
 /// The form of a Regola of [account] (#444): [rule], or a new one. A failure leaves it as filled in; leaving with unsaved
 /// changes asks first. [onClose] goes back to the list, with the write that ended or goes on without the form.
@@ -43,6 +44,7 @@ class const RuleFormView({
 
 class _RuleFormViewState() extends State<RuleFormView> {
   final _repository = GetIt.I<RulesRepository>();
+  final _writes = GetIt.I<RuleWrites>();
   late final _labels = streamSignal(() => GetIt.I<InboxRepository>().watchLabels(widget.account.id));
   late final RuleContent _initial = widget.rule?.content ?? RuleContent();
   late final _from = TextEditingController(text: _initial.from);
@@ -185,6 +187,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
 
   Future<void> _write(String doing, String failedTitle, Future<Result<RuleSaved>> result) async {
     final write = (result: result, doing: doing, failedTitle: failedTitle);
+    _writes.started(widget.account.id, write);
     setState(() {
       _writing = write;
       _busy = doing;
@@ -197,6 +200,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
       case Ok():
         _close(write);
       case Err(:final failure):
+        _writes.said(widget.account.id);
         _fail(failedTitle, ruleFailureText(context.t, failure));
     }
   }

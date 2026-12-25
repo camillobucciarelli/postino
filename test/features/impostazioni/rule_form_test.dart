@@ -8,6 +8,7 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
 import 'package:postino/core/domain/rules/rule_content.dart';
 import 'package:postino/design_system/design_system.dart';
+import 'package:postino/main.dart';
 import 'package:routefly/routefly.dart';
 
 import '../../support/fake_rules_backend.dart';
@@ -372,6 +373,27 @@ void main() {
       await pressEsc(tester);
       await tapRule(tester, ruleKey('settings-rules-a1'));
       expect(ruleKey('rule-write-failed'), findsNothing);
+    });
+
+    testWidgets('form and list gone together, the next list says how it went', (tester) async {
+      final t = await openRules(tester);
+      final gate = Completer<void>();
+      t.backend
+        ..writeGate = gate.future
+        ..createFailure = const RejectedFailure('no');
+      await tapRule(tester, ruleKey('rule-f1'));
+      await tapRule(tester, ruleKey('rule-star'));
+      await tester.ensureVisible(ruleKey('rule-save'));
+      await tester.tap(ruleKey('rule-save'));
+      await _settle(tester);
+      unawaited(Routefly.navigate(routePaths.posta.path));
+      await _settle(tester);
+      gate.complete();
+      await tester.pumpAndSettle();
+      unawaited(Routefly.push<void>(routePaths.impostazioni.path));
+      await tester.pumpAndSettle();
+      await tapRule(tester, ruleKey('settings-rules-a1'));
+      expect(ruleKey('rule-write-failed'), findsOneWidget);
     });
 
     testWidgets('a save refused is said in the list', (tester) async {

@@ -862,8 +862,8 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String get loadFailedTitle => 'List not updated';
 	@override String loadFailedBody({required Object reason}) => 'This is the latest list, read-only. ${reason}';
 	@override String get retry => 'Try again';
-	@override String get oldKeptTitle => 'The previous rule is still there';
-	@override String get oldKeptBody => 'The edited rule is active, but Gmail did not delete the previous one. Open it and delete it.';
+	@override String get oldKeptTitle => 'The previous rule may still be there';
+	@override String get oldKeptBody => 'The edited rule is active, but Gmail did not confirm that it deleted the previous one. If it is still in the list, open it and delete it.';
 	@override String get mailFailedTitle => 'Mail already received not completed';
 	@override String get mailFailedBody => 'The rule is saved and works for new messages. Its actions did not reach all the mail already received.';
 	@override String get gone => 'This rule is no longer there.';
@@ -1599,8 +1599,8 @@ extension on TranslationsEn {
 			'regole.loadFailedTitle' => 'List not updated',
 			'regole.loadFailedBody' => ({required Object reason}) => 'This is the latest list, read-only. ${reason}',
 			'regole.retry' => 'Try again',
-			'regole.oldKeptTitle' => 'The previous rule is still there',
-			'regole.oldKeptBody' => 'The edited rule is active, but Gmail did not delete the previous one. Open it and delete it.',
+			'regole.oldKeptTitle' => 'The previous rule may still be there',
+			'regole.oldKeptBody' => 'The edited rule is active, but Gmail did not confirm that it deleted the previous one. If it is still in the list, open it and delete it.',
 			'regole.mailFailedTitle' => 'Mail already received not completed',
 			'regole.mailFailedBody' => 'The rule is saved and works for new messages. Its actions did not reach all the mail already received.',
 			'regole.gone' => 'This rule is no longer there.',

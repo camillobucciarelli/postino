@@ -130,6 +130,18 @@ void main() {
     });
   }
 
+  test('the consent that fails offline created nothing, and does not say it may have', () async {
+    await withoutPermission();
+    h.consent.failure = const OfflineFailure();
+    backend.listFailure = const OfflineFailure();
+    expect((await rules().save('a1', _changed) as Err<RuleSaved>).failure, isA<OfflineFailure>());
+  });
+
+  test('an error thrown on the way is an answer too', () async {
+    backend.writeGate = Future.error(StateError('keychain'))..ignore();
+    expect((await rules().save('a1', _changed) as Err<RuleSaved>).failure, isA<UnexpectedFailure>());
+  });
+
   test('an old Regola deleted without an answer is not said to be still there', () async {
     await rules().refresh('a1');
     backend.loseDeleteAnswer = true;

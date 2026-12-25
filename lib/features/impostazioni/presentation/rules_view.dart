@@ -89,7 +89,6 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     if (!mounted) return;
     // A save that failed may have reached the Provider all the same: the list says what is there.
     if (write == null) return unawaited(_refresh());
-    _writes.started(widget.accountId, write);
     setState(() => _write = write);
     await _follow(write);
   }
@@ -98,7 +97,7 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     final written = await write.result;
     if (!mounted) return;
     setState(() => _written = written);
-    if (written is Err) unawaited(_refresh());
+    if (written case Err() || Ok(value: RuleSaved(oldKept: true))) unawaited(_refresh());
   }
 
   @override

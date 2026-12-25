@@ -1811,11 +1811,11 @@ class Translations$regole$it {
 	/// it: 'Riprova'
 	String get retry => 'Riprova';
 
-	/// it: 'La Regola di prima c'è ancora'
-	String get oldKeptTitle => 'La Regola di prima c\'è ancora';
+	/// it: 'La Regola di prima può esserci ancora'
+	String get oldKeptTitle => 'La Regola di prima può esserci ancora';
 
-	/// it: 'La Regola modificata è attiva, ma Gmail non ha cancellato quella di prima. Aprila ed eliminala.'
-	String get oldKeptBody => 'La Regola modificata è attiva, ma Gmail non ha cancellato quella di prima. Aprila ed eliminala.';
+	/// it: 'La Regola modificata è attiva, ma Gmail non ha confermato di aver cancellato quella di prima. Se è ancora nell'elenco, aprila ed eliminala.'
+	String get oldKeptBody => 'La Regola modificata è attiva, ma Gmail non ha confermato di aver cancellato quella di prima. Se è ancora nell\'elenco, aprila ed eliminala.';
 
 	/// it: 'Posta già arrivata non completata'
 	String get mailFailedTitle => 'Posta già arrivata non completata';
@@ -2822,8 +2822,8 @@ extension on Translations {
 			'regole.loadFailedTitle' => 'Elenco non aggiornato',
 			'regole.loadFailedBody' => ({required Object reason}) => 'Vedi l\'ultimo elenco, in sola lettura. ${reason}',
 			'regole.retry' => 'Riprova',
-			'regole.oldKeptTitle' => 'La Regola di prima c\'è ancora',
-			'regole.oldKeptBody' => 'La Regola modificata è attiva, ma Gmail non ha cancellato quella di prima. Aprila ed eliminala.',
+			'regole.oldKeptTitle' => 'La Regola di prima può esserci ancora',
+			'regole.oldKeptBody' => 'La Regola modificata è attiva, ma Gmail non ha confermato di aver cancellato quella di prima. Se è ancora nell\'elenco, aprila ed eliminala.',
 			'regole.mailFailedTitle' => 'Posta già arrivata non completata',
 			'regole.mailFailedBody' => 'La Regola è salvata e vale per i messaggi nuovi. Le Azioni non sono arrivate a tutta la posta già arrivata.',
 			'regole.gone' => 'Questa Regola non c\'è più.',

@@ -62,24 +62,25 @@ class RulesService(
     List<String> messageIds = const [],
   }) async {
     if (replacing != null && !replacing.editable) throw ArgumentError('not a Regola of Postino');
+    return _guarded(() => _save(accountId, content, replacing, messageIds));
+  }
+
+  Future<Result<RuleSaved>> _save(
+    String accountId,
+    RuleContent content,
+    MailRule? replacing,
+    List<String> messageIds,
+  ) async {
     final backend = _backendFor(accountId);
     var oldKept = false;
     // Unchanged, there is nothing to write: Gmail refuses a second filter that says the same.
     if (replacing == null || replacing.content != content) {
       final MailRule created;
-      switch (await _allowed(accountId, () => backend.create(content))) {
+      switch (await _allowed(accountId, () => _create(backend, content))) {
         case Ok(:final value):
           created = value;
         case Err(:final failure):
-          // The answer may be what got lost, now or at an earlier try, which Gmail then refuses as a double.
-          switch (await backend.list()) {
-            case Ok(:final value):
-              final there = value.where((r) => r.editable && r.content == content).firstOrNull;
-              if (there == null) return Err(failure);
-              created = there;
-            case Err():
-              return Err(failure is OfflineFailure ? const RuleUnsureFailure() : failure);
-          }
+          return Err(failure);
       }
       // The new one first: an edit cut short leaves two Regole, never none.
       if (replacing != null) oldKept = !await _gone(backend, replacing.id);
@@ -103,11 +104,38 @@ class RulesService(
   @override
   Future<Result<void>> delete(String accountId, MailRule rule) async {
     if (!rule.editable) throw ArgumentError('not a Regola of Postino');
-    final result = await _allowed(accountId, () => _backendFor(accountId).delete(rule.id));
-    if (result is Ok) {
-      await _changed(accountId, (rules) => rules.where((r) => r.id != rule.id).toList());
+    return _guarded(() async {
+      final result = await _allowed(accountId, () => _backendFor(accountId).delete(rule.id));
+      if (result is Ok) {
+        await _changed(accountId, (rules) => rules.where((r) => r.id != rule.id).toList());
+      }
+      return result;
+    });
+  }
+
+  /// [write], whose every error is an answer: the list waits for it (the Portachiavi or the database can throw).
+  static Future<Result<T>> _guarded<T>(Future<Result<T>> Function() write) async {
+    try {
+      return await write();
+    } on Object catch (e, s) {
+      return Err(UnexpectedFailure(e, s));
     }
-    return result;
+  }
+
+  /// Creates the Regola, or finds it: the answer may be what got lost, now or at an earlier try, which Gmail then
+  /// refuses as a double.
+  static Future<Result<MailRule>> _create(RulesBackend backend, RuleContent content) async {
+    final created = await backend.create(content);
+    if (created case Err(:final failure) when failure is! RulesScopeFailure) {
+      return switch (await backend.list()) {
+        Ok(:final value) => switch (value.where((r) => r.editable && r.content == content).firstOrNull) {
+          final there? => Ok(there),
+          null => created,
+        },
+        Err() => failure is OfflineFailure || failure is UnexpectedFailure ? const Err(RuleUnsureFailure()) : created,
+      };
+    }
+    return created;
   }
 
   /// [write], and once more after the user grants the permission it lacked.

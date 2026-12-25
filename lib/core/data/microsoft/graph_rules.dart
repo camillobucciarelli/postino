@@ -49,6 +49,9 @@ class GraphRules(
   static const _prefix = 'Postino: ';
 
   @override
+  bool get writesAskPermission => false;
+
+  @override
   RuleContent kept(RuleContent content) => GraphRuleCodec.kept(content);
 
   @override
@@ -61,8 +64,12 @@ class GraphRules(
 
   @override
   Future<Result<MailRule>> create(RuleContent content) => oauthGuard(() async {
-    final last = (await _inOrder()).fold(0, (n, r) => max(n, r['sequence'] as int? ?? 0));
+    final rules = await _inOrder();
+    final last = rules.fold(0, (n, r) => max(n, r['sequence'] as int? ?? 0));
     final codec = await _codec(archiving: content.archive);
+    // Outlook accepts a double, as after a creation whose answer got lost: the one there is enough.
+    final same = rules.map(codec.decode).where((r) => r.editable && r.content == content).firstOrNull;
+    if (same != null) return Ok(same);
     if (content.star) await _nameCategory();
     final created = await _graph.send(
       'POST',
@@ -100,6 +107,8 @@ class GraphRules(
   @override
   Future<Result<void>> delete(String id) => oauthGuard(() async {
     try {
+      // Changed elsewhere, it may say more than what the user saw and chose to delete.
+      if (!(await _codec()).decode(await _graph.get('$_rules/$id')).editable) return const Err(NotFoundFailure());
       await _graph.send('DELETE', '$_rules/$id');
     } on OAuthFailed catch (e) {
       if (e.failure is! NotFoundFailure) rethrow;

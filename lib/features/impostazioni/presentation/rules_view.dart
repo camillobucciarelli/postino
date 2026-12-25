@@ -66,6 +66,8 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
       setState(() => _read = const Err(OfflineFailure()));
     });
     unawaited(_refresh());
+    // Asked by this page before the user left it.
+    if (_repository.allowing(widget.accountId) case final asked?) unawaited(_allow(asked));
     if (_writes.of(widget.accountId) case final write?) {
       _write = write;
       unawaited(_follow(write));
@@ -87,23 +89,22 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     if (mounted && reading == _reads) setState(() => _read = read);
   }
 
-  Future<void> _allow() async {
-    setState(() => _asking = true);
-    final allowed = await _repository.allow(widget.accountId);
+  Future<void> _allow(Future<Result<void>> asked) async {
+    _asking = true;
+    final allowed = await asked;
     if (!mounted) return;
-    setState(() {
-      _asking = false;
-      switch (allowed) {
-        case Ok():
-          _reads++;
-          _read = allowed;
-        // Backing out leaves the page as it was.
-        case Err(failure: CancelledFailure() || RulesScopeFailure() || MissingPermissionFailure()):
-          _refused = null;
-        case Err(:final failure):
-          _refused = failure;
-      }
-    });
+    setState(
+      () => _refused = switch (allowed) {
+        // Backing out leaves the page as it was, and so does an Account removed meanwhile.
+        Ok() ||
+        Err(
+          failure: CancelledFailure() || RulesScopeFailure() || MissingPermissionFailure() || NotFoundFailure(),
+        ) => null,
+        Err(:final failure) => failure,
+      },
+    );
+    if (allowed is Ok) await _refresh();
+    if (mounted) setState(() => _asking = false);
   }
 
   Future<void> _open(MailRule? rule) async {
@@ -161,7 +162,7 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
               written: _written,
               provider: provider,
               onRetry: () => unawaited(_refresh()),
-              onAllow: _asking ? null : () => unawaited(_allow()),
+              onAllow: _asking ? null : () => setState(() => unawaited(_allow(_repository.allow(widget.accountId)))),
               refused: _refused,
             ),
             if (rules == null && _read == null)

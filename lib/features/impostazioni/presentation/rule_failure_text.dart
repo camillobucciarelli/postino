@@ -7,6 +7,7 @@ import 'rule_provider.dart';
 String ruleFailureText(Translations t, ProviderKind provider, Failure failure) {
   final (:webmail, :company) = ruleProviderOf(provider);
   return switch (failure) {
+    RulesScopeFailure() when rulesOfOutlook(provider) => t.regole.failedScopeOutlook,
     RulesScopeFailure() ||
     DriveScopeFailure() ||
     MissingPermissionFailure() => t.regole.failedDenied(company: company, webmail: webmail),

@@ -1,3 +1,4 @@
+import 'package:postino/core/data/microsoft/graph_rule_codec.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
 import 'package:postino/core/domain/rules/rule_content.dart';
@@ -49,6 +50,9 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
   };
 
   @override
+  bool get writesAskPermission => true;
+
+  @override
   RuleContent kept(RuleContent content) => content;
 
   @override
@@ -96,6 +100,12 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
 
 /// The Regole of an Outlook Account in memory: an edit changes one where it is.
 class FakeOutlookRules([super.rules]) extends FakeRulesBackend implements RulesInPlace {
+  @override
+  bool get writesAskPermission => false;
+
+  @override
+  RuleContent kept(RuleContent content) => GraphRuleCodec.kept(content);
+
   @override
   Future<Result<MailRule>> update(String id, RuleContent content) async {
     await writeGate;

@@ -710,6 +710,7 @@
     "stopsTitle": "Una regola precedente interrompe le altre",
     "stopsBody": "In Outlook una regola attiva ferma quelle che vengono dopo: questa potrebbe non agire sugli stessi messaggi.",
     "failedGone": "Qualcuno ha cambiato o eliminato questa Regola in $webmail. Torna all'elenco e riaprila.",
+    "failedScopeOutlook": "Manca il permesso di Microsoft per le Regole. Torna all'elenco e scegli «Consenti».",
     "failedAdmin": "La tua organizzazione richiede l'approvazione di un amministratore per le Regole. Chiedi all'amministratore di approvare Postino, poi riprova.",
     "trait": {
       "from": "da: $value",

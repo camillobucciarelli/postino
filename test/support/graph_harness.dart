@@ -1,5 +1,6 @@
 // Microsoft Graph as seen over HTTP: the token endpoint and a simulated Outlook.com mailbox (folders, messages,
 // delta queries), shaped like the responses of test/fixtures/graph.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart' show expect;
@@ -81,6 +82,9 @@ class GraphHarness({
 
   /// Each message and the folder it is in.
   final _mailbox = <String, (Message, String)>{};
+
+  /// What the search by category fails with: a [TimeoutException] is thrown, any other error answers 400.
+  Object? categoriesFailure;
 
   /// The Outlook categories of the messages that have some, by id.
   final categories = <String, List<String>>{};
@@ -358,6 +362,12 @@ class GraphHarness({
 
   /// The messages of any folder with the category of `categories/any(c:c eq '<name>')`.
   http.Response _categorized(String filter) {
+    if (categoriesFailure case final TimeoutException e) throw e;
+    if (categoriesFailure != null) {
+      return graphJson({
+        'error': {'code': 'ErrorInvalidUrlQueryFilter'},
+      }, 400);
+    }
     final name = RegExp("eq '(.*)'").firstMatch(filter)![1];
     return graphJson({
       'value': [

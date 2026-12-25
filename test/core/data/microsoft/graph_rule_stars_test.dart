@@ -1,7 +1,9 @@
 // The Stella of the Regole of Outlook (#445): a category that the first sync turns into the flag, once.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/message.dart';
@@ -32,6 +34,19 @@ void main() {
     expect(patch.headers, contains('if-match'));
     expect((jsonDecode(patch.body) as Map).keys, ['flag', 'categories']);
   });
+
+  for (final (name, failure) in [('refused', http.ClientException('x')), ('too slow', TimeoutException('x'))]) {
+    test('a search $name never stops the sync: the Stella comes at the next one', () async {
+      h
+        ..deliver(msg('m1', labelIds: [inboxLabelId]))
+        ..categories['m1'] = ['Postino: Stella']
+        ..categoriesFailure = failure;
+      final batch = await first();
+      expect(batch.messages.single.isStarred, isFalse);
+      h.categoriesFailure = null;
+      expect((await next(batch.cursor)).messages.single.isStarred, isTrue);
+    });
+  }
 
   test('comes with the first sync too', () async {
     h

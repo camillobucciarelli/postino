@@ -936,6 +936,7 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String get stopsTitle => 'An earlier rule stops the others';
 	@override String get stopsBody => 'In Outlook an active rule stops those that come after it: this one may not act on the same messages.';
 	@override String failedGone({required Object webmail}) => 'This rule was changed or deleted in ${webmail}. Go back to the list and open it again.';
+	@override String get failedScopeOutlook => 'Microsoft\'s permission for rules is missing. Go back to the list and choose “Allow”.';
 	@override String get failedAdmin => 'Your organization requires an administrator to approve the rules. Ask the administrator to approve Postino, then try again.';
 	@override late final _Translations$regole$trait$en trait = _Translations$regole$trait$en._(_root);
 }
@@ -1683,6 +1684,7 @@ extension on TranslationsEn {
 			'regole.stopsTitle' => 'An earlier rule stops the others',
 			'regole.stopsBody' => 'In Outlook an active rule stops those that come after it: this one may not act on the same messages.',
 			'regole.failedGone' => ({required Object webmail}) => 'This rule was changed or deleted in ${webmail}. Go back to the list and open it again.',
+			'regole.failedScopeOutlook' => 'Microsoft\'s permission for rules is missing. Go back to the list and choose “Allow”.',
 			'regole.failedAdmin' => 'Your organization requires an administrator to approve the rules. Ask the administrator to approve Postino, then try again.',
 			'regole.trait.from' => ({required Object value}) => 'from: ${value}',
 			'regole.trait.to' => ({required Object value}) => 'to: ${value}',

@@ -294,6 +294,37 @@ void main() {
     expect(outlook.writes, isEmpty);
   });
 
+  test('one like it already there is not made twice', () async {
+    final outlook = _Outlook([
+      _rule(
+        'r',
+        conditions: {
+          'senderContains': ['@acme.com'],
+        },
+      ),
+    ]);
+    final made = await outlook.backend.create(RuleContent(from: '@acme.com', markRead: true)) as Ok<MailRule>;
+    expect(made.value.id, 'r');
+    expect(outlook.writes, isEmpty);
+  });
+
+  test('one that became something Postino cannot express is not deleted', () async {
+    final outlook = _Outlook([
+      _rule(
+        'r',
+        more: {
+          'exceptions': {
+            'subjectContains': ['a'],
+          },
+        },
+      ),
+      _rule('mine'),
+    ]);
+    expect((await outlook.backend.delete('r') as Err).failure, isA<NotFoundFailure>());
+    expect(await outlook.backend.delete('mine'), isA<Ok<void>>());
+    expect(outlook.rules.map((r) => r['id']), ['r']);
+  });
+
   test('one already gone counts as deleted', () async {
     expect(await _Outlook([]).backend.delete('gone'), isA<Ok<void>>());
   });

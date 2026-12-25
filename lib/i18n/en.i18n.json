@@ -710,6 +710,7 @@
     "stopsTitle": "An earlier rule stops the others",
     "stopsBody": "In Outlook an active rule stops those that come after it: this one may not act on the same messages.",
     "failedGone": "This rule was changed or deleted in $webmail. Go back to the list and open it again.",
+    "failedScopeOutlook": "Microsoft's permission for rules is missing. Go back to the list and choose “Allow”.",
     "failedAdmin": "Your organization requires an administrator to approve the rules. Ask the administrator to approve Postino, then try again.",
     "trait": {
       "from": "from: $value",

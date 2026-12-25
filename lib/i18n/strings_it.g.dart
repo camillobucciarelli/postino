@@ -2027,6 +2027,9 @@ class Translations$regole$it {
 	/// it: 'Qualcuno ha cambiato o eliminato questa Regola in $webmail. Torna all'elenco e riaprila.'
 	String failedGone({required Object webmail}) => 'Qualcuno ha cambiato o eliminato questa Regola in ${webmail}. Torna all\'elenco e riaprila.';
 
+	/// it: 'Manca il permesso di Microsoft per le Regole. Torna all'elenco e scegli «Consenti».'
+	String get failedScopeOutlook => 'Manca il permesso di Microsoft per le Regole. Torna all\'elenco e scegli «Consenti».';
+
 	/// it: 'La tua organizzazione richiede l'approvazione di un amministratore per le Regole. Chiedi all'amministratore di approvare Postino, poi riprova.'
 	String get failedAdmin => 'La tua organizzazione richiede l\'approvazione di un amministratore per le Regole. Chiedi all\'amministratore di approvare Postino, poi riprova.';
 
@@ -2932,6 +2935,7 @@ extension on Translations {
 			'regole.stopsTitle' => 'Una regola precedente interrompe le altre',
 			'regole.stopsBody' => 'In Outlook una regola attiva ferma quelle che vengono dopo: questa potrebbe non agire sugli stessi messaggi.',
 			'regole.failedGone' => ({required Object webmail}) => 'Qualcuno ha cambiato o eliminato questa Regola in ${webmail}. Torna all\'elenco e riaprila.',
+			'regole.failedScopeOutlook' => 'Manca il permesso di Microsoft per le Regole. Torna all\'elenco e scegli «Consenti».',
 			'regole.failedAdmin' => 'La tua organizzazione richiede l\'approvazione di un amministratore per le Regole. Chiedi all\'amministratore di approvare Postino, poi riprova.',
 			'regole.trait.from' => ({required Object value}) => 'da: ${value}',
 			'regole.trait.to' => ({required Object value}) => 'a: ${value}',

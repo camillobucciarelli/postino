@@ -141,7 +141,8 @@ class _RuleFormViewState() extends State<RuleFormView> {
 
   Future<void> _save() async {
     final t = context.t.regole;
-    final content = _content;
+    // As the Provider keeps it, or a double would go unseen: `acme.com` is `@acme.com` on Outlook.
+    final content = _repository.kept(widget.account.id, _content);
     setState(() {
       _checked = true;
       _error = null;

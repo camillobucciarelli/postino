@@ -1,6 +1,7 @@
 // The Regole of an Outlook Account in the app (#445): the permission, what differs from Gmail in the list and the form.
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/domain/account.dart';
@@ -124,5 +125,48 @@ void main() {
     gate.complete();
     await tester.pumpAndSettle();
     expect(ruleKey('rule-f1'), findsOneWidget);
+  });
+
+  testWidgets('left during the consent and opened again, the page follows it', (tester) async {
+    final t = await _open(tester, before: _withoutPermission);
+    final gate = Completer<void>();
+    t.h.microsoft.gate = gate.future;
+    await tester.tap(find.text('Consenti'));
+    await tester.pump();
+    await pressEsc(tester);
+    await tapRule(tester, ruleKey('settings-rules-a1'));
+    expect(tester.widget<PostinoBanner>(ruleKey('rules-consent')).onAction, isNull);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(t.h.microsoft.runs, 1);
+    expect(ruleKey('rules-consent'), findsNothing);
+    expect(tester.widget<PostinoButton>(ruleKey('rule-new')).onPressed, isNotNull);
+  });
+
+  testWidgets('a domain without its «@» is the same Regola', (tester) async {
+    final t = await _open(tester);
+    await tapRule(tester, ruleKey('rule-new'));
+    await writeRule(tester, 'rule-from', 'ACME.com');
+    await tapRule(tester, ruleKey('rule-label'));
+    await tapRule(tester, ruleKey('rule-label-Label_12'));
+    await tapRule(tester, ruleKey('rule-save'));
+    expect(find.textContaining('Regola uguale'), findsOneWidget);
+    expect(t.backend.log, isEmpty);
+  });
+
+  testWidgets('«Consenti» works from the keyboard; the text of the organization fits at 200%', (tester) async {
+    final t = await _open(tester, size: const Size(360, 700), text: 2, before: _withoutPermission);
+    t.h.microsoft.failure = const OrganizationPolicyFailure();
+    bool onIt() => Focus.of(tester.element(find.text('Consenti'))).hasPrimaryFocus;
+    for (var i = 0; i < 10 && !onIt(); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(onIt(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(t.h.microsoft.lastLoginHint, 'a1@example.com');
+    expect(tester.widget<PostinoBanner>(ruleKey('rules-consent')).tone, PostinoBannerTone.warning);
+    expect(tester.takeException(), isNull);
   });
 }

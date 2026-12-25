@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -104,7 +106,10 @@ class MicrosoftProvider(
   /// sync: it never stops this one.
   Future<void> _ruleStars() async {
     try {
-      await _stars.apply();
+      // Its search looks at the whole mailbox: a slow one must not keep the mail waiting.
+      await _stars.apply().timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      debugPrint('[graph] Stella of the Regole left for the next sync: too slow');
     } on OAuthFailed catch (e) {
       if (e.failure is AuthFailure || e.failure is OfflineFailure) rethrow;
       debugPrint('[graph] Stella of the Regole left for the next sync: ${e.failure.runtimeType}');

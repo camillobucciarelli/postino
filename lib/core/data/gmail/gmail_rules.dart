@@ -45,6 +45,9 @@ class GmailRules(
   static const _modified = 1000;
 
   @override
+  bool get writesAskPermission => true;
+
+  @override
   RuleContent kept(RuleContent content) => content;
 
   @override

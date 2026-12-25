@@ -65,11 +65,25 @@ void main() {
     backend.readable = () => h.microsoft.runs > 0;
     expect((await rules().refresh('a1') as Err<void>).failure, isA<RulesScopeFailure>());
     expect(h.microsoft.runs, 0);
-    expect(await rules().allow('a1'), isA<Ok<void>>());
+    final asked = rules().allow('a1');
+    expect(rules().allowing('a1'), isNotNull);
+    expect(rules().allow('a1'), same(asked));
+    expect(await asked, isA<Ok<void>>());
+    expect(rules().allowing('a1'), isNull);
+    expect(h.microsoft.runs, 1);
+    expect(await rules().refresh('a1'), isA<Ok<void>>());
     expect((h.microsoft.lastLoginHint, h.microsoft.lastRules, h.consent.runs), ('a1@example.com', true, 0));
     expect(await known(), [_mine, _off]);
     final tokens = await OAuthTokens.read(h.keychain, 'a1');
     expect(tokens!.scopes, containsAll(['Mail.ReadWrite', 'Mail.Send', 'MailboxSettings.ReadWrite']));
+  });
+
+  test('a write without the permission never opens the browser', () async {
+    backend.granted = () => false;
+    final saved = await rules().save('a1', RuleContent(from: 'x@y.it', star: true));
+    expect((saved as Err).failure, isA<RulesScopeFailure>());
+    expect((await rules().delete('a1', _mine) as Err).failure, isA<RulesScopeFailure>());
+    expect(h.microsoft.runs, 0);
   });
 
   test('refused, the Account keeps its tokens', () async {

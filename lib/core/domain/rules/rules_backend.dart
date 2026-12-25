@@ -9,6 +9,10 @@ abstract interface class RulesBackend() {
   /// Interfaccia: nessuno stato da costruire.
   this;
 
+  /// Whether a write that lacks the permission asks the user for it: on Gmail, whose list needs none. Where the list
+  /// needs it too, only the user asks, from the list.
+  bool get writesAskPermission;
+
   /// [content] as the Provider gives it back once saved.
   RuleContent kept(RuleContent content);
 

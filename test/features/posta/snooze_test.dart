@@ -176,6 +176,16 @@ void main() {
     expect(tester.widget<ConversationView>(find.byType(ConversationView)).conversationId, 'u');
   });
 
+  testWidgets('a message with no Message-ID, alone in its Conversazione, says why it cannot', (tester) async {
+    await _start(tester);
+    gmail.deliver(msg('INBOX/1/9', conversationId: 'INBOX/1/9', messageId: '', date: DateTime.utc(2026, 10, 3)));
+    await _sync(tester);
+    await _menu(tester, 'INBOX/1/9', 'Posticipa');
+    expect(_choice('Domani'), findsNothing);
+    expect(_toast(tester), contains('identificativo'));
+    expect(_row('INBOX/1/9'), findsOneWidget);
+  });
+
   testWidgets('Scegli data… asks the day, then the time', (tester) async {
     await _start(tester);
     await _menu(tester, 'm1', 'Posticipa');

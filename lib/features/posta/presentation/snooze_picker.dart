@@ -10,22 +10,27 @@ import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'snooze_words.dart';
 
-/// Whether a Conversazione with [messages] can be posticipata: one is in the posta in arrivo, or waits already.
-bool canSnooze(Iterable<Message> messages) =>
+/// Whether a Conversazione with [messages] can be posticipata: one is in the posta in arrivo, or waits already, and its
+/// momento can follow it.
+bool canSnooze(Iterable<Message> messages) => _inInbox(messages) && messages.every((m) => m.keepsConversation);
+
+bool _inInbox(Iterable<Message> messages) =>
     messages.any((m) => m.labelIds.contains(inboxLabelId) || m.labelIds.contains(snoozedLabelId));
 
 /// [pickSnooze] for a Conversazione of a list, which may show ones that are not in the posta in arrivo: those say why
-/// they cannot be posticipate, and the answer is null.
+/// they cannot be posticipate, as one whose momento would be lost, and the answer is null.
 Future<DateTime?> pickSnoozeOf(
   BuildContext anchor,
   String accountId,
   String conversationId, {
   FocusNode? returnFocus,
 }) async {
-  final messages = await GetIt.I<InboxRepository>().watchConversation(accountId, conversationId).first;
+  final messages = [
+    for (final m in await GetIt.I<InboxRepository>().watchConversation(accountId, conversationId).first) m.message,
+  ];
   if (!anchor.mounted) return null;
-  if (!canSnooze([for (final m in messages) m.message])) {
-    _say(anchor, anchor.t.posticipa.notInInbox);
+  if (!canSnooze(messages)) {
+    _say(anchor, _inInbox(messages) ? anchor.t.posticipa.noMessageId : anchor.t.posticipa.notInInbox);
     return null;
   }
   return pickSnooze(anchor, returnFocus: returnFocus);

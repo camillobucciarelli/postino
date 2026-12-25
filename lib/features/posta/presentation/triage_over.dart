@@ -84,7 +84,7 @@ mixin TriageOver on State<TriageScreen> {
     _over((entry) async {
       final anchor = cardKey.currentContext;
       if (anchor == null) return;
-      final until = await pickSnooze(anchor, returnFocus: card);
+      final until = await pickSnoozeOf(anchor, entry.account.id, entry.message.conversationId, returnFocus: card);
       if (until == null || !mounted) return;
       final act = TriageAct(entry.account, entry.message.conversationId, Snooze(until));
       final applied = act.apply();

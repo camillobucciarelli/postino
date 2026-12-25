@@ -125,6 +125,17 @@ void main() {
     expect([for (final n in h.notifications.shown) n.messageId], ['reply']);
   });
 
+  test('a reply already here, downloaded by opening the Conversazione, brings it back too', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.deliver(msg('reply', conversationId: 't-old', date: DateTime.utc(2026, 3)));
+    await engine.openConversation('a', 't-old');
+    expect(await ids(inboxLabelId), ['reply', 'new']);
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), isEmpty);
+    expect(await momenti(), isEmpty);
+    expect(placement(a.message('old')), Placement.inbox);
+  });
+
   test('a reply found by a sync redone from scratch brings it back too', () async {
     await engine.act('a', ['old'], Snooze(until));
     a
@@ -473,6 +484,17 @@ void main() {
     expect(await ids(inboxLabelId), ['new']);
     final now = h.clock.now().toLocal();
     expect((await momenti())['t-old']!.until, DateTime(now.year, now.month, now.day + 1, 8).toUtc());
+  });
+
+  test('a message whose Conversazione changes id as it moves is not posticipato from its notification', () async {
+    a.deliver(msg('INBOX/1/9', conversationId: 'INBOX/1/9', messageId: ''));
+    await engine.syncAll();
+    await getIt<NotificationActionUseCase>().run((
+      conversation: (accountId: 'a', conversationId: 'INBOX/1/9'),
+      action: NotificationAction.snooze,
+    ));
+    expect(await ids(inboxLabelId), contains('INBOX/1/9'));
+    expect(await momenti(), isEmpty);
   });
 
   test("the Provider's id of Posticipati is ours here, from the pages of the initial sync too", () async {

@@ -601,6 +601,7 @@
     "confirm": "Posticipa",
     "cancel": "Annulla",
     "past": "Questo momento è già passato: scegline uno futuro.",
+    "noMessageId": "Non puoi posticipare questo messaggio: non ha un identificativo, quindi Postino non potrebbe riportarlo.",
     "notInInbox": "Puoi posticipare solo una Conversazione che è nella posta in arrivo.",
     "today": "oggi alle $time",
     "tomorrowAt": "domani alle $time",

@@ -41,6 +41,8 @@ class NotificationActionUseCase(
     final chosen = await _settings.notificationLabels(conversation.accountId);
     // Posticipa takes the whole Conversazione: with its read messages still there it would not leave.
     final whole = action == NotificationAction.snooze;
+    // It could not come back: nothing is done, and the notification stays.
+    if (whole && !messages.every((m) => m.keepsConversation)) return;
     final ids = [
       for (final m in messages)
         if (whole || !m.isRead && notifiesIn(m.labelIds, chosen)) m.id,

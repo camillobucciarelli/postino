@@ -232,6 +232,10 @@ class const Message({
   /// Crea un messaggio; cc, bcc e references partono vuoti.
   this;
 
+  /// Whether its Conversazione keeps its id when the message moves (#443). Not on IMAP without a Message-ID: the
+  /// Conversazione has the id of the message, which is its place in the folder.
+  bool get keepsConversation => messageId.isNotEmpty || conversationId != id;
+
   @override
   List<Object?> get props => [
     id,

@@ -818,6 +818,7 @@ class _Translations$posticipa$en extends Translations$posticipa$it {
 	@override String get confirm => 'Snooze';
 	@override String get cancel => 'Cancel';
 	@override String get past => 'That time has already passed: pick a later one.';
+	@override String get noMessageId => 'You can\'t snooze this message: it has no identifier, so Postino could not bring it back.';
 	@override String get notInInbox => 'You can snooze only a conversation that is in the inbox.';
 	@override String today({required Object time}) => 'today at ${time}';
 	@override String tomorrowAt({required Object time}) => 'tomorrow at ${time}';
@@ -1426,6 +1427,7 @@ extension on TranslationsEn {
 			'posticipa.confirm' => 'Snooze',
 			'posticipa.cancel' => 'Cancel',
 			'posticipa.past' => 'That time has already passed: pick a later one.',
+			'posticipa.noMessageId' => 'You can\'t snooze this message: it has no identifier, so Postino could not bring it back.',
 			'posticipa.notInInbox' => 'You can snooze only a conversation that is in the inbox.',
 			'posticipa.today' => ({required Object time}) => 'today at ${time}',
 			'posticipa.tomorrowAt' => ({required Object time}) => 'tomorrow at ${time}',

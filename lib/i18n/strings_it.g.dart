@@ -1701,6 +1701,9 @@ class Translations$posticipa$it {
 	/// it: 'Questo momento è già passato: scegline uno futuro.'
 	String get past => 'Questo momento è già passato: scegline uno futuro.';
 
+	/// it: 'Non puoi posticipare questo messaggio: non ha un identificativo, quindi Postino non potrebbe riportarlo.'
+	String get noMessageId => 'Non puoi posticipare questo messaggio: non ha un identificativo, quindi Postino non potrebbe riportarlo.';
+
 	/// it: 'Puoi posticipare solo una Conversazione che è nella posta in arrivo.'
 	String get notInInbox => 'Puoi posticipare solo una Conversazione che è nella posta in arrivo.';
 
@@ -2438,6 +2441,7 @@ extension on Translations {
 			'posticipa.confirm' => 'Posticipa',
 			'posticipa.cancel' => 'Annulla',
 			'posticipa.past' => 'Questo momento è già passato: scegline uno futuro.',
+			'posticipa.noMessageId' => 'Non puoi posticipare questo messaggio: non ha un identificativo, quindi Postino non potrebbe riportarlo.',
 			'posticipa.notInInbox' => 'Puoi posticipare solo una Conversazione che è nella posta in arrivo.',
 			'posticipa.today' => ({required Object time}) => 'oggi alle ${time}',
 			'posticipa.tomorrowAt' => ({required Object time}) => 'domani alle ${time}',

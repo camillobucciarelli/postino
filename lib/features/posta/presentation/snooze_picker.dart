@@ -73,6 +73,7 @@ Future<DateTime?> pickSnooze(BuildContext anchor, {FocusNode? returnFocus}) asyn
       choice.until ??
       await showPostinoDateTimePicker(
         anchor,
+        earliest: now,
         // The next whole hour: never one already past.
         initial: DateTime(now.year, now.month, now.day, now.hour + 1),
         title: t.pickTitle,

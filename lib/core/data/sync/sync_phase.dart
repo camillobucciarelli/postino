@@ -150,7 +150,8 @@ class SyncPhase(
         final fresh = await _newMail.fresh(account, unknown);
         // The messages the batch touched, the removed ones too (#238).
         final touched = full ? stale : {for (final m in value.messages) m.id, ...value.removedMessageIds};
-        // Before the commit, which must stay short (iOS, #213).
+        // Before the commit, which must stay short (iOS, #213), and deletes the rows of the messages gone.
+        final conversations = await _cleanup.conversationsOf(accountId, touched);
         await _snoozes.refresh(accountId);
         final posticipate = await _snoozes.waiting(accountId);
         var returned = false;
@@ -166,7 +167,7 @@ class SyncPhase(
             full ? await _snoozes.replies(accountId, value.messages) : unknown,
             complete: complete,
           );
-          await _cleanup.clean(accountId, touched);
+          await _cleanup.clean(accountId, touched, conversationIds: conversations);
           await _cleanup.cleanReturned(accountId);
           await _cleanup.cleanTurnedOff(accountId);
           // Not awaited: its replay goes through the Account's queue, which this sync holds until it ends.

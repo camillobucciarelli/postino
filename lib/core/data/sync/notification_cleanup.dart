@@ -22,8 +22,20 @@ class NotificationCleanup(
   final SettingsRepository _settings,
 ) {
   /// After [messageIds] changed (or went): their notification goes if they are no longer one to notify.
-  Future<void> clean(String accountId, Set<String> messageIds) =>
-      _safely(accountId, () => _clean(accountId, messageIds));
+  /// [conversationIds]: [conversationsOf] them before they went, for the notification of their return (#443).
+  Future<void> clean(String accountId, Set<String> messageIds, {Set<String> conversationIds = const {}}) =>
+      _safely(accountId, () => _clean(accountId, messageIds, conversationIds: conversationIds));
+
+  /// The Conversazioni of [messageIds] stored here; empty if they cannot be read.
+  Future<Set<String>> conversationsOf(String accountId, Set<String> messageIds) async {
+    var found = <String>{};
+    await _safely(accountId, () async => found = await _conversationsOf(accountId, messageIds));
+    return found;
+  }
+
+  Future<Set<String>> _conversationsOf(String accountId, Set<String> messageIds) async => {
+    for (final id in messageIds) ?await _db.messagesDao.conversationOf(accountId, id),
+  };
 
   /// The messages that may have a notification now: unread in an Etichetta that notifies, or did until a switch off
   /// not yet cleaned. Read before a sync redone from scratch, which says nothing of what changed; empty if it cannot
@@ -75,7 +87,7 @@ class NotificationCleanup(
     await _settings.forgetTurnedOffNotificationLabels(accountId, off);
   });
 
-  Future<void> _clean(String accountId, Set<String> messageIds) async {
+  Future<void> _clean(String accountId, Set<String> messageIds, {Set<String> conversationIds = const {}}) async {
     if (messageIds.isEmpty) return;
     final chosen = await _settings.notificationLabels(accountId);
     final unread = await _db.messagesDao.unreadLabels(accountId, messageIds);
@@ -83,7 +95,7 @@ class NotificationCleanup(
       for (final MapEntry(:key, :value) in unread.entries)
         if (notifiesIn(value, chosen)) key,
     };
-    final conversations = {for (final id in messageIds) ?await _db.messagesDao.conversationOf(accountId, id)};
+    final conversations = {...conversationIds, ...await _conversationsOf(accountId, messageIds)};
     await _notifications
         .cancel(accountId, {...messageIds.difference(kept), ...await _readReturned(accountId, conversations)})
         .timeout(notificationWithin);

@@ -89,6 +89,19 @@ void main() {
     expect((await view(inboxLabelId)).map((e) => e.snoozed), everyElement(isNull));
   });
 
+  test('its notification goes when it is deleted elsewhere, its sign gone already', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    await engine.syncAll();
+    h.clock.advance(const Duration(days: 8));
+    await engine.syncAll();
+    expect(await momenti(), isEmpty);
+    expect(h.notifications.visibleMessages, ['ritorno:t-old']);
+    a.removeRemotely('old');
+    await engine.syncAll();
+    expect(h.notifications.visibleMessages, isEmpty);
+  });
+
   test('due while offline: back here at the next poll, on the Provider once online', () async {
     await engine.act('a', ['old'], Snooze(until));
     a.goOffline();

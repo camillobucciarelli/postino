@@ -188,6 +188,15 @@ void main() {
     expect(_toast(tester), 'Posticipata a ven 30 ott alle 11:00');
   });
 
+  testWidgets('after 23:00 today can still be chosen', (tester) async {
+    await _start(tester);
+    h.clock.current = DateTime(2026, 10, 28, 23, 5);
+    await _menu(tester, 'm1', 'Posticipa');
+    await _tap(tester, _choice('Scegli data…'));
+    final dialog = tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
+    expect((dialog.firstDate, dialog.initialDate), (DateTime(2026, 10, 28), DateTime(2026, 10, 29)));
+  });
+
   testWidgets('a time already past is refused, and the row stays', (tester) async {
     await _start(tester);
     await _menu(tester, 'm1', 'Posticipa');

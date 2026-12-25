@@ -7,11 +7,12 @@ import '../atoms/postino_button.dart';
 import 'postino_dialog.dart';
 import 'postino_dialog_actions.dart';
 
-/// Asks for a day and a time from [initial] on, with the system's pickers: on iOS one wheel in a dialog named
+/// Asks for a day and a time from [earliest] on, starting at [initial], with the system's pickers: on iOS one wheel in a dialog named
 /// [title], ending with [confirmLabel] and [cancelLabel]; elsewhere the day, then the time. Null when closed.
 /// The time may be past when the day is today: the caller checks it.
 Future<DateTime?> showPostinoDateTimePicker(
   BuildContext context, {
+  required DateTime earliest,
   required DateTime initial,
   required String title,
   required String confirmLabel,
@@ -30,7 +31,7 @@ Future<DateTime?> showPostinoDateTimePicker(
             child: CupertinoDatePicker(
               use24hFormat: true,
               initialDateTime: initial,
-              minimumDate: initial,
+              minimumDate: earliest,
               onDateTimeChanged: (d) => chosen = d,
             ),
           ),
@@ -53,7 +54,7 @@ Future<DateTime?> showPostinoDateTimePicker(
   final day = await showDatePicker(
     context: context,
     initialDate: initial,
-    firstDate: initial,
+    firstDate: earliest,
     lastDate: DateTime(initial.year + 5, initial.month, initial.day),
     useRootNavigator: false,
   );

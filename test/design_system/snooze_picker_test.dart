@@ -89,6 +89,7 @@ void main() {
           builder: (context) => TextButton(
             onPressed: () async => chosen = await showPostinoDateTimePicker(
               context,
+              earliest: DateTime(2026, 10, 28, 10, 5),
               initial: DateTime(2026, 10, 28, 11),
               title: 'Quando deve tornare?',
               confirmLabel: 'Posticipa',
@@ -101,7 +102,9 @@ void main() {
     );
     await tester.tap(find.text('apri'));
     await tester.pumpAndSettle();
-    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    final wheel = tester.widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker));
+    expect(wheel.initialDateTime, DateTime(2026, 10, 28, 11));
+    expect(wheel.minimumDate, DateTime(2026, 10, 28, 10, 5), reason: '10:30 can be chosen');
     await tester.tap(find.text('Annulla'));
     await tester.pumpAndSettle();
     expect(chosen, isNull);

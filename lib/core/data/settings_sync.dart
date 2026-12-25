@@ -9,6 +9,7 @@ import '../domain/result.dart';
 import '../domain/settings_backend.dart';
 import '../domain/settings_repository.dart';
 import '../domain/settings_sync_control.dart';
+import '../domain/sync_space.dart';
 import '../domain/sync_status.dart';
 import 'accounts_lock.dart';
 import 'oauth/oauth_voce.dart';
@@ -26,12 +27,12 @@ const settingsPollEvery = Duration(seconds: 60);
 /// How long the local writes must pause before they are uploaded.
 const settingsDebounce = Duration(seconds: 5);
 
-/// Syncs the Impostazioni di Postino with the file on the Account chosen in "Sincronizza su…" (ADR 0016),
+/// Syncs the Impostazioni di Postino with the file in the Spazio di sincronizzazione (ADR 0016, 0026),
 /// separate from the mail's SyncEngine. A cycle runs at start, back in foreground, when the choice changes, when
 /// the network returns, every [settingsPollEvery] and [settingsDebounce] after the local writes; never two at once,
 /// nor at once with a pairing or «Rigenera la chiave». Offline or on an error the voci stay dirty for the next cycle;
-/// the Account's status is never touched. The outcome of the last cycle goes on a [SyncStatusBoard] by Account di
-/// sincronizzazione, for «Sincronizza su…» (#317). The file is sealed with the Chiave di sincronizzazione (ADR 0019).
+/// the status of an Account is never touched. The outcome of the last cycle goes on a [SyncStatusBoard] by
+/// [SyncSpace.id], for «Sincronizza su…» (#317). The file is sealed with the Chiave di sincronizzazione (ADR 0019).
 @lazySingleton
 class SettingsSync(
   final PostinoDatabase _db,
@@ -41,10 +42,12 @@ class SettingsSync(
   final SyncKeyStore _keys,
   final SecureStore _keychain,
   final AccountsLock _lock, {
-  @ignoreParam final SettingsBackend Function(String accountId) _backendFor = settingsBackendFor,
+  @ignoreParam final SettingsBackend Function(SyncSpace) _backendFor = settingsBackendFor,
   @ignoreParam final Duration _stopWait = const Duration(seconds: 5),
   @ignoreParam final String Function(ProviderKind) _oauthClientOf = oauthClientIdOf,
 }) implements SettingsSyncControl {
+  static const _noSpace = UnexpectedFailure('no Spazio di sincronizzazione');
+
   late final _status = SyncStatusBoard(_clock);
   late final _exchange = SettingsExchange(
     _db,
@@ -63,11 +66,11 @@ class SettingsSync(
   /// Jobs queued or running.
   var _jobs = 0;
 
-  /// Starts listening to the choice of the Account, the poll, the network and the local writes.
+  /// Starts listening to the choice of the space, the poll, the network and the local writes.
   void start() {
     _subs
       // Its first value is the cycle at start.
-      ..add(_settings.watchSettingsSyncAccount().distinct().listen((_) => unawaited(syncNow())))
+      ..add(_settings.watchSyncSpace().distinct().listen((_) => unawaited(syncNow())))
       ..add(_clock.every(settingsPollEvery).listen((_) => unawaited(syncNow())))
       ..add(
         _connectivity.onChanged.listen((online) {
@@ -122,7 +125,7 @@ class SettingsSync(
   Future<Result<void>> pair(String code) async {
     final key = SyncKey.fromCode(code);
     if (key == null) return const Err(PairingCodeFailure());
-    final paired = await _alone(() => _onAccount((backend) => _exchange.pair(backend, key)));
+    final paired = await _alone(() => _onSpace((backend) => _exchange.pair(backend, key)));
     if (paired is Ok) unawaited(syncNow());
     return paired;
   }
@@ -154,32 +157,33 @@ class SettingsSync(
     });
   }
 
-  /// A cycle on the Account di sincronizzazione, if there is one and the network is there; its outcome goes on the
+  /// A cycle on the active space, if there is one and the network is there; its outcome goes on the
   /// board, and is the answer.
   Future<Result<void>> _cycle({bool regenerate = false}) async {
     // A one-off read: `.first` on a Drift watch never completes inside the widget tests' fake async.
-    final accountId = await _settings.settingsSyncAccount();
-    if (accountId == null) return const Err(UnexpectedFailure('no Account di sincronizzazione'));
+    final space = await _settings.syncSpace();
+    if (space == null) return const Err(_noSpace);
     if (!_connectivity.isOnline) return const Err(OfflineFailure());
-    _status.started(accountId);
+    _status.started(space.id);
     Failure? failure;
     try {
-      failure = await _exchange.cycle(_backendFor(accountId), regenerate: regenerate);
+      failure = await _exchange.cycle(_backendFor(space), regenerate: regenerate);
+      if (failure == null) await _settings.setSyncSpaceReached(space);
     } on Object catch (e) {
       failure = UnexpectedFailure(e);
     }
-    if (failure != null) debugPrint('[settings] $accountId: sync failed, $failure');
-    _status.finished(accountId, failure: failure);
+    if (failure != null) debugPrint('[settings] ${space.service.name}: sync failed, $failure');
+    _status.finished(space.id, failure: failure);
     return failure == null ? const Ok(null) : Err(failure);
   }
 
-  /// [job] on the backend of the Account di sincronizzazione, online.
-  Future<Result<void>> _onAccount(Future<Failure?> Function(SettingsBackend) job) async {
+  /// [job] on the backend of the active space, online.
+  Future<Result<void>> _onSpace(Future<Failure?> Function(SettingsBackend) job) async {
     try {
-      final accountId = await _settings.settingsSyncAccount();
-      if (accountId == null) return const Err(UnexpectedFailure('no Account di sincronizzazione'));
+      final space = await _settings.syncSpace();
+      if (space == null) return const Err(_noSpace);
       if (!_connectivity.isOnline) return const Err(OfflineFailure());
-      return switch (await job(_backendFor(accountId))) {
+      return switch (await job(_backendFor(space))) {
         final f? => Err(f),
         null => const Ok(null),
       };

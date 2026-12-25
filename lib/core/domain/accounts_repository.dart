@@ -36,15 +36,11 @@ abstract interface class AccountsRepository() {
     Future<void>? cancel,
   });
 
-  /// Incremental consent for Drive (ADR 0016) on the Gmail Account [accountId], for the Impostazioni di Postino.
-  /// On success the new tokens replace the Account's; otherwise nothing is written: [DriveScopeFailure] if the
-  /// user did not grant Drive, [WrongAccountFailure] if they picked another Google identity. Never makes the
-  /// Account Da ricollegare.
-  Future<Result<void>> grantDriveAccess(String accountId);
-
-  /// Incremental consent to change the Regole of [accountId] (ADR 0010), like [grantDriveAccess]: the permissions the
-  /// Account already has stay, or nothing is written. [RulesScopeFailure] if the user did not grant it,
-  /// [AdminConsentFailure] and [OrganizationPolicyFailure] as [connectMicrosoft].
+  /// Incremental consent for the Regole of the Gmail or Microsoft Account [accountId] (ADR 0010). On success the new
+  /// tokens replace the Account's, with the permissions it already has; otherwise nothing is written:
+  /// [RulesScopeFailure] if the user did not grant it, [WrongAccountFailure] if they picked another identity,
+  /// [AdminConsentFailure] and [OrganizationPolicyFailure] as [connectMicrosoft]. Never makes the Account Da
+  /// ricollegare.
   Future<Result<void>> grantRulesAccess(String accountId);
 
   /// Rimozione dell'Account [accountId] (#174): its sync and IDLE stop, everything of it is deleted here (messages,

@@ -452,22 +452,29 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get syncSection => 'Sync';
 	@override String get syncTitle => 'Sync to…';
 	@override String get syncNone => 'None';
-	@override String get syncBody => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a hidden file in the Google Drive of the Account you choose. The key stays on your devices. Postino asks Google for access to that hidden Drive space, not to your files.';
+	@override String get syncDrive => 'Google Drive';
+	@override String get syncBody => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a hidden file in your Google Drive. Any Google account will do, even one whose mail you do not use in Postino. The key stays on your devices. Postino asks Google only for access to that hidden space, not to your files nor your mail.';
 	@override String get syncChooserTitle => 'Sync settings to';
 	@override String get syncCancel => 'Cancel';
 	@override String get syncBusy => 'Connecting to Drive…';
 	@override String get syncDenied => 'Google did not grant access to the hidden Drive space. Syncing stays as it was.';
-	@override String syncWrongAccount({required Object address}) => 'You picked another Google account. Pick ${address}.';
 	@override String get syncOffline => 'You are offline. Try again when the network is back.';
 	@override String get syncFailed => 'Could not connect Drive. Try again.';
+	@override String get syncDisconnectFailed => 'Could not disconnect the space. Try again.';
+	@override String get syncReconnectTitle => 'Sync space to reconnect';
+	@override String get syncReconnectBody => 'Postino has no access to the hidden Drive space. Reconnect it: until then the changes stay here. Your mail keeps working.';
+	@override String get syncReconnect => 'Reconnect';
+	@override String get syncChangeTitle => 'Change the sync space?';
+	@override String syncChangeMessage({required Object from, required Object to}) => 'This device moves from ${from} to ${to}. Its settings are merged with those it finds in the new space.';
+	@override String get syncChangeNote => 'The other devices stay on the previous space until you move them too. The file in the previous space stays there, encrypted.';
+	@override String get syncChangeConfirm => 'Change space';
 	@override String syncDoneAt({required Object time}) => 'Settings synced at ${time}';
 	@override String syncDoneOn({required Object date}) => 'Settings synced on ${date}';
 	@override String get syncCycleFailed => 'Settings not synced';
-	@override String get syncCycleScope => 'Google no longer grants access to the hidden Drive space: pick the Account again in “Sync to…”.';
 	@override String syncCycleReason({required Object reason}) => 'Reason: ${reason}';
 	@override String get syncPairOther => 'Pair another device';
 	@override String get syncPairOtherSubtitle => 'Shows the code to enter on the new device';
-	@override String get syncPairShowBody => 'On the new device connect this same Account, pick it in “Sync to…”, then scan this QR, or type or paste the code. Whoever has the code can read the synced settings: do not share it.';
+	@override String get syncPairShowBody => 'On the new device open “Sync to…” and connect this same space, with the same account, then scan this QR, or type or paste the code. Whoever has the code can read the synced settings: do not share it.';
 	@override String get syncPairQrLabel => 'QR of the pairing code';
 	@override String get syncPairCodeLabel => 'Pairing code';
 	@override String syncPairClosesIn({required Object time}) => 'Closes in ${time}';
@@ -477,7 +484,7 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get syncPairNoKey => 'Nothing to pair yet: this device\'s settings have not been synced yet.';
 	@override String get syncPairEnter => 'Enter the code';
 	@override String get syncPairEnterTitle => 'Pair this device';
-	@override String get syncPairEnterBody => 'On a device already paired open “Sync to…” › “Pair another device”, then type or paste the code here. Both devices must sync to the same Account.';
+	@override String get syncPairEnterBody => 'On a device already paired open “Sync to…” › “Pair another device”, then type or paste the code here. Both devices must sync to the same space.';
 	@override String get syncPairEnterField => 'Pairing code';
 	@override String get syncPairEnterHelper => 'It starts with P1. Spaces and dashes do not matter.';
 	@override String get syncPairEnterConfirm => 'Pair';
@@ -485,16 +492,16 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get syncPairScan => 'Scan the QR';
 	@override String get syncPairScanBody => 'Point the camera at the QR the paired device shows in “Sync to…” › “Pair another device”.';
 	@override String get syncPairScanPreview => 'Camera viewfinder';
-	@override String get syncPairScanInvalid => 'This QR is not a valid pairing code. Scan the one in “Pair another device”, on a device that syncs to the same Account in “Sync to…”.';
+	@override String get syncPairScanInvalid => 'This QR is not a valid pairing code. Scan the one in “Pair another device”, on a device that syncs to the same space in “Sync to…”.';
 	@override String get syncPairCameraDenied => 'Postino may not use the camera. Allow it in the system settings, or type the code.';
 	@override String get syncPairCameraUnavailable => 'The camera is not available. Type the code.';
 	@override String get syncPairType => 'Type the code';
 	@override String get syncPairBusy => 'Checking the code…';
-	@override String get syncPairInvalid => 'Invalid code. Check you copied all of it, and that both devices sync to the same Account in “Sync to…”.';
+	@override String get syncPairInvalid => 'Invalid code. Check you copied all of it, and that both devices sync to the same space in “Sync to…”.';
 	@override String get syncPairNothing => 'There are no encrypted settings on Drive to pair with yet: this device makes its own key at its first sync.';
 	@override String syncPairFailed({required Object reason}) => 'Pairing failed. Reason: ${reason}';
 	@override String get syncPairNeededTitle => 'This device is not paired';
-	@override String get syncPairNeededBody => 'The settings on Drive are encrypted. Pair it with the code of a device that syncs to this Account: until then the changes stay here.';
+	@override String get syncPairNeededBody => 'The settings on Drive are encrypted. Pair it with the code of a device that syncs to this space: until then the changes stay here.';
 	@override String get syncKeyInvalidTitle => 'Sync key no longer valid';
 	@override String get syncKeyInvalidBody => 'The settings on Drive are encrypted with another key. Pair this device again: the changes made here stay and upload afterwards.';
 	@override String get syncRegenerate => 'Regenerate the key';
@@ -796,6 +803,7 @@ class _Translations$accounts$en extends Translations$accounts$it {
 	@override String get removeMessage => 'The emails downloaded on this device are deleted; on the server they stay as they are.';
 	@override String get removeNote => 'Changes not yet sent to the server are lost.';
 	@override String get removeGmailNote => 'Postino stays among the apps authorized in your Google account: you can remove it in your Google account settings.';
+	@override String get removeSpaceNote => 'Syncing stays on in Google Drive and also keeps, on this device, the permission for this mail. To drop it, pick Google Drive again in “Sync to…”: Postino will ask for the Drive permission only.';
 	@override String get removeSyncedNote => 'The Account and its access are removed from all paired devices.';
 	@override String get removeConfirm => 'Remove';
 	@override String get removeCancel => 'Cancel';
@@ -1314,22 +1322,29 @@ extension on TranslationsEn {
 			'impostazioni.syncSection' => 'Sync',
 			'impostazioni.syncTitle' => 'Sync to…',
 			'impostazioni.syncNone' => 'None',
-			'impostazioni.syncBody' => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a hidden file in the Google Drive of the Account you choose. The key stays on your devices. Postino asks Google for access to that hidden Drive space, not to your files.',
+			'impostazioni.syncDrive' => 'Google Drive',
+			'impostazioni.syncBody' => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a hidden file in your Google Drive. Any Google account will do, even one whose mail you do not use in Postino. The key stays on your devices. Postino asks Google only for access to that hidden space, not to your files nor your mail.',
 			'impostazioni.syncChooserTitle' => 'Sync settings to',
 			'impostazioni.syncCancel' => 'Cancel',
 			'impostazioni.syncBusy' => 'Connecting to Drive…',
 			'impostazioni.syncDenied' => 'Google did not grant access to the hidden Drive space. Syncing stays as it was.',
-			'impostazioni.syncWrongAccount' => ({required Object address}) => 'You picked another Google account. Pick ${address}.',
 			'impostazioni.syncOffline' => 'You are offline. Try again when the network is back.',
 			'impostazioni.syncFailed' => 'Could not connect Drive. Try again.',
+			'impostazioni.syncDisconnectFailed' => 'Could not disconnect the space. Try again.',
+			'impostazioni.syncReconnectTitle' => 'Sync space to reconnect',
+			'impostazioni.syncReconnectBody' => 'Postino has no access to the hidden Drive space. Reconnect it: until then the changes stay here. Your mail keeps working.',
+			'impostazioni.syncReconnect' => 'Reconnect',
+			'impostazioni.syncChangeTitle' => 'Change the sync space?',
+			'impostazioni.syncChangeMessage' => ({required Object from, required Object to}) => 'This device moves from ${from} to ${to}. Its settings are merged with those it finds in the new space.',
+			'impostazioni.syncChangeNote' => 'The other devices stay on the previous space until you move them too. The file in the previous space stays there, encrypted.',
+			'impostazioni.syncChangeConfirm' => 'Change space',
 			'impostazioni.syncDoneAt' => ({required Object time}) => 'Settings synced at ${time}',
 			'impostazioni.syncDoneOn' => ({required Object date}) => 'Settings synced on ${date}',
 			'impostazioni.syncCycleFailed' => 'Settings not synced',
-			'impostazioni.syncCycleScope' => 'Google no longer grants access to the hidden Drive space: pick the Account again in “Sync to…”.',
 			'impostazioni.syncCycleReason' => ({required Object reason}) => 'Reason: ${reason}',
 			'impostazioni.syncPairOther' => 'Pair another device',
 			'impostazioni.syncPairOtherSubtitle' => 'Shows the code to enter on the new device',
-			'impostazioni.syncPairShowBody' => 'On the new device connect this same Account, pick it in “Sync to…”, then scan this QR, or type or paste the code. Whoever has the code can read the synced settings: do not share it.',
+			'impostazioni.syncPairShowBody' => 'On the new device open “Sync to…” and connect this same space, with the same account, then scan this QR, or type or paste the code. Whoever has the code can read the synced settings: do not share it.',
 			'impostazioni.syncPairQrLabel' => 'QR of the pairing code',
 			'impostazioni.syncPairCodeLabel' => 'Pairing code',
 			'impostazioni.syncPairClosesIn' => ({required Object time}) => 'Closes in ${time}',
@@ -1339,7 +1354,7 @@ extension on TranslationsEn {
 			'impostazioni.syncPairNoKey' => 'Nothing to pair yet: this device\'s settings have not been synced yet.',
 			'impostazioni.syncPairEnter' => 'Enter the code',
 			'impostazioni.syncPairEnterTitle' => 'Pair this device',
-			'impostazioni.syncPairEnterBody' => 'On a device already paired open “Sync to…” › “Pair another device”, then type or paste the code here. Both devices must sync to the same Account.',
+			'impostazioni.syncPairEnterBody' => 'On a device already paired open “Sync to…” › “Pair another device”, then type or paste the code here. Both devices must sync to the same space.',
 			'impostazioni.syncPairEnterField' => 'Pairing code',
 			'impostazioni.syncPairEnterHelper' => 'It starts with P1. Spaces and dashes do not matter.',
 			'impostazioni.syncPairEnterConfirm' => 'Pair',
@@ -1347,16 +1362,16 @@ extension on TranslationsEn {
 			'impostazioni.syncPairScan' => 'Scan the QR',
 			'impostazioni.syncPairScanBody' => 'Point the camera at the QR the paired device shows in “Sync to…” › “Pair another device”.',
 			'impostazioni.syncPairScanPreview' => 'Camera viewfinder',
-			'impostazioni.syncPairScanInvalid' => 'This QR is not a valid pairing code. Scan the one in “Pair another device”, on a device that syncs to the same Account in “Sync to…”.',
+			'impostazioni.syncPairScanInvalid' => 'This QR is not a valid pairing code. Scan the one in “Pair another device”, on a device that syncs to the same space in “Sync to…”.',
 			'impostazioni.syncPairCameraDenied' => 'Postino may not use the camera. Allow it in the system settings, or type the code.',
 			'impostazioni.syncPairCameraUnavailable' => 'The camera is not available. Type the code.',
 			'impostazioni.syncPairType' => 'Type the code',
 			'impostazioni.syncPairBusy' => 'Checking the code…',
-			'impostazioni.syncPairInvalid' => 'Invalid code. Check you copied all of it, and that both devices sync to the same Account in “Sync to…”.',
+			'impostazioni.syncPairInvalid' => 'Invalid code. Check you copied all of it, and that both devices sync to the same space in “Sync to…”.',
 			'impostazioni.syncPairNothing' => 'There are no encrypted settings on Drive to pair with yet: this device makes its own key at its first sync.',
 			'impostazioni.syncPairFailed' => ({required Object reason}) => 'Pairing failed. Reason: ${reason}',
 			'impostazioni.syncPairNeededTitle' => 'This device is not paired',
-			'impostazioni.syncPairNeededBody' => 'The settings on Drive are encrypted. Pair it with the code of a device that syncs to this Account: until then the changes stay here.',
+			'impostazioni.syncPairNeededBody' => 'The settings on Drive are encrypted. Pair it with the code of a device that syncs to this space: until then the changes stay here.',
 			'impostazioni.syncKeyInvalidTitle' => 'Sync key no longer valid',
 			'impostazioni.syncKeyInvalidBody' => 'The settings on Drive are encrypted with another key. Pair this device again: the changes made here stay and upload afterwards.',
 			'impostazioni.syncRegenerate' => 'Regenerate the key',
@@ -1563,6 +1578,7 @@ extension on TranslationsEn {
 			'accounts.removeMessage' => 'The emails downloaded on this device are deleted; on the server they stay as they are.',
 			'accounts.removeNote' => 'Changes not yet sent to the server are lost.',
 			'accounts.removeGmailNote' => 'Postino stays among the apps authorized in your Google account: you can remove it in your Google account settings.',
+			'accounts.removeSpaceNote' => 'Syncing stays on in Google Drive and also keeps, on this device, the permission for this mail. To drop it, pick Google Drive again in “Sync to…”: Postino will ask for the Drive permission only.',
 			'accounts.removeSyncedNote' => 'The Account and its access are removed from all paired devices.',
 			'accounts.removeConfirm' => 'Remove',
 			'accounts.removeCancel' => 'Cancel',
@@ -1594,6 +1610,8 @@ extension on TranslationsEn {
 			'posticipa.morningUse' => ({required Object time}) => '${time} · Tomorrow and Monday',
 			'posticipa.evening' => 'Evening',
 			'posticipa.eveningUse' => ({required Object time}) => '${time} · This evening and Tomorrow evening',
+			_ => null,
+		} ?? switch (path) {
 			'posticipa.dismiss' => 'Close',
 			'regole.title' => 'Rules',
 			'regole.page' => ({required Object account, required Object provider}) => '${account} · ${provider}',
@@ -1602,8 +1620,6 @@ extension on TranslationsEn {
 			'regole.empty' => 'No rules yet: create one to start.',
 			'regole.loading' => 'Reading the rules',
 			'regole.webTitle' => ({required Object webmail}) => 'Editable only in ${webmail}',
-			_ => null,
-		} ?? switch (path) {
 			'regole.webHint' => ({required Object webmail}) => 'Editable only in ${webmail}: opens in the browser',
 			'regole.create' => 'New rule',
 			'regole.edit' => 'Edit rule',

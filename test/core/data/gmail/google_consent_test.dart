@@ -152,22 +152,22 @@ void main() {
     expect(opened.queryParameters.containsKey('include_granted_scopes'), isFalse);
   });
 
-  test('the incremental consent asks for drive.appdata on top of the granted scopes, for that address', () async {
+  test('the consent of the space asks for drive.appdata alone and lets the user pick the account (ADR 0026)', () async {
     token = 'token_exchange_drive';
-    final r = await consent().run(loginHint: 'ada@gmail.com', drive: true);
+    final r = await consent().drive();
 
-    expect(r, isA<Ok<OAuthGrant>>());
+    expect((r as Ok<OAuthGrant>).value.address, 'ada@gmail.com');
+    expect(r.value.scopes, isNot(contains('https://mail.google.com/')));
     final q = opened.queryParameters;
-    expect(
-      q['scope']!.split(' '),
-      containsAll(['https://mail.google.com/', 'https://www.googleapis.com/auth/drive.appdata']),
-    );
-    expect(q['include_granted_scopes'], 'true');
-    expect(q['login_hint'], 'ada@gmail.com');
+    expect(q['scope'], 'https://www.googleapis.com/auth/drive.appdata openid email');
+    expect(q.containsKey('include_granted_scopes'), isFalse);
+    expect(q['prompt'], 'select_account consent');
+    expect(q['access_type'], 'offline');
+    expect(q.containsKey('login_hint'), isFalse);
   });
 
   test('a grant without drive.appdata is a DriveScopeFailure', () async {
-    final r = await consent().run(drive: true);
+    final r = await consent().drive();
     expect(r, isA<Err<Object?>>().having((e) => e.failure, 'failure', isA<DriveScopeFailure>()));
   });
 

@@ -9,12 +9,15 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/background_sync.dart';
+import 'package:postino/core/data/device_settings_store.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/sync/sync_owner.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/auto_labels_repository.dart';
+import 'package:postino/core/domain/settings_repository.dart';
+import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/main.dart';
 
 import '../../support/fake_mail_provider.dart';
@@ -41,6 +44,21 @@ void main() {
     expect([for (final n in h.notifications.shown) n.subject], ['Nuovo']);
     expect(await getIt<MailStore>().cursor('a'), isNot(before));
     expect(await SyncOwner().tryClaim(), isTrue);
+  });
+
+  test('updated and never opened, it moves the older sync to its space first (ADR 0026)', () async {
+    await getIt<PostinoDatabase>().deviceSettingsDao.write(legacySyncAccountKey, 'gmail:ada@gmail.com');
+    await runSyncTask();
+    expect(await getIt<SettingsRepository>().syncSpace(), const SyncSpace(SyncService.drive, 'ada@gmail.com'));
+  });
+
+  test('a keychain that keeps the older sync where it is does not stop the mail', () async {
+    await getIt<PostinoDatabase>().deviceSettingsDao.write(legacySyncAccountKey, 'a');
+    h.keychain.failure = Exception('locked');
+    a.deliver(msg('2', subject: 'Nuovo'));
+    await runSyncTask();
+    expect([for (final n in h.notifications.shown) n.subject], ['Nuovo']);
+    expect(await getIt<SettingsRepository>().syncSpace(), isNull);
   });
 
   test('a Da ricollegare Account is skipped', () async {

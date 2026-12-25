@@ -31,6 +31,7 @@ import 'core/data/search_index_backlog.dart';
 import 'core/data/send_failure_relay.dart';
 import 'core/data/settings_sync.dart';
 import 'core/data/sync/periodic_schedule.dart';
+import 'core/data/sync/sync_space_migration.dart';
 import 'core/data/sync_engine.dart';
 import 'core/domain/app_updater.dart';
 import 'core/domain/app_window.dart';
@@ -141,6 +142,14 @@ Future<void> main() async {
   if (_desktop) unawaited(_startDesktop());
 }
 
+/// The sync of the Impostazioni and the mirror of the Accounts, once the sync of an older Postino is moved to its Spazio
+/// di sincronizzazione (ADR 0026): before that a removal already arrived would delete the token to copy.
+Future<void> _startSettingsSync() async {
+  if (!await getIt<SyncSpaceMigration>().run()) return;
+  getIt<SettingsSync>().start();
+  getIt<AccountsSettingsMirror>().start();
+}
+
 /// The bodies stored before the search index get their text while the app runs (#221), from [PostinoApp]: only the
 /// app's isolate builds it, the background ones never. Failing leaves them for the next start.
 Future<void> _indexSearchBacklog() async {
@@ -230,6 +239,7 @@ Future<void> _startDesktop() async {
       quitLabel: t.tray.quit,
       beforeQuit: () async {
         await getIt<SyncEngine>().stop();
+        getIt<SyncSpaceMigration>().stop();
         await getIt<SettingsSync>().stop();
         await getIt<AccountsSettingsMirror>().stop();
         await getIt<PostinoDatabase>().close();
@@ -271,8 +281,7 @@ class _PostinoAppState() extends State<PostinoApp> {
     super.initState();
     getIt<DeviceAttachments>().start();
     getIt<SyncEngine>().start();
-    getIt<SettingsSync>().start();
-    getIt<AccountsSettingsMirror>().start();
+    unawaited(_startSettingsSync());
     getIt<PeriodicSchedule>().start();
     unawaited(_indexSearchBacklog());
     // A new version of Postino (#287): at most once a day, at start and back in foreground.
@@ -287,6 +296,7 @@ class _PostinoAppState() extends State<PostinoApp> {
       onStateChange: (state) => _inFront(state == AppLifecycleState.resumed),
       onResume: () {
         unawaited(getIt<SyncEngine>().syncAll());
+        getIt<SyncSpaceMigration>().retry();
         // The Impostazioni too, without waiting for their poll (#317).
         unawaited(getIt<SettingsSync>().syncNow());
         unawaited(updater.checkDaily());
@@ -382,6 +392,7 @@ class _PostinoAppState() extends State<PostinoApp> {
     if (_relayedFailures case final port?) stopRelayedFailures(port);
     _lifecycle.dispose();
     unawaited(getIt<SyncEngine>().stop());
+    getIt<SyncSpaceMigration>().stop();
     unawaited(getIt<SettingsSync>().stop());
     unawaited(getIt<AccountsSettingsMirror>().stop());
     unawaited(getIt<PeriodicSchedule>().stop());

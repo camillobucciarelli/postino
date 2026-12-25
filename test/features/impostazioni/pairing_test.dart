@@ -29,10 +29,10 @@ final _done = find.byKey(const ValueKey('settings-sync-done'));
 final _entry = find.byKey(const ValueKey('pairing-entry'));
 final _code = find.byKey(const ValueKey('pairing-code'));
 
-/// The file on Drive of a1, sealed with the shared key: another device synced there.
+/// The file in the space, sealed with the shared key: another device synced there.
 late FakeSettingsBackend _file;
 
-/// The Impostazioni, a1 chosen as the Account di sincronizzazione; this device's key is [key], none by default; with
+/// The Impostazioni, the space connected; this device's key is [key], none by default; with
 /// [file] false there is no file on Drive yet.
 Future<Harness> _start(WidgetTester tester, {SyncKey? key, bool file = true}) async {
   tester.view
@@ -56,14 +56,14 @@ Future<Harness> _start(WidgetTester tester, {SyncKey? key, bool file = true}) as
       },
     });
   }
-  getIt.registerSingleton<SettingsBackend>(_file, instanceName: 'a1');
+  getIt.registerSingleton<SettingsBackend>(_file, instanceName: testSpace.id);
   LocaleSettings.setLocaleSync(AppLocale.it);
   await tester.pumpWidget(TranslationProvider(child: const PostinoApp()));
   unawaited(Routefly.navigate(routePaths.posta.path));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('drawer-impostazioni')));
   await tester.pumpAndSettle();
-  await getIt<SettingsRepository>().setSettingsSyncAccount('a1');
+  await getIt<SettingsRepository>().setSyncSpace(testSpace);
   await tester.pumpAndSettle();
   return h;
 }
@@ -105,7 +105,7 @@ void main() {
 
       await _typeCode(tester, SyncKey.random().code);
       expect(find.textContaining('Codice non valido'), findsOneWidget);
-      expect(find.textContaining('stesso Account'), findsWidgets);
+      expect(find.textContaining('stesso spazio'), findsWidgets);
       expect(await _savedKey(h), isNull);
 
       final code = testSyncKey.code;
@@ -176,7 +176,7 @@ void main() {
       h.qrCamera.read(SyncKey.random().code);
       await tester.pumpAndSettle();
       expect(_file.reads, greaterThan(reads));
-      expect(find.descendant(of: scanError, matching: find.textContaining('stesso Account')), findsOne);
+      expect(find.descendant(of: scanError, matching: find.textContaining('stesso spazio')), findsOne);
       expect(await _savedKey(h), isNull);
 
       h.qrCamera.read(testSyncKey.code);

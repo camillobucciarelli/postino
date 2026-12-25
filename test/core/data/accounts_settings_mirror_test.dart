@@ -11,6 +11,7 @@ import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/settings_entry.dart';
+import 'package:postino/core/domain/sync_space.dart';
 
 import '../../support/fake_platform.dart';
 
@@ -39,7 +40,7 @@ void main() {
     db = PostinoDatabase.inMemory();
     keychain = FakeSecureStore();
     settings = DeviceSettingsStore(db);
-    mirror = AccountsSettingsMirror(db, MailStore(db), keychain, settings, AccountsLock(), FakeAttachments());
+    mirror = AccountsSettingsMirror(db, MailStore(db), keychain, AccountsLock(), FakeAttachments());
   });
   tearDown(() async {
     await mirror.stop();
@@ -110,49 +111,6 @@ void main() {
     expect(keychain.values.keys, ['database_key']);
   });
 
-  test('the Account the sync runs on goes once its tombstone is uploaded, then the sync goes off', () async {
-    mirror.start();
-    await db.accountsDao.upsert(_ada);
-    await keychain.write('oauth:${_ada.id}', '{}');
-    await settings.setSettingsSyncAccount(_ada.id);
-    await db.postinoSettingsDao.tombstoneAccount(_ada.id, at: _t);
-    await pumpEventQueue();
-    // Still to upload: its credentials are what uploads it.
-    expect(await accounts(), [_ada]);
-    expect(keychain.values.keys, ['oauth:${_ada.id}']);
-    expect(await settings.settingsSyncAccount(), _ada.id);
-
-    await db.postinoSettingsDao.markClean(await db.postinoSettingsDao.entries());
-    await pumpEventQueue();
-    expect(await accounts(), isEmpty);
-    expect(keychain.values, isEmpty);
-    expect(await settings.settingsSyncAccount(), isNull);
-  });
-
-  test('an uploaded tombstone for the sync Account already gone here turns the sync off', () async {
-    await settings.setSettingsSyncAccount(_ada.id);
-    await db.postinoSettingsDao.applyRemote([
-      SettingsEntry(key: accountSettingsKey(_ada.id), value: null, updatedAt: 1, deviceId: 'z', deleted: true),
-    ]);
-    await mirror.reconcile();
-    expect(await settings.settingsSyncAccount(), isNull);
-  });
-
-  test('a dirty tombstone for the sync Account gone here keeps the sync: the removal here is uploading it', () async {
-    await settings.setSettingsSyncAccount(_ada.id);
-    await db.postinoSettingsDao.tombstoneAccount(_ada.id, at: _t);
-    await mirror.reconcile();
-    expect(await settings.settingsSyncAccount(), _ada.id);
-  });
-
-  test('removing another Account leaves the sync on', () async {
-    await db.accountsDao.upsert(_bob);
-    await settings.setSettingsSyncAccount('gmail:other@gmail.com');
-    await db.postinoSettingsDao.tombstoneAccount(_bob.id, at: _t);
-    await mirror.reconcile();
-    expect(await settings.settingsSyncAccount(), 'gmail:other@gmail.com');
-  });
-
   test('a pass that fails leaves Account and mail; the mirror goes on and the next pass removes them', () async {
     mirror.start();
     await db.accountsDao.upsert(_ada);
@@ -172,51 +130,22 @@ void main() {
     expect(keychain.values, isEmpty);
   });
 
-  test('the held removal of the sync Account goes on when the sync is turned off', () async {
-    mirror.start();
-    await db.accountsDao.upsert(_ada);
-    await settings.setSettingsSyncAccount(_ada.id);
-    await db.postinoSettingsDao.tombstoneAccount(_ada.id, at: _t);
-    await pumpEventQueue();
-    expect(await accounts(), [_ada]);
-
-    await settings.setSettingsSyncAccount(null);
-    await pumpEventQueue();
-    expect(await accounts(), isEmpty);
-  });
-
-  test('the held removal of the sync Account goes on when it turns da ricollegare', () async {
-    mirror.start();
-    await db.accountsDao.upsert(_ada);
-    await settings.setSettingsSyncAccount(_ada.id);
-    await db.postinoSettingsDao.tombstoneAccount(_ada.id, at: _t);
-    await pumpEventQueue();
-    expect(await accounts(), [_ada]);
-
-    // A mail sync met an AuthFailure.
-    await db.accountsDao.setStatus(_ada.id, AccountStatus.daRicollegare);
-    await pumpEventQueue();
-    expect(await accounts(), isEmpty);
-    expect(await settings.settingsSyncAccount(), isNull);
-  });
-
-  test('a sync Account da ricollegare, which cannot upload, goes at once; its tombstone stays to upload', () async {
-    const ada = Account(
-      id: 'gmail:ada@gmail.com',
-      address: 'ada@gmail.com',
-      provider: ProviderKind.gmail,
-      color: 3,
-      position: 2,
-      status: AccountStatus.daRicollegare,
-    );
-    await db.accountsDao.upsert(ada);
-    await settings.setSettingsSyncAccount(ada.id);
-    await db.postinoSettingsDao.tombstoneAccount(ada.id, at: _t);
-    await mirror.reconcile();
-    expect(await accounts(), isEmpty);
-    expect(await settings.settingsSyncAccount(), isNull);
-    expect((await db.postinoSettingsDao.readPrefixWithTombstones('accounts/')).single.dirty, isTrue);
-  });
+  test(
+    'a tombstone still to upload removes the Account at once, not the space on the same address (ADR 0026)',
+    () async {
+      const space = SyncSpace(SyncService.drive, 'ada@gmail.com');
+      await db.accountsDao.upsert(_ada);
+      await settings.setSyncSpace(space);
+      await keychain.write('oauth:${_ada.id}', '{}');
+      await keychain.write('oauth:${space.id}', '{}');
+      await db.postinoSettingsDao.tombstoneAccount(_ada.id, at: _t);
+      await mirror.reconcile();
+      expect(await accounts(), isEmpty);
+      expect(await settings.syncSpace(), space);
+      expect(keychain.values.keys, ['oauth:${space.id}']);
+      expect((await db.postinoSettingsDao.readPrefixWithTombstones('accounts/')).single.dirty, isTrue);
+    },
+  );
 
   group('a pass that fails is tried again by itself, on fake time', () {
     const base = Duration(seconds: 10);
@@ -231,7 +160,6 @@ void main() {
             db,
             MailStore(db),
             keychain,
-            DeviceSettingsStore(db),
             AccountsLock(),
             FakeAttachments(),
             retryAfter: base,

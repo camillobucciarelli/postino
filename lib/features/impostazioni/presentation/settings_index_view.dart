@@ -14,7 +14,7 @@ import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
 import 'remove_account.dart';
 import 'settings_file_section.dart';
-import 'sync_account_section.dart';
+import 'sync_space_section.dart';
 
 /// The site's privacy policy (#323, Apple guideline 5.1.1(i)), in the app's language: Italian or English.
 Uri _privacyPolicy(AppLocale locale) =>
@@ -91,7 +91,7 @@ class _SettingsIndexViewState() extends State<SettingsIndexView> with AccountsSi
               ),
             ],
           ),
-          const SyncAccountSection(),
+          const SyncSpaceSection(),
           const SettingsFileSection(),
           for (final a in accounts.value.value ?? const <Account>[])
             PostinoSettingsSection(

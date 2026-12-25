@@ -9,10 +9,11 @@ import 'oauth_client.dart';
 import 'oauth_failed.dart';
 import 'oauth_tokens.dart';
 
-/// The OAuth tokens of an Account for any API of its Provider (Gmail, Drive, Graph): from the keychain, refreshed
+/// The OAuth tokens of an Account, or of a Spazio di sincronizzazione (ADR 0026), under its id, for any API of its
+/// service (Gmail, Drive, Graph): from the keychain, refreshed
 /// when they expire. Failures are thrown as [OAuthFailed].
 class OAuthAuth(
-  final String _accountId,
+  final String _ownerId,
   final SecureStore _keychain,
   final http.Client _http,
   final Clock _clock, {
@@ -27,7 +28,7 @@ class OAuthAuth(
   final Duration _keychainWithin = const Duration(seconds: 60),
 }) {
   /// The tokens in the keychain, as they are.
-  Future<OAuthTokens?> tokens() => _inTime(OAuthTokens.read(_keychain, _accountId));
+  Future<OAuthTokens?> tokens() => _inTime(OAuthTokens.read(_keychain, _ownerId));
 
   /// [keychainCall], or an [OfflineFailure] that names the keychain in the error log.
   Future<T> _inTime<T>(Future<T> keychainCall) => keychainCall.timeout(
@@ -36,8 +37,8 @@ class OAuthAuth(
   );
 
   /// The tokens last read or refreshed here, kept while their access token is valid (#395): one keychain read per
-  /// hour, not one per request. The Account removed disposes of the object its mail adapter holds, not of Drive's,
-  /// which lives as long as the app: that one may keep a removed Account's token until it expires.
+  /// hour, not one per request. The Account removed disposes of the object its mail adapter holds, not of the
+  /// space's, which lives as long as the app: that one may keep the token of a space left until it expires, unused.
   OAuthTokens? _kept;
 
   /// Counts the changes of [_kept] made outside a read (a refresh, [forget]): a read that saw one reads again (#415).
@@ -153,7 +154,7 @@ class OAuthAuth(
       // Kept only once saved: otherwise the next request reads the keychain again, and finds the Account gone or
       // its newer tokens.
       if ((await tokens())?.refresh == old.refresh) {
-        await _inTime(fresh.write(_keychain, _accountId));
+        await _inTime(fresh.write(_keychain, _ownerId));
         _kept = fresh;
         _changes++;
       }

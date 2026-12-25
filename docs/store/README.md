@@ -24,7 +24,7 @@ Fonte: [Google, testi della scheda](https://support.google.com/googleplay/androi
 |---|---|---|---|
 | Nome dell'app | 30 | 12 | 12 |
 | Descrizione breve | 80 | 77 | 77 |
-| Descrizione completa | 4000 | 3443 | 3258 |
+| Descrizione completa | 4000 | 3507 | 3315 |
 
 ### Requisiti verificati sulle fonti Google (16/11/2026)
 
@@ -68,7 +68,7 @@ Un solo bundle ID, quindi un solo record con le due piattaforme.
 | Nome | 30 | 7 | 7 (sullo Store: «Postino Mail») |
 | Sottotitolo | 30 | 26 | 27 |
 | Testo promozionale | 170 | 170 | 149 |
-| Descrizione | 4000 | 3356 | 3197 |
+| Descrizione | 4000 | 3456 | 3289 |
 | Parole chiave | 100 | 99 | 98 |
 
 ### Affermazioni non verificate

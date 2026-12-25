@@ -16,6 +16,7 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_document.dart';
 import 'package:postino/core/domain/snoozed.dart';
 import 'package:postino/core/domain/swipe_actions.dart';
+import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/core/domain/sync_status.dart';
 
 import '../../support/fake_platform.dart';
@@ -64,8 +65,8 @@ void main() {
     clock = FakeClock(DateTime.utc(2026, 11, 5, 9));
     a = _Device(file, clock);
     b = _Device(file, clock);
-    await a.settings.setSettingsSyncAccount('a1');
-    await b.settings.setSettingsSyncAccount('a1');
+    await a.settings.setSyncSpace(testSpace);
+    await b.settings.setSyncSpace(testSpace);
   });
   tearDown(() async {
     await a.sync.stop();
@@ -201,7 +202,7 @@ void main() {
     await a.sync.syncNow();
     expect(file.entries().keys, ['auto_labels/a1']);
     expect(jsonEncode(file.entries()), isNot(contains('sidebar')));
-    expect(jsonEncode(file.entries()), isNot(contains('settings_sync_account')));
+    expect(jsonEncode(file.entries()), isNot(contains('sync_space')));
   });
 
   test('offline the local edits stay dirty and upload when the network returns', () async {
@@ -228,9 +229,9 @@ void main() {
   });
 
   test(
-    'the last cycle\'s outcome, by sync Account: failed with its reason, then synced at the clock\'s time (#317)',
+    'the last cycle\'s outcome, by space: failed with its reason, then synced at the clock\'s time (#317)',
     () async {
-      Future<SyncStatus?> status() async => (await a.sync.watchStatus().first)['a1'];
+      Future<SyncStatus?> status() async => (await a.sync.watchStatus().first)[testSpace.id];
       expect(await status(), isNull, reason: 'nothing before the first cycle');
 
       const disabled = UnexpectedFailure('Drive: HTTP 403 accessNotConfigured');
@@ -254,21 +255,21 @@ void main() {
   test('a file that cannot be read is a failed cycle too', () async {
     file.file = '{"postinoEncrypted": 1}';
     await a.sync.syncNow();
-    expect((await a.sync.watchStatus().first)['a1']?.failure, isA<UnexpectedFailure>());
+    expect((await a.sync.watchStatus().first)[testSpace.id]?.failure, isA<UnexpectedFailure>());
   });
 
   test('a cycle that throws is a failed cycle, and the next one can go through', () async {
     file.readThrows = StateError('boom');
     await a.sync.syncNow();
     expect(
-      (await a.sync.watchStatus().first)['a1'],
+      (await a.sync.watchStatus().first)[testSpace.id],
       isA<SyncStatus>()
           .having((s) => s.running, 'running', isFalse)
           .having((s) => s.failure, 'failure', isA<UnexpectedFailure>()),
     );
     file.readThrows = null;
     await a.sync.syncNow();
-    expect((await a.sync.watchStatus().first)['a1'], SyncStatus(syncedAt: clock.now()));
+    expect((await a.sync.watchStatus().first)[testSpace.id], SyncStatus(syncedAt: clock.now()));
   });
 
   test('a failed upload keeps the voci dirty for the next cycle', () async {
@@ -298,7 +299,7 @@ void main() {
   test('stop does not wait forever for a cycle that never ends', () async {
     file.readGate = Completer<void>();
     final hung = _Device(file, clock, stopWait: const Duration(milliseconds: 50));
-    await hung.settings.setSettingsSyncAccount('a1');
+    await hung.settings.setSyncSpace(testSpace);
     unawaited(hung.sync.syncNow());
     await pumpEventQueue();
     await hung.sync.stop().timeout(const Duration(seconds: 5));
@@ -321,11 +322,15 @@ void main() {
     });
     file.file = newer;
     await a.sync.syncNow();
-    expect((await a.sync.watchStatus().first)['a1'], SyncStatus(syncedAt: clock.now()), reason: 'nothing to upload');
+    expect(
+      (await a.sync.watchStatus().first)[testSpace.id],
+      SyncStatus(syncedAt: clock.now()),
+      reason: 'nothing to upload',
+    );
     await a.labels.setAutomatic('a2', 'X', automatic: true);
     await a.sync.syncNow();
     expect(
-      (await a.sync.watchStatus().first)['a1']?.failure,
+      (await a.sync.watchStatus().first)[testSpace.id]?.failure,
       isA<UnexpectedFailure>(),
       reason: 'the voce here waits for an update: not a success (#317)',
     );
@@ -336,34 +341,73 @@ void main() {
     expect(await a.dirty(), 1);
   });
 
-  test('without a chosen Account nothing is read or written', () async {
-    await a.settings.setSettingsSyncAccount(null);
+  test(
+    'the space is reached once a cycle goes through, not before, and no longer once disconnected (ADR 0026)',
+    () async {
+      file.readFailure = const SyncNotPairedFailure();
+      await a.sync.syncNow();
+      expect(await a.settings.syncSpaceReached(), isFalse);
+      file.readFailure = null;
+      await a.sync.syncNow();
+      expect(await a.settings.syncSpaceReached(), isTrue);
+      await a.settings.setSyncSpace(null);
+      await a.settings.setSyncSpace(testSpace);
+      expect(await a.settings.syncSpaceReached(), isFalse);
+    },
+  );
+
+  test('moving to another space brings there every voce here, the ones already uploaded too', () async {
+    final other = FakeSettingsBackend();
+    const next = SyncSpace(SyncService.drive, 'other@gmail.com');
+    final sync = SettingsSync(
+      a.db,
+      a.settings,
+      clock,
+      a.connectivity,
+      a.keys,
+      FakeSecureStore(),
+      AccountsLock(),
+      backendFor: (space) => space == next ? other : file,
+    );
+    await a.labels.setAutomatic('a1', 'L1', automatic: true);
+    await sync.syncNow();
+    expect(await a.dirty(), 0);
+    await a.settings.setSyncSpace(next);
+    await sync.syncNow();
+    expect(other.entries().keys, ['auto_labels/a1']);
+  });
+
+  test('without a space nothing is read or written', () async {
+    await a.settings.setSyncSpace(null);
     await a.labels.setAutomatic('a1', 'L1', automatic: true);
     await a.sync.syncNow();
     expect((file.reads, file.writes), (0, 0));
   });
 
-  test('started, it syncs at once, after the local writes pause, on the poll and when the Account is chosen', () async {
-    await a.settings.setSettingsSyncAccount(null);
-    a.sync.start();
-    await pumpEventQueue();
-    expect(file.reads, 0);
+  test(
+    'started, it syncs at once, after the local writes pause, on the poll and when the space is connected',
+    () async {
+      await a.settings.setSyncSpace(null);
+      a.sync.start();
+      await pumpEventQueue();
+      expect(file.reads, 0);
 
-    await a.settings.setSettingsSyncAccount('a1');
-    await _settled();
-    expect(file.reads, 1);
+      await a.settings.setSyncSpace(testSpace);
+      await _settled();
+      expect(file.reads, 1);
 
-    await a.labels.setAutomatic('a1', 'L1', automatic: true);
-    await pumpEventQueue();
-    expect(file.writes, 0);
-    clock.advance(settingsDebounce);
-    await _settled();
-    expect(file.writes, 1);
+      await a.labels.setAutomatic('a1', 'L1', automatic: true);
+      await pumpEventQueue();
+      expect(file.writes, 0);
+      clock.advance(settingsDebounce);
+      await _settled();
+      expect(file.writes, 1);
 
-    await b.labels.setAutomatic('a2', 'X', automatic: true);
-    await b.sync.syncNow();
-    clock.advance(settingsPollEvery);
-    await _settled();
-    expect((await a.labels.watch('a2').first).keys, ['X']);
-  });
+      await b.labels.setAutomatic('a2', 'X', automatic: true);
+      await b.sync.syncNow();
+      clock.advance(settingsPollEvery);
+      await _settled();
+      expect((await a.labels.watch('a2').first).keys, ['X']);
+    },
+  );
 }

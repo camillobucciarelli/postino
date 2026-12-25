@@ -7,7 +7,7 @@ abstract interface class SettingsSyncControl() {
   /// Interfaccia: nessuno stato da costruire.
   this;
 
-  /// The last cycle's outcome by Account di sincronizzazione (#317): now, then at every change. In memory only. A
+  /// The last cycle's outcome by `SyncSpace.id` (#317, ADR 0026): now, then at every change. In memory only. A
   /// device to pair fails with [SyncNotPairedFailure] or [SyncKeyInvalidFailure].
   Stream<Map<String, SyncStatus>> watchStatus();
 

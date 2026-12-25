@@ -43,7 +43,7 @@ WRITE AT YOUR OWN PACE
 Reply, reply all and forward, with the original message quoted. Drafts are saved on the provider, so you find them in another client too. After you tap Send you have a moment to undo; if you are offline, the message waits in a queue and goes out by itself when the network returns.
 
 SETTINGS ON ALL YOUR DEVICES
-If you turn it on, Postino keeps your connected accounts, colors, swipe actions and automatic labels in sync across your devices, in an encrypted file in the space reserved for the app in your own Google Drive. The key stays on your devices: a new device is paired by scanning a QR code or typing a code. Never your mail.
+If you turn it on, Postino keeps your connected accounts, colors, swipe actions and automatic labels in sync across your devices, in an encrypted file in the space reserved for the app in your own Google Drive: any Google account works, even without Gmail in Postino. The key stays on your devices: a new device is paired by scanning a QR code or typing a code. Never your mail.
 
 IF SOMETHING GOES WRONG
 "Report a problem" prepares an email with the error log: you read it and decide whether to send it. Postino never sends anything by itself.

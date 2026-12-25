@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/domain/notification_action.dart';
 import 'package:postino/core/domain/settings_repository.dart';
+import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
@@ -70,13 +71,19 @@ class _FakeSettings([var double? saved]) implements SettingsRepository {
   Future<void> setNotificationsAsked() async {}
 
   @override
-  Future<String?> settingsSyncAccount() async => null;
+  Future<SyncSpace?> syncSpace() async => null;
 
   @override
-  Stream<String?> watchSettingsSyncAccount() => Stream.value(null);
+  Stream<SyncSpace?> watchSyncSpace() => Stream.value(null);
 
   @override
-  Future<void> setSettingsSyncAccount(String? accountId) async {}
+  Future<void> setSyncSpace(SyncSpace? space) async {}
+
+  @override
+  Future<bool> syncSpaceReached() async => false;
+
+  @override
+  Future<void> setSyncSpaceReached(SyncSpace space) async {}
 
   @override
   Future<NotificationActions> notificationActions() async => notificationActionsDefault;

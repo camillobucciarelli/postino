@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/device_settings_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/domain/notification_action.dart';
+import 'package:postino/core/domain/sync_space.dart';
 
 void main() {
   late PostinoDatabase db;
@@ -47,16 +48,39 @@ void main() {
     expect(await store.notificationsAsked(), isTrue);
   });
 
-  test('the Account of the sync is followed, and null turns the sync off (#124)', () async {
-    final seen = <String?>[];
-    final sub = store.watchSettingsSyncAccount().listen(seen.add);
-    addTearDown(sub.cancel);
-    await pumpEventQueue();
-    await store.setSettingsSyncAccount('a1');
-    await pumpEventQueue();
-    await store.setSettingsSyncAccount(null);
-    await pumpEventQueue();
-    expect(seen, [null, 'a1', null]);
+  group('the Spazio di sincronizzazione (ADR 0026)', () {
+    const ada = SyncSpace(SyncService.drive, 'ada@gmail.com');
+    const bob = SyncSpace(SyncService.drive, 'bob@gmail.com');
+
+    test('is followed, and null turns the sync off', () async {
+      final seen = <SyncSpace?>[];
+      final sub = store.watchSyncSpace().listen(seen.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      await store.setSyncSpace(ada);
+      await pumpEventQueue();
+      await store.setSyncSpace(null);
+      await pumpEventQueue();
+      expect(seen, [null, ada, null]);
+    });
+
+    test('a choice takes the place of the Account an older Postino synced on', () async {
+      await db.deviceSettingsDao.write(legacySyncAccountKey, 'gmail:ada@gmail.com');
+      await store.setSyncSpace(null);
+      expect(await db.deviceSettingsDao.read(legacySyncAccountKey), isNull);
+    });
+
+    test('reached is of the active space only: not of one left meanwhile, nor after a change', () async {
+      await store.setSyncSpace(ada);
+      await store.setSyncSpaceReached(bob);
+      expect(await store.syncSpaceReached(), isFalse);
+      await store.setSyncSpaceReached(ada);
+      expect(await store.syncSpaceReached(), isTrue);
+      await store.setSyncSpace(ada);
+      expect(await store.syncSpaceReached(), isTrue, reason: 'connected again');
+      await store.setSyncSpace(bob);
+      expect(await store.syncSpaceReached(), isFalse);
+    });
   });
 
   test('the Azioni delle notifiche are Archivia and Segna come letto until chosen; «Nessuna» is kept (#211)', () async {

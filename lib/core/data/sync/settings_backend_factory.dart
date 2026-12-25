@@ -1,23 +1,25 @@
 import 'package:get_it/get_it.dart';
 
 import '../../domain/settings_backend.dart';
+import '../../domain/sync_space.dart';
 import '../gmail/drive_http.dart';
 import '../gmail/drive_settings_backend.dart';
 import 'file_settings_backend.dart';
 
-/// Where the Account [accountId] keeps the Impostazioni di Postino, created on first use; tests register fakes
-/// by Account id beforehand. The one place that picks the concrete backend (ADR 0016).
-SettingsBackend settingsBackendFor(String accountId) {
+/// Where [space] keeps the Impostazioni di Postino, created on first use; tests register fakes by [SyncSpace.id]
+/// beforehand. The one place that picks the concrete backend (ADR 0016, 0026).
+SettingsBackend settingsBackendFor(SyncSpace space) {
   final g = GetIt.I;
-  if (!g.isRegistered<SettingsBackend>(instanceName: accountId)) {
-    // ponytail: Drive is the only backend of an Account; other Providers branch here.
+  if (!g.isRegistered<SettingsBackend>(instanceName: space.id)) {
     g.registerLazySingleton<SettingsBackend>(
-      () => DriveSettingsBackend(DriveHttp(accountId, g(), g(), g())),
-      instanceName: accountId,
+      () => switch (space.service) {
+        SyncService.drive => DriveSettingsBackend(DriveHttp(space.id, g(), g(), g())),
+      },
+      instanceName: space.id,
     );
   }
-  return g<SettingsBackend>(instanceName: accountId);
+  return g<SettingsBackend>(instanceName: space.id);
 }
 
-/// The file the user exports to and imports from (#143): on no Account, asked for at each use.
+/// The file the user exports to and imports from (#143): in no space, asked for at each use.
 SettingsBackend settingsFileBackend() => FileSettingsBackend(GetIt.I(), GetIt.I(), GetIt.I());

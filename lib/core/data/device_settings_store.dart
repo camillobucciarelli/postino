@@ -6,7 +6,11 @@ import 'package:injectable/injectable.dart';
 import '../domain/notification_action.dart';
 import '../domain/notification_labels.dart';
 import '../domain/settings_repository.dart';
+import '../domain/sync_space.dart';
 import 'postino_database.dart';
+
+/// Where a Postino before ADR 0026 kept the id of the Account the sync ran on: read only by `SyncSpaceMigration`.
+const legacySyncAccountKey = 'settings_sync_account';
 
 @LazySingleton(as: SettingsRepository)
 class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsRepository {
@@ -16,7 +20,8 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
   static const _launchAtLogin = 'launch_at_login';
   static const _immediateNotifications = 'immediate_notifications';
   static const _notificationsAsked = 'notifications_asked';
-  static const _settingsSyncAccount = 'settings_sync_account';
+  static const _syncSpace = 'sync_space';
+  static const _syncSpaceReached = 'sync_space_reached';
   static const _firstAction = 'notification_action_first';
   static const _secondAction = 'notification_action_second';
   static const _deletesCopiedCode = 'deletes_copied_code';
@@ -70,14 +75,30 @@ class DeviceSettingsStore(final PostinoDatabase _db) implements SettingsReposito
   Future<void> setNotificationsAsked() => _db.deviceSettingsDao.write(_notificationsAsked, 'true');
 
   @override
-  Future<String?> settingsSyncAccount() => _db.deviceSettingsDao.read(_settingsSyncAccount);
+  Future<SyncSpace?> syncSpace() async => SyncSpace.parse(await _db.deviceSettingsDao.read(_syncSpace));
 
   @override
-  Stream<String?> watchSettingsSyncAccount() => _db.deviceSettingsDao.watch(_settingsSyncAccount);
+  Stream<SyncSpace?> watchSyncSpace() => _db.deviceSettingsDao.watch(_syncSpace).map(SyncSpace.parse);
 
   @override
-  Future<void> setSettingsSyncAccount(String? accountId) =>
-      _db.deviceSettingsDao.write(_settingsSyncAccount, accountId);
+  Future<void> setSyncSpace(SyncSpace? space) => _db.transaction(() async {
+    await _db.deviceSettingsDao.write(_syncSpace, space?.id);
+    if (space == null) await _db.deviceSettingsDao.write(_syncSpaceReached, null);
+    // Any choice made here, the migration's too, takes the place of the Account of an older Postino.
+    await _db.deviceSettingsDao.write(legacySyncAccountKey, null);
+  });
+
+  @override
+  Future<bool> syncSpaceReached() async {
+    final space = await syncSpace();
+    return space != null && await _db.deviceSettingsDao.read(_syncSpaceReached) == space.id;
+  }
+
+  @override
+  Future<void> setSyncSpaceReached(SyncSpace space) => _db.transaction(() async {
+    if (await syncSpace() != space || await syncSpaceReached()) return;
+    await _db.deviceSettingsDao.write(_syncSpaceReached, space.id);
+  });
 
   @override
   Future<NotificationActions> notificationActions() async => (

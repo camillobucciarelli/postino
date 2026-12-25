@@ -14,6 +14,7 @@ import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/accounts_repository.dart';
 import 'package:postino/core/domain/platform_services.dart';
 import 'package:postino/core/domain/settings_repository.dart';
+import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/main.dart';
 
 import '../../support/fake_platform.dart';
@@ -36,10 +37,10 @@ class _Device(final FakeSettingsBackend backend, final FakeClock clock) {
     backendFor: (_) => backend,
   );
   final lock = AccountsLock();
-  late final mirror = AccountsSettingsMirror(db, MailStore(db), keychain, settings, lock, FakeAttachments());
+  late final mirror = AccountsSettingsMirror(db, MailStore(db), keychain, lock, FakeAttachments());
 
   Future<void> start() async {
-    await settings.setSettingsSyncAccount('a1');
+    await settings.setSyncSpace(testSpace);
     mirror.start();
   }
 
@@ -158,29 +159,6 @@ void main() {
       },
     );
 
-    test('removing the sync Account reaches the other device before its credentials go', () async {
-      await a.settings.setSettingsSyncAccount('gmail:ada@gmail.com');
-      await a.put(_account('ada'));
-      await a.keychain.write('oauth:gmail:ada@gmail.com', '{}');
-      await a.syncNow();
-      await b.syncNow();
-      expect(await b.accounts(), hasLength(1));
-      // Connected on A: a sync Account da ricollegare could not upload, and would go at once.
-      await a.db.accountsDao.setStatus('gmail:ada@gmail.com', AccountStatus.attivo);
-
-      tick();
-      await a.db.postinoSettingsDao.tombstoneAccount('gmail:ada@gmail.com', at: clock.now());
-      await pumpEventQueue();
-      await a.syncNow();
-      await b.syncNow();
-
-      expect(file.entries()['accounts/gmail:ada@gmail.com'], containsPair('deleted', true));
-      expect(await b.accounts(), isEmpty);
-      expect(await a.accounts(), isEmpty);
-      expect(a.keychain.values, isEmpty);
-      expect(await a.settings.settingsSyncAccount(), isNull);
-    });
-
     test('voci from a newer Postino under a prefix unknown here stay in the file', () async {
       file.file = sealedWith({
         'schemaVersion': 3,
@@ -200,7 +178,7 @@ void main() {
     Future<SettingsSync> syncedWith(Harness h, FakeSettingsBackend file) async {
       final db = getIt<PostinoDatabase>();
       final settings = DeviceSettingsStore(db);
-      await settings.setSettingsSyncAccount('gmail:ada@gmail.com');
+      await settings.setSyncSpace(testSpace);
       return SettingsSync(
         db,
         settings,
@@ -302,32 +280,37 @@ void main() {
     );
   });
 
-  test('«Rimuovi» of the sync Account uploads its tombstone before the sync goes off', () async {
-    final file = FakeSettingsBackend();
-    final h = await Harness.create();
-    await getIt.unregister<SettingsSync>();
-    getIt.registerLazySingleton<SettingsSync>(
-      () => SettingsSync(
-        getIt<PostinoDatabase>(),
-        getIt<SettingsRepository>(),
-        h.clock,
-        h.connectivity,
-        keysWith(testSyncKey),
-        getIt<SecureStore>(),
-        getIt<AccountsLock>(),
-        backendFor: (_) => file,
-      ),
-    );
-    h.providerFor('gmail:ada@gmail.com');
-    await getIt<AccountsRepository>().connectGmail();
-    await getIt<SettingsRepository>().setSettingsSyncAccount('gmail:ada@gmail.com');
-    await getIt<SettingsSync>().syncNow();
-    expect(file.entries()['accounts/gmail:ada@gmail.com'], containsPair('deleted', false));
+  test(
+    '«Rimuovi» of the Account on the address of the space uploads its tombstone, and the sync stays on (ADR 0026)',
+    () async {
+      final file = FakeSettingsBackend();
+      const space = SyncSpace(SyncService.drive, 'ada@gmail.com');
+      final h = await Harness.create();
+      await getIt.unregister<SettingsSync>();
+      getIt.registerLazySingleton<SettingsSync>(
+        () => SettingsSync(
+          getIt<PostinoDatabase>(),
+          getIt<SettingsRepository>(),
+          h.clock,
+          h.connectivity,
+          keysWith(testSyncKey),
+          getIt<SecureStore>(),
+          getIt<AccountsLock>(),
+          backendFor: (_) => file,
+        ),
+      );
+      h.providerFor('gmail:ada@gmail.com');
+      await getIt<AccountsRepository>().connectGmail();
+      await getIt<SettingsRepository>().setSyncSpace(space);
+      await getIt<SettingsSync>().syncNow();
+      expect(file.entries()['accounts/gmail:ada@gmail.com'], containsPair('deleted', false));
 
-    h.clock.advance(const Duration(minutes: 1));
-    await getIt<AccountsRepository>().remove('gmail:ada@gmail.com');
+      h.clock.advance(const Duration(minutes: 1));
+      await getIt<AccountsRepository>().remove('gmail:ada@gmail.com');
+      await getIt<SettingsSync>().syncNow();
 
-    expect(file.entries()['accounts/gmail:ada@gmail.com'], containsPair('deleted', true));
-    expect(await getIt<SettingsRepository>().settingsSyncAccount(), isNull);
-  });
+      expect(file.entries()['accounts/gmail:ada@gmail.com'], containsPair('deleted', true));
+      expect(await getIt<SettingsRepository>().syncSpace(), space);
+    },
+  );
 }

@@ -105,14 +105,17 @@ class GraphFolders(final GraphHttp _graph) {
   /// The Etichetta id of the messages in folder [folderId]: the system one, else the folder id.
   Future<String> labelOf(String folderId) async => (await _systemIds())[folderId] ?? folderId;
 
+  /// The system Etichetta by folder id.
+  Future<Map<String, String>> systemLabels() => _systemIds();
+
   Future<Map<String, String>> _systemIds() async {
     if (_system case final known?) return known;
-    final ids = await Future.wait(_wellKnown.keys.map(_idOf));
+    final ids = await Future.wait(_wellKnown.keys.map(idOf));
     return _system = {for (final (i, label) in _wellKnown.values.indexed) ?ids[i]: label};
   }
 
   /// The Graph id of the well-known folder [name]; null when the mailbox has none (Graph's 404).
-  Future<String?> _idOf(String name) async {
+  Future<String?> idOf(String name) async {
     try {
       return (await _graph.get('mailFolders/$name', query: {r'$select': 'id'}))['id'] as String;
     } on OAuthFailed catch (e) {

@@ -7,6 +7,7 @@ import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'rule_form_errors.dart';
 import 'rule_label_dialog.dart';
+import 'rule_provider.dart';
 import 'rule_traits_text.dart';
 
 /// «Allora»: the Azioni of a Regola. «Elimina» switches the others off.
@@ -22,6 +23,8 @@ class const RuleActionsSection({
   Widget build(BuildContext context) {
     final t = context.t.regole;
     final c = choices;
+    // There an Etichetta moves the message too, so one of the two is enough (#445).
+    final folders = rulesOfOutlook(account.provider);
     ValueChanged<bool>? unlessDeleted(RuleContent Function(bool) change) =>
         c.delete ? null : (v) => onChanged(change(v));
     return PostinoSettingsSection(
@@ -34,7 +37,7 @@ class const RuleActionsSection({
             final id? => ruleLabelName(context.t, id, labels),
             null => t.noLabel,
           },
-          onTap: c.delete
+          onTap: c.delete || (folders && c.archive)
               ? null
               : () async {
                   final choice = await chooseRuleLabel(context, account.id, c.labelId);
@@ -44,12 +47,14 @@ class const RuleActionsSection({
         PostinoSwitchRow(
           key: const ValueKey('rule-archive'),
           title: t.archive,
+          description: folders ? t.folderOutlook : null,
           value: c.archive,
-          onChanged: unlessDeleted((v) => c.copyWith(archive: v)),
+          onChanged: folders && c.labelId != null ? null : unlessDeleted((v) => c.copyWith(archive: v)),
         ),
         PostinoSwitchRow(
           key: const ValueKey('rule-star'),
           title: t.star,
+          description: folders ? t.starOutlook : null,
           value: c.star,
           onChanged: unlessDeleted((v) => c.copyWith(star: v)),
         ),

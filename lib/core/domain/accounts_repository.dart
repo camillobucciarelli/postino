@@ -36,10 +36,11 @@ abstract interface class AccountsRepository() {
     Future<void>? cancel,
   });
 
-  /// Incremental consent to change the Regole of the Gmail Account [accountId] (ADR 0010). On success the new tokens
-  /// replace the Account's, with the permissions it already has; otherwise nothing is written: [RulesScopeFailure] if
-  /// the user did not grant it, [WrongAccountFailure] if they picked another Google identity. Never makes the Account
-  /// Da ricollegare.
+  /// Incremental consent for the Regole of the Gmail or Microsoft Account [accountId] (ADR 0010). On success the new
+  /// tokens replace the Account's, with the permissions it already has; otherwise nothing is written:
+  /// [RulesScopeFailure] if the user did not grant it, [WrongAccountFailure] if they picked another identity,
+  /// [AdminConsentFailure] and [OrganizationPolicyFailure] as [connectMicrosoft]. Never makes the Account Da
+  /// ricollegare.
   Future<Result<void>> grantRulesAccess(String accountId);
 
   /// Rimozione dell'Account [accountId] (#174): its sync and IDLE stop, everything of it is deleted here (messages,

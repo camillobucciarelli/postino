@@ -6,6 +6,12 @@ import '../../../i18n/strings.g.dart';
 /// Under the form of a Regola (#444): what is running or went wrong, and the buttons. While [busy] only «Annulla» works.
 class const RuleFormFooter({
   super.key,
+
+  /// What the Regola becomes on the Provider.
+  required final String note,
+
+  /// Another Regola may keep this one from acting; null if none does.
+  required final ({String title, String message})? warning,
   required final String? busy,
   required final ({String title, String message})? error,
 
@@ -25,8 +31,16 @@ class const RuleFormFooter({
         spacing: PostinoSpacing.s4,
         children: [
           PostinoSelectable(
-            child: Text(t.note, style: PostinoText.preview.copyWith(color: context.pc.inkMuted)),
+            child: Text(note, style: PostinoText.preview.copyWith(color: context.pc.inkMuted)),
           ),
+          if (warning case final w?)
+            PostinoBanner(
+              key: const ValueKey('rule-stops'),
+              tone: PostinoBannerTone.warning,
+              title: w.title,
+              message: w.message,
+              spaced: false,
+            ),
           if (busy case final busy?)
             PostinoBanner(
               key: const ValueKey('rule-busy'),

@@ -1805,11 +1805,11 @@ class Translations$regole$it {
 	/// it: 'Lettura delle Regole'
 	String get loading => 'Lettura delle Regole';
 
-	/// it: 'Modificabili solo in Gmail'
-	String get webTitle => 'Modificabili solo in Gmail';
+	/// it: 'Modificabili solo in $webmail'
+	String webTitle({required Object webmail}) => 'Modificabili solo in ${webmail}';
 
-	/// it: 'Modificabile solo in Gmail: si apre nel browser'
-	String get webHint => 'Modificabile solo in Gmail: si apre nel browser';
+	/// it: 'Modificabile solo in $webmail: si apre nel browser'
+	String webHint({required Object webmail}) => 'Modificabile solo in ${webmail}: si apre nel browser';
 
 	/// it: 'Nuova Regola'
 	String get create => 'Nuova Regola';
@@ -1820,11 +1820,11 @@ class Translations$regole$it {
 	/// it: 'Sei offline'
 	String get offlineTitle => 'Sei offline';
 
-	/// it: 'Vedi l'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.'
-	String get offlineBody => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.';
+	/// it: 'Vedi l'ultimo elenco. Per modificare le Regole serve la rete; su $webmail continuano a funzionare.'
+	String offlineBody({required Object webmail}) => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su ${webmail} continuano a funzionare.';
 
-	/// it: 'Per leggere e modificare le Regole serve la rete; su Gmail continuano a funzionare.'
-	String get offlineEmptyBody => 'Per leggere e modificare le Regole serve la rete; su Gmail continuano a funzionare.';
+	/// it: 'Per leggere e modificare le Regole serve la rete; su $webmail continuano a funzionare.'
+	String offlineEmptyBody({required Object webmail}) => 'Per leggere e modificare le Regole serve la rete; su ${webmail} continuano a funzionare.';
 
 	/// it: 'Elenco non aggiornato'
 	String get loadFailedTitle => 'Elenco non aggiornato';
@@ -1958,26 +1958,26 @@ class Translations$regole$it {
 	/// it: 'Regola non eliminata'
 	String get deleteFailedTitle => 'Regola non eliminata';
 
-	/// it: 'Google non ha dato il permesso di modificare i filtri. Riprova e consenti l'accesso.'
-	String get failedDenied => 'Google non ha dato il permesso di modificare i filtri. Riprova e consenti l\'accesso.';
+	/// it: '$company non ha dato il permesso di modificare le Regole di $webmail. Riprova e consenti l'accesso.'
+	String failedDenied({required Object company, required Object webmail}) => '${company} non ha dato il permesso di modificare le Regole di ${webmail}. Riprova e consenti l\'accesso.';
 
-	/// it: 'Il consenso di Google non è stato completato.'
-	String get failedCancelled => 'Il consenso di Google non è stato completato.';
+	/// it: 'Il consenso di $company non è stato completato.'
+	String failedCancelled({required Object company}) => 'Il consenso di ${company} non è stato completato.';
 
-	/// it: 'Hai scelto un altro account Google: serve $address.'
-	String failedWrongAccount({required Object address}) => 'Hai scelto un altro account Google: serve ${address}.';
+	/// it: 'Hai scelto un altro account $company: serve $address.'
+	String failedWrongAccount({required Object company, required Object address}) => 'Hai scelto un altro account ${company}: serve ${address}.';
 
 	/// it: 'Serve la rete. Controlla la connessione e riprova.'
 	String get failedOffline => 'Serve la rete. Controlla la connessione e riprova.';
 
-	/// it: 'Gmail non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l'elenco.'
-	String get failedUnsure => 'Gmail non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l\'elenco.';
+	/// it: '$webmail non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l'elenco.'
+	String failedUnsure({required Object webmail}) => '${webmail} non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l\'elenco.';
 
-	/// it: 'Gmail non accetta più l'accesso: ricollega l'Account.'
-	String get failedAuth => 'Gmail non accetta più l\'accesso: ricollega l\'Account.';
+	/// it: '$webmail non accetta più l'accesso: ricollega l'Account.'
+	String failedAuth({required Object webmail}) => '${webmail} non accetta più l\'accesso: ricollega l\'Account.';
 
-	/// it: 'Gmail non ha accettato la richiesta. Motivo: $reason'
-	String failedOther({required Object reason}) => 'Gmail non ha accettato la richiesta. Motivo: ${reason}';
+	/// it: '$webmail non ha accettato la richiesta. Motivo: $reason'
+	String failedOther({required Object webmail, required Object reason}) => '${webmail} non ha accettato la richiesta. Motivo: ${reason}';
 
 	/// it: 'Scartare le modifiche?'
 	String get discardTitle => 'Scartare le modifiche?';
@@ -2017,6 +2017,45 @@ class Translations$regole$it {
 
 	/// it: 'Solo i nuovi'
 	String get applyOnlyNew => 'Solo i nuovi';
+
+	/// it: 'Sono regole di Outlook: funzionano anche a dispositivi spenti e la webmail vede lo stesso.'
+	String get introOutlook => 'Sono regole di Outlook: funzionano anche a dispositivi spenti e la webmail vede lo stesso.';
+
+	/// it: 'Serve un permesso di Microsoft'
+	String get consentTitle => 'Serve un permesso di Microsoft';
+
+	/// it: 'Outlook chiede un permesso anche per leggere le Regole. «Consenti» apre il browser: Postino usa il permesso solo per le Regole.'
+	String get consentBody => 'Outlook chiede un permesso anche per leggere le Regole. «Consenti» apre il browser: Postino usa il permesso solo per le Regole.';
+
+	/// it: 'Consenti'
+	String get consentAction => 'Consenti';
+
+	/// it: 'Disattivata'
+	String get disabled => 'Disattivata';
+
+	/// it: 'Diventa una regola di Outlook: funziona anche a dispositivi spenti.'
+	String get noteOutlook => 'Diventa una regola di Outlook: funziona anche a dispositivi spenti.';
+
+	/// it: 'La mette Postino quando sincronizza. Fino ad allora su Outlook vedi la categoria «Postino: Stella».'
+	String get starOutlook => 'La mette Postino quando sincronizza. Fino ad allora su Outlook vedi la categoria «Postino: Stella».';
+
+	/// it: 'Su Outlook l'Etichetta è una cartella e sposta già il messaggio: scegli o l'Etichetta o «Archivia».'
+	String get folderOutlook => 'Su Outlook l\'Etichetta è una cartella e sposta già il messaggio: scegli o l\'Etichetta o «Archivia».';
+
+	/// it: 'Una regola precedente interrompe le altre'
+	String get stopsTitle => 'Una regola precedente interrompe le altre';
+
+	/// it: 'In Outlook una regola attiva ferma quelle che vengono dopo: questa potrebbe non agire sugli stessi messaggi.'
+	String get stopsBody => 'In Outlook una regola attiva ferma quelle che vengono dopo: questa potrebbe non agire sugli stessi messaggi.';
+
+	/// it: 'Qualcuno ha cambiato o eliminato questa Regola in $webmail. Torna all'elenco e riaprila.'
+	String failedGone({required Object webmail}) => 'Qualcuno ha cambiato o eliminato questa Regola in ${webmail}. Torna all\'elenco e riaprila.';
+
+	/// it: 'Manca il permesso di Microsoft per le Regole. Torna all'elenco e scegli «Consenti».'
+	String get failedScopeOutlook => 'Manca il permesso di Microsoft per le Regole. Torna all\'elenco e scegli «Consenti».';
+
+	/// it: 'La tua organizzazione richiede l'approvazione di un amministratore per le Regole. Chiedi all'amministratore di approvare Postino, poi riprova.'
+	String get failedAdmin => 'La tua organizzazione richiede l\'approvazione di un amministratore per le Regole. Chiedi all\'amministratore di approvare Postino, poi riprova.';
 
 	late final Translations$regole$trait$it trait = Translations$regole$trait$it.internal(_root);
 }
@@ -2313,6 +2352,9 @@ class Translations$regole$trait$it {
 
 	/// it: 'altra Azione'
 	String get otherAction => 'altra Azione';
+
+	/// it: 'ogni messaggio'
+	String get everyMessage => 'ogni messaggio';
 }
 
 /// The flat map containing all translations for locale <it>.
@@ -2844,13 +2886,13 @@ extension on Translations {
 			'regole.listTitle' => ({required Object account}) => 'Regole di ${account}',
 			'regole.empty' => 'Nessuna Regola: creane una per iniziare.',
 			'regole.loading' => 'Lettura delle Regole',
-			'regole.webTitle' => 'Modificabili solo in Gmail',
-			'regole.webHint' => 'Modificabile solo in Gmail: si apre nel browser',
+			'regole.webTitle' => ({required Object webmail}) => 'Modificabili solo in ${webmail}',
+			'regole.webHint' => ({required Object webmail}) => 'Modificabile solo in ${webmail}: si apre nel browser',
 			'regole.create' => 'Nuova Regola',
 			'regole.edit' => 'Modifica Regola',
 			'regole.offlineTitle' => 'Sei offline',
-			'regole.offlineBody' => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.',
-			'regole.offlineEmptyBody' => 'Per leggere e modificare le Regole serve la rete; su Gmail continuano a funzionare.',
+			'regole.offlineBody' => ({required Object webmail}) => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su ${webmail} continuano a funzionare.',
+			'regole.offlineEmptyBody' => ({required Object webmail}) => 'Per leggere e modificare le Regole serve la rete; su ${webmail} continuano a funzionare.',
 			'regole.loadFailedTitle' => 'Elenco non aggiornato',
 			'regole.loadFailedBody' => ({required Object reason}) => 'Vedi l\'ultimo elenco, in sola lettura. ${reason}',
 			'regole.retry' => 'Riprova',
@@ -2895,13 +2937,13 @@ extension on Translations {
 			'regole.errorDuplicate' => 'C\'è già una Regola uguale.',
 			'regole.failedTitle' => 'Regola non salvata',
 			'regole.deleteFailedTitle' => 'Regola non eliminata',
-			'regole.failedDenied' => 'Google non ha dato il permesso di modificare i filtri. Riprova e consenti l\'accesso.',
-			'regole.failedCancelled' => 'Il consenso di Google non è stato completato.',
-			'regole.failedWrongAccount' => ({required Object address}) => 'Hai scelto un altro account Google: serve ${address}.',
+			'regole.failedDenied' => ({required Object company, required Object webmail}) => '${company} non ha dato il permesso di modificare le Regole di ${webmail}. Riprova e consenti l\'accesso.',
+			'regole.failedCancelled' => ({required Object company}) => 'Il consenso di ${company} non è stato completato.',
+			'regole.failedWrongAccount' => ({required Object company, required Object address}) => 'Hai scelto un altro account ${company}: serve ${address}.',
 			'regole.failedOffline' => 'Serve la rete. Controlla la connessione e riprova.',
-			'regole.failedUnsure' => 'Gmail non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l\'elenco.',
-			'regole.failedAuth' => 'Gmail non accetta più l\'accesso: ricollega l\'Account.',
-			'regole.failedOther' => ({required Object reason}) => 'Gmail non ha accettato la richiesta. Motivo: ${reason}',
+			'regole.failedUnsure' => ({required Object webmail}) => '${webmail} non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l\'elenco.',
+			'regole.failedAuth' => ({required Object webmail}) => '${webmail} non accetta più l\'accesso: ricollega l\'Account.',
+			'regole.failedOther' => ({required Object webmail, required Object reason}) => '${webmail} non ha accettato la richiesta. Motivo: ${reason}',
 			'regole.discardTitle' => 'Scartare le modifiche?',
 			'regole.discardBody' => 'Le modifiche a questa Regola non sono salvate.',
 			'regole.discard' => 'Scarta',
@@ -2914,6 +2956,19 @@ extension on Translations {
 			'regole.applyBody' => ({required Object account, required Object actions}) => 'Nella posta in arrivo di ${account}: ${actions}. Non c\'è «Annulla».',
 			'regole.applyConfirm' => ({required Object n}) => 'Applica a ${n}',
 			'regole.applyOnlyNew' => 'Solo i nuovi',
+			'regole.introOutlook' => 'Sono regole di Outlook: funzionano anche a dispositivi spenti e la webmail vede lo stesso.',
+			'regole.consentTitle' => 'Serve un permesso di Microsoft',
+			'regole.consentBody' => 'Outlook chiede un permesso anche per leggere le Regole. «Consenti» apre il browser: Postino usa il permesso solo per le Regole.',
+			'regole.consentAction' => 'Consenti',
+			'regole.disabled' => 'Disattivata',
+			'regole.noteOutlook' => 'Diventa una regola di Outlook: funziona anche a dispositivi spenti.',
+			'regole.starOutlook' => 'La mette Postino quando sincronizza. Fino ad allora su Outlook vedi la categoria «Postino: Stella».',
+			'regole.folderOutlook' => 'Su Outlook l\'Etichetta è una cartella e sposta già il messaggio: scegli o l\'Etichetta o «Archivia».',
+			'regole.stopsTitle' => 'Una regola precedente interrompe le altre',
+			'regole.stopsBody' => 'In Outlook una regola attiva ferma quelle che vengono dopo: questa potrebbe non agire sugli stessi messaggi.',
+			'regole.failedGone' => ({required Object webmail}) => 'Qualcuno ha cambiato o eliminato questa Regola in ${webmail}. Torna all\'elenco e riaprila.',
+			'regole.failedScopeOutlook' => 'Manca il permesso di Microsoft per le Regole. Torna all\'elenco e scegli «Consenti».',
+			'regole.failedAdmin' => 'La tua organizzazione richiede l\'approvazione di un amministratore per le Regole. Chiedi all\'amministratore di approvare Postino, poi riprova.',
 			'regole.trait.from' => ({required Object value}) => 'da: ${value}',
 			'regole.trait.to' => ({required Object value}) => 'a: ${value}',
 			'regole.trait.subject' => ({required Object value}) => 'oggetto contiene «${value}»',
@@ -2928,6 +2983,7 @@ extension on Translations {
 			'regole.trait.delete' => 'elimina',
 			'regole.trait.forward' => ({required Object value}) => 'inoltra a ${value}',
 			'regole.trait.otherAction' => 'altra Azione',
+			'regole.trait.everyMessage' => 'ogni messaggio',
 			'codice.title' => 'Codice di accesso',
 			'codice.copy' => ({required Object code}) => 'Copia ${code}',
 			'codice.copyGeneric' => 'Copia codice',

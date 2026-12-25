@@ -1,3 +1,5 @@
+import 'rule_content.dart';
+
 // The texts a Regola's conditions accept: only plain ones, so that a Provider never reads one as a search operator
 // and Postino can read back every Regola it writes.
 
@@ -14,3 +16,9 @@ bool isPlainSubject(String text) =>
     !text.contains(RegExp(r'["(){}|\\*]')) &&
     !RegExp(r'(^|\s)-').hasMatch(text) &&
     !text.contains(RegExp(r'(^|\s)(OR|AND)(\s|$)'));
+
+/// Whether the form would accept the texts of [c], so that a Regola read from the Provider can be edited.
+bool isPlainContent(RuleContent c) =>
+    (c.from.isEmpty || isAddressOrDomain(c.from)) &&
+    (c.to.isEmpty || isAddressOrDomain(c.to)) &&
+    (c.subject.isEmpty || isPlainSubject(c.subject));

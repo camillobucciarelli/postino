@@ -28,6 +28,9 @@ class GraphHttp(
 
   /// The longest wait for an answer to start, and between two of its chunks.
   final Duration _timeout = const Duration(seconds: 30),
+
+  /// What a 403 means to calls that need a permission of their own; null: an unexpected error.
+  final Failure? _forbidden,
 }) {
   this : _auth = microsoftAuth(accountId, keychain, _http, _clock, client: client);
 
@@ -126,6 +129,7 @@ class GraphHttp(
     if (r.statusCode >= 200 && r.statusCode < 300) return r;
     // Never the Authorization header nor the query: method, path and status only.
     if (graphThrottled(r)) debugPrint('[graph] throttled: $method ${url.path} ${r.statusCode}');
+    if (_forbidden case final failure? when r.statusCode == 403) throw OAuthFailed(failure);
     final wait = _retryAfter(r);
     throw OAuthFailed(graphFailure(r, url.path, retryAfter: wait == null ? null : _clock.now().add(wait)));
   }

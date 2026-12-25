@@ -10,6 +10,7 @@ import '../../domain/rules/mail_rule.dart';
 import '../../domain/rules/rule_content.dart';
 import '../../domain/rules/rule_saved.dart';
 import '../../domain/rules/rules_backend.dart';
+import '../../domain/rules/rules_in_place.dart';
 import '../../domain/rules/rules_repository.dart';
 import '../postino_database.dart';
 import 'rules_backend_factory.dart';
@@ -29,6 +30,9 @@ class RulesService(
   /// How many writes of each Account reached the Provider: a list read before one is stale.
   final _writes = <String, int>{};
 
+  /// The permission being asked, by Account.
+  final _allowing = <String, Future<Result<void>>>{};
+
   @override
   bool supports(Account account) => rulesOn(account.provider);
 
@@ -39,7 +43,7 @@ class RulesService(
   Stream<List<MailRule>?> watch(String accountId) => _cache.watch(accountId);
 
   @override
-  Future<Result<void>> refresh(String accountId) async {
+  Future<Result<void>> refresh(String accountId) => _guarded(() async {
     final writes = _writes[accountId];
     switch (await _backendFor(accountId).list()) {
       case Ok(:final value):
@@ -48,7 +52,22 @@ class RulesService(
       case Err(:final failure):
         return Err(failure);
     }
+  });
+
+  @override
+  Future<Result<void>> allow(String accountId) {
+    late final Future<Result<void>> asked;
+    asked = _guarded(() => _accounts.grantRulesAccess(accountId)).whenComplete(() {
+      if (identical(_allowing[accountId], asked)) unawaited(_allowing.remove(accountId));
+    });
+    return _allowing[accountId] = asked;
   }
+
+  @override
+  Future<Result<void>>? allowing(String accountId) => _allowing[accountId];
+
+  @override
+  RuleContent kept(String accountId, RuleContent content) => _backendFor(accountId).kept(content);
 
   @override
   Future<Result<List<String>>> matching(String accountId, RuleContent content) =>
@@ -67,16 +86,24 @@ class RulesService(
 
   Future<Result<RuleSaved>> _save(
     String accountId,
-    RuleContent content,
+    RuleContent wanted,
     MailRule? replacing,
     List<String> messageIds,
   ) async {
     final backend = _backendFor(accountId);
+    final content = backend.kept(wanted);
     var oldKept = false;
     // Unchanged, there is nothing to write: Gmail refuses a second filter that says the same.
-    if (replacing == null || replacing.content != content) {
+    if (replacing != null && replacing.content != content && backend is RulesInPlace) {
+      switch (await _allowed(accountId, backend, () => backend.update(replacing.id, content))) {
+        case Ok(value: final changed):
+          await _changed(accountId, (rules) => [for (final r in rules) r.id == replacing.id ? changed : r]);
+        case Err(:final failure):
+          return Err(failure);
+      }
+    } else if (replacing == null || replacing.content != content) {
       final MailRule created;
-      switch (await _allowed(accountId, () => _create(backend, content))) {
+      switch (await _allowed(accountId, backend, () => _create(backend, content))) {
         case Ok(:final value):
           created = value;
         case Err(:final failure):
@@ -105,7 +132,8 @@ class RulesService(
   Future<Result<void>> delete(String accountId, MailRule rule) async {
     if (!rule.editable) throw ArgumentError('not a Regola of Postino');
     return _guarded(() async {
-      final result = await _allowed(accountId, () => _backendFor(accountId).delete(rule.id));
+      final backend = _backendFor(accountId);
+      final result = await _allowed(accountId, backend, () => backend.delete(rule.id));
       if (result is Ok) {
         await _changed(accountId, (rules) => rules.where((r) => r.id != rule.id).toList());
       }
@@ -138,10 +166,10 @@ class RulesService(
     return created;
   }
 
-  /// [write], and once more after the user grants the permission it lacked.
-  Future<Result<T>> _allowed<T>(String accountId, Future<Result<T>> Function() write) async {
+  /// [write], and once more after the user grants the permission it lacked, where a write may ask.
+  Future<Result<T>> _allowed<T>(String accountId, RulesBackend backend, Future<Result<T>> Function() write) async {
     final result = await write();
-    if (result case Err(failure: RulesScopeFailure())) {
+    if (result case Err(failure: RulesScopeFailure()) when backend.writesAskPermission) {
       if (await _accounts.grantRulesAccess(accountId) case Err(:final failure)) return Err(failure);
       return write();
     }

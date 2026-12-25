@@ -82,6 +82,15 @@ class GraphHarness({
   /// Each message and the folder it is in.
   final _mailbox = <String, (Message, String)>{};
 
+  /// The search by category answers 400.
+  bool categoriesRefused = false;
+
+  /// While set, the search by category answers only once it completes.
+  Future<void>? categoriesGate;
+
+  /// The Outlook categories of the messages that have some, by id.
+  final categories = <String, List<String>>{};
+
   /// How many times each message changed: its `@odata.etag`.
   final _versions = <String, int>{};
 
@@ -274,6 +283,7 @@ class GraphHarness({
   Future<http.Response> _handle(http.Request r) async {
     requests.add(r);
     onRequest?.call(r);
+    if ((r.url.queryParameters[r'$filter'] ?? '').startsWith('categories/any')) await categoriesGate;
     if (_offline) throw http.ClientException('Failed host lookup');
     if (r.url.host == tokenHost) return graphFixture(_authBroken ? 'token_invalid_grant' : 'token_refresh');
     if (!_accepted.contains(r.headers['authorization']?.substring('Bearer '.length))) {
@@ -288,6 +298,7 @@ class GraphHarness({
       ['mailFolders', final id, 'messages', 'delta'] => _messageDelta(id, q),
       ['sendMail'] => _sendMail(r),
       ['messages'] when r.method == 'POST' => _createDraft(r),
+      ['messages'] when (q[r'$filter'] ?? '').startsWith('categories/any') => _categorized(q[r'$filter']!),
       ['messages'] when q.containsKey(r'$search') || _stateFilter(q) => _searchAll(q),
       ['messages'] => _find(q),
       ['mailFolders', final id, 'messages'] when (q[r'$filter'] ?? '').startsWith('receivedDateTime') => _listWindow(
@@ -346,9 +357,27 @@ class GraphHarness({
     if (m == null) return graphFixture('not_found');
     if (r.headers['if-match'] case final etag? when etag != _etag(id)) return graphFixture('precondition_failed');
     final body = jsonDecode(r.body) as Map<String, dynamic>;
+    if (body['categories'] case final List<dynamic> all) categories[id] = all.cast();
     final starred = body['flag'] == null ? m.isStarred : (body['flag'] as Map)['flagStatus'] == 'flagged';
     deliver(_changed(m, isRead: body['isRead'] as bool? ?? m.isRead, starred: starred, folder: folder));
     return graphJson(_item(_mailbox[id]!.$1, folder, '', false));
+  }
+
+  /// The messages of any folder with the category of `categories/any(c:c eq '<name>')`.
+  http.Response _categorized(String filter) {
+    if (categoriesRefused) {
+      return graphJson({
+        'error': {'code': 'ErrorInvalidUrlQueryFilter'},
+      }, 400);
+    }
+    final name = RegExp("eq '(.*)'").firstMatch(filter)![1];
+    return graphJson({
+      'value': [
+        for (final (m, folder) in _mailbox.values)
+          if (categories[m.id]?.contains(name) ?? false)
+            {..._item(m, folder, '', false), 'categories': categories[m.id]},
+      ],
+    });
   }
 
   /// A move to a folder id or a well-known name (`archive` appears with its first use); the id stays.

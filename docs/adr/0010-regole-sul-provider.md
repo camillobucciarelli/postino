@@ -10,13 +10,17 @@ Le Regole si creano e si eseguono sul Provider, mai sul dispositivo: filtri Gmai
 
 Il sottoinsieme comune a tutti i Provider, e quindi l'unico offerto, è: condizioni **da**, **a**, **oggetto contiene**, **ha allegato**; azioni **applica Etichetta**, **archivia**, **stella**, **segna come letto**, **elimina**.
 
-Microsoft Graph non ha un'azione «stella» nelle regole della posta in arrivo: su Outlook la Stella è l'unica eccezione, la mette Postino quando sincronizza, e l'interfaccia lo dice (#445).
+Microsoft Graph non ha un'azione «stella» nelle regole della posta in arrivo: su Outlook la Stella è l'unica eccezione, la mette Postino quando sincronizza, e l'interfaccia lo dice (#445). La Regola assegna al messaggio la categoria «Postino: Stella»; il primo Postino che sincronizza mette il contrassegno e toglie quella categoria con una sola scrittura condizionata, così la Stella arriva una volta sola e chi la toglie non la rivede. Le altre categorie del messaggio restano.
 
-Il permesso si chiede con un consenso incrementale alla prima creazione, modifica o cancellazione, non al collegamento dell'Account: `gmail.settings.filters` per Gmail, `MailboxSettings.ReadWrite` per Microsoft. Su Gmail l'elenco si legge con lo scope della posta che l'Account ha già. Il consenso richiede anche i permessi già concessi, così non toglie quelli di Drive (ADR 0019).
+Il permesso si chiede con un consenso incrementale alla prima creazione, modifica o cancellazione, non al collegamento dell'Account: `gmail.settings.filters` per Gmail, `MailboxSettings.ReadWrite` per Microsoft. Su Gmail l'elenco si legge con lo scope della posta che l'Account ha già; Microsoft chiede il permesso anche per leggere, quindi lì la pagina delle Regole lo spiega e lo chiede con «Consenti», mai da sola. Il consenso richiede anche i permessi già concessi, così non toglie quelli di Drive (ADR 0019).
 
-**Regole che Postino non sa esprimere.** Un filtro fatto altrove che esce dal sottoinsieme anche in un solo punto (una ricerca con OR, un inoltro, due Etichette, un campo che Postino non conosce) si mostra in sola lettura, sotto «Modificabili solo in Gmail». Postino non lo modifica né lo cancella: riscriverlo ne perderebbe una parte.
+**Regole che Postino non sa esprimere.** Un filtro fatto altrove che esce dal sottoinsieme anche in un solo punto (una ricerca con OR, un inoltro, due Etichette, un campo che Postino non conosce) si mostra in sola lettura, sotto «Modificabili solo in Gmail» (o «in Outlook», dove ci stanno anche le regole disattivate). Postino non lo modifica né lo cancella: riscriverlo ne perderebbe una parte.
 
 **Modifica.** L'API di Gmail non modifica un filtro: Postino crea il nuovo e poi cancella il vecchio. Se la cancellazione non riesce restano due Regole, e Postino lo dice. L'ordine inverso potrebbe lasciare l'utente senza nessuna delle due.
+
+Outlook invece modifica una regola sul posto: conserva la posizione e «Interrompi l'elaborazione». Una Regola nuova va in fondo; se una precedente attiva interrompe le altre, il modulo avvisa.
+
+**Etichetta e Archivia su Outlook.** L'Etichetta è una cartella e sposta già il messaggio fuori dalla posta in arrivo: le due azioni si escludono e il modulo lo spiega. Un dominio si scrive sempre con la «@», perché Outlook cerca un testo contenuto nell'indirizzo.
 
 **Posta già arrivata.** Il Provider applica una Regola solo alla posta nuova. A richiesta, e una volta sola, Postino applica le Azioni ai messaggi che sono nella posta in arrivo, dopo una conferma con il loro numero esatto. Non è una Regola locale: nulla resta attivo sul dispositivo.
 
@@ -30,7 +34,8 @@ Il permesso si chiede con un consenso incrementale alla prima creazione, modific
 
 ## Conseguenze
 
-- Google e Microsoft mostrano una seconda schermata di consenso alla prima modifica di una Regola; chi non usa le Regole non la vede.
+- Google mostra una seconda schermata di consenso alla prima modifica di una Regola, Microsoft già per vederle; chi non usa le Regole non la vede.
 - Lo scope `gmail.settings.filters` entra nella verifica Google dell'app (#42).
+- `MailboxSettings.ReadWrite` va aggiunto ai permessi delegati della registrazione su Microsoft Entra ID.
 - Le Regole offerte sono solo quelle che tutti i Provider sanno esprimere.
 - Alcuni Account IMAP non hanno la funzione.

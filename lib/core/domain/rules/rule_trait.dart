@@ -30,6 +30,9 @@ enum RuleTraitKind() {
   /// Azione: sposta nel Cestino.
   delete,
 
+  /// Solo sul Provider, condizione: vale per ogni messaggio.
+  everyMessage,
+
   /// Solo sul Provider, condizione: contiene le parole.
   words,
 

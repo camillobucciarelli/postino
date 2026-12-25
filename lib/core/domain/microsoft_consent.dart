@@ -10,5 +10,6 @@ abstract interface class MicrosoftConsent() {
   /// mail scopes; [loginHint] preselects the account, for the reconnection of a Da ricollegare Account. A grant
   /// without the permission to read and send mail is [MissingPermissionFailure]; the organization's refusal is
   /// [AdminConsentFailure] (an administrator must approve the app) or [OrganizationPolicyFailure].
-  Future<Result<OAuthGrant>> run({String? loginHint});
+  /// [rules] asks also for the permission on the Regole (ADR 0010); without it, [RulesScopeFailure].
+  Future<Result<OAuthGrant>> run({String? loginHint, bool rules = false});
 }

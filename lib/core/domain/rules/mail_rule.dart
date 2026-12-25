@@ -17,17 +17,23 @@ class const MailRule({
 
   /// Se Postino la sa esprimere tutta, quindi modificare ed eliminare.
   required final bool editable,
+
+  /// Se è attiva: Outlook ne tiene anche di disattivate.
+  final bool enabled = true,
+
+  /// Se dopo questa Regola il Provider non applica le successive (Outlook).
+  final bool stops = false,
 }) extends Equatable {
   /// Crea la Regola.
   this;
 
   /// The Regola [id] that says [content].
-  MailRule.of(String id, RuleContent content)
-    : this(id: id, conditions: content.conditions, actions: content.actions, editable: true);
+  MailRule.of(String id, RuleContent content, {bool stops = false})
+    : this(id: id, conditions: content.conditions, actions: content.actions, editable: true, stops: stops);
 
   /// What an [editable] Regola says.
   RuleContent get content => RuleContent.fromTraits([...conditions, ...actions]);
 
   @override
-  List<Object?> get props => [id, conditions, actions, editable];
+  List<Object?> get props => [id, conditions, actions, editable, enabled, stops];
 }

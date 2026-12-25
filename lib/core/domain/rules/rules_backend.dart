@@ -2,11 +2,19 @@ import '../result.dart';
 import 'mail_rule.dart';
 import 'rule_content.dart';
 
-/// The Regole of one Account on its Provider (ADR 0010): filters on Gmail. Nothing is kept here nor queued.
-/// A write without the permission for it is a [RulesScopeFailure].
+/// The Regole of one Account on its Provider (ADR 0010): filters on Gmail, rules of the
+/// posta in arrivo on Outlook. Nothing is kept here nor queued.
+/// A call without the permission for it is a [RulesScopeFailure].
 abstract interface class RulesBackend() {
   /// Interfaccia: nessuno stato da costruire.
   this;
+
+  /// Whether a write that lacks the permission asks the user for it: on Gmail, whose list needs none. Where the list
+  /// needs it too, only the user asks, from the list.
+  bool get writesAskPermission;
+
+  /// [content] as the Provider gives it back once saved.
+  RuleContent kept(RuleContent content);
 
   /// Every Regola of the Account, those Postino cannot express included.
   Future<Result<List<MailRule>>> list();

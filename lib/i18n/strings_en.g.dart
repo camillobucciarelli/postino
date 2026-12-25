@@ -860,13 +860,13 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String listTitle({required Object account}) => 'Rules of ${account}';
 	@override String get empty => 'No rules yet: create one to start.';
 	@override String get loading => 'Reading the rules';
-	@override String get webTitle => 'Editable only in Gmail';
-	@override String get webHint => 'Editable only in Gmail: opens in the browser';
+	@override String webTitle({required Object webmail}) => 'Editable only in ${webmail}';
+	@override String webHint({required Object webmail}) => 'Editable only in ${webmail}: opens in the browser';
 	@override String get create => 'New rule';
 	@override String get edit => 'Edit rule';
 	@override String get offlineTitle => 'You\'re offline';
-	@override String get offlineBody => 'This is the latest list. Changing rules needs the network; on Gmail they keep working.';
-	@override String get offlineEmptyBody => 'Reading and changing rules needs the network; they keep working in Gmail.';
+	@override String offlineBody({required Object webmail}) => 'This is the latest list. Changing rules needs the network; on ${webmail} they keep working.';
+	@override String offlineEmptyBody({required Object webmail}) => 'Reading and changing rules needs the network; they keep working in ${webmail}.';
 	@override String get loadFailedTitle => 'List not updated';
 	@override String loadFailedBody({required Object reason}) => 'This is the latest list, read-only. ${reason}';
 	@override String get retry => 'Try again';
@@ -911,13 +911,13 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String get errorDuplicate => 'There is already an identical rule.';
 	@override String get failedTitle => 'Rule not saved';
 	@override String get deleteFailedTitle => 'Rule not deleted';
-	@override String get failedDenied => 'Google did not give permission to change filters. Try again and allow access.';
-	@override String get failedCancelled => 'Google\'s consent was not completed.';
-	@override String failedWrongAccount({required Object address}) => 'You chose another Google account: it must be ${address}.';
+	@override String failedDenied({required Object company, required Object webmail}) => '${company} did not give permission to change the rules of ${webmail}. Try again and allow access.';
+	@override String failedCancelled({required Object company}) => '${company}\'s consent was not completed.';
+	@override String failedWrongAccount({required Object company, required Object address}) => 'You chose another ${company} account: it must be ${address}.';
 	@override String get failedOffline => 'The network is needed. Check the connection and try again.';
-	@override String get failedUnsure => 'Gmail did not answer: the rule may already be active. When the network is back, check the list.';
-	@override String get failedAuth => 'Gmail no longer accepts the sign-in: reconnect the account.';
-	@override String failedOther({required Object reason}) => 'Gmail did not accept the request. Reason: ${reason}';
+	@override String failedUnsure({required Object webmail}) => '${webmail} did not answer: the rule may already be active. When the network is back, check the list.';
+	@override String failedAuth({required Object webmail}) => '${webmail} no longer accepts the sign-in: reconnect the account.';
+	@override String failedOther({required Object webmail, required Object reason}) => '${webmail} did not accept the request. Reason: ${reason}';
 	@override String get discardTitle => 'Discard changes?';
 	@override String get discardBody => 'The changes to this rule are not saved.';
 	@override String get discard => 'Discard';
@@ -933,6 +933,19 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String applyBody({required Object account, required Object actions}) => 'In the inbox of ${account}: ${actions}. This can\'t be undone.';
 	@override String applyConfirm({required Object n}) => 'Apply to ${n}';
 	@override String get applyOnlyNew => 'New ones only';
+	@override String get introOutlook => 'They are Outlook rules: they work with your devices off too, and the webmail shows the same.';
+	@override String get consentTitle => 'Microsoft\'s permission is needed';
+	@override String get consentBody => 'Outlook asks for permission even to read the rules. “Allow” opens the browser: Postino uses the permission only for rules.';
+	@override String get consentAction => 'Allow';
+	@override String get disabled => 'Turned off';
+	@override String get noteOutlook => 'It becomes an Outlook rule: it works with your devices off too.';
+	@override String get starOutlook => 'Postino adds it when it syncs. Until then, Outlook shows the category “Postino: Stella”.';
+	@override String get folderOutlook => 'In Outlook a label is a folder and already moves the message: choose either the label or “Archive”.';
+	@override String get stopsTitle => 'An earlier rule stops the others';
+	@override String get stopsBody => 'In Outlook an active rule stops those that come after it: this one may not act on the same messages.';
+	@override String failedGone({required Object webmail}) => 'This rule was changed or deleted in ${webmail}. Go back to the list and open it again.';
+	@override String get failedScopeOutlook => 'Microsoft\'s permission for rules is missing. Go back to the list and choose “Allow”.';
+	@override String get failedAdmin => 'Your organization requires an administrator to approve the rules. Ask the administrator to approve Postino, then try again.';
 	@override late final _Translations$regole$trait$en trait = _Translations$regole$trait$en._(_root);
 }
 
@@ -1074,6 +1087,7 @@ class _Translations$regole$trait$en extends Translations$regole$trait$it {
 	@override String get delete => 'delete';
 	@override String forward({required Object value}) => 'forward to ${value}';
 	@override String get otherAction => 'another action';
+	@override String get everyMessage => 'every message';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -1605,13 +1619,13 @@ extension on TranslationsEn {
 			'regole.listTitle' => ({required Object account}) => 'Rules of ${account}',
 			'regole.empty' => 'No rules yet: create one to start.',
 			'regole.loading' => 'Reading the rules',
-			'regole.webTitle' => 'Editable only in Gmail',
-			'regole.webHint' => 'Editable only in Gmail: opens in the browser',
+			'regole.webTitle' => ({required Object webmail}) => 'Editable only in ${webmail}',
+			'regole.webHint' => ({required Object webmail}) => 'Editable only in ${webmail}: opens in the browser',
 			'regole.create' => 'New rule',
 			'regole.edit' => 'Edit rule',
 			'regole.offlineTitle' => 'You\'re offline',
-			'regole.offlineBody' => 'This is the latest list. Changing rules needs the network; on Gmail they keep working.',
-			'regole.offlineEmptyBody' => 'Reading and changing rules needs the network; they keep working in Gmail.',
+			'regole.offlineBody' => ({required Object webmail}) => 'This is the latest list. Changing rules needs the network; on ${webmail} they keep working.',
+			'regole.offlineEmptyBody' => ({required Object webmail}) => 'Reading and changing rules needs the network; they keep working in ${webmail}.',
 			'regole.loadFailedTitle' => 'List not updated',
 			'regole.loadFailedBody' => ({required Object reason}) => 'This is the latest list, read-only. ${reason}',
 			'regole.retry' => 'Try again',
@@ -1656,13 +1670,13 @@ extension on TranslationsEn {
 			'regole.errorDuplicate' => 'There is already an identical rule.',
 			'regole.failedTitle' => 'Rule not saved',
 			'regole.deleteFailedTitle' => 'Rule not deleted',
-			'regole.failedDenied' => 'Google did not give permission to change filters. Try again and allow access.',
-			'regole.failedCancelled' => 'Google\'s consent was not completed.',
-			'regole.failedWrongAccount' => ({required Object address}) => 'You chose another Google account: it must be ${address}.',
+			'regole.failedDenied' => ({required Object company, required Object webmail}) => '${company} did not give permission to change the rules of ${webmail}. Try again and allow access.',
+			'regole.failedCancelled' => ({required Object company}) => '${company}\'s consent was not completed.',
+			'regole.failedWrongAccount' => ({required Object company, required Object address}) => 'You chose another ${company} account: it must be ${address}.',
 			'regole.failedOffline' => 'The network is needed. Check the connection and try again.',
-			'regole.failedUnsure' => 'Gmail did not answer: the rule may already be active. When the network is back, check the list.',
-			'regole.failedAuth' => 'Gmail no longer accepts the sign-in: reconnect the account.',
-			'regole.failedOther' => ({required Object reason}) => 'Gmail did not accept the request. Reason: ${reason}',
+			'regole.failedUnsure' => ({required Object webmail}) => '${webmail} did not answer: the rule may already be active. When the network is back, check the list.',
+			'regole.failedAuth' => ({required Object webmail}) => '${webmail} no longer accepts the sign-in: reconnect the account.',
+			'regole.failedOther' => ({required Object webmail, required Object reason}) => '${webmail} did not accept the request. Reason: ${reason}',
 			'regole.discardTitle' => 'Discard changes?',
 			'regole.discardBody' => 'The changes to this rule are not saved.',
 			'regole.discard' => 'Discard',
@@ -1675,6 +1689,19 @@ extension on TranslationsEn {
 			'regole.applyBody' => ({required Object account, required Object actions}) => 'In the inbox of ${account}: ${actions}. This can\'t be undone.',
 			'regole.applyConfirm' => ({required Object n}) => 'Apply to ${n}',
 			'regole.applyOnlyNew' => 'New ones only',
+			'regole.introOutlook' => 'They are Outlook rules: they work with your devices off too, and the webmail shows the same.',
+			'regole.consentTitle' => 'Microsoft\'s permission is needed',
+			'regole.consentBody' => 'Outlook asks for permission even to read the rules. “Allow” opens the browser: Postino uses the permission only for rules.',
+			'regole.consentAction' => 'Allow',
+			'regole.disabled' => 'Turned off',
+			'regole.noteOutlook' => 'It becomes an Outlook rule: it works with your devices off too.',
+			'regole.starOutlook' => 'Postino adds it when it syncs. Until then, Outlook shows the category “Postino: Stella”.',
+			'regole.folderOutlook' => 'In Outlook a label is a folder and already moves the message: choose either the label or “Archive”.',
+			'regole.stopsTitle' => 'An earlier rule stops the others',
+			'regole.stopsBody' => 'In Outlook an active rule stops those that come after it: this one may not act on the same messages.',
+			'regole.failedGone' => ({required Object webmail}) => 'This rule was changed or deleted in ${webmail}. Go back to the list and open it again.',
+			'regole.failedScopeOutlook' => 'Microsoft\'s permission for rules is missing. Go back to the list and choose “Allow”.',
+			'regole.failedAdmin' => 'Your organization requires an administrator to approve the rules. Ask the administrator to approve Postino, then try again.',
 			'regole.trait.from' => ({required Object value}) => 'from: ${value}',
 			'regole.trait.to' => ({required Object value}) => 'to: ${value}',
 			'regole.trait.subject' => ({required Object value}) => 'subject contains “${value}”',
@@ -1689,6 +1716,7 @@ extension on TranslationsEn {
 			'regole.trait.delete' => 'delete',
 			'regole.trait.forward' => ({required Object value}) => 'forward to ${value}',
 			'regole.trait.otherAction' => 'another action',
+			'regole.trait.everyMessage' => 'every message',
 			'codice.title' => 'Access code',
 			'codice.copy' => ({required Object code}) => 'Copy ${code}',
 			'codice.copyGeneric' => 'Copy code',

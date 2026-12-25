@@ -29,6 +29,8 @@ class RulesCache(final PostinoDatabase _db) {
   static Map<String, dynamic> _encode(MailRule r) => {
     'id': r.id,
     'editable': r.editable,
+    'enabled': r.enabled,
+    'stops': r.stops,
     'conditions': [for (final t in r.conditions) _encodeTrait(t)],
     'actions': [for (final t in r.actions) _encodeTrait(t)],
   };
@@ -46,6 +48,9 @@ class RulesCache(final PostinoDatabase _db) {
             conditions: _traits(j['conditions']),
             actions: _traits(j['actions']),
             editable: j['editable'] as bool,
+            // Absent in a list saved before Outlook had Regole.
+            enabled: j['enabled'] as bool? ?? true,
+            stops: j['stops'] as bool? ?? false,
           ),
       ];
     } on Object {

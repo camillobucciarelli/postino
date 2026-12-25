@@ -78,6 +78,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$passwordForm$en passwordForm = _Translations$passwordForm$en._(_root);
 	@override late final _Translations$accounts$en accounts = _Translations$accounts$en._(_root);
 	@override late final _Translations$posticipa$en posticipa = _Translations$posticipa$en._(_root);
+	@override late final _Translations$codice$en codice = _Translations$codice$en._(_root);
 }
 
 // Path: sidebar
@@ -444,6 +445,8 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get notificationsAllowed => 'Allowed';
 	@override String get notificationsDenied => 'Not allowed: new mail arrives without an alert.';
 	@override String get notificationsAllow => 'Allow';
+	@override String get deletesCopiedCode => 'Delete the message after copying its code';
+	@override String get deletesCopiedCodeBody => 'When you copy an access code, its message goes to the Trash. Off, the message stays.';
 	@override String get notificationActionFirst => 'First notification action';
 	@override String get notificationActionSecond => 'Second notification action';
 	@override String get notificationActionNone => 'None';
@@ -835,6 +838,27 @@ class _Translations$posticipa$en extends Translations$posticipa$it {
 	@override String get dismiss => 'Close';
 }
 
+// Path: codice
+class _Translations$codice$en extends Translations$codice$it {
+	_Translations$codice$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Access code';
+	@override String copy({required Object code}) => 'Copy ${code}';
+	@override String get copyGeneric => 'Copy code';
+	@override String get copyAndDelete => 'Copy and delete';
+	@override String get copyMenu => 'Copy the access code';
+	@override String copyLabel({required Object code}) => 'Copy the code ${code}';
+	@override String copyAndDeleteLabel({required Object code}) => 'Copy the code ${code} and delete the message';
+	@override String sign({required Object code}) => 'access code ${code}';
+	@override String get copied => 'Code copied.';
+	@override String get copiedAndDeleted => 'Code copied, message deleted.';
+	@override String get failed => 'The system did not copy the code. The message stays here.';
+	@override String get dismiss => 'Close';
+}
+
 // Path: smistamento.outcomes
 class _Translations$smistamento$outcomes$en extends Translations$smistamento$outcomes$it {
 	_Translations$smistamento$outcomes$en._(TranslationsEn root) : this._root = root, super.internal(root);
@@ -1157,6 +1181,8 @@ extension on TranslationsEn {
 			'impostazioni.notificationsAllowed' => 'Allowed',
 			'impostazioni.notificationsDenied' => 'Not allowed: new mail arrives without an alert.',
 			'impostazioni.notificationsAllow' => 'Allow',
+			'impostazioni.deletesCopiedCode' => 'Delete the message after copying its code',
+			'impostazioni.deletesCopiedCodeBody' => 'When you copy an access code, its message goes to the Trash. Off, the message stays.',
 			'impostazioni.notificationActionFirst' => 'First notification action',
 			'impostazioni.notificationActionSecond' => 'Second notification action',
 			'impostazioni.notificationActionNone' => 'None',
@@ -1442,6 +1468,20 @@ extension on TranslationsEn {
 			'posticipa.evening' => 'Evening',
 			'posticipa.eveningUse' => ({required Object time}) => '${time} · This evening and Tomorrow evening',
 			'posticipa.dismiss' => 'Close',
+			'codice.title' => 'Access code',
+			'codice.copy' => ({required Object code}) => 'Copy ${code}',
+			'codice.copyGeneric' => 'Copy code',
+			'codice.copyAndDelete' => 'Copy and delete',
+			'codice.copyMenu' => 'Copy the access code',
+			'codice.copyLabel' => ({required Object code}) => 'Copy the code ${code}',
+			'codice.copyAndDeleteLabel' => ({required Object code}) => 'Copy the code ${code} and delete the message',
+			_ => null,
+		} ?? switch (path) {
+			'codice.sign' => ({required Object code}) => 'access code ${code}',
+			'codice.copied' => 'Code copied.',
+			'codice.copiedAndDeleted' => 'Code copied, message deleted.',
+			'codice.failed' => 'The system did not copy the code. The message stays here.',
+			'codice.dismiss' => 'Close',
 			_ => null,
 		};
 	}

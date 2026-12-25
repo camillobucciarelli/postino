@@ -11,6 +11,7 @@ import '../../../core/presentation/app_update_banner.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'app_version_label.dart';
+import 'copied_code_row.dart';
 import 'escape_to_go_back.dart';
 import 'immediate_notifications_row.dart';
 import 'notification_actions_sections.dart';
@@ -18,8 +19,8 @@ import 'notification_permission_row.dart';
 
 /// The Impostazioni del dispositivo (spec #28, story 98): the avvio al login, on desktop (#38), «Cerca
 /// aggiornamenti» where Postino looks for updates (Sparkle on macOS, #122; Android and iOS say what they found,
-/// #287), then on every platform the «Notifiche», the Notifiche immediate on Android (#214) and the Azioni of a
-/// notification (#211).
+/// #287), then on every platform the «Notifiche», the Notifiche immediate on Android (#214), what copying a Codice
+/// di accesso does with its message (#466) and the Azioni of a notification (#211).
 /// Esc and the back arrow call [onBack]; routing is the caller's.
 class const DeviceSettingsView({super.key, required final VoidCallback onBack}) extends StatefulWidget {
   @override
@@ -121,6 +122,7 @@ class _DeviceSettingsViewState() extends State<DeviceSettingsView> {
           const AppVersionLabel(),
           const NotificationPermissionRow(),
           if (_immediate) const ImmediateNotificationsRow(),
+          const CopiedCodeRow(),
           const NotificationActionsSections(),
         ],
       ),

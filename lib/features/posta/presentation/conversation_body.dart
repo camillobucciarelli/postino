@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/domain/access_code.dart';
 import '../../../core/domain/account.dart';
 import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/mailbox.dart';
@@ -41,6 +42,12 @@ class const ConversationBody({
   /// Why a body could not be downloaded, by message id.
   required final Map<String, Failure> failed,
   required final AttachmentActions attachments,
+
+  /// The Codice di accesso of a message (#466), copied by [onCopyCode] from the card above its body;
+  /// [deletesCopiedCode]: its message goes with it.
+  required final AccessCode? Function(ConversationMessage message) codeOf,
+  required final bool deletesCopiedCode,
+  required final void Function(String id, AccessCode code) onCopyCode,
 
   /// [hasBody]: the body and its attachments are known, nothing to download.
   required final void Function(String id, {required bool hasBody}) onToggle,
@@ -101,12 +108,18 @@ class _ConversationBodyState() extends State<ConversationBody> {
     );
   }
 
-  /// Under the header, above the body (not for a Mittente fidato: nothing is blocked then).
-  List<Widget> _notices(Message message, MessageBody? body, Translations$conversazione$it t) {
-    if (body == null || !(_html(message, body)?.blocked ?? false)) {
-      return const [];
-    }
-    return [
+  /// Under the header, above the body: its Codice di accesso, and the images blocked (not for a Mittente fidato).
+  List<Widget> _notices(Message message, MessageBody? body, Translations$conversazione$it t) => [
+    if (widget.codeOf((message: message, body: body)) case final code?)
+      PostinoCodeCard(
+        key: ValueKey('access-code-${message.id}'),
+        title: context.t.codice.title,
+        code: code.grouped,
+        codeSemanticLabel: code.spelled,
+        actionLabel: widget.deletesCopiedCode ? context.t.codice.copyAndDelete : context.t.codice.copyGeneric,
+        onCopy: () => widget.onCopyCode(message.id, code),
+      ),
+    if (body != null && (_html(message, body)?.blocked ?? false))
       PostinoBanner(
         tone: PostinoBannerTone.info,
         icon: PostinoIcons.image,
@@ -118,8 +131,7 @@ class _ConversationBodyState() extends State<ConversationBody> {
         secondaryActionLabel: t.alwaysFromSender,
         onSecondaryAction: () => unawaited(_trust.trust(message.from)),
       ),
-    ];
-  }
+  ];
 
   @override
   Widget build(BuildContext context) {

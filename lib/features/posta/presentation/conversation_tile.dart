@@ -1,17 +1,20 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/widgets.dart';
 
+import '../../../core/domain/access_code.dart';
 import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/message.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/inbox_sections.dart';
+import 'copy_access_code.dart';
 import 'message_time.dart';
 import 'snooze_words.dart';
 
 /// The tile of a Conversazione's row in a list: [entry]'s latest message, its Stella (of any message, #366), its
 /// Etichette among [accountLabels], and all of it read as one button. [node] is null for a copy with no focus.
-/// [showAccount] marks the row with its Account, where Accounts mix.
+/// [showAccount] marks the row with its Account, where Accounts mix. [code]: the Codice di accesso the row offers
+/// (#466), copied by its button and by a semantic action, named by what it does ([deletesCopiedCode]).
 PostinoMessageTile conversationTile(
   BuildContext context,
   InboxEntry entry, {
@@ -23,6 +26,8 @@ PostinoMessageTile conversationTile(
   required DateTime now,
   required VoidCallback onTap,
   Map<CustomSemanticsAction, VoidCallback>? semanticActions,
+  ({AccessCode code, VoidCallback onCopy})? code,
+  bool deletesCopiedCode = true,
 }) {
   final t = context.t.list;
   final InboxEntry(message: m, account: a, :count, :unread, :status, :snoozed) = entry;
@@ -37,7 +42,12 @@ PostinoMessageTile conversationTile(
   return PostinoMessageTile(
     key: ValueKey('row-${a.id}-${m.id}'),
     focusNode: node,
-    customSemanticsActions: semanticActions,
+    customSemanticsActions: code == null
+        ? semanticActions
+        : {
+            CustomSemanticsAction(label: copyCodeLabel(context, code.code, deletes: deletesCopiedCode)): code.onCopy,
+            ...?semanticActions,
+          },
     sender: m.fromName ?? m.from,
     subject: m.subject,
     preview: m.snippet,
@@ -47,6 +57,7 @@ PostinoMessageTile conversationTile(
     count: count,
     labels: labels,
     snoozed: sign,
+    code: code == null ? null : (label: context.t.codice.copy(code: code.code.grouped), onCopy: code.onCopy),
     conflict: conflict,
     selected: selected,
     onTap: onTap,
@@ -57,6 +68,7 @@ PostinoMessageTile conversationTile(
       m.subject,
       if (count > 1) t.messages(n: count),
       if (m.snippet.isNotEmpty) m.snippet,
+      if (code != null) context.t.codice.sign(code: code.code.spelled),
       ?status,
       if (conflict) context.t.conflitti.sign,
       ?sign,

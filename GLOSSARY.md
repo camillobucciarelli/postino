@@ -118,8 +118,12 @@ Una sessione concentrata in cui l'utente elabora le Conversazioni da leggere del
 _Avoid_: Triage, modalità smistamento
 
 **Azione**:
-Un'operazione su un messaggio (ad esempio Archivia, Elimina, Segna come letto, Stella, Posticipa) che l'utente associa alle quattro direzioni di scorrimento (sinistra e destra nella lista, tutte nella Sessione di smistamento) e, fino a due, ai pulsanti di una notifica di nuova posta. Di default sono Archivia a sinistra, Segna come letto a destra, Stella in alto ed Elimina in basso; nella notifica, Archivia e Segna come letto. Dalla notifica, che non può chiedere, Posticipa usa «Domani» (alle 08:00, o all'orario scelto nelle Impostazioni).
+Un'operazione su un messaggio (ad esempio Archivia, Elimina, Segna come letto, Stella, Posticipa) che l'utente associa alle quattro direzioni di scorrimento (sinistra e destra nella lista, tutte nella Sessione di smistamento) e, fino a due, ai pulsanti di una notifica di nuova posta. Di default sono Archivia a sinistra, Segna come letto a destra, Stella in alto ed Elimina in basso; nella notifica, Archivia e Segna come letto. Dalla notifica, che non può chiedere, Posticipa usa «Domani» (alle 08:00, o all'orario scelto nelle Impostazioni). Con un Codice di accesso il primo pulsante è «Copia codice» e il secondo la prima Azione scelta.
 _Avoid_: Gesto, comando
+
+**Codice di accesso**:
+Il codice usa e getta (OTP) che un servizio manda per e-mail per completare un accesso o una verifica. Postino lo riconosce sul dispositivo, in italiano e in inglese, e solo quando non ha dubbi: un buono sconto, un numero d'ordine o due codici diversi nello stesso messaggio non lo sono. Si copia dalla notifica e dalla riga della lista entro un'ora dall'arrivo, dal messaggio aperto sempre; dopo la copia quel solo messaggio va nel Cestino, a meno che le Impostazioni del dispositivo dicano di no.
+_Avoid_: OTP, password monouso, codice di verifica
 
 **Regola**:
 Una condizione sui messaggi in arrivo e le Azioni che il Provider applica automaticamente quando si verifica. Appartiene a un solo Account.

@@ -58,6 +58,15 @@ abstract interface class SettingsRepository() {
   /// Ricorda le Azioni delle notifiche; null in un posto è «Nessuna».
   Future<void> setNotificationActions(NotificationActions actions);
 
+  /// Whether copying a Codice di accesso deletes its message (#466); true until the user says otherwise.
+  Future<bool> deletesCopiedCode();
+
+  /// [deletesCopiedCode] now, then after each change.
+  Stream<bool> watchDeletesCopiedCode();
+
+  /// Ricorda se copiare un Codice di accesso elimina il suo messaggio.
+  Future<void> setDeletesCopiedCode({required bool enabled});
+
   /// The ids of the Etichette of [accountId] that notify (#413); [notificationLabelsDefault] until chosen.
   Future<Set<String>> notificationLabels(String accountId);
 

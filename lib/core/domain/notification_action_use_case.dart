@@ -1,11 +1,13 @@
 import 'package:injectable/injectable.dart';
 
 import 'accounts_repository.dart';
+import 'copy_access_code_use_case.dart';
 import 'inbox_repository.dart';
 import 'mail_action.dart';
 import 'mail_notification.dart';
 import 'mail_sync.dart';
 import 'message.dart';
+import 'message_access_code.dart';
 import 'notification_action.dart';
 import 'notification_labels.dart';
 import 'notifications.dart';
@@ -23,7 +25,8 @@ typedef SnoozeTaken = ({Snooze snooze, List<String> ids});
 /// notify (#413; what the notification is about: the read ones and those elsewhere stay as they are), through the
 /// offline queue (applied here at once, the replay tried now when the Account is attivo, ADR 0008); then the
 /// notifications of the Conversazione's messages go (#238), also when the Azione leaves something unread (Stella).
-/// Posticipa takes the whole Conversazione, to «Domani» (#443). No Annulla: the notification is gone. The same from
+/// Posticipa takes the whole Conversazione, to «Domani» (#443); «Copia codice» only the message of the notification
+/// (#466), deleted once its code is copied if the Impostazioni say so. No Annulla: the notification is gone. The same from
 /// the main isolate and from the background one (iOS, Android).
 @injectable
 class NotificationActionUseCase(
@@ -34,6 +37,7 @@ class NotificationActionUseCase(
   final SettingsRepository _settings,
   final SnoozeTimesRepository _snoozeTimes,
   final Clock _clock,
+  final CopyAccessCodeUseCase _copyCode,
 ) {
   /// Lega la coda delle Azioni alle notifiche.
   this;
@@ -42,8 +46,12 @@ class NotificationActionUseCase(
   /// [replay] (a background engine, before it owns the sync) it is only queued and applied here, and the Posticipa
   /// answered, with the messages it took, is for [snoozeOlder] once it owns it; null otherwise.
   Future<SnoozeTaken?> run(NotificationActionTap tap, {bool replay = true}) async {
-    final (:conversation, :action) = tap;
+    final NotificationActionTap(:conversation, :action, :messageId) = tap;
     final messages = await _messages(conversation);
+    if (action == NotificationAction.copyCode) {
+      await _copy(conversation, messages.where((m) => m.id == messageId).firstOrNull, replay: replay);
+      return null;
+    }
     final chosen = await _settings.notificationLabels(conversation.accountId);
     // Posticipa takes the whole Conversazione: with its read messages still there it would not leave.
     final whole = action == NotificationAction.snooze;
@@ -61,17 +69,37 @@ class NotificationActionUseCase(
         ? Snooze(snoozeTomorrow(_clock.now().toLocal(), await _snoozeTimes.watch().first))
         : action.mailAction;
     await _sync.act(conversation.accountId, ids, mailAction, replay: replay);
-    try {
-      // Every message's of the Conversazione (#238): the Azione was on all of them.
-      await _notifications.cancel(conversation.accountId, [for (final m in messages) m.id]);
-    } on Object catch (_) {
-      // The Azione is done: a notification the OS keeps (or already took away) changes nothing.
-    }
+    // Every message's of the Conversazione (#238): the Azione was on all of them.
+    await _dismiss(conversation.accountId, messages);
     if (mailAction is! Snooze) return null;
     final taken = (snooze: mailAction, ids: ids);
     if (!replay) return taken;
     await snoozeOlder(conversation, taken);
     return null;
+  }
+
+  /// The code of [message] to the clipboard, then the message to the Cestino. Nothing when it is gone meanwhile; when
+  /// the copy fails the message stays, with its code.
+  Future<void> _copy(ConversationKey conversation, Message? message, {required bool replay}) async {
+    if (message == null) return;
+    final accounts = await _accounts.watchAccounts().first;
+    final self = accounts.where((a) => a.id == conversation.accountId).firstOrNull?.address;
+    final code = self == null ? null : accessCodeOf(message, self: self);
+    if (code == null) return;
+    final copied = await _copyCode.copy(code);
+    if (copied == CodeCopied.failed) return;
+    if (copied == CodeCopied.deleteMessage) {
+      await _sync.act(conversation.accountId, [message.id], NotificationAction.copyCode.mailAction, replay: replay);
+    }
+    await _dismiss(conversation.accountId, [message]);
+  }
+
+  Future<void> _dismiss(String accountId, List<Message> messages) async {
+    try {
+      await _notifications.cancel(accountId, [for (final m in messages) m.id]);
+    } on Object catch (_) {
+      // The Azione is done: a notification the OS keeps (or already took away) changes nothing.
+    }
   }
 
   /// After the Posticipa [taken] on the messages here, on the older ones the sync window left out too, as from the list: left in

@@ -43,7 +43,7 @@ class _NotificationActionsSectionsState() extends State<NotificationActionsSecti
   }) => PostinoSettingsSection(
     title: title,
     children: [
-      for (final a in [...NotificationAction.values, null])
+      for (final a in [...NotificationAction.choices, null])
         PostinoChoiceRow(
           key: ValueKey('notification-action-$place-${a?.name ?? 'none'}'),
           label: notificationActionLabel(context.t, a),

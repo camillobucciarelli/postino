@@ -6,10 +6,12 @@ import 'package:injectable/injectable.dart';
 import '../../domain/account.dart';
 import '../../domain/mail_notification.dart';
 import '../../domain/message.dart';
+import '../../domain/message_access_code.dart';
 import '../../domain/notification_action.dart';
 import '../../domain/notification_labels.dart';
 import '../../domain/notifications.dart';
 import '../../domain/open_conversation.dart';
+import '../../domain/platform_services.dart';
 import '../../domain/settings_repository.dart';
 import '../mail_store.dart';
 import 'provider_factory.dart' show moveChangesId;
@@ -31,6 +33,7 @@ class NewMailNotifier(
   final Notifications _notifications,
   final OpenConversation _open,
   final SettingsRepository _settings,
+  final Clock _clock,
 ) {
   /// The messages of [messages] to notify; read before the batch is applied, which makes them all known.
   /// One moved there by hand is not new: it keeps its id (Gmail, Microsoft) or, on IMAP, where the id changes, its
@@ -77,6 +80,8 @@ class NewMailNotifier(
     if (!answered) return;
     for (final m in notified) {
       final offered = await _offered(account, m, actions);
+      // Its own message's notification only: the button acts on that message.
+      final code = idOf(m) == m.id && offersAccessCode(m, _clock.now()) ? accessCodeOf(m, self: account.address) : null;
       final answered = await _safely(
         accountId,
         () => _notifications.show(
@@ -90,7 +95,9 @@ class NewMailNotifier(
             },
             subject: m.subject,
             preview: m.snippet,
-            actions: offered,
+            // «Copia codice» (#466) and the first Azione of the user's: two buttons at most.
+            actions: code == null ? offered : [NotificationAction.copyCode, ?offered.firstOrNull],
+            code: code,
           ),
         ),
       );

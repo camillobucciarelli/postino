@@ -1,0 +1,22 @@
+name: secret_clipboard
+description: Copia negli appunti di Android un testo segnato come sensibile, anche da un engine in background (#466).
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.cbucciarelli.secret_clipboard
+        pluginClass: SecretClipboardPlugin

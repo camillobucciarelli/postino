@@ -178,6 +178,7 @@ Future<NotificationTarget?> _startNotifications({bool app = true}) async {
       sendFailedTitle: t.inviati.failed,
       newMessages: (n) => t.notifiche.newMessages(n: n),
       actionLabel: (action) => notificationActionLabel(t, action),
+      copyCodeLabel: (code) => t.codice.copy(code: code),
       onAction: app ? (tap) => unawaited(_runNotificationAction(tap)) : null,
     );
   } on Object catch (e) {

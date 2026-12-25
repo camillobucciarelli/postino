@@ -61,6 +61,7 @@ class FakeNotifications() implements Notifications {
     required String sendFailedTitle,
     required String Function(int count) newMessages,
     required String Function(NotificationAction action) actionLabel,
+    required String Function(String code) copyCodeLabel,
     required void Function(NotificationActionTap tap)? onAction,
   }) async {
     this.onAction = onAction;

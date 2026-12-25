@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../atoms/postino_account_mark.dart';
 import '../atoms/postino_avatar.dart';
+import '../atoms/postino_button.dart';
 import '../atoms/postino_focus_ring.dart';
 import '../atoms/postino_icon.dart';
 import '../atoms/postino_label_chip.dart';
@@ -63,6 +64,11 @@ class const PostinoMessageTile({
   /// Of a Conversazione posticipata (#443), under the preview with the `clock` sign: that it came back («Posticipata») or
   /// until when it waits; [semanticLabel] should say it.
   final String? snoozed,
+
+  /// A button under the preview that copies the Codice di accesso of the message (#466): its text and what it does.
+  /// Pointer only, as the row is one stop and one node: the caller gives the keyboard its shortcut and the screen
+  /// reader its action in [customSemanticsActions].
+  final ({String label, VoidCallback onCopy})? code,
 
   /// Azioni semantiche personalizzate della riga (VoiceOver «azioni»): le stesse dello scorrimento.
   final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions,
@@ -221,6 +227,18 @@ class const PostinoMessageTile({
                                         child: Text(s, style: PostinoText.metaStrong.copyWith(color: c.brand)),
                                       ),
                                     ],
+                                  ),
+                                ),
+                              // No space above: the button's tap target already leaves it.
+                              if (code case final code?)
+                                ExcludeFocus(
+                                  child: PostinoButton(
+                                    key: const ValueKey('copy-code'),
+                                    label: code.label,
+                                    icon: PostinoIcons.copy,
+                                    onPressed: code.onCopy,
+                                    variant: PostinoButtonVariant.secondary,
+                                    size: PostinoButtonSize.sm,
                                   ),
                                 ),
                               if (labels.isNotEmpty)

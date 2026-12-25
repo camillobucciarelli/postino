@@ -4,10 +4,15 @@ import '../domain/notification_action.dart';
 import '../domain/notification_target.dart';
 
 /// The payload of a notification: the ids of what it opens, never its content (#39). A message's notification opens
-/// its Conversazione, `[account, conversation]`; an Account's group summary `[account]` (#210); a failed send its
+/// its Conversazione, `[account, conversation]` (with a Codice di accesso, `[account, conversation, null, message]`,
+/// #466: its button acts on that message); an Account's group summary `[account]` (#210); a failed send its
 /// message, `{"sent": account, "message": id, "conversation": id}` (#422; `{"sent": account}` before).
-String encodePayload(NotificationTarget target) => jsonEncode(switch (target) {
-  ConversationTarget(:final conversation) => [conversation.accountId, conversation.conversationId],
+String encodePayload(NotificationTarget target, {String? messageId}) => jsonEncode(switch (target) {
+  ConversationTarget(:final conversation) => [
+    conversation.accountId,
+    conversation.conversationId,
+    if (messageId != null) ...[null, messageId],
+  ],
   AccountTarget(:final accountId) => [accountId],
   SentTarget(:final accountId, :final messageId, :final conversationId) => {
     'sent': accountId,
@@ -18,10 +23,13 @@ String encodePayload(NotificationTarget target) => jsonEncode(switch (target) {
 
 /// What [payload] opens; null for anything [encodePayload] did not write.
 NotificationTarget? decodePayload(String? payload) => switch (_decode(payload)) {
-  [final String accountId, final String conversationId] => ConversationTarget((
-    accountId: accountId,
-    conversationId: conversationId,
-  )),
+  [final String accountId, final String conversationId] ||
+  [
+    final String accountId,
+    final String conversationId,
+    null,
+    String(),
+  ] => ConversationTarget((accountId: accountId, conversationId: conversationId)),
   [final String accountId] => AccountTarget(accountId),
   {'sent': final String accountId} && final Map<String, Object?> sent => SentTarget(
     accountId,
@@ -34,23 +42,38 @@ NotificationTarget? decodePayload(String? payload) => switch (_decode(payload)) 
 /// The Azione of the button [actionId] (its [NotificationAction] name) of the notification of [payload]; null for a
 /// tap on the notification itself, an unknown button, or one not on a Conversazione.
 /// Also a [payload] of [encodeAction], whatever [actionId] says.
-NotificationActionTap? decodeAction(String? payload, String? actionId) {
-  if (_decode(payload) case [final String accountId, final String conversationId, final String name]) {
-    return switch (_action(name)) {
-      final action? => (conversation: (accountId: accountId, conversationId: conversationId), action: action),
+NotificationActionTap? decodeAction(String? payload, String? actionId) => switch (_decode(payload)) {
+  [final String accountId, final String conversationId] => _tap(accountId, conversationId, actionId),
+  [final String accountId, final String conversationId, null, final String messageId] => _tap(
+    accountId,
+    conversationId,
+    actionId,
+    messageId,
+  ),
+  [final String accountId, final String conversationId, final String name] => _tap(accountId, conversationId, name),
+  [final String accountId, final String conversationId, final String name, final String messageId] => _tap(
+    accountId,
+    conversationId,
+    name,
+    messageId,
+  ),
+  _ => null,
+};
+
+NotificationActionTap? _tap(String accountId, String conversationId, String? name, [String? messageId]) =>
+    switch (_action(name)) {
+      final action? => NotificationActionTap(
+        conversation: (accountId: accountId, conversationId: conversationId),
+        action: action,
+        messageId: messageId,
+      ),
       null => null,
     };
-  }
-  return switch ((decodePayload(payload), _action(actionId))) {
-    (ConversationTarget(:final conversation), final action?) => (conversation: conversation, action: action),
-    _ => null,
-  };
-}
 
 /// A button that carries what it does, where the OS hands back one string for it (Windows' arguments):
-/// `[account, conversation, action]`.
+/// `[account, conversation, action]`, and the message when the Azione is on it alone.
 String encodeAction(NotificationActionTap tap) =>
-    jsonEncode([tap.conversation.accountId, tap.conversation.conversationId, tap.action.name]);
+    jsonEncode([tap.conversation.accountId, tap.conversation.conversationId, tap.action.name, ?tap.messageId]);
 
 String? _string(Object? value) => value is String ? value : null;
 

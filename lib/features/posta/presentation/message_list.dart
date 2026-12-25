@@ -14,6 +14,7 @@ import '../../../core/domain/swipe_actions_repository.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/inbox_sections.dart';
+import 'access_code_rows.dart';
 import 'act_on_conversation.dart';
 import 'conversation_actions.dart';
 import 'conversation_row.dart';
@@ -70,7 +71,7 @@ class const MessageList({
   State<MessageList> createState() => _MessageListState();
 }
 
-class _MessageListState() extends State<MessageList> with TickerProviderStateMixin {
+class _MessageListState() extends State<MessageList> with TickerProviderStateMixin, AccessCodeRows {
   late final entries = streamSignal(() => widget.watch(GetIt.I<InboxRepository>()));
   // ponytail: a row is flagged when its latest message is in Conflitto; a Conflitto on an older one shows in the Conversazione.
   late final conflicts = streamSignal(
@@ -341,6 +342,10 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
     if (key == null || e == null || !_listFocused() || key.$2.startsWith('<')) return;
     if (key == widget.selected && widget.cursor?.act != null) return widget.cursor!.act!(shortcut);
     if (shortcut == PostaAction.snooze) return _snooze(key);
+    if (shortcut == PostaAction.copyCode) {
+      final code = offeredCode(e, GetIt.I<Clock>().now());
+      return code == null ? null : copyRowCode(e, code);
+    }
     final action = mailActionFor(shortcut, starred: isStarred(e), view: widget.view);
     if (action == null) return;
     unawaited(actOnStoredConversation(context, key.$1, key.$2, action, view: widget.view));
@@ -422,6 +427,8 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
           }
           final key = keyOf(entry);
           final ik = itemKey(item);
+          final code = offeredCode(entry, now);
+          final VoidCallback? copy = code == null ? null : () => copyRowCode(entry, code);
           PostinoMessageTile tile(FocusNode? node, [Map<CustomSemanticsAction, VoidCallback>? semanticActions]) =>
               conversationTile(
                 context,
@@ -433,6 +440,8 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
                 showAccount: widget.showAccount,
                 now: now,
                 semanticActions: semanticActions,
+                code: code == null ? null : (code: code, onCopy: copy!),
+                deletesCopiedCode: deletesCopiedCode,
                 onTap: () {
                   setState(() => _cursor = key);
                   node?.requestFocus();
@@ -465,6 +474,7 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
               tile: ([semanticActions]) => tile(node, semanticActions),
               away: _motion.slid(ik),
               onSlideOut: (side) => _slideOut(ik, key, side),
+              onCopyCode: copy,
             ),
           );
         },

@@ -154,7 +154,7 @@ class SyncPhase(
         await _snoozes.refresh(accountId);
         final posticipate = await _snoozes.waiting(accountId);
         var returned = false;
-        final complete = value.deferredMessageIds.isEmpty;
+        final complete = value.isComplete;
         // The cursor is saved here, from the complete batch: pages alone never save it.
         Future<void> commit() async {
           // Removed meanwhile (from another device too, ADR 0016): no notification for mail that is not here.

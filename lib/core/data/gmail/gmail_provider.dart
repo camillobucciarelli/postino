@@ -191,6 +191,7 @@ class GmailProvider(
         ],
         bodies: _inboxBodies(fetched),
         deferredMessageIds: failed.keys.toList(),
+        awaitingRetry: next.retries.isNotEmpty,
         deferred: [
           for (final MapEntry(:key, :value) in failed.entries)
             if (!was.retries.containsKey(key)) value,

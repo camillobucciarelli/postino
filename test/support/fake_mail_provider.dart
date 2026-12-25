@@ -86,6 +86,9 @@ class FakeMailProvider() implements MailProvider {
   /// The ids of the messages [deferred] left behind.
   List<String> deferredIds = const [];
 
+  /// Messages of an earlier sync still waiting for their retry.
+  bool awaitingRetry = false;
+
   /// While set, syncs wait for it to complete: a slow Provider.
   Completer<void>? hold;
 
@@ -353,6 +356,7 @@ class FakeMailProvider() implements MailProvider {
         ],
         bodies: _inboxBodies(messages),
         deferredMessageIds: deferredIds,
+        awaitingRetry: awaitingRetry,
         deferred: deferred,
         rateLimited: rateLimitedBatch,
       );

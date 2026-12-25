@@ -214,6 +214,17 @@ void main() {
     a.deferredIds = ['old', 'reply'];
     await engine.syncAll();
     expect(await momenti(), {'t-old': concluded, 't-new': open});
+
+    // The next poll, before their retry is due.
+    a
+      ..deferredIds = []
+      ..awaitingRetry = true;
+    await engine.syncAll();
+    expect(await momenti(), {'t-old': concluded, 't-new': open});
+
+    a.awaitingRetry = false;
+    await engine.syncAll();
+    expect(await momenti(), {'t-new': Snoozed(until: until, returnedAt: back, moved: true)});
   });
 
   test('what is written after a return never replaces a momento chosen meanwhile', () async {

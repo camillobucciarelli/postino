@@ -26,6 +26,9 @@ class const PostinoSettingsItem({
 
   /// Comando a parte in fondo alla voce, per esempio un PostinoIconButton.
   final Widget? trailing,
+
+  /// La voce si apre fuori da Postino: cosa dice lo screen reader; al posto della freccia c'è l'icona `external`.
+  final String? externalHint,
 }) extends StatelessWidget {
   /// Crea la voce.
   this;
@@ -36,6 +39,7 @@ class const PostinoSettingsItem({
     final item = MergeSemantics(
       child: Semantics(
         button: onTap != null,
+        hint: externalHint,
         child: Material(
           color: c.surface,
           child: InkWell(
@@ -62,7 +66,11 @@ class const PostinoSettingsItem({
                           ],
                         ),
                       ),
-                      if (onTap != null) PostinoIcon(PostinoIcons.chevronRight, color: c.inkMuted),
+                      if (onTap != null)
+                        PostinoIcon(
+                          externalHint == null ? PostinoIcons.chevronRight : PostinoIcons.external,
+                          color: c.inkMuted,
+                        ),
                     ],
                   ),
                 ),

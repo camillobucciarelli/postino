@@ -176,6 +176,13 @@ final class const DriveScopeFailure() extends Failure {
   this;
 }
 
+/// The Provider refused to change a Regola for lack of its permission, or the user did not grant it at the
+/// incremental consent (ADR 0010). Not an [AuthFailure]: the mail and the list of the Regole still work.
+final class const RulesScopeFailure() extends Failure {
+  /// Crea il fallimento.
+  this;
+}
+
 /// Autodiscovery found no servers for the address of a password Account: the user enters them by hand.
 final class const ServerNotFoundFailure() extends Failure {
   /// Crea il fallimento.

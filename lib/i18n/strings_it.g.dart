@@ -96,6 +96,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$passwordForm$it passwordForm = Translations$passwordForm$it.internal(_root);
 	late final Translations$accounts$it accounts = Translations$accounts$it.internal(_root);
 	late final Translations$posticipa$it posticipa = Translations$posticipa$it.internal(_root);
+	late final Translations$regole$it regole = Translations$regole$it.internal(_root);
 }
 
 // Path: sidebar
@@ -1747,6 +1748,239 @@ class Translations$posticipa$it {
 	String get dismiss => 'Chiudi';
 }
 
+// Path: regole
+class Translations$regole$it {
+	Translations$regole$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Regole'
+	String get title => 'Regole';
+
+	/// it: '$account · $provider'
+	String page({required Object account, required Object provider}) => '${account} · ${provider}';
+
+	/// it: 'Sono filtri di Gmail: funzionano anche a dispositivi spenti e la webmail vede lo stesso.'
+	String get intro => 'Sono filtri di Gmail: funzionano anche a dispositivi spenti e la webmail vede lo stesso.';
+
+	/// it: 'Regole di $account'
+	String listTitle({required Object account}) => 'Regole di ${account}';
+
+	/// it: 'Nessuna Regola: creane una per iniziare.'
+	String get empty => 'Nessuna Regola: creane una per iniziare.';
+
+	/// it: 'Lettura delle Regole'
+	String get loading => 'Lettura delle Regole';
+
+	/// it: 'Modificabili solo in Gmail'
+	String get webTitle => 'Modificabili solo in Gmail';
+
+	/// it: 'Modificabile solo in Gmail: si apre nel browser'
+	String get webHint => 'Modificabile solo in Gmail: si apre nel browser';
+
+	/// it: 'Nuova Regola'
+	String get create => 'Nuova Regola';
+
+	/// it: 'Modifica Regola'
+	String get edit => 'Modifica Regola';
+
+	/// it: 'Sei offline'
+	String get offlineTitle => 'Sei offline';
+
+	/// it: 'Vedi l'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.'
+	String get offlineBody => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.';
+
+	/// it: 'Elenco non aggiornato'
+	String get loadFailedTitle => 'Elenco non aggiornato';
+
+	/// it: 'Vedi l'ultimo elenco, in sola lettura. $reason'
+	String loadFailedBody({required Object reason}) => 'Vedi l\'ultimo elenco, in sola lettura. ${reason}';
+
+	/// it: 'Riprova'
+	String get retry => 'Riprova';
+
+	/// it: 'La Regola di prima c'è ancora'
+	String get oldKeptTitle => 'La Regola di prima c\'è ancora';
+
+	/// it: 'La Regola modificata è attiva, ma Gmail non ha cancellato quella di prima. Aprila ed eliminala.'
+	String get oldKeptBody => 'La Regola modificata è attiva, ma Gmail non ha cancellato quella di prima. Aprila ed eliminala.';
+
+	/// it: 'Posta già arrivata non completata'
+	String get mailFailedTitle => 'Posta già arrivata non completata';
+
+	/// it: 'La Regola è salvata e vale per i messaggi nuovi. Le Azioni non sono arrivate a tutta la posta già arrivata.'
+	String get mailFailedBody => 'La Regola è salvata e vale per i messaggi nuovi. Le Azioni non sono arrivate a tutta la posta già arrivata.';
+
+	/// it: 'Questa Regola non c'è più.'
+	String get gone => 'Questa Regola non c\'è più.';
+
+	/// it: 'Quando arriva un messaggio'
+	String get when => 'Quando arriva un messaggio';
+
+	/// it: 'Valgono tutte le condizioni che compili.'
+	String get whenBody => 'Valgono tutte le condizioni che compili.';
+
+	/// it: 'Da'
+	String get from => 'Da';
+
+	/// it: 'nome@dominio.it o @dominio.it'
+	String get fromHelp => 'nome@dominio.it o @dominio.it';
+
+	/// it: 'A'
+	String get to => 'A';
+
+	/// it: 'uno dei tuoi indirizzi'
+	String get toHelp => 'uno dei tuoi indirizzi';
+
+	/// it: 'Oggetto contiene'
+	String get subject => 'Oggetto contiene';
+
+	/// it: 'parole nell'oggetto'
+	String get subjectHelp => 'parole nell\'oggetto';
+
+	/// it: 'Ha allegato'
+	String get hasAttachment => 'Ha allegato';
+
+	/// it: 'Allora'
+	String get then => 'Allora';
+
+	/// it: 'Applica Etichetta'
+	String get applyLabel => 'Applica Etichetta';
+
+	/// it: 'Nessuna'
+	String get noLabel => 'Nessuna';
+
+	/// it: 'Scegli l'Etichetta'
+	String get chooseLabel => 'Scegli l\'Etichetta';
+
+	/// it: 'Crea Etichetta'
+	String get createLabel => 'Crea Etichetta';
+
+	/// it: 'eliminata'
+	String get unknownLabel => 'eliminata';
+
+	/// it: 'Archivia'
+	String get archive => 'Archivia';
+
+	/// it: 'Stella'
+	String get star => 'Stella';
+
+	/// it: 'Segna come letto'
+	String get markRead => 'Segna come letto';
+
+	/// it: 'Elimina'
+	String get delete => 'Elimina';
+
+	/// it: 'I messaggi vanno nel Cestino di $account. Esclude le altre Azioni.'
+	String deleteBody({required Object account}) => 'I messaggi vanno nel Cestino di ${account}. Esclude le altre Azioni.';
+
+	/// it: 'Posta già arrivata'
+	String get existing => 'Posta già arrivata';
+
+	/// it: 'Applica anche alla posta in arrivo'
+	String get existingSwitch => 'Applica anche alla posta in arrivo';
+
+	/// it: 'Una volta sola, quando salvi. Prima vedi quanti messaggi sono.'
+	String get existingBody => 'Una volta sola, quando salvi. Prima vedi quanti messaggi sono.';
+
+	/// it: 'Diventa un filtro di Gmail: funziona anche a dispositivi spenti. La prima volta Google chiede il permesso di modificare i filtri.'
+	String get note => 'Diventa un filtro di Gmail: funziona anche a dispositivi spenti. La prima volta Google chiede il permesso di modificare i filtri.';
+
+	/// it: 'Annulla'
+	String get cancel => 'Annulla';
+
+	/// it: 'Salva Regola'
+	String get save => 'Salva Regola';
+
+	/// it: 'Salvataggio della Regola'
+	String get saving => 'Salvataggio della Regola';
+
+	/// it: 'Conteggio dei messaggi'
+	String get counting => 'Conteggio dei messaggi';
+
+	/// it: 'Scrivi un solo indirizzo o dominio.'
+	String get errorAddress => 'Scrivi un solo indirizzo o dominio.';
+
+	/// it: 'Scrivi solo parole: niente virgolette, parentesi, OR o AND.'
+	String get errorSubject => 'Scrivi solo parole: niente virgolette, parentesi, OR o AND.';
+
+	/// it: 'Compila almeno una condizione.'
+	String get errorNoCondition => 'Compila almeno una condizione.';
+
+	/// it: 'Scegli almeno un'Azione.'
+	String get errorNoAction => 'Scegli almeno un\'Azione.';
+
+	/// it: 'C'è già una Regola uguale.'
+	String get errorDuplicate => 'C\'è già una Regola uguale.';
+
+	/// it: 'Regola non salvata'
+	String get failedTitle => 'Regola non salvata';
+
+	/// it: 'Regola non eliminata'
+	String get deleteFailedTitle => 'Regola non eliminata';
+
+	/// it: 'Google non ha dato il permesso di modificare i filtri. Riprova e consenti l'accesso.'
+	String get failedDenied => 'Google non ha dato il permesso di modificare i filtri. Riprova e consenti l\'accesso.';
+
+	/// it: 'Il consenso di Google non è stato completato.'
+	String get failedCancelled => 'Il consenso di Google non è stato completato.';
+
+	/// it: 'Hai scelto un altro account Google: serve $address.'
+	String failedWrongAccount({required Object address}) => 'Hai scelto un altro account Google: serve ${address}.';
+
+	/// it: 'Serve la rete. Controlla la connessione e riprova.'
+	String get failedOffline => 'Serve la rete. Controlla la connessione e riprova.';
+
+	/// it: 'Gmail non accetta più l'accesso: ricollega l'Account.'
+	String get failedAuth => 'Gmail non accetta più l\'accesso: ricollega l\'Account.';
+
+	/// it: 'Gmail non ha accettato la richiesta. Motivo: $reason'
+	String failedOther({required Object reason}) => 'Gmail non ha accettato la richiesta. Motivo: ${reason}';
+
+	/// it: 'Scartare le modifiche?'
+	String get discardTitle => 'Scartare le modifiche?';
+
+	/// it: 'Le modifiche a questa Regola non sono salvate.'
+	String get discardBody => 'Le modifiche a questa Regola non sono salvate.';
+
+	/// it: 'Scarta'
+	String get discard => 'Scarta';
+
+	/// it: 'Continua a modificare'
+	String get keepEditing => 'Continua a modificare';
+
+	/// it: 'Elimina Regola'
+	String get remove => 'Elimina Regola';
+
+	/// it: 'Eliminare questa Regola?'
+	String get removeTitle => 'Eliminare questa Regola?';
+
+	/// it: 'I messaggi nuovi non la seguono più. Quelli già arrivati restano come sono.'
+	String get removeBody => 'I messaggi nuovi non la seguono più. Quelli già arrivati restano come sono.';
+
+	/// it: 'Elimina'
+	String get removeConfirm => 'Elimina';
+
+	/// it: '(one) {Applicare a $n messaggio?} (other) {Applicare a $n messaggi?}'
+	String applyTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
+		one: 'Applicare a ${n} messaggio?',
+		other: 'Applicare a ${n} messaggi?',
+	);
+
+	/// it: 'Nella posta in arrivo di $account: $actions. Non c'è «Annulla».'
+	String applyBody({required Object account, required Object actions}) => 'Nella posta in arrivo di ${account}: ${actions}. Non c\'è «Annulla».';
+
+	/// it: 'Applica a $n'
+	String applyConfirm({required Object n}) => 'Applica a ${n}';
+
+	/// it: 'Solo i nuovi'
+	String get applyOnlyNew => 'Solo i nuovi';
+
+	late final Translations$regole$trait$it trait = Translations$regole$trait$it.internal(_root);
+}
+
 // Path: smistamento.outcomes
 class Translations$smistamento$outcomes$it {
 	Translations$smistamento$outcomes$it.internal(this._root);
@@ -1943,6 +2177,57 @@ class Translations$conflitti$values$it {
 
 	/// it: 'posticipato'
 	String get snoozed => 'posticipato';
+}
+
+// Path: regole.trait
+class Translations$regole$trait$it {
+	Translations$regole$trait$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'da: $value'
+	String from({required Object value}) => 'da: ${value}';
+
+	/// it: 'a: $value'
+	String to({required Object value}) => 'a: ${value}';
+
+	/// it: 'oggetto contiene «$value»'
+	String subject({required Object value}) => 'oggetto contiene «${value}»';
+
+	/// it: 'ha allegato'
+	String get hasAttachment => 'ha allegato';
+
+	/// it: 'contiene le parole «$value»'
+	String words({required Object value}) => 'contiene le parole «${value}»';
+
+	/// it: 'non contiene le parole «$value»'
+	String withoutWords({required Object value}) => 'non contiene le parole «${value}»';
+
+	/// it: 'altra condizione'
+	String get otherCondition => 'altra condizione';
+
+	/// it: 'applica Etichetta $value'
+	String applyLabel({required Object value}) => 'applica Etichetta ${value}';
+
+	/// it: 'archivia'
+	String get archive => 'archivia';
+
+	/// it: 'Stella'
+	String get star => 'Stella';
+
+	/// it: 'segna come letto'
+	String get markRead => 'segna come letto';
+
+	/// it: 'elimina'
+	String get delete => 'elimina';
+
+	/// it: 'inoltra a $value'
+	String forward({required Object value}) => 'inoltra a ${value}';
+
+	/// it: 'altra Azione'
+	String get otherAction => 'altra Azione';
 }
 
 /// The flat map containing all translations for locale <it>.
@@ -2456,6 +2741,95 @@ extension on Translations {
 			'posticipa.evening' => 'Sera',
 			'posticipa.eveningUse' => ({required Object time}) => '${time} · Stasera e Domani sera',
 			'posticipa.dismiss' => 'Chiudi',
+			'regole.title' => 'Regole',
+			'regole.page' => ({required Object account, required Object provider}) => '${account} · ${provider}',
+			'regole.intro' => 'Sono filtri di Gmail: funzionano anche a dispositivi spenti e la webmail vede lo stesso.',
+			'regole.listTitle' => ({required Object account}) => 'Regole di ${account}',
+			'regole.empty' => 'Nessuna Regola: creane una per iniziare.',
+			'regole.loading' => 'Lettura delle Regole',
+			'regole.webTitle' => 'Modificabili solo in Gmail',
+			'regole.webHint' => 'Modificabile solo in Gmail: si apre nel browser',
+			'regole.create' => 'Nuova Regola',
+			_ => null,
+		} ?? switch (path) {
+			'regole.edit' => 'Modifica Regola',
+			'regole.offlineTitle' => 'Sei offline',
+			'regole.offlineBody' => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete; su Gmail continuano a funzionare.',
+			'regole.loadFailedTitle' => 'Elenco non aggiornato',
+			'regole.loadFailedBody' => ({required Object reason}) => 'Vedi l\'ultimo elenco, in sola lettura. ${reason}',
+			'regole.retry' => 'Riprova',
+			'regole.oldKeptTitle' => 'La Regola di prima c\'è ancora',
+			'regole.oldKeptBody' => 'La Regola modificata è attiva, ma Gmail non ha cancellato quella di prima. Aprila ed eliminala.',
+			'regole.mailFailedTitle' => 'Posta già arrivata non completata',
+			'regole.mailFailedBody' => 'La Regola è salvata e vale per i messaggi nuovi. Le Azioni non sono arrivate a tutta la posta già arrivata.',
+			'regole.gone' => 'Questa Regola non c\'è più.',
+			'regole.when' => 'Quando arriva un messaggio',
+			'regole.whenBody' => 'Valgono tutte le condizioni che compili.',
+			'regole.from' => 'Da',
+			'regole.fromHelp' => 'nome@dominio.it o @dominio.it',
+			'regole.to' => 'A',
+			'regole.toHelp' => 'uno dei tuoi indirizzi',
+			'regole.subject' => 'Oggetto contiene',
+			'regole.subjectHelp' => 'parole nell\'oggetto',
+			'regole.hasAttachment' => 'Ha allegato',
+			'regole.then' => 'Allora',
+			'regole.applyLabel' => 'Applica Etichetta',
+			'regole.noLabel' => 'Nessuna',
+			'regole.chooseLabel' => 'Scegli l\'Etichetta',
+			'regole.createLabel' => 'Crea Etichetta',
+			'regole.unknownLabel' => 'eliminata',
+			'regole.archive' => 'Archivia',
+			'regole.star' => 'Stella',
+			'regole.markRead' => 'Segna come letto',
+			'regole.delete' => 'Elimina',
+			'regole.deleteBody' => ({required Object account}) => 'I messaggi vanno nel Cestino di ${account}. Esclude le altre Azioni.',
+			'regole.existing' => 'Posta già arrivata',
+			'regole.existingSwitch' => 'Applica anche alla posta in arrivo',
+			'regole.existingBody' => 'Una volta sola, quando salvi. Prima vedi quanti messaggi sono.',
+			'regole.note' => 'Diventa un filtro di Gmail: funziona anche a dispositivi spenti. La prima volta Google chiede il permesso di modificare i filtri.',
+			'regole.cancel' => 'Annulla',
+			'regole.save' => 'Salva Regola',
+			'regole.saving' => 'Salvataggio della Regola',
+			'regole.counting' => 'Conteggio dei messaggi',
+			'regole.errorAddress' => 'Scrivi un solo indirizzo o dominio.',
+			'regole.errorSubject' => 'Scrivi solo parole: niente virgolette, parentesi, OR o AND.',
+			'regole.errorNoCondition' => 'Compila almeno una condizione.',
+			'regole.errorNoAction' => 'Scegli almeno un\'Azione.',
+			'regole.errorDuplicate' => 'C\'è già una Regola uguale.',
+			'regole.failedTitle' => 'Regola non salvata',
+			'regole.deleteFailedTitle' => 'Regola non eliminata',
+			'regole.failedDenied' => 'Google non ha dato il permesso di modificare i filtri. Riprova e consenti l\'accesso.',
+			'regole.failedCancelled' => 'Il consenso di Google non è stato completato.',
+			'regole.failedWrongAccount' => ({required Object address}) => 'Hai scelto un altro account Google: serve ${address}.',
+			'regole.failedOffline' => 'Serve la rete. Controlla la connessione e riprova.',
+			'regole.failedAuth' => 'Gmail non accetta più l\'accesso: ricollega l\'Account.',
+			'regole.failedOther' => ({required Object reason}) => 'Gmail non ha accettato la richiesta. Motivo: ${reason}',
+			'regole.discardTitle' => 'Scartare le modifiche?',
+			'regole.discardBody' => 'Le modifiche a questa Regola non sono salvate.',
+			'regole.discard' => 'Scarta',
+			'regole.keepEditing' => 'Continua a modificare',
+			'regole.remove' => 'Elimina Regola',
+			'regole.removeTitle' => 'Eliminare questa Regola?',
+			'regole.removeBody' => 'I messaggi nuovi non la seguono più. Quelli già arrivati restano come sono.',
+			'regole.removeConfirm' => 'Elimina',
+			'regole.applyTitle' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: 'Applicare a ${n} messaggio?', other: 'Applicare a ${n} messaggi?', ), 
+			'regole.applyBody' => ({required Object account, required Object actions}) => 'Nella posta in arrivo di ${account}: ${actions}. Non c\'è «Annulla».',
+			'regole.applyConfirm' => ({required Object n}) => 'Applica a ${n}',
+			'regole.applyOnlyNew' => 'Solo i nuovi',
+			'regole.trait.from' => ({required Object value}) => 'da: ${value}',
+			'regole.trait.to' => ({required Object value}) => 'a: ${value}',
+			'regole.trait.subject' => ({required Object value}) => 'oggetto contiene «${value}»',
+			'regole.trait.hasAttachment' => 'ha allegato',
+			'regole.trait.words' => ({required Object value}) => 'contiene le parole «${value}»',
+			'regole.trait.withoutWords' => ({required Object value}) => 'non contiene le parole «${value}»',
+			'regole.trait.otherCondition' => 'altra condizione',
+			'regole.trait.applyLabel' => ({required Object value}) => 'applica Etichetta ${value}',
+			'regole.trait.archive' => 'archivia',
+			'regole.trait.star' => 'Stella',
+			'regole.trait.markRead' => 'segna come letto',
+			'regole.trait.delete' => 'elimina',
+			'regole.trait.forward' => ({required Object value}) => 'inoltra a ${value}',
+			'regole.trait.otherAction' => 'altra Azione',
 			_ => null,
 		};
 	}

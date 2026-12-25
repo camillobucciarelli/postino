@@ -168,6 +168,9 @@ abstract final class PostinoIcons() {
   /// Chevron verso destra.
   static const chevronRight = PostinoIconData(['M9.5 6l6 6-6 6']);
 
+  /// Freccia fuori dal riquadro: si apre fuori da Postino, nel browser.
+  static const external = PostinoIconData(['M13.5 4.5h6v6', 'M19.5 4.5l-9 9', 'M17.5 14v5.5h-13v-13H10']);
+
   /// Archivia: una scatola.
   static const archive = PostinoIconData(['M3.5 4.5h17v4h-17z', 'M5 8.5v11h14v-11', 'M10 12.5h4']);
 

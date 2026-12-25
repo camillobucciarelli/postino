@@ -1,0 +1,119 @@
+import 'dart:async';
+
+import 'package:injectable/injectable.dart';
+
+import '../../domain/account.dart';
+import '../../domain/accounts_repository.dart';
+import '../../domain/mail_sync.dart';
+import '../../domain/result.dart';
+import '../../domain/rules/mail_rule.dart';
+import '../../domain/rules/rule_content.dart';
+import '../../domain/rules/rule_saved.dart';
+import '../../domain/rules/rules_backend.dart';
+import '../../domain/rules/rules_repository.dart';
+import '../postino_database.dart';
+import 'rules_backend_factory.dart';
+import 'rules_cache.dart';
+
+@LazySingleton(as: RulesRepository)
+class RulesService(
+  PostinoDatabase db,
+  final AccountsRepository _accounts,
+  final MailSync _sync, {
+  @ignoreParam final RulesBackend Function(String accountId) _backendFor = rulesBackendFor,
+}) implements RulesRepository {
+  this : _cache = RulesCache(db);
+
+  final RulesCache _cache;
+
+  /// How many writes of each Account reached the Provider: a list read before one is stale.
+  final _writes = <String, int>{};
+
+  @override
+  bool supports(Account account) => rulesOn(account.provider);
+
+  @override
+  Uri? webPage(Account account) => rulesPageOf(account);
+
+  @override
+  Stream<List<MailRule>?> watch(String accountId) => _cache.watch(accountId);
+
+  @override
+  Future<Result<void>> refresh(String accountId) async {
+    final writes = _writes[accountId];
+    switch (await _backendFor(accountId).list()) {
+      case Ok(:final value):
+        if (_writes[accountId] == writes) await _cache.write(accountId, value);
+        return const Ok(null);
+      case Err(:final failure):
+        return Err(failure);
+    }
+  }
+
+  @override
+  Future<Result<List<String>>> matching(String accountId, RuleContent content) =>
+      _backendFor(accountId).matching(content);
+
+  @override
+  Future<Result<RuleSaved>> save(
+    String accountId,
+    RuleContent content, {
+    MailRule? replacing,
+    List<String> messageIds = const [],
+  }) async {
+    if (replacing != null && !replacing.editable) throw ArgumentError('not a Regola of Postino');
+    final backend = _backendFor(accountId);
+    var oldKept = false;
+    // Unchanged, there is nothing to write: Gmail refuses a second filter that says the same.
+    if (replacing == null || replacing.content != content) {
+      final MailRule created;
+      switch (await _allowed(accountId, () => backend.create(content))) {
+        case Ok(:final value):
+          created = value;
+        case Err(:final failure):
+          return Err(failure);
+      }
+      // The new one first: an edit cut short leaves two Regole, never none.
+      if (replacing != null) oldKept = await backend.delete(replacing.id) is Err;
+      await _changed(
+        accountId,
+        (rules) => [
+          for (final r in rules)
+            if (r.id != replacing?.id) r else if (oldKept) ...[r, created] else created,
+          if (!rules.any((r) => r.id == replacing?.id)) created,
+        ],
+      );
+    }
+    var mailFailed = false;
+    if (messageIds.isNotEmpty) {
+      mailFailed = await backend.apply(content, messageIds) is Err;
+      unawaited(_sync.syncAll());
+    }
+    return Ok(RuleSaved(oldKept: oldKept, mailFailed: mailFailed));
+  }
+
+  @override
+  Future<Result<void>> delete(String accountId, MailRule rule) async {
+    if (!rule.editable) throw ArgumentError('not a Regola of Postino');
+    final result = await _allowed(accountId, () => _backendFor(accountId).delete(rule.id));
+    if (result is Ok) {
+      await _changed(accountId, (rules) => rules.where((r) => r.id != rule.id).toList());
+    }
+    return result;
+  }
+
+  /// [write], and once more after the user grants the permission it lacked.
+  Future<Result<T>> _allowed<T>(String accountId, Future<Result<T>> Function() write) async {
+    final result = await write();
+    if (result case Err(failure: RulesScopeFailure())) {
+      if (await _accounts.grantRulesAccess(accountId) case Err(:final failure)) return Err(failure);
+      return write();
+    }
+    return result;
+  }
+
+  Future<void> _changed(String accountId, List<MailRule> Function(List<MailRule>) change) async {
+    _writes.update(accountId, (n) => n + 1, ifAbsent: () => 1);
+    await _cache.write(accountId, change(await _cache.read(accountId) ?? const []));
+  }
+}

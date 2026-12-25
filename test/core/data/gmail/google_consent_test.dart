@@ -176,4 +176,16 @@ void main() {
     final r = await consent().run(drive: true);
     expect(r, isA<Err<Object?>>().having((e) => e.failure, 'failure', isA<MissingPermissionFailure>()));
   });
+
+  test('the consent for the Regole asks for the filters, and for Drive only if it is to be kept (#444)', () async {
+    final r = await consent().run(rules: true);
+    expect(r, isA<Err<Object?>>().having((e) => e.failure, 'failure', isA<RulesScopeFailure>()));
+    expect(
+      opened.queryParameters['scope']!.split(' '),
+      contains('https://www.googleapis.com/auth/gmail.settings.filters'),
+    );
+    expect(opened.queryParameters['scope'], isNot(contains('drive')));
+    await consent().run(rules: true, drive: true);
+    expect(opened.queryParameters['scope'], allOf(contains('filters'), contains('drive.appdata')));
+  });
 }

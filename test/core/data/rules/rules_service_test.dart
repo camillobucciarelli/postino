@@ -1,0 +1,151 @@
+// The Regole of an Account (#444): the copy here, the permission asked at the first write, the edit in two steps.
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/mail_store.dart';
+import 'package:postino/core/data/oauth/oauth_tokens.dart';
+import 'package:postino/core/domain/account.dart';
+import 'package:postino/core/domain/accounts_repository.dart';
+import 'package:postino/core/domain/result.dart';
+import 'package:postino/core/domain/rules/mail_rule.dart';
+import 'package:postino/core/domain/rules/rule_content.dart';
+import 'package:postino/core/domain/rules/rule_saved.dart';
+import 'package:postino/core/domain/rules/rule_trait.dart';
+import 'package:postino/core/domain/rules/rules_backend.dart';
+import 'package:postino/core/domain/rules/rules_repository.dart';
+import 'package:postino/main.dart';
+
+import '../../../support/fake_rules_backend.dart';
+import '../../../support/harness.dart';
+
+const _drive = 'https://www.googleapis.com/auth/drive.appdata';
+const _filters = 'https://www.googleapis.com/auth/gmail.settings.filters';
+final _old = MailRule.of('f1', RuleContent(from: 'a@b.it', star: true));
+const _web = MailRule(
+  id: 'w1',
+  conditions: [RuleTrait(RuleTraitKind.words, 'a OR b')],
+  actions: [RuleTrait(RuleTraitKind.forward, 'z@z.it')],
+  editable: false,
+);
+final _changed = RuleContent(from: 'a@b.it', archive: true);
+
+void main() {
+  late Harness h;
+  late FakeRulesBackend backend;
+  RulesRepository rules() => getIt<RulesRepository>();
+  Future<List<MailRule>?> known() => rules().watch('a1').first;
+
+  setUp(() async {
+    h = await Harness.create();
+    await h.addAccount('a1');
+    h.consent.address = 'a1@example.com';
+    backend = FakeRulesBackend([_old, _web]);
+    getIt.registerSingleton<RulesBackend>(backend, instanceName: 'a1');
+  });
+
+  /// The Account may write only once the consent gave the permission.
+  Future<void> withoutPermission({List<String> scopes = const ['https://mail.google.com/']}) async {
+    await OAuthTokens(access: 'a', refresh: 'r', expiresAt: DateTime.utc(2030), scopes: scopes).write(h.keychain, 'a1');
+    backend.granted = () => h.consent.runs > 0;
+  }
+
+  test('the list read is the one known offline, those of the Provider only included', () async {
+    expect(await known(), isNull);
+    expect(await rules().refresh('a1'), isA<Ok<void>>());
+    backend.listFailure = const OfflineFailure();
+    expect(await rules().refresh('a1'), isA<Err<void>>());
+    expect(await known(), [_old, _web]);
+    expect(h.consent.runs, 0);
+  });
+
+  test('removing the Account deletes the copy, and a list still being read does not bring it back', () async {
+    await rules().refresh('a1');
+    final gate = Completer<void>();
+    backend.listGate = gate.future;
+    final reading = rules().refresh('a1');
+    await getIt<MailStore>().removeAccount('a1', at: h.clock.now());
+    expect(await known(), isNull);
+    gate.complete();
+    await reading;
+    expect(await known(), isNull);
+  });
+
+  test('an edit creates the new one, then deletes the old one', () async {
+    await rules().refresh('a1');
+    final saved = await rules().save('a1', _changed, replacing: _old);
+    expect((saved as Ok<RuleSaved>).value, const RuleSaved());
+    expect(backend.log, ['create new1', 'delete f1']);
+    expect(await known(), [MailRule.of('new1', _changed), _web]);
+  });
+
+  test('an edit whose old Regola cannot be deleted leaves both, and says it', () async {
+    await rules().refresh('a1');
+    backend.deleteFailure = const OfflineFailure();
+    final saved = await rules().save('a1', _changed, replacing: _old);
+    expect((saved as Ok<RuleSaved>).value.oldKept, isTrue);
+    expect(await known(), [_old, MailRule.of('new1', _changed), _web]);
+  });
+
+  test('an edit whose new Regola is refused leaves the old one', () async {
+    await rules().refresh('a1');
+    backend.createFailure = const RejectedFailure('no');
+    expect(await rules().save('a1', _changed, replacing: _old), isA<Err<RuleSaved>>());
+    expect(backend.log, isEmpty);
+    expect(await known(), [_old, _web]);
+  });
+
+  test('a Regola saved unchanged only reaches the mail already there', () async {
+    await rules().save('a1', _old.content, replacing: _old, messageIds: ['m1']);
+    expect(backend.log, isEmpty);
+    expect(backend.applied, ['m1']);
+  });
+
+  test('a Regola saved whose mail fails is saved, and says it', () async {
+    backend.applyFailure = const OfflineFailure();
+    final saved = await rules().save('a1', _changed, messageIds: ['m1']);
+    expect((saved as Ok<RuleSaved>).value, const RuleSaved(mailFailed: true));
+    expect(backend.log, ['create new1']);
+  });
+
+  test('one that Postino cannot express is never changed nor deleted', () async {
+    expect(() => rules().save('a1', _changed, replacing: _web), throwsArgumentError);
+    expect(() => rules().delete('a1', _web), throwsArgumentError);
+    expect(backend.log, isEmpty);
+  });
+
+  test('the first write asks for the permission, keeping Drive; the next one does not', () async {
+    await withoutPermission(scopes: ['https://mail.google.com/', _drive]);
+    expect(await rules().save('a1', _changed), isA<Ok<RuleSaved>>());
+    expect((h.consent.lastLoginHint, h.consent.lastRules, h.consent.lastDrive), ('a1@example.com', true, true));
+    expect((await OAuthTokens.read(h.keychain, 'a1'))!.scopes, containsAll([_drive, _filters]));
+    await rules().delete('a1', _old);
+    expect(h.consent.runs, 1);
+    expect(backend.log, ['create new1', 'delete f1']);
+  });
+
+  test('the consent for Drive keeps the permission of the Regole', () async {
+    await withoutPermission(scopes: ['https://mail.google.com/', _filters]);
+    await getIt<AccountsRepository>().grantDriveAccess('a1');
+    expect((h.consent.lastDrive, h.consent.lastRules), (true, true));
+  });
+
+  test('refused, nothing is written and the Account keeps its tokens', () async {
+    await withoutPermission();
+    h.consent.failure = const RulesScopeFailure();
+    expect(await rules().save('a1', _changed), isA<Err<RuleSaved>>());
+    expect(backend.log, isEmpty);
+    expect((await OAuthTokens.read(h.keychain, 'a1'))!.refresh, 'r');
+    expect((await getIt<AccountsRepository>().watchAccounts().first).single.status, AccountStatus.attivo);
+  });
+
+  test('a list read before a write does not undo it', () async {
+    await rules().refresh('a1');
+    final gate = Completer<void>();
+    backend.listGate = gate.future;
+    final reading = rules().refresh('a1');
+    await rules().delete('a1', _old);
+    gate.complete();
+    await reading;
+    expect(await known(), [_web]);
+  });
+}

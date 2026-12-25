@@ -1,0 +1,25 @@
+import '../result.dart';
+import 'mail_rule.dart';
+import 'rule_content.dart';
+
+/// The Regole of one Account on its Provider (ADR 0010): filters on Gmail. Nothing is kept here nor queued.
+/// A write without the permission for it is a [RulesScopeFailure].
+abstract interface class RulesBackend() {
+  /// Interfaccia: nessuno stato da costruire.
+  this;
+
+  /// Every Regola of the Account, those Postino cannot express included.
+  Future<Result<List<MailRule>>> list();
+
+  /// Creates a Regola that says [content].
+  Future<Result<MailRule>> create(RuleContent content);
+
+  /// Deletes the Regola [id]; one already gone counts as deleted.
+  Future<Result<void>> delete(String id);
+
+  /// The ids of the messages now in the posta in arrivo that the conditions of [content] match.
+  Future<Result<List<String>>> matching(RuleContent content);
+
+  /// Applies the Azioni of [content] to those of [messageIds] that [matching] still finds.
+  Future<Result<void>> apply(RuleContent content, List<String> messageIds);
+}

@@ -9,5 +9,7 @@ abstract interface class GoogleConsent() {
   /// [loginHint] preselects the Google account, for the reconnection of a Da ricollegare Account.
   /// [drive] asks also for the `drive.appdata` scope on top of those already granted (incremental consent,
   /// ADR 0016): the grant keeps the Gmail scope, and without the Drive one the result is [DriveScopeFailure].
-  Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false});
+  /// [rules] asks also for the scope that changes the Gmail filters (ADR 0010); without it, [RulesScopeFailure].
+  /// Each scope to keep must be asked again: Google does not promise an installed app those already granted.
+  Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false, bool rules = false});
 }

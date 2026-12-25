@@ -1,0 +1,73 @@
+import 'package:postino/core/domain/result.dart';
+import 'package:postino/core/domain/rules/mail_rule.dart';
+import 'package:postino/core/domain/rules/rule_content.dart';
+import 'package:postino/core/domain/rules/rules_backend.dart';
+
+/// The Regole of an Account in memory. The failures answer every call of their kind until taken away; without
+/// [granted] a write is a [RulesScopeFailure].
+class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBackend {
+  this : rules = [...rules];
+
+  final List<MailRule> rules;
+
+  /// The messages in the posta in arrivo that match any Regola.
+  List<String> inbox = const [];
+
+  /// What the writes did, in order.
+  final log = <String>[];
+  final applied = <String>[];
+
+  /// Whether the Account may write; asked at each write.
+  bool Function() granted = () => true;
+  Failure? listFailure;
+  Failure? createFailure;
+  Failure? deleteFailure;
+  Failure? applyFailure;
+
+  /// While set, [list] waits for it before answering what it read.
+  Future<void>? listGate;
+  int _next = 1;
+
+  Result<T>? _refused<T>(Failure? failure) => switch ((granted(), failure)) {
+    (false, _) => const Err(RulesScopeFailure()),
+    (_, final f?) => Err(f),
+    _ => null,
+  };
+
+  @override
+  Future<Result<List<MailRule>>> list() async {
+    final read = [...rules];
+    await listGate;
+    return switch (listFailure) {
+      final f? => Err(f),
+      null => Ok(read),
+    };
+  }
+
+  @override
+  Future<Result<MailRule>> create(RuleContent content) async {
+    if (_refused<MailRule>(createFailure) case final no?) return no;
+    final rule = MailRule.of('new${_next++}', content);
+    log.add('create ${rule.id}');
+    rules.add(rule);
+    return Ok(rule);
+  }
+
+  @override
+  Future<Result<void>> delete(String id) async {
+    if (_refused<void>(deleteFailure) case final no?) return no;
+    log.add('delete $id');
+    rules.removeWhere((r) => r.id == id);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<List<String>>> matching(RuleContent content) async => Ok(inbox);
+
+  @override
+  Future<Result<void>> apply(RuleContent content, List<String> messageIds) async {
+    if (applyFailure case final f?) return Err(f);
+    applied.addAll(messageIds);
+    return const Ok(null);
+  }
+}

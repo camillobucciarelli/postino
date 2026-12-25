@@ -82,5 +82,5 @@ Verificate nel codice: tutte le funzioni nominate nelle schede, tranne quanto se
 - **Tema scuro**: non menzionato perché non l'ho trovato nel codice.
 - **Impostazioni su Drive**: con #321 (ADR 0019) il file su Drive porta anche le credenziali degli Account, tutto cifrato con una chiave che resta sui dispositivi. Schede, note e informativa lo dicono dal 16/11/2026 (#348); su App Store Connect descrizione e note di revisione si aggiornano con la prossima versione inviata.
 - **Fascia d'età**: calcolata da Apple al salvataggio, non prevedibile con certezza.
-- **Funzioni che non esistono e quindi non compaiono**: Regole, PGP/S-MIME, Inviti. Sono nel glossario ma non nel codice.
+- **Funzioni che non esistono e quindi non compaiono**: PGP/S-MIME, Inviti. Sono nel glossario ma non nel codice. Le **Regole** ci sono solo per Gmail (#444): le schede non le nominano ancora.
 - **Prezzo**: non indicato nelle schede; il titolare ha scelto gratis (16/11/2026).

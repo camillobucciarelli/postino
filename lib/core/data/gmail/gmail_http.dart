@@ -25,6 +25,9 @@ class GmailHttp(
   required final GoogleClient _client,
   required final Future<void> Function(Duration) _sleep,
   required final Duration _stall,
+
+  // What a token without the scope of the call means: for the mail, the Account is Da ricollegare.
+  final Failure _scopeMissing = const AuthFailure(reason: 'gmail API, HTTP 403, scope missing'),
 }) {
   static final _api = Uri.parse('https://gmail.googleapis.com/gmail/v1/users/me/');
 
@@ -145,8 +148,8 @@ class GmailHttp(
     if (googleScopeMissing(r)) _auth.forget();
     throw OAuthFailed(switch (r.statusCode) {
       401 => const AuthFailure(reason: 'gmail API, HTTP 401'),
-      // Token without the Gmail scope: only a new consent fixes it.
-      403 when googleScopeMissing(r) => const AuthFailure(reason: 'gmail API, HTTP 403, scope missing'),
+      // Only a new consent fixes it.
+      403 when googleScopeMissing(r) => _scopeMissing,
       // An expired history cursor, or a message that no longer exists.
       404 => const NotFoundFailure(),
       // A message over the 35 MB cap of messages.send.
@@ -258,6 +261,9 @@ const _pathWords = {
   'send',
   'modify',
   'trash',
+  'batchModify',
+  'settings',
+  'filters',
 };
 
 /// [path] with its ids as `*` (`messages/<id>/attachments/<id>` is `messages/*/attachments/*`): which request it is,

@@ -10,6 +10,7 @@ import '../oauth/oauth_authorize.dart';
 import '../oauth/oauth_browser.dart';
 import '../oauth/oauth_exchange.dart';
 import 'google_client.dart';
+import 'google_scopes.dart';
 
 /// Google consent in the system browser (authorization code + PKCE), then code exchange.
 @Singleton(as: GoogleConsent, env: [Environment.prod])
@@ -25,12 +26,10 @@ class GoogleWebConsent(
 
   final bool _loopback;
 
-  static const _gmailScope = 'https://mail.google.com/';
-  static const _driveScope = 'https://www.googleapis.com/auth/drive.appdata';
-  static const _scopes = '$_gmailScope openid email';
+  static const _scopes = '$gmailScope openid email';
 
   @override
-  Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false}) async {
+  Future<Result<OAuthGrant>> run({String? loginHint, bool drive = false, bool rules = false}) async {
     if (_client.id.isEmpty) {
       return Err(ConfigurationFailure(_loopback ? 'GOOGLE_DESKTOP_CLIENT_ID' : 'GOOGLE_CLIENT_ID'));
     }
@@ -45,8 +44,8 @@ class GoogleWebConsent(
       endpoint: Uri.https('accounts.google.com', '/o/oauth2/v2/auth'),
       query: {
         'client_id': _client.id,
-        'scope': drive ? '$_scopes $_driveScope' : _scopes,
-        if (drive) 'include_granted_scopes': 'true',
+        'scope': [_scopes, if (drive) driveScope, if (rules) rulesScope].join(' '),
+        if (drive || rules) 'include_granted_scopes': 'true',
         // Without these Google may skip the refresh_token for an already-authorized client.
         'access_type': 'offline',
         'prompt': 'consent',
@@ -68,8 +67,9 @@ class GoogleWebConsent(
         tokens = value;
     }
     // Granular consent: the user can untick the Gmail permission and still get tokens.
-    if (!tokens.scopes.contains(_gmailScope)) return const Err(MissingPermissionFailure());
-    if (drive && !tokens.scopes.contains(_driveScope)) return const Err(DriveScopeFailure());
+    if (!tokens.scopes.contains(gmailScope)) return const Err(MissingPermissionFailure());
+    if (rules && !tokens.scopes.contains(rulesScope)) return const Err(RulesScopeFailure());
+    if (drive && !tokens.scopes.contains(driveScope)) return const Err(DriveScopeFailure());
     final address = tokens.claims['email'];
     if (address is! String) return const Err(UnexpectedFailure('no email in id_token'));
     return tokens.grant(address: address, clock: _clock);

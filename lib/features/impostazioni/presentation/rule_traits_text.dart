@@ -21,6 +21,7 @@ String _text(Translations t, RuleTrait trait, List<Label> labels) {
     RuleTraitKind.to => r.to(value: value),
     RuleTraitKind.subject => r.subject(value: value),
     RuleTraitKind.hasAttachment => r.hasAttachment,
+    RuleTraitKind.everyMessage => r.everyMessage,
     RuleTraitKind.words => r.words(value: value),
     RuleTraitKind.withoutWords => r.withoutWords(value: value),
     RuleTraitKind.otherCondition => r.otherCondition,

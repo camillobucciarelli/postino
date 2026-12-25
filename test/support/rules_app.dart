@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/domain/account.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
 import 'package:postino/core/domain/rules/rule_content.dart';
 import 'package:postino/core/domain/rules/rule_trait.dart';
@@ -36,6 +37,7 @@ Future<({Harness h, FakeRulesBackend backend})> openRules(
   WidgetTester tester, {
   Size size = const Size(1200, 1600),
   double text = 1,
+  ProviderKind kind = ProviderKind.gmail,
   void Function(Harness h, FakeRulesBackend backend)? before,
 }) async {
   tester.view
@@ -45,11 +47,17 @@ Future<({Harness h, FakeRulesBackend backend})> openRules(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final h = await Harness.create();
-  final provider = await h.addAccount('a1');
+  final provider = await h.addAccount('a1', provider: kind);
+  if (kind == ProviderKind.microsoft) {
+    provider.labels[0] = const Label(id: 'Label_12', name: 'Viaggi', kind: LabelKind.cartella);
+  }
   provider.deliver(msg('x', subject: 'Una email'));
   await h.addAccount('b1', provider: ProviderKind.imap);
   h.consent.address = 'a1@example.com';
-  final backend = FakeRulesBackend([mineRule, webRule]);
+  h.microsoft.address = 'a1@example.com';
+  final backend = kind == ProviderKind.microsoft
+      ? FakeOutlookRules([mineRule, webRule])
+      : FakeRulesBackend([mineRule, webRule]);
   getIt.registerSingleton<RulesBackend>(backend, instanceName: 'a1');
   before?.call(h, backend);
   LocaleSettings.setLocaleSync(AppLocale.it);

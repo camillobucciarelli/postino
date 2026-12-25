@@ -31,6 +31,8 @@ http.Response Function(http.Request, String) _route({
       r.url.queryParameters.containsKey(r'$skiptoken') ? 'messages_page2' : 'messages_page1',
     ),
     ['mailFolders', final id, 'messages', 'delta'] => graphFixture('delta_empty', folder: id),
+    // The Stella of the Regole (#445): no message waits for it.
+    ['messages'] => graphJson({'value': <Object>[]}),
     _ => fail('unexpected ${r.method} $path'),
   };
 };

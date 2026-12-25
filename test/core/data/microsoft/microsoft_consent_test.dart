@@ -59,6 +59,21 @@ void main() {
     me = 'me_personal_account';
   });
 
+  test('the permission of the Regole is asked only for them, beside those of the mail', () async {
+    await consent().run();
+    expect(opened.queryParameters['scope'], isNot(contains('MailboxSettings')));
+    token = 'token_exchange_rules';
+    expect(await consent().run(rules: true), isA<Ok<OAuthGrant>>());
+    expect(
+      opened.queryParameters['scope']!.split(' '),
+      containsAll(['Mail.ReadWrite', 'Mail.Send', 'MailboxSettings.ReadWrite']),
+    );
+  });
+
+  test('without the permission of the Regole, when asked for, nothing is granted', () async {
+    expect(await consent().run(rules: true), failsWith<RulesScopeFailure>());
+  });
+
   test('consent at the common endpoint with PKCE, then the code is exchanged for tokens and the address', () async {
     final r = await consent().run(loginHint: 'ada@outlook.com');
 

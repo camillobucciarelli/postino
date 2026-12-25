@@ -195,22 +195,25 @@ class AccountsService(
   @override
   Future<Result<void>> grantRulesAccess(String accountId) => _grant(accountId, rules: true);
 
-  /// The consent for a Google permission more, with those the Account has: the new token takes the place of the old
+  /// The consent for a permission more, with those the Account has: the new token takes the place of the old
   /// one, so it must never give less (ADR 0019).
   Future<Result<void>> _grant(String accountId, {bool drive = false, bool rules = false}) async {
     final account = (await _store.accounts()).where((a) => a.id == accountId).firstOrNull;
     if (account == null) return const Err(NotFoundFailure());
     final held = (await OAuthTokens.read(_keychain, accountId))?.scopes ?? const [];
-    switch (await _consent.run(
-      loginHint: account.address,
-      drive: drive || held.contains(driveScope),
-      rules: rules || held.contains(rulesScope),
-    )) {
+    final consented = account.provider == ProviderKind.microsoft
+        ? await _microsoft.run(loginHint: account.address, rules: rules)
+        : await _consent.run(
+            loginHint: account.address,
+            drive: drive || held.contains(driveScope),
+            rules: rules || held.contains(rulesScope),
+          );
+    switch (consented) {
       case Err(:final failure):
         return Err(failure);
       case Ok(:final value):
         if (normalizedAddress(value.address) != account.address) return Err(WrongAccountFailure(account.address));
-        // Removed while the user was on Google's page (#174), here or on another device: no tokens for it, and
+        // Removed while the user was on the Provider's page (#174), here or on another device: no tokens for it, and
         // nothing to choose. Checked again under the lock, so a removal from another device cannot run in between.
         if (_removals.containsKey(accountId)) return const Err(NotFoundFailure());
         return _lock.run(() async {

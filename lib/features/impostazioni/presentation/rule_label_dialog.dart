@@ -1,14 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
-import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/message.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'create_label_dialog.dart';
+import 'rules_labels.dart';
 
 /// The answer of [chooseRuleLabel]: an Etichetta, or null for «Nessuna».
 typedef RuleLabelChoice = ({String? labelId});
@@ -27,7 +26,7 @@ class const _RuleLabels({required final String accountId, required final String?
 }
 
 class _RuleLabelsState() extends State<_RuleLabels> {
-  late final _labels = streamSignal(() => GetIt.I<InboxRepository>().watchLabels(widget.accountId));
+  late final _labels = streamSignal(() => rulesLabels(widget.accountId));
 
   @override
   void dispose() {
@@ -56,14 +55,13 @@ class _RuleLabelsState() extends State<_RuleLabels> {
                 onChanged: (_) => pick(null),
               ),
               for (final l in all)
-                if (l.kind == LabelKind.etichetta)
-                  PostinoCheckboxTile(
-                    key: ValueKey('rule-label-${l.id}'),
-                    label: l.name,
-                    value: l.id == widget.current,
-                    exclusive: true,
-                    onChanged: (_) => pick(l.id),
-                  ),
+                PostinoCheckboxTile(
+                  key: ValueKey('rule-label-${l.id}'),
+                  label: l.name,
+                  value: l.id == widget.current,
+                  exclusive: true,
+                  onChanged: (_) => pick(l.id),
+                ),
             ],
           ),
           PostinoDialogActions(

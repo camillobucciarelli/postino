@@ -5,7 +5,6 @@ import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
-import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/message.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/rules/mail_rule.dart';
@@ -23,9 +22,11 @@ import 'rule_conditions_section.dart';
 import 'rule_failure_text.dart';
 import 'rule_form_errors.dart';
 import 'rule_form_footer.dart';
+import 'rule_provider.dart';
 import 'rule_traits_text.dart';
 import 'rule_write.dart';
 import 'rule_writes.dart';
+import 'rules_labels.dart';
 
 /// The form of a Regola of [account] (#444): [rule], or a new one. A failure leaves it as filled in; leaving with unsaved
 /// changes asks first. [onClose] goes back to the list, with the write that ended or goes on without the form.
@@ -45,7 +46,7 @@ class const RuleFormView({
 class _RuleFormViewState() extends State<RuleFormView> {
   final _repository = GetIt.I<RulesRepository>();
   final _writes = GetIt.I<RuleWrites>();
-  late final _labels = streamSignal(() => GetIt.I<InboxRepository>().watchLabels(widget.account.id));
+  late final _labels = streamSignal(() => rulesLabels(widget.account.id));
   late final RuleContent _initial = widget.rule?.content ?? RuleContent();
   late final _from = TextEditingController(text: _initial.from);
   late final _to = TextEditingController(text: _initial.to);
@@ -161,7 +162,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
       if (!mounted || count != _counts) return;
       switch (found) {
         case Err(:final failure):
-          return _fail(t.failedTitle, ruleFailureText(context.t, failure));
+          return _fail(t.failedTitle, ruleFailureText(context.t, widget.account.provider, failure));
         case Ok(:final value):
           ids = value;
       }
@@ -201,7 +202,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
         _close(write);
       case Err(:final failure):
         _writes.said(widget.account.id);
-        _fail(failedTitle, ruleFailureText(context.t, failure));
+        _fail(failedTitle, ruleFailureText(context.t, widget.account.provider, failure));
     }
   }
 
@@ -292,6 +293,11 @@ class _RuleFormViewState() extends State<RuleFormView> {
                   child: IgnorePointer(ignoring: _busy != null, child: section),
                 ),
               RuleFormFooter(
+                note: rulesOfOutlook(account.provider) ? t.noteOutlook : t.note,
+                // A new one goes last (#445).
+                warning: rule == null && widget.others.any((r) => r.enabled && r.stops)
+                    ? (title: t.stopsTitle, message: t.stopsBody)
+                    : null,
                 busy: _busy,
                 error: _error,
                 onDelete: rule == null ? null : () => unawaited(_delete(rule)),

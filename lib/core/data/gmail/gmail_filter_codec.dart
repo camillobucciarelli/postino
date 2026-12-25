@@ -41,15 +41,12 @@ MailRule ruleOfFilter(Map<String, dynamic> filter) {
       rule.actions.isNotEmpty &&
       _sameTraits(rule.conditions, conditions) &&
       _sameTraits(rule.actions, actions);
-  return same && _plain(content) ? rule : MailRule(id: id, conditions: conditions, actions: actions, editable: false);
+  return same && isPlainContent(content)
+      ? rule
+      : MailRule(id: id, conditions: conditions, actions: actions, editable: false);
 }
 
 bool _sameTraits(List<RuleTrait> a, List<RuleTrait> b) => a.length == b.length && a.toSet().containsAll(b);
-
-bool _plain(RuleContent c) =>
-    (c.from.isEmpty || isAddressOrDomain(c.from)) &&
-    (c.to.isEmpty || isAddressOrDomain(c.to)) &&
-    (c.subject.isEmpty || isPlainSubject(c.subject));
 
 RuleTrait _added(dynamic id) => switch (id) {
   starredLabelId => const RuleTrait(RuleTraitKind.star),

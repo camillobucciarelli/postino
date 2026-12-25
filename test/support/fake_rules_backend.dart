@@ -2,6 +2,7 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
 import 'package:postino/core/domain/rules/rule_content.dart';
 import 'package:postino/core/domain/rules/rules_backend.dart';
+import 'package:postino/core/domain/rules/rules_in_place.dart';
 
 /// The Regole of an Account in memory. The failures answer every call of their kind until taken away; without
 /// [granted] a write is a [RulesScopeFailure].
@@ -38,6 +39,9 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
   Future<void>? matchingGate;
   int _next = 1;
 
+  /// Whether the Account may read the list; asked at each reading (Outlook).
+  bool Function() readable = () => true;
+
   Result<T>? _refused<T>(Failure? failure) => switch ((granted(), failure)) {
     (false, _) => const Err(RulesScopeFailure()),
     (_, final f?) => Err(f),
@@ -45,9 +49,13 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
   };
 
   @override
+  RuleContent kept(RuleContent content) => content;
+
+  @override
   Future<Result<List<MailRule>>> list() async {
     final read = [...rules];
     await listGate;
+    if (!readable()) return const Err(RulesScopeFailure());
     return switch (listFailure) {
       final f? => Err(f),
       null => Ok(read),
@@ -83,5 +91,17 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
     if (applyFailure case final f?) return Err(f);
     applied.addAll(messageIds);
     return const Ok(null);
+  }
+}
+
+/// The Regole of an Outlook Account in memory: an edit changes one where it is.
+class FakeOutlookRules([super.rules]) extends FakeRulesBackend implements RulesInPlace {
+  @override
+  Future<Result<MailRule>> update(String id, RuleContent content) async {
+    await writeGate;
+    if (_refused<MailRule>(createFailure) case final no?) return no;
+    log.add('update $id');
+    final at = rules.indexWhere((r) => r.id == id);
+    return Ok(rules[at] = MailRule.of(id, content, stops: rules[at].stops));
   }
 }

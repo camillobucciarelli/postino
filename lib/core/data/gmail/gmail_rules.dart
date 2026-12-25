@@ -45,6 +45,9 @@ class GmailRules(
   static const _modified = 1000;
 
   @override
+  RuleContent kept(RuleContent content) => content;
+
+  @override
   Future<Result<List<MailRule>>> list() => oauthGuard(
     () async => Ok([for (final f in jsonObjects((await _gmail.get(_filters))['filter'])) ruleOfFilter(f)]),
   );

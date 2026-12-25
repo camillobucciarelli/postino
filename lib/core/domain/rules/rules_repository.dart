@@ -22,10 +22,14 @@ abstract interface class RulesRepository() {
   /// Reads the list again from the Provider, with the permission the Account already has.
   Future<Result<void>> refresh(String accountId);
 
+  /// Asks the user for the permission that the Regole of [accountId] need, then reads the list.
+  Future<Result<void>> allow(String accountId);
+
   /// The ids of the messages of the posta in arrivo that [content] matches now.
   Future<Result<List<String>>> matching(String accountId, RuleContent content);
 
-  /// Creates the Regola, or changes [replacing]: the new one is created, then the old one deleted. Then applies it
+  /// Creates the Regola, or changes [replacing]: where it is if the Provider can, else the new one is created, then the
+  /// old one deleted. Then applies it
   /// once to [messageIds]. Asks the user for the permission if it is missing. [Err]: the Regola was not saved.
   Future<Result<RuleSaved>> save(
     String accountId,

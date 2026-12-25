@@ -5,7 +5,6 @@ import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
-import '../../../core/domain/inbox_repository.dart';
 import '../../../core/domain/message.dart';
 import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
@@ -17,10 +16,12 @@ import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
+import 'rule_provider.dart';
 import 'rule_traits_text.dart';
 import 'rule_write.dart';
 import 'rule_writes.dart';
 import 'rules_banners.dart';
+import 'rules_labels.dart';
 
 /// Impostazioni › Account › Regole (#444): the Regole of [accountId] as they are on the Provider, then those that can be
 /// changed only there. The latest list shows at once, read-only until it is read again (offline it stays so).
@@ -39,7 +40,7 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
   final _repository = GetIt.I<RulesRepository>();
   final _writes = GetIt.I<RuleWrites>();
   late final _rules = streamSignal(() => _repository.watch(widget.accountId));
-  late final _labels = streamSignal(() => GetIt.I<InboxRepository>().watchLabels(widget.accountId));
+  late final _labels = streamSignal(() => rulesLabels(widget.accountId));
   late final StreamSubscription<bool> _network;
 
   /// The outcome of the latest reading; null while the first one runs.
@@ -47,6 +48,10 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
 
   /// How many readings started or went out of date offline: only the latest one counts.
   var _reads = 0;
+
+  /// Asking for the permission of the list, and why it did not come.
+  var _asking = false;
+  Failure? _refused;
 
   /// The latest write, and how it went (null while it goes on).
   RuleWrite? _write;
@@ -82,6 +87,25 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     if (mounted && reading == _reads) setState(() => _read = read);
   }
 
+  Future<void> _allow() async {
+    setState(() => _asking = true);
+    final allowed = await _repository.allow(widget.accountId);
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      switch (allowed) {
+        case Ok():
+          _reads++;
+          _read = allowed;
+        // Backing out leaves the page as it was.
+        case Err(failure: CancelledFailure() || RulesScopeFailure() || MissingPermissionFailure()):
+          _refused = null;
+        case Err(:final failure):
+          _refused = failure;
+      }
+    });
+  }
+
   Future<void> _open(MailRule? rule) async {
     _writes.said(widget.accountId);
     setState(() => _write = _written = null);
@@ -108,6 +132,9 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
         final t = context.t.regole;
         final all = accounts.value.value ?? const <Account>[];
         final account = all.where((a) => a.id == widget.accountId).firstOrNull;
+        final provider = account?.provider ?? ProviderKind.gmail;
+        final outlook = rulesOfOutlook(provider);
+        final webmail = ruleProviderOf(provider).webmail;
         final labels = _labels.value.value ?? const <Label>[];
         final rules = _rules.value.value;
         final ready = _read is Ok;
@@ -125,14 +152,17 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
               ? null
               : (color: PostinoAccountColor.values[account.color], initial: account.initial),
           onBack: widget.onBack,
-          intro: t.intro,
+          intro: outlook ? t.introOutlook : t.intro,
           sections: [
             RulesBanners(
               read: _read,
               listed: rules != null,
               write: _write,
               written: _written,
+              provider: provider,
               onRetry: () => unawaited(_refresh()),
+              onAllow: _asking ? null : () => unawaited(_allow()),
+              refused: _refused,
             ),
             if (rules == null && _read == null)
               Padding(
@@ -166,14 +196,14 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
             ),
             if (others.isNotEmpty)
               PostinoSettingsSection(
-                title: t.webTitle,
+                title: t.webTitle(webmail: webmail),
                 children: [
                   for (final r in others)
                     _row(
                       context,
                       r,
                       labels,
-                      externalHint: t.webHint,
+                      externalHint: t.webHint(webmail: webmail),
                       onTap: web == null || !ready ? null : () => unawaited(GetIt.I<LinkOpener>().open(web)),
                     ),
                 ],
@@ -193,7 +223,10 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
   }) => PostinoSettingsItem(
     key: ValueKey('rule-${rule.id}'),
     title: ruleTraitsText(context.t, rule.conditions, labels, separator: ' · '),
-    subtitle: ruleTraitsText(context.t, rule.actions, labels, separator: ', '),
+    subtitle: [
+      if (!rule.enabled) context.t.regole.disabled,
+      ruleTraitsText(context.t, rule.actions, labels, separator: ', '),
+    ].join(' · '),
     externalHint: externalHint,
     onTap: onTap,
   );

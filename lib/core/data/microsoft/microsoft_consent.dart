@@ -11,6 +11,7 @@ import '../oauth/oauth_browser.dart';
 import '../oauth/oauth_exchange.dart';
 import 'graph_me.dart';
 import 'microsoft_client.dart';
+import 'microsoft_scopes.dart';
 
 /// Microsoft consent in the system browser (authorization code + PKCE, `common` endpoint: personal, work and school
 /// accounts), then code exchange.
@@ -29,11 +30,10 @@ class MicrosoftWebConsent(
 
   // Polling only for Microsoft in v1: no IMAP.AccessAsUser.All (the IDLE signal), decided with the owner.
   static const _scopes = 'openid email offline_access User.Read Mail.ReadWrite Mail.Send';
-  static const _mailScopes = ['mail.readwrite', 'mail.send'];
-  static const _graph = 'https://graph.microsoft.com/';
+  static const _mailScopes = ['Mail.ReadWrite', 'Mail.Send'];
 
   @override
-  Future<Result<OAuthGrant>> run({String? loginHint}) async {
+  Future<Result<OAuthGrant>> run({String? loginHint, bool rules = false}) async {
     if (_client.id.isEmpty) {
       return const Err(ConfigurationFailure('MICROSOFT_CLIENT_ID'));
     }
@@ -44,7 +44,12 @@ class MicrosoftWebConsent(
     switch (await authorizeInBrowser(
       authenticate: _authenticate,
       endpoint: MicrosoftClient.authorizeEndpoint,
-      query: {'client_id': _client.id, 'scope': _scopes, 'prompt': 'select_account', 'login_hint': ?loginHint},
+      query: {
+        'client_id': _client.id,
+        'scope': rules ? '$_scopes $microsoftRulesScope' : _scopes,
+        'prompt': 'select_account',
+        'login_hint': ?loginHint,
+      },
       redirect: redirect,
       callbackScheme: scheme,
     )) {
@@ -60,9 +65,8 @@ class MicrosoftWebConsent(
       case Ok(:final value):
         tokens = value;
     }
-    // The scopes come back with or without the Graph prefix, in any case.
-    final granted = {for (final s in tokens.scopes) s.toLowerCase().replaceFirst(_graph, '')};
-    if (!granted.containsAll(_mailScopes)) return const Err(MissingPermissionFailure());
+    if (!_mailScopes.every((s) => hasMicrosoftScope(tokens.scopes, s))) return const Err(MissingPermissionFailure());
+    if (rules && !hasMicrosoftScope(tokens.scopes, microsoftRulesScope)) return const Err(RulesScopeFailure());
     // Without `email`, `preferred_username` of a work or school account is its UPN, maybe not its mail address:
     // Graph knows the address.
     var address = tokens.claims['email'];

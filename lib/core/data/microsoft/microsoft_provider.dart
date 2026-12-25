@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../domain/action_outcome.dart';
@@ -26,6 +27,7 @@ import 'graph_http.dart';
 import 'graph_lookup.dart';
 import 'graph_message_parser.dart';
 import 'graph_moves.dart';
+import 'graph_rule_stars.dart';
 import 'graph_search.dart';
 import 'graph_sender.dart';
 import 'microsoft_client.dart';
@@ -54,6 +56,7 @@ class MicrosoftProvider(
   late final _delta = GraphDelta(_graph, cap: filterCap);
   late final _bodies = GraphBodies(_graph);
   late final _conversations = GraphConversations(_graph, _folders);
+  late final _stars = GraphRuleStars(_graph);
   late final _lookup = GraphLookup(_graph);
   late final _search = GraphSearch(_graph, _folders);
   late final _drafts = GraphDrafts(_graph, _lookup);
@@ -74,6 +77,7 @@ class MicrosoftProvider(
 
   @override
   Future<Result<SyncBatch>> initialSync({SyncPage? onPage, bool resume = false}) => oauthGuard(() async {
+    await _ruleStars();
     // The cursor comes first: a folder that changes while listing shows up in the next incremental sync.
     final (_, folderLink) = await _folders.delta(null);
     final folders = await _folders.list();
@@ -96,6 +100,17 @@ class MicrosoftProvider(
     );
   });
 
+  /// Before the messages are read, so that they come with the Stella on. One that cannot be put on now is for the next
+  /// sync: it never stops this one.
+  Future<void> _ruleStars() async {
+    try {
+      await _stars.apply();
+    } on OAuthFailed catch (e) {
+      if (e.failure is AuthFailure || e.failure is OfflineFailure) rethrow;
+      debugPrint('[graph] Stella of the Regole left for the next sync: ${e.failure.runtimeType}');
+    }
+  }
+
   /// Where the first round of folder [id] starts: the window (ADR 0003), but all of Posticipati (#443), as a message
   /// older than the window must be here to come back.
   Future<DateTime> _since(String id) async =>
@@ -109,6 +124,7 @@ class MicrosoftProvider(
       await _graph.refreshAuth();
       throw const OAuthFailed(NotFoundFailure());
     }
+    await _ruleStars();
     final (changed, folderLink) = await _folders.delta(was.folders);
     // The folders are listed again only when one came, changed or went; else the Etichette stay as stored.
     final folders = changed ? await _folders.list() : null;

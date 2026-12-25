@@ -10,6 +10,7 @@ import '../../domain/rules/mail_rule.dart';
 import '../../domain/rules/rule_content.dart';
 import '../../domain/rules/rule_saved.dart';
 import '../../domain/rules/rules_backend.dart';
+import '../../domain/rules/rules_in_place.dart';
 import '../../domain/rules/rules_repository.dart';
 import '../postino_database.dart';
 import 'rules_backend_factory.dart';
@@ -51,6 +52,14 @@ class RulesService(
   }
 
   @override
+  Future<Result<void>> allow(String accountId) => _guarded(
+    () async => switch (await _accounts.grantRulesAccess(accountId)) {
+      Ok() => await refresh(accountId),
+      final refused => refused,
+    },
+  );
+
+  @override
   Future<Result<List<String>>> matching(String accountId, RuleContent content) =>
       _backendFor(accountId).matching(content);
 
@@ -67,14 +76,22 @@ class RulesService(
 
   Future<Result<RuleSaved>> _save(
     String accountId,
-    RuleContent content,
+    RuleContent wanted,
     MailRule? replacing,
     List<String> messageIds,
   ) async {
     final backend = _backendFor(accountId);
+    final content = backend.kept(wanted);
     var oldKept = false;
     // Unchanged, there is nothing to write: Gmail refuses a second filter that says the same.
-    if (replacing == null || replacing.content != content) {
+    if (replacing != null && replacing.content != content && backend is RulesInPlace) {
+      switch (await _allowed(accountId, () => backend.update(replacing.id, content))) {
+        case Ok(value: final changed):
+          await _changed(accountId, (rules) => [for (final r in rules) r.id == replacing.id ? changed : r]);
+        case Err(:final failure):
+          return Err(failure);
+      }
+    } else if (replacing == null || replacing.content != content) {
       final MailRule created;
       switch (await _allowed(accountId, () => _create(backend, content))) {
         case Ok(:final value):

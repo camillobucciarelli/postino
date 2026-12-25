@@ -1,10 +1,12 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../core/domain/account.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/rules/rule_saved.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'rule_failure_text.dart';
+import 'rule_provider.dart';
 import 'rule_write.dart';
 
 /// Above the list of the Regole (#444): how its latest reading went ([listed]: whether there is a list to show), and
@@ -15,11 +17,19 @@ class const RulesBanners({
   required final bool listed,
   required final RuleWrite? write,
   required final Result<RuleSaved>? written,
+  required final ProviderKind provider,
   required final VoidCallback onRetry,
+
+  /// Asks for the permission without which not even the list can be read (Outlook); null while it is asked.
+  required final VoidCallback? onAllow,
+
+  /// Why the permission did not come, when the user cannot just try again.
+  required final Failure? refused,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t.regole;
+    final webmail = ruleProviderOf(provider).webmail;
     Widget banner(String key, PostinoBannerTone tone, String title, String? message, {bool retry = false}) => Padding(
       padding: const EdgeInsets.fromLTRB(PostinoSpacing.s4, PostinoSpacing.s4, PostinoSpacing.s4, 0),
       child: PostinoBanner(
@@ -41,16 +51,31 @@ class const RulesBanners({
             'rules-offline',
             PostinoBannerTone.offline,
             t.offlineTitle,
-            listed ? t.offlineBody : t.offlineEmptyBody,
+            listed ? t.offlineBody(webmail: webmail) : t.offlineEmptyBody(webmail: webmail),
             retry: true,
+          ),
+          Err(failure: RulesScopeFailure()) => Padding(
+            padding: const EdgeInsets.fromLTRB(PostinoSpacing.s4, PostinoSpacing.s4, PostinoSpacing.s4, 0),
+            child: PostinoBanner(
+              key: const ValueKey('rules-consent'),
+              tone: refused == null ? PostinoBannerTone.info : PostinoBannerTone.warning,
+              title: t.consentTitle,
+              message: switch (refused) {
+                final f? => ruleFailureText(context.t, provider, f),
+                null => t.consentBody,
+              },
+              actionLabel: t.consentAction,
+              onAction: onAllow,
+              spaced: false,
+            ),
           ),
           Err(:final failure) => banner(
             'rules-failed',
             PostinoBannerTone.warning,
             t.loadFailedTitle,
             listed
-                ? t.loadFailedBody(reason: ruleFailureText(context.t, failure))
-                : ruleFailureText(context.t, failure),
+                ? t.loadFailedBody(reason: ruleFailureText(context.t, provider, failure))
+                : ruleFailureText(context.t, provider, failure),
             retry: true,
           ),
           _ => null,
@@ -63,7 +88,7 @@ class const RulesBanners({
                 'rule-write-failed',
                 PostinoBannerTone.danger,
                 write.failedTitle,
-                ruleFailureText(context.t, failure),
+                ruleFailureText(context.t, provider, failure),
               ),
             ],
             Ok(:final value) => [

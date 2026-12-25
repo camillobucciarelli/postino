@@ -8,13 +8,15 @@ class FakeMicrosoftConsent() implements MicrosoftConsent {
   Failure? failure;
   int runs = 0;
   String? lastLoginHint;
+  bool lastRules = false;
 
   /// While set, the consent waits for it (the user is on Microsoft's page).
   Future<void>? gate;
 
   @override
-  Future<Result<OAuthGrant>> run({String? loginHint}) async {
+  Future<Result<OAuthGrant>> run({String? loginHint, bool rules = false}) async {
     lastLoginHint = loginHint;
+    lastRules = rules;
     await gate;
     final f = failure;
     if (f != null) return Err(f);
@@ -25,7 +27,7 @@ class FakeMicrosoftConsent() implements MicrosoftConsent {
         accessToken: 'ms-access-token-$runs',
         refreshToken: 'ms-refresh-token-$runs',
         expiresAt: DateTime.utc(2030),
-        scopes: const ['openid', 'offline_access', 'Mail.ReadWrite', 'Mail.Send'],
+        scopes: ['openid', 'offline_access', 'Mail.ReadWrite', 'Mail.Send', if (rules) 'MailboxSettings.ReadWrite'],
       ),
     );
   }

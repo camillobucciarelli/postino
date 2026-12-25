@@ -11,6 +11,7 @@ import '../../core/domain/settings_repository.dart';
 import '../../core/presentation/model_ready_notifier.dart';
 import '../../design_system/design_system.dart';
 import '../../features/account/presentation/onboarding_gate.dart';
+import '../../features/impostazioni/presentation/onboarding_space.dart';
 import '../../features/posta/presentation/posta_shortcuts.dart';
 import '../../features/posta/presentation/refresh_mail.dart';
 import '../../features/segnalazione/presentation/crash_report_prompt.dart';
@@ -143,6 +144,7 @@ class _PostaLayoutState() extends State<PostaLayout> {
         onReport: reportProblem,
         child: OnboardingGate(
           onReportProblem: reportProblem,
+          spaceStep: (space, onBack) => OnboardingSpace(space: space, onBack: onBack),
           child: ModelReadyNotifier(
             child: FutureBuilder<(bool?, double?)>(
               future: _saved,

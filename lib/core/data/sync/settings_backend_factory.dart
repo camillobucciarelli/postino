@@ -1,5 +1,7 @@
 import 'package:get_it/get_it.dart';
+import 'package:http/http.dart' as http;
 
+import '../../domain/platform_services.dart';
 import '../../domain/settings_backend.dart';
 import '../../domain/sync_space.dart';
 import '../gmail/drive_http.dart';
@@ -11,15 +13,17 @@ import 'file_settings_backend.dart';
 SettingsBackend settingsBackendFor(SyncSpace space) {
   final g = GetIt.I;
   if (!g.isRegistered<SettingsBackend>(instanceName: space.id)) {
-    g.registerLazySingleton<SettingsBackend>(
-      () => switch (space.service) {
-        SyncService.drive => DriveSettingsBackend(DriveHttp(space.id, g(), g(), g())),
-      },
-      instanceName: space.id,
-    );
+    g.registerLazySingleton<SettingsBackend>(() => newSettingsBackend(space, g(), g(), g()), instanceName: space.id);
   }
   return g<SettingsBackend>(instanceName: space.id);
 }
+
+/// A backend of [space] with its token in [tokens], registered nowhere: for a space not saved yet it goes with the
+/// attempt.
+SettingsBackend newSettingsBackend(SyncSpace space, SecureStore tokens, http.Client client, Clock clock) =>
+    switch (space.service) {
+      SyncService.drive => DriveSettingsBackend(DriveHttp(space.id, tokens, client, clock)),
+    };
 
 /// The file the user exports to and imports from (#143): in no space, asked for at each use.
 SettingsBackend settingsFileBackend() => FileSettingsBackend(GetIt.I(), GetIt.I(), GetIt.I());

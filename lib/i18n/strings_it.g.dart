@@ -152,6 +152,57 @@ class Translations$onboarding$it {
 
 	/// it: 'Altro IMAP'
 	String get connectImap => 'Altro IMAP';
+
+	/// it: 'Indietro'
+	String get back => 'Indietro';
+
+	/// it: 'Uso già Postino'
+	String get resume => 'Uso già Postino';
+
+	/// it: 'Riprendi da un altro dispositivo'
+	String get resumeTitle => 'Riprendi da un altro dispositivo';
+
+	/// it: 'Collega lo spazio di sincronizzazione che usi già, con lo stesso account. Ti servirà il codice di abbinamento dell'altro dispositivo. Postino non chiede l'accesso alla tua posta.'
+	String get resumeBody => 'Collega lo spazio di sincronizzazione che usi già, con lo stesso account. Ti servirà il codice di abbinamento dell\'altro dispositivo.\n\nPostino non chiede l\'accesso alla tua posta.';
+
+	/// it: 'Collega Google Drive'
+	String get resumeDrive => 'Collega Google Drive';
+
+	/// it: 'Recupero dei tuoi Account in corso…'
+	String get resumeAccounts => 'Recupero dei tuoi Account in corso…';
+
+	/// it: 'Le Impostazioni in questo Drive vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull'altro dispositivo, poi riprova.'
+	String get resumePlain => 'Le Impostazioni in questo Drive vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull\'altro dispositivo, poi riprova.';
+
+	/// it: 'Le Impostazioni in questo Drive vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.'
+	String get resumeNewer => 'Le Impostazioni in questo Drive vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.';
+
+	/// it: 'Le Impostazioni in questo Drive non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.'
+	String get resumeDamaged => 'Le Impostazioni in questo Drive non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.';
+
+	/// it: 'Qui non c'è nulla'
+	String get emptyTitle => 'Qui non c\'è nulla';
+
+	/// it: 'Nel Drive di $address non ci sono Impostazioni di Postino. Forse sull'altro dispositivo usi un altro account Google.'
+	String emptyBody({required Object address}) => 'Nel Drive di ${address} non ci sono Impostazioni di Postino. Forse sull\'altro dispositivo usi un altro account Google.';
+
+	/// it: 'Usa un altro account'
+	String get emptyRetry => 'Usa un altro account';
+
+	/// it: 'Sincronizzazione: $space'
+	String spaceActive({required Object space}) => 'Sincronizzazione: ${space}';
+
+	/// it: 'Sincronizzazione'
+	String get spaceTitle => 'Sincronizzazione';
+
+	/// it: 'Questo dispositivo sincronizza le Impostazioni su $space. Se scolleghi lo spazio, il file resta lì per gli altri dispositivi.'
+	String spaceBody({required Object space}) => 'Questo dispositivo sincronizza le Impostazioni su ${space}. Se scolleghi lo spazio, il file resta lì per gli altri dispositivi.';
+
+	/// it: 'Scollega'
+	String get spaceDisconnect => 'Scollega';
+
+	/// it: 'Hai scelto un altro account Google: lo spazio è quello di $address. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».'
+	String spaceOtherAccount({required Object address}) => 'Hai scelto un altro account Google: lo spazio è quello di ${address}. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».';
 }
 
 // Path: daRicollegare
@@ -2381,6 +2432,23 @@ extension on Translations {
 			'onboarding.connectOutlook' => 'Collega Outlook',
 			'onboarding.connectIcloud' => 'Collega iCloud',
 			'onboarding.connectImap' => 'Altro IMAP',
+			'onboarding.back' => 'Indietro',
+			'onboarding.resume' => 'Uso già Postino',
+			'onboarding.resumeTitle' => 'Riprendi da un altro dispositivo',
+			'onboarding.resumeBody' => 'Collega lo spazio di sincronizzazione che usi già, con lo stesso account. Ti servirà il codice di abbinamento dell\'altro dispositivo.\n\nPostino non chiede l\'accesso alla tua posta.',
+			'onboarding.resumeDrive' => 'Collega Google Drive',
+			'onboarding.resumeAccounts' => 'Recupero dei tuoi Account in corso…',
+			'onboarding.resumePlain' => 'Le Impostazioni in questo Drive vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull\'altro dispositivo, poi riprova.',
+			'onboarding.resumeNewer' => 'Le Impostazioni in questo Drive vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.',
+			'onboarding.resumeDamaged' => 'Le Impostazioni in questo Drive non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.',
+			'onboarding.emptyTitle' => 'Qui non c\'è nulla',
+			'onboarding.emptyBody' => ({required Object address}) => 'Nel Drive di ${address} non ci sono Impostazioni di Postino. Forse sull\'altro dispositivo usi un altro account Google.',
+			'onboarding.emptyRetry' => 'Usa un altro account',
+			'onboarding.spaceActive' => ({required Object space}) => 'Sincronizzazione: ${space}',
+			'onboarding.spaceTitle' => 'Sincronizzazione',
+			'onboarding.spaceBody' => ({required Object space}) => 'Questo dispositivo sincronizza le Impostazioni su ${space}. Se scolleghi lo spazio, il file resta lì per gli altri dispositivi.',
+			'onboarding.spaceDisconnect' => 'Scollega',
+			'onboarding.spaceOtherAccount' => ({required Object address}) => 'Hai scelto un altro account Google: lo spazio è quello di ${address}. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».',
 			'daRicollegare.title' => ({required Object name}) => '${name} è da ricollegare',
 			'daRicollegare.message' => 'Google non accetta più l\'accesso. La posta resta leggibile ma non si aggiorna finché non accedi.',
 			'daRicollegare.signIn' => 'Accedi',
@@ -2860,6 +2928,8 @@ extension on Translations {
 			'posticipa.monday' => 'Lunedì',
 			'posticipa.pick' => 'Scegli data…',
 			'posticipa.pickTitle' => 'Scegli data e ora',
+			_ => null,
+		} ?? switch (path) {
 			'posticipa.confirm' => 'Posticipa',
 			'posticipa.cancel' => 'Annulla',
 			'posticipa.past' => 'Questo momento è già passato: scegline uno futuro.',
@@ -2877,8 +2947,6 @@ extension on Translations {
 			'posticipa.morningUse' => ({required Object time}) => '${time} · Domani e Lunedì',
 			'posticipa.evening' => 'Sera',
 			'posticipa.eveningUse' => ({required Object time}) => '${time} · Stasera e Domani sera',
-			_ => null,
-		} ?? switch (path) {
 			'posticipa.dismiss' => 'Chiudi',
 			'regole.title' => 'Regole',
 			'regole.page' => ({required Object account, required Object provider}) => '${account} · ${provider}',

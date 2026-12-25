@@ -116,6 +116,23 @@ class _Translations$onboarding$en extends Translations$onboarding$it {
 	@override String get connectOutlook => 'Connect Outlook';
 	@override String get connectIcloud => 'Connect iCloud';
 	@override String get connectImap => 'Other IMAP';
+	@override String get back => 'Back';
+	@override String get resume => 'I already use Postino';
+	@override String get resumeTitle => 'Pick up from another device';
+	@override String get resumeBody => 'Connect the sync space you already use, with the same account. You\'ll need the pairing code from the other device.\n\nPostino does not ask for access to your mail.';
+	@override String get resumeDrive => 'Connect Google Drive';
+	@override String get resumeAccounts => 'Getting your accounts…';
+	@override String get resumePlain => 'The settings in this Drive come from a version of Postino that is too old. Update Postino on the other device, then try again.';
+	@override String get resumeNewer => 'The settings in this Drive come from a newer version of Postino. Update Postino on this device, then try again.';
+	@override String get resumeDamaged => 'The settings in this Drive cannot be read: the file is damaged. On a device already paired choose “Regenerate the key”, then try again.';
+	@override String get emptyTitle => 'Nothing here';
+	@override String emptyBody({required Object address}) => 'There are no Postino settings in the Drive of ${address}. You may use another Google account on the other device.';
+	@override String get emptyRetry => 'Use another account';
+	@override String spaceActive({required Object space}) => 'Sync: ${space}';
+	@override String get spaceTitle => 'Sync';
+	@override String spaceBody({required Object space}) => 'This device syncs its settings to ${space}. If you disconnect the space, the file stays there for your other devices.';
+	@override String get spaceDisconnect => 'Disconnect';
+	@override String spaceOtherAccount({required Object address}) => 'You chose another Google account: this space belongs to ${address}. To change it, disconnect the space, then choose “I already use Postino”.';
 }
 
 // Path: daRicollegare
@@ -1114,6 +1131,23 @@ extension on TranslationsEn {
 			'onboarding.connectOutlook' => 'Connect Outlook',
 			'onboarding.connectIcloud' => 'Connect iCloud',
 			'onboarding.connectImap' => 'Other IMAP',
+			'onboarding.back' => 'Back',
+			'onboarding.resume' => 'I already use Postino',
+			'onboarding.resumeTitle' => 'Pick up from another device',
+			'onboarding.resumeBody' => 'Connect the sync space you already use, with the same account. You\'ll need the pairing code from the other device.\n\nPostino does not ask for access to your mail.',
+			'onboarding.resumeDrive' => 'Connect Google Drive',
+			'onboarding.resumeAccounts' => 'Getting your accounts…',
+			'onboarding.resumePlain' => 'The settings in this Drive come from a version of Postino that is too old. Update Postino on the other device, then try again.',
+			'onboarding.resumeNewer' => 'The settings in this Drive come from a newer version of Postino. Update Postino on this device, then try again.',
+			'onboarding.resumeDamaged' => 'The settings in this Drive cannot be read: the file is damaged. On a device already paired choose “Regenerate the key”, then try again.',
+			'onboarding.emptyTitle' => 'Nothing here',
+			'onboarding.emptyBody' => ({required Object address}) => 'There are no Postino settings in the Drive of ${address}. You may use another Google account on the other device.',
+			'onboarding.emptyRetry' => 'Use another account',
+			'onboarding.spaceActive' => ({required Object space}) => 'Sync: ${space}',
+			'onboarding.spaceTitle' => 'Sync',
+			'onboarding.spaceBody' => ({required Object space}) => 'This device syncs its settings to ${space}. If you disconnect the space, the file stays there for your other devices.',
+			'onboarding.spaceDisconnect' => 'Disconnect',
+			'onboarding.spaceOtherAccount' => ({required Object address}) => 'You chose another Google account: this space belongs to ${address}. To change it, disconnect the space, then choose “I already use Postino”.',
 			'daRicollegare.title' => ({required Object name}) => '${name} needs signing in again',
 			'daRicollegare.message' => 'Google no longer accepts the sign-in. Mail stays readable but won\'t update until you sign in.',
 			'daRicollegare.signIn' => 'Sign in',
@@ -1593,6 +1627,8 @@ extension on TranslationsEn {
 			'posticipa.monday' => 'Monday',
 			'posticipa.pick' => 'Pick a date…',
 			'posticipa.pickTitle' => 'Pick a date and time',
+			_ => null,
+		} ?? switch (path) {
 			'posticipa.confirm' => 'Snooze',
 			'posticipa.cancel' => 'Cancel',
 			'posticipa.past' => 'That time has already passed: pick a later one.',
@@ -1610,8 +1646,6 @@ extension on TranslationsEn {
 			'posticipa.morningUse' => ({required Object time}) => '${time} · Tomorrow and Monday',
 			'posticipa.evening' => 'Evening',
 			'posticipa.eveningUse' => ({required Object time}) => '${time} · This evening and Tomorrow evening',
-			_ => null,
-		} ?? switch (path) {
 			'posticipa.dismiss' => 'Close',
 			'regole.title' => 'Rules',
 			'regole.page' => ({required Object account, required Object provider}) => '${account} · ${provider}',

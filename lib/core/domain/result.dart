@@ -148,7 +148,7 @@ final class const ConfigurationFailure(
   String toString() => 'ConfigurationFailure($setting)';
 }
 
-/// A downloaded file does not match its expected hash: it was discarded.
+/// A downloaded file does not match its expected hash and was discarded, or the file of the Impostazioni is damaged.
 final class const IntegrityFailure() extends Failure {
   /// Crea il fallimento.
   this;
@@ -248,6 +248,19 @@ final class const PairingCodeFailure() extends Failure {
 
 /// No sealed file on Drive yet, so nothing to pair with: this device makes its own key at its first cycle (ADR 0019).
 final class const NothingToPairFailure() extends Failure {
+  /// Crea il fallimento.
+  this;
+}
+
+/// The file of the Impostazioni is still in clear, from a Postino older than the Chiave di sincronizzazione (ADR 0019):
+/// there is no key to pair with until that device is updated.
+final class const PlainSettingsFailure() extends Failure {
+  /// Crea il fallimento.
+  this;
+}
+
+/// The file of the Impostazioni is from a newer Postino: only an update of this one reads it.
+final class const NewerSettingsFailure() extends Failure {
   /// Crea il fallimento.
   this;
 }

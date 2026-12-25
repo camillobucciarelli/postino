@@ -122,7 +122,8 @@ void main() {
     );
     const order = ['Collega Gmail', 'Collega Outlook', 'Collega iCloud', 'Altro IMAP'];
     for (final label in order) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      // The welcome starts with the focus on the first (#459).
+      if (label != order.first) await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       expect(_focusedIn(find.widgetWithText(PostinoButton, label)), isTrue, reason: label);
       if (label == 'Collega Outlook') {

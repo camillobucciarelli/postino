@@ -136,17 +136,9 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
       case Err(:final failure):
         return failure;
       case Ok(value: final copies):
-        switch (readRemoteSettings(copies, key)) {
-          case ReadableRemote(opened: true):
-            await _keys.write(key);
-            return null;
-          case NoRemoteFile() || ReadableRemote():
-            return const NothingToPairFailure();
-          case LockedRemote():
-            return const PairingCodeFailure();
-          case UnreadableRemote(:final failure):
-            return failure;
-        }
+        final refused = pairingFailure(readRemoteSettings(copies, key));
+        if (refused == null) await _keys.write(key);
+        return refused;
     }
   }
 

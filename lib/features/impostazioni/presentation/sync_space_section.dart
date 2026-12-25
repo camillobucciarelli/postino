@@ -2,21 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
-import 'package:intl/intl.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
-import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/settings_repository.dart';
 import '../../../core/domain/settings_sync_control.dart';
 import '../../../core/domain/sync_space.dart';
 import '../../../core/domain/sync_space_repository.dart';
-import '../../../core/domain/sync_status.dart';
+import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'pairing_code_view.dart';
-import 'pairing_entry_dialog.dart';
 import 'sync_space_chooser.dart';
+import 'sync_space_connect.dart';
+import 'sync_space_outcome.dart';
+import 'sync_space_progress.dart';
 
 /// The «Sincronizza su…» group (ADR 0026): the entry with the active Spazio di sincronizzazione, what it does, and the
 /// progress or the error of connecting it, else the last cycle's outcome (#317): when it went through, the request to
@@ -68,7 +68,7 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
       _error = switch (result) {
         // Backing out of Google's page, or of the change, is not an error.
         Err(failure: CancelledFailure()) || Ok() => null,
-        Err(:final failure) => _connectError(failure),
+        Err(:final failure) => spaceConnectError(context, failure),
       };
     });
     // Connecting the same space again changes no setting, so no cycle would start.
@@ -84,22 +84,12 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
   Future<bool> _confirmChange(SyncSpace from, SyncSpace to) async {
     // The section gone while the user was on Google's page: nobody can answer.
     if (!mounted) return false;
-    final t = context.t.impostazioni;
     // Google has answered: while the dialog asks, nothing is in progress behind it.
     setState(() => _busy = false);
-    final confirmed = await showPostinoConfirmDialog(
-      context,
-      title: t.syncChangeTitle,
-      message: t.syncChangeMessage(from: _name(from), to: _name(to)),
-      note: t.syncChangeNote,
-      confirmLabel: t.syncChangeConfirm,
-      cancelLabel: t.syncCancel,
-    );
+    final confirmed = await confirmSpaceChange(context, from, to);
     if (confirmed && mounted) setState(() => _busy = true);
     return confirmed;
   }
-
-  String _name(SyncSpace space) => '${syncServiceName(context, space.service)} · ${space.address}';
 
   Future<void> _regenerate() async {
     final t = context.t.impostazioni;
@@ -118,90 +108,20 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
     if (result case Err(failure: OfflineFailure())) setState(() => _error = context.t.impostazioni.syncOffline);
   }
 
-  String _connectError(Failure failure) {
-    final t = context.t.impostazioni;
-    return switch (failure) {
-      DriveScopeFailure() => t.syncDenied,
-      OfflineFailure() => t.syncOffline,
-      _ => t.syncFailed,
-    };
-  }
-
-  /// When the last cycle went through: the time today, the date before.
-  String _synced(DateTime at) {
-    final t = context.t.impostazioni;
-    final locale = Localizations.localeOf(context).languageCode;
-    final d = at.toLocal();
-    final n = GetIt.I<Clock>().now().toLocal();
-    return d.year == n.year && d.month == n.month && d.day == n.day
-        ? t.syncDoneAt(time: DateFormat.Hm(locale).format(d))
-        : t.syncDoneOn(date: DateFormat.MMMd(locale).format(d));
-  }
-
   @override
   Widget build(BuildContext context) => SignalBuilder(
     builder: (context) {
       final t = context.t.impostazioni;
       final space = _current.value.value;
       final status = space == null ? null : _outcome.value.value?[space.id];
-      final consent = switch ((_busy, _error)) {
-        (true, _) => PostinoBanner(
-          key: const ValueKey('sync-busy'),
-          tone: PostinoBannerTone.info,
-          title: t.syncBusy,
-          leading: PostinoSpinner(label: t.syncBusy),
-        ),
-        (false, final error?) => PostinoBanner(
-          key: const ValueKey('sync-error'),
-          tone: PostinoBannerTone.danger,
-          title: error,
-        ),
-        _ => null,
-      };
-      // Under the consent's banner, never hidden by it: the active space still syncs (#317).
-      final locked = status?.failure is SyncNotPairedFailure || status?.failure is SyncKeyInvalidFailure;
-      final Widget? outcome = switch (status) {
-        // Not a failure to retry: this device must be paired (ADR 0019).
-        SyncStatus(:final failure) when locked => PostinoBanner(
-          key: const ValueKey('settings-sync-pair'),
-          tone: PostinoBannerTone.warning,
-          title: failure is SyncNotPairedFailure ? t.syncPairNeededTitle : t.syncKeyInvalidTitle,
-          message: failure is SyncNotPairedFailure ? t.syncPairNeededBody : t.syncKeyInvalidBody,
-          actionLabel: t.syncPairEnter,
-          onAction: () => unawaited(showPairingEntry(context)),
-        ),
-        // Riprova would fail the same way: only a new consent gives the space a token that works (ADR 0026).
-        SyncStatus(failure: AuthFailure() || DriveScopeFailure()) => PostinoBanner(
-          key: const ValueKey('settings-sync-reconnect'),
-          tone: PostinoBannerTone.warning,
-          title: t.syncReconnectTitle,
-          message: t.syncReconnectBody,
-          actionLabel: t.syncReconnect,
-          onAction: () => unawaited(_connect()),
-        ),
-        // A live region: the screen reader says it as it comes.
-        SyncStatus(failure: final f?) && final s when s.failed => PostinoBanner(
-          key: const ValueKey('settings-sync-error'),
-          tone: PostinoBannerTone.danger,
-          title: t.syncCycleFailed,
-          message: t.syncCycleReason(reason: '$f'),
-          actionLabel: context.t.syncStatus.retry,
-          onAction: () => unawaited(GetIt.I<SettingsSyncControl>().syncNow()),
-        ),
-        SyncStatus(syncedAt: final at?) => PostinoSyncStatus(
-          key: const ValueKey('settings-sync-done'),
-          state: PostinoSyncState.ok,
-          label: _synced(at),
-        ),
-        _ => null,
-      };
+      final locked = needsPairing(status);
       return PostinoSettingsSection(
         title: t.syncSection,
         children: [
           PostinoSettingsItem(
             key: const ValueKey('settings-sync-space'),
             title: t.syncTitle,
-            subtitle: space == null ? t.syncNone : _name(space),
+            subtitle: space == null ? t.syncNone : syncSpaceName(context, space),
             onTap: () => unawaited(_open()),
           ),
           if (space != null && !locked)
@@ -228,16 +148,13 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
                 PostinoSelectable(
                   child: Text(t.syncBody, style: PostinoText.caption.copyWith(color: context.pc.inkMuted)),
                 ),
-                for (final shown in [consent, outcome])
-                  PostinoReveal(
-                    contentKey: shown?.key,
-                    child: shown == null
-                        ? null
-                        : Padding(
-                            padding: const EdgeInsets.only(top: PostinoSpacing.s2),
-                            child: shown,
-                          ),
-                  ),
+                SyncSpaceProgress(
+                  progress: _busy ? t.syncBusy : null,
+                  error: _error,
+                  padding: const EdgeInsets.only(top: PostinoSpacing.s2),
+                ),
+                // Under the consent's banner, never hidden by it: the active space still syncs (#317).
+                SyncSpaceOutcome(status: status, onReconnect: () => unawaited(_connect())),
               ],
             ),
           ),

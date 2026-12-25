@@ -79,6 +79,17 @@ class PostinoSettingsDao(super.attachedDatabase)
     }
   });
 
+  /// Makes every removal of an Account here older than any copy elsewhere, and not to upload: a device that takes the
+  /// Accounts from the file (ADR 0026) must not remove them from it, and from every other device. The rows stay, so an
+  /// Account connected again by hand is still stamped after its removal ([writeBeforeSync]).
+  Future<void> yieldAccountTombstones() => transaction(() async {
+    for (final prefix in [...accountSettingPrefixes, snoozeSettingPrefix, credentialsSettingPrefix]) {
+      await (update(postinoSettings)..where((t) => t.key.like('$prefix%') & t.deleted)).write(
+        const PostinoSettingsCompanion(updatedAt: Value(0), deviceId: Value(''), dirty: Value(false)),
+      );
+    }
+  });
+
   /// The rows whose key starts with [prefix], tombstones included, now and after each change.
   Stream<List<PostinoSettingRow>> watchPrefixWithTombstones(String prefix) => _prefix(prefix).watch();
 

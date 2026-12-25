@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../domain/account.dart';
@@ -12,6 +11,7 @@ import '../../domain/sync_space_repository.dart';
 import '../accounts_lock.dart';
 import '../gmail/google_scopes.dart';
 import '../oauth/oauth_tokens.dart';
+import 'sync_space_activation.dart';
 import 'sync_space_migration.dart';
 
 /// The Spazio di sincronizzazione of this device: its token in the keychain, only there, and the reference to it in the
@@ -23,6 +23,7 @@ class SyncSpaceService(
   final SettingsRepository _settings,
   final AccountsLock _lock,
   final SyncSpaceMigration _migration,
+  final SyncSpaceActivation _activation,
 ) implements SyncSpaceRepository {
   /// The keychain answers within this, or the question of «Rimuovi» goes without the permission (#251).
   static const _keychainWithin = Duration(seconds: 3);
@@ -38,27 +39,10 @@ class SyncSpaceService(
     if (current != null && current != space && !await confirmChange(current, space)) {
       return const Err(CancelledFailure());
     }
-    // Under the lock of the migration, so neither overwrites the token the other has just written.
-    return _lock.run(() async {
-      final left = await _settings.syncSpace();
-      try {
-        await OAuthTokens.of(grant).write(_keychain, space.id);
-      } on Object catch (e) {
-        return Err(UnexpectedFailure('keychain: ${e.runtimeType}'));
-      }
-      await _settings.setSyncSpace(space);
-      // Nothing left to move: the sync waiting for it starts.
-      _migration.retry();
-      if (left != null && left != space) {
-        // ponytail: a keychain that refuses here keeps the old token, unused; the change stands all the same.
-        try {
-          await OAuthTokens.delete(_keychain, left.id);
-        } on Object catch (e) {
-          debugPrint('[settings] token of the space left not deleted, ${e.runtimeType}');
-        }
-      }
-      return Ok(space);
-    });
+    return switch (await _activation.activate(space, OAuthTokens.of(grant))) {
+      Err(:final failure) => Err(failure),
+      Ok() => Ok(space),
+    };
   }
 
   @override

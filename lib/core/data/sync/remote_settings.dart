@@ -115,3 +115,12 @@ RemoteSettings _plain(String json) => switch (decodeSettings(json)) {
   Ok() => const UnreadableRemote(UnexpectedFailure('file in clear above schema 2')),
   Err(:final failure) => UnreadableRemote(failure),
 };
+
+/// Why the key [remote] was read with is not the one to pair with; null when it opened the file: a
+/// [PairingCodeFailure] when it does not, a [NothingToPairFailure] when there is no sealed file.
+Failure? pairingFailure(RemoteSettings remote) => switch (remote) {
+  ReadableRemote(opened: true) => null,
+  NoRemoteFile() || ReadableRemote() => const NothingToPairFailure(),
+  LockedRemote() => const PairingCodeFailure(),
+  UnreadableRemote(:final failure) => failure,
+};

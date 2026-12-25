@@ -3,7 +3,7 @@ class const AppVersion({
   /// X.Y.Z of the release; empty in a development build.
   final String version = '',
 
-  /// The build number of the release (build_number.sh); 0 in a development build.
+  /// The build number of the release (officina); 0 in a development build.
   final int build = 0,
 }) {
   /// Crea la versione.

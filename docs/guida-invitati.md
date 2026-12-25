@@ -1,4 +1,4 @@
-<!-- Gemella di docs/guida-invitati/index.html, la pagina pubblicata dal rilascio: tool/release/guide_check.sh verifica che titoli e link coincidano. -->
+<!-- Gemella di docs/guida-invitati/index.html, la pagina pubblicata dal rilascio: tool/ci/guide_check.sh verifica che titoli e link coincidano. -->
 # Postino: guida per gli invitati
 
 Postino è un client di posta che riunisce in un unico posto i tuoi Account email. Questa guida spiega come installarlo, come aggiornarlo e cosa aspettarti quando colleghi un Account Gmail.

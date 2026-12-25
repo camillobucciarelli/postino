@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import '../domain/app_updater.dart';
 
-/// The version file the release publishes (#287, tool/release/version_json.sh): `{"version": "X.Y.Z", "build": N,
+/// The version file the release publishes (#287, officina): `{"version": "X.Y.Z", "build": N,
 /// "url": "https://…"}`, on iOS the app's App Store page (#323). The version in [body] if its build is above
 /// [installed], null otherwise; throws [FormatException] on anything else. With [storeOnly] (iOS) a url that is not
 /// https is the legacy TestFlight file (`itms-beta://`): no store page yet, so null, not an error.

@@ -45,4 +45,4 @@ Azioni che solo il titolare può fare in App Store Connect (#326). Spuntare ogni
 - [ ] Scegliere il rilascio (manuale o automatico dopo l'approvazione).
 - [ ] **Invio a revisione** (*Add for Review* → *Submit to App Review*).
 - [ ] Certificati e segreti del Mac App Store nel repository (#325), prima di caricare la build macOS.
-- [ ] Dopo l'approvazione: lanciare a mano `ios-version-file.yml` con la versione uscita (variabile `APP_STORE_ID` già impostata), link allo Store sul sito e `ios/latest/version.json` (fuori da #326, vedi #323).
+- [ ] Dopo l'approvazione: link allo Store sul sito (vedi #323).

@@ -8,11 +8,11 @@ trap 'rm -rf "$tmp"' EXIT
 md=docs/guida-invitati.md
 html=docs/guida-invitati/index.html
 
-tool/release/guide_check.sh "$md" "$html" > /dev/null || { echo "the real guide should pass"; exit 1; }
+tool/ci/guide_check.sh "$md" "$html" > /dev/null || { echo "the real guide should pass"; exit 1; }
 fails() { # <what> <sed on md> <sed on html>
   sed -E "$2" "$md" > "$tmp/g.md"
   sed -E "$3" "$html" > "$tmp/g.html"
-  if tool/release/guide_check.sh "$tmp/g.md" "$tmp/g.html" > /dev/null 2>&1; then echo "should fail: $1"; exit 1; fi
+  if tool/ci/guide_check.sh "$tmp/g.md" "$tmp/g.html" > /dev/null 2>&1; then echo "should fail: $1"; exit 1; fi
 }
 fails "heading level" 's/^## macOS$/### macOS/' ''
 fails "link target" '' 's|android/latest/Postino.apk|android/1.0.0/Postino.apk|'

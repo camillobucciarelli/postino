@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   mutation:
-    # Runner hosted (camillobucciarelli/officina#1): il Mac self-hosted resta solo per la firma e le release Apple.
+    # Runner hosted (camillobucciarelli/officina#1).
     # Linux come il job `gate / test` di ci.yml: golden e contrasto del testo si saltano da soli (Platform.isMacOS).
     runs-on: ubuntu-latest
     # 360 minuti è il tetto dei runner hosted. Tutta lib/ dura ~5 ore (stima su Mac in docs/agents/mutation-test.md);

@@ -88,7 +88,7 @@ if(PLUGIN_BUNDLED_LIBRARIES)
 endif()
 
 # The Visual C++ runtime (msvcp140, vcruntime140, ...) next to the exe: the targets link it dynamically, and a PC
-# without the Visual C++ Redistributable could not start the app (#383). Checked by tool/release/windows_runtime_check.sh.
+# without the Visual C++ Redistributable could not start the app (#383). Checked by officina's windows_runtime_check.sh.
 # The module only lists them: its own install rule would prepend the generator-expression prefix as a literal path.
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
 include(InstallRequiredSystemLibraries)

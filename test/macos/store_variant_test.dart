@@ -26,6 +26,18 @@ void main() {
     expect(_read('macos/Runner/Store.entitlements'), dmg.replaceAll(sparkle, ''));
   });
 
+  // App Store Connect (90683) wants it because quill_native_bridge, which flutter_quill brings, contains PHPhotoLibrary
+  // code: Postino never calls it.
+  test('every Info.plist explains the photo library', () {
+    for (final plist in ['ios/Runner/Info.plist', 'macos/Runner/Info.plist', 'macos/Runner/Store-Info.plist']) {
+      expect(
+        _read(plist),
+        matches(RegExp(r'<key>NSPhotoLibraryUsageDescription</key>\s*<string>[^<]+</string>')),
+        reason: plist,
+      );
+    }
+  });
+
   test('the bundle id is the iOS one', () {
     final macos = RegExp(r'^PRODUCT_BUNDLE_IDENTIFIER = (\S+)$', multiLine: true);
     final ios = RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = ([\w.]+);');

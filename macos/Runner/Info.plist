@@ -44,6 +44,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Postino usa la fotocamera solo per leggere il QR dell'Abbinamento di un altro dispositivo. Le immagini non vengono salvate né inviate.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Postino non legge la tua libreria Foto. Vi aggiunge un'immagine solo se scegli tu di salvarla.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>

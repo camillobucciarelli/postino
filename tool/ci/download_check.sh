@@ -123,7 +123,7 @@ links() { # <file> <its path on the bucket> [the mail link allowed there]
         while [[ $path =~ ^(.*/)?[a-z]+/\.\./(.*)$ ]]; do path=${BASH_REMATCH[1]}${BASH_REMATCH[2]}; done
         ;;
     esac
-    # Windows and Linux are released on the beta channel only (officina#8), whose files only the beta pages name.
+    # Only the beta pages name the files of the beta channel.
     case $2:$path in
       *beta/download.html:*/beta-latest/Postino.* | *beta/download.html:*/__VERSION__/Postino-__VERSION__.*)
         case ${path%%/*}:${path#*/Postino} in
@@ -132,8 +132,9 @@ links() { # <file> <its path on the bucket> [the mail link allowed there]
         ;;
     esac
     case $path in
-      macos/latest/Postino.dmg | android/latest/Postino.apk) ;;
+      macos/latest/Postino.dmg | android/latest/Postino.apk | windows/latest/Postino.zip | linux/latest/Postino.tar.gz) ;;
       'macos/__VERSION__/Postino-__VERSION__.dmg' | 'android/__VERSION__/Postino-__VERSION__.apk') ;;
+      'windows/__VERSION__/Postino-__VERSION__.zip' | 'linux/__VERSION__/Postino-__VERSION__.tar.gz') ;;
       *) [ -f "$dir/$path" ] || { fail "$1: $url is not a file of the site"; continue; } ;;
     esac
     [ -n "$frag" ] || continue
@@ -181,8 +182,8 @@ while IFS= read -r file; do
       ;;
   esac
 done < <(find "$dir" -name '*.html' | sort)
-download download.html '' latest macos:dmg android:apk
-download en/download.html ../ latest macos:dmg android:apk
+download download.html '' latest macos:dmg android:apk windows:zip linux:tar.gz
+download en/download.html ../ latest macos:dmg android:apk windows:zip linux:tar.gz
 download beta/download.html ../ beta-latest macos:dmg android:apk windows:zip linux:tar.gz
 download en/beta/download.html ../../ beta-latest macos:dmg android:apk windows:zip linux:tar.gz
 for f in privacy.html en/privacy.html; do

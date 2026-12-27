@@ -36,6 +36,8 @@ void main() {
         reason: plist,
       );
     }
+    // «Save Image» in the share sheet of an attachment's preview adds to Photos.
+    expect(_read('ios/Runner/Info.plist'), contains('<key>NSPhotoLibraryAddUsageDescription</key>'));
   });
 
   test('the bundle id is the iOS one', () {

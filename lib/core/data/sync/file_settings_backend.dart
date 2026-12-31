@@ -17,6 +17,9 @@ const settingsFileLimitBytes = 5 * 1024 * 1024;
 class FileSettingsBackend(final FilePicker _picker, final FileSaver _saver, final ReportSharer _sharer)
     implements SettingsBackend {
   @override
+  bool get mayBePlain => true;
+
+  @override
   Future<Result<List<String>>> read() async {
     try {
       final picked = await _picker.pickOne();

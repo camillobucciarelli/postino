@@ -32,7 +32,9 @@ class const SyncSpaceSection({super.key}) extends StatefulWidget {
 class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
   late final _current = streamSignal(() => GetIt.I<SettingsRepository>().watchSyncSpace());
   late final _outcome = streamSignal(() => GetIt.I<SettingsSyncControl>().watchStatus());
-  var _busy = false;
+
+  /// The service being connected: the browser is open on its page.
+  SyncService? _busy;
 
   /// Why connecting the space failed, or disconnecting it.
   String? _error;
@@ -45,30 +47,39 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
   }
 
   Future<void> _open() async {
-    if (_busy) return;
-    final choice = await showSyncSpaceChooser(context, _current.value.value?.service);
+    if (_busy != null) return;
+    final active = _current.value.value;
+    final choice = await showSyncSpaceChooser(
+      context,
+      services: GetIt.I<SyncSpaceRepository>().services,
+      active: active,
+    );
     if (choice == null || !mounted) return;
     await switch (choice.service) {
-      SyncService.drive => _connect(),
+      // The active one picked again connects it again, or moves to another account of it.
+      final service? => _connect(service, anotherAccount: service == active?.service),
       null => _disconnect(),
     };
   }
 
-  /// The active space picked again too: it connects it again, or moves to another account of it.
-  Future<void> _connect() async {
-    if (_busy) return;
+  Future<void> _connect(SyncService service, {bool anotherAccount = false}) async {
+    if (_busy != null) return;
     setState(() {
-      _busy = true;
+      _busy = service;
       _error = null;
     });
-    final result = await GetIt.I<SyncSpaceRepository>().connectDrive(confirmChange: _confirmChange);
+    final result = await GetIt.I<SyncSpaceRepository>().connect(
+      service,
+      anotherAccount: anotherAccount,
+      confirmChange: (from, to) => _confirmChange(service, from, to),
+    );
     if (!mounted) return;
     setState(() {
-      _busy = false;
+      _busy = null;
       _error = switch (result) {
-        // Backing out of Google's page, or of the change, is not an error.
+        // Backing out of the service's page, or of the change, is not an error.
         Err(failure: CancelledFailure()) || Ok() => null,
-        Err(:final failure) => spaceConnectError(context, failure),
+        Err(:final failure) => spaceConnectError(context, failure, service),
       };
     });
     // Connecting the same space again changes no setting, so no cycle would start.
@@ -81,13 +92,13 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
     setState(() => _error = result is Err ? context.t.impostazioni.syncDisconnectFailed : null);
   }
 
-  Future<bool> _confirmChange(SyncSpace from, SyncSpace to) async {
-    // The section gone while the user was on Google's page: nobody can answer.
+  Future<bool> _confirmChange(SyncService service, SyncSpace from, SyncSpace to) async {
+    // The section gone while the user was on the service's page: nobody can answer.
     if (!mounted) return false;
-    // Google has answered: while the dialog asks, nothing is in progress behind it.
-    setState(() => _busy = false);
+    // The service has answered: while the dialog asks, nothing is in progress behind it.
+    setState(() => _busy = null);
     final confirmed = await confirmSpaceChange(context, from, to);
-    if (confirmed && mounted) setState(() => _busy = true);
+    if (confirmed && mounted) setState(() => _busy = service);
     return confirmed;
   }
 
@@ -106,6 +117,19 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
     final result = await GetIt.I<SettingsSyncControl>().regenerateKey();
     if (!mounted) return;
     if (result case Err(failure: OfflineFailure())) setState(() => _error = context.t.impostazioni.syncOffline);
+  }
+
+  /// What the sync keeps and where, on the active [service] if there is one.
+  String _about(SyncService? service) {
+    final t = context.t.impostazioni;
+    return [
+      t.syncBody,
+      switch (service) {
+        SyncService.drive => t.syncDriveAbout,
+        SyncService.dropbox => t.syncDropboxAbout,
+        null => t.syncNoneAbout,
+      },
+    ].join(' ');
   }
 
   @override
@@ -146,15 +170,19 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 PostinoSelectable(
-                  child: Text(t.syncBody, style: PostinoText.caption.copyWith(color: context.pc.inkMuted)),
+                  child: Text(_about(space?.service), style: PostinoText.caption.copyWith(color: context.pc.inkMuted)),
                 ),
                 SyncSpaceProgress(
-                  progress: _busy ? t.syncBusy : null,
+                  progress: switch (_busy) {
+                    final service? => t.syncBusy(service: syncServiceName(context, service)),
+                    null => null,
+                  },
                   error: _error,
                   padding: const EdgeInsets.only(top: PostinoSpacing.s2),
                 ),
                 // Under the consent's banner, never hidden by it: the active space still syncs (#317).
-                SyncSpaceOutcome(status: status, onReconnect: () => unawaited(_connect())),
+                if (space != null)
+                  SyncSpaceOutcome(space: space, status: status, onReconnect: () => unawaited(_connect(space.service))),
               ],
             ),
           ),

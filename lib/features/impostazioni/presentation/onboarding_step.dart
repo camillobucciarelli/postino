@@ -14,6 +14,12 @@ class const OnboardingStep({
   required final VoidCallback onBack,
   final Widget? banner,
   final bool focusBack = false,
+
+  /// [action] is a list of rows, which reaches both edges.
+  final bool actionEdgeToEdge = false,
+
+  /// What the way back says; «Indietro» by default.
+  final String? backLabel,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopScope(
@@ -28,9 +34,10 @@ class const OnboardingStep({
         message: message,
         error: banner,
         primaryAction: action,
+        actionEdgeToEdge: actionEdgeToEdge,
         secondaryAction: PostinoButton(
           key: const ValueKey('onboarding-back'),
-          label: context.t.onboarding.back,
+          label: backLabel ?? context.t.onboarding.back,
           variant: PostinoButtonVariant.ghost,
           autofocus: focusBack,
           onPressed: onBack,

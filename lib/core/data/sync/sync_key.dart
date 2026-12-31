@@ -10,8 +10,8 @@ const _codePrefix = 'P1';
 const _alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const _length = 32;
 
-/// The Chiave di sincronizzazione (ADR 0019): 32 random bytes that seal the file of the Impostazioni on Drive. It
-/// never goes to Drive, the database nor the logs, so it never prints.
+/// The Chiave di sincronizzazione (ADR 0019): 32 random bytes that seal the file of the Impostazioni. It
+/// never goes to the space, the database nor the logs, so it never prints.
 class SyncKey._(final Uint8List _bytes) {
   /// A new random key, from `Random.secure()`.
   factory SyncKey.random() => SyncKey._(randomBytes(_length));

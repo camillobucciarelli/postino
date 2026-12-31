@@ -1,7 +1,7 @@
 import 'result.dart';
 
 /// «Esporta Impostazioni…» and «Importa Impostazioni…» (#143, ADR 0016): the Impostazioni di Postino in a file the user
-/// keeps, for who does not sync them on Drive. In clear, so never with the credentials of the Accounts.
+/// keeps, for who does not sync them. In clear, so never with the credentials of the Accounts.
 abstract interface class SettingsFileControl() {
   /// Interfaccia: nessuno stato da costruire.
   this;

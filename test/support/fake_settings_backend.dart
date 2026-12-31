@@ -40,6 +40,10 @@ class FakeSettingsBackend() implements SettingsBackend {
 
   var drops = 0;
 
+  /// Whether the service may hold a file in clear: Drive, not Dropbox.
+  @override
+  bool mayBePlain = true;
+
   /// While set, every read fails with it: offline, a missing scope.
   Failure? readFailure;
 

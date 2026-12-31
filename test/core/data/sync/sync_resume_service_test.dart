@@ -13,6 +13,7 @@ import 'package:postino/core/domain/found_space.dart';
 import 'package:postino/core/domain/platform_services.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_repository.dart';
+import 'package:postino/core/domain/space_consent.dart';
 import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/main.dart';
 
@@ -24,21 +25,23 @@ const _doc = {'schemaVersion': 3, 'entries': <String, Object?>{}};
 
 void main() {
   late Harness h;
+  var space = _ada;
   late FakeSettingsBackend file;
   late SecureStore memory;
   late SyncResumeService service;
   setUp(() async {
     h = await Harness.create();
     file = FakeSettingsBackend();
+    space = _ada;
     service = SyncResumeService(
-      h.consent,
+      getIt<SpaceConsent>(),
       getIt<SyncKeyStore>(),
       getIt<SyncSpaceActivation>(),
       getIt<PostinoDatabase>(),
       getIt<http.Client>(),
       h.clock,
-      backendFor: (space, tokens, _, _) {
-        expect(space, _ada);
+      backendFor: (connecting, tokens, _, _) {
+        expect(connecting, space);
         memory = tokens;
         return file;
       },
@@ -53,8 +56,9 @@ void main() {
     expect((file.writeAttempts, file.drops), (0, 0));
   }
 
-  Future<T> connect<T extends FoundSpace>() async => (await service.connectDrive() as Ok<FoundSpace>).value as T;
-  Future<Failure> refused() async => (await service.connectDrive() as Err<FoundSpace>).failure;
+  Future<T> connect<T extends FoundSpace>() async =>
+      (await service.connect(space.service) as Ok<FoundSpace>).value as T;
+  Future<Failure> refused() async => (await service.connect(space.service) as Err<FoundSpace>).failure;
 
   test('a consent left or refused says so, and the file is not even read', () async {
     for (final f in const [CancelledFailure(), DriveScopeFailure(), OfflineFailure()]) {
@@ -63,6 +67,19 @@ void main() {
     }
     expect(file.reads, 0);
     await nothingSaved();
+  });
+
+  test('Dropbox: the same way in; a file in clear there is damaged, never an older Postino\'s', () async {
+    space = const SyncSpace(SyncService.dropbox, 'ada@dropbox.example');
+    expect((await connect<EmptySpace>()).space, space);
+    file
+      ..mayBePlain = false
+      ..file = '{"schemaVersion":2,"entries":{}}';
+    expect(await refused(), isA<IntegrityFailure>());
+    await nothingSaved();
+    // With a key here too.
+    await getIt<SyncKeyStore>().write(testSyncKey);
+    expect(await refused(), isA<IntegrityFailure>());
   });
 
   test('no file: an empty space, and none is created', () async {

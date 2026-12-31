@@ -1,11 +1,11 @@
 import 'package:injectable/injectable.dart';
 
 import '../../domain/account.dart';
-import '../../domain/google_consent.dart';
 import '../../domain/oauth_grant.dart';
 import '../../domain/platform_services.dart';
 import '../../domain/result.dart';
 import '../../domain/settings_repository.dart';
+import '../../domain/space_consent.dart';
 import '../../domain/sync_space.dart';
 import '../../domain/sync_space_repository.dart';
 import '../accounts_lock.dart';
@@ -18,7 +18,7 @@ import 'sync_space_migration.dart';
 /// Impostazioni del dispositivo. The token is always written before the reference and deleted before it goes.
 @LazySingleton(as: SyncSpaceRepository)
 class SyncSpaceService(
-  final GoogleConsent _consent,
+  final SpaceConsent _consent,
   final SecureStore _keychain,
   final SettingsRepository _settings,
   final AccountsLock _lock,
@@ -29,11 +29,18 @@ class SyncSpaceService(
   static const _keychainWithin = Duration(seconds: 3);
 
   @override
-  Future<Result<SyncSpace>> connectDrive({required ConfirmSpaceChange confirmChange}) async {
-    final consented = await _consent.drive();
+  List<SyncService> get services => _consent.services;
+
+  @override
+  Future<Result<SyncSpace>> connect(
+    SyncService service, {
+    required ConfirmSpaceChange confirmChange,
+    bool anotherAccount = false,
+  }) async {
+    final consented = await _consent.run(service, anotherAccount: anotherAccount);
     if (consented case Err(:final failure)) return Err(failure);
     final grant = (consented as Ok<OAuthGrant>).value;
-    final space = SyncSpace.of(SyncService.drive, grant.address);
+    final space = SyncSpace.of(service, grant.address);
     // The one of an older Postino still to move is in use too: leaving it asks the same.
     final current = await _settings.syncSpace() ?? await _migration.pending();
     if (current != null && current != space && !await confirmChange(current, space)) {

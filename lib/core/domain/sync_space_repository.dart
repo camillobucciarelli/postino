@@ -10,11 +10,18 @@ abstract interface class SyncSpaceRepository() {
   /// Interfaccia: nessuno stato da costruire.
   this;
 
-  /// Google's consent for Drive alone, then its space becomes the active one: a reconnection when it is the same as
-  /// now, otherwise a change, which [confirmChange] must accept. Until the new token is saved nothing changes; the
-  /// token of a space left is deleted. [CancelledFailure] when the user backs out of either, [DriveScopeFailure] when
-  /// Google does not grant Drive.
-  Future<Result<SyncSpace>> connectDrive({required ConfirmSpaceChange confirmChange});
+  /// The services this build can connect, in the order the user sees them.
+  List<SyncService> get services;
+
+  /// The consent of [service] for its file alone, then its space becomes the active one: a reconnection when it is the
+  /// same as now, otherwise a change, which [confirmChange] must accept. Until the new token is saved nothing changes;
+  /// the token of a space left is deleted. [CancelledFailure] when the user backs out of either, [DriveScopeFailure]
+  /// when Google does not grant Drive. [anotherAccount] when the user wants to pick the cloud account again.
+  Future<Result<SyncSpace>> connect(
+    SyncService service, {
+    required ConfirmSpaceChange confirmChange,
+    bool anotherAccount = false,
+  });
 
   /// Turns the sync off on this device and deletes the token of its space. The file stays for the other devices, and
   /// so does the Chiave di sincronizzazione; nothing is revoked at the service. On a failure the space stays.

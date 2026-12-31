@@ -11,7 +11,7 @@ import 'settings_envelope.dart';
 import 'sync_key.dart';
 import 'sync_key_store.dart';
 
-/// One exchange with the file of the Impostazioni on Drive (ADR 0016), sealed with the Chiave di sincronizzazione
+/// One exchange with the file of the Impostazioni in its space (ADR 0016, 0026), sealed with the Chiave di sincronizzazione
 /// (ADR 0019): the backend moves only sealed text and never sees the key. `SettingsSync` runs them one at a time.
 /// The credentials of the Accounts travel in it, swapped for their fingerprints here ([CredentialVoci]).
 class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, final CredentialVoci _credentials) {
@@ -21,7 +21,21 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
   /// A key is made only when this device has none and the file is absent or in clear; a file sealed with a key not
   /// held here is neither applied nor written ([SyncNotPairedFailure], [SyncKeyInvalidFailure]). With [regenerate]
   /// («Rigenera la chiave») a new key seals it anyway: merged first when it reads, else overwritten with the voci here.
+  ///
+  /// When another device writes between the read and the write, the whole exchange starts over from its file, at most
+  /// [_attempts] times; then a [SettingsConflictFailure], and the voci wait for the next cycle.
   Future<Failure?> cycle(SettingsBackend backend, {required bool regenerate}) async {
+    Failure? failure;
+    for (var i = 0; i < _attempts; i++) {
+      failure = await _attempt(backend, regenerate: regenerate);
+      if (failure is! SettingsConflictFailure) return failure;
+    }
+    return failure;
+  }
+
+  static const _attempts = 4;
+
+  Future<Failure?> _attempt(SettingsBackend backend, {required bool regenerate}) async {
     await _credentials.backfill();
     final local = {
       for (final e in await _db.postinoSettingsDao.entries())
@@ -36,12 +50,12 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
         copies = value;
     }
 
-    var state = readRemoteSettings(copies, key);
-    // A regeneration whose answer was lost (a timeout, the app killed) may have reached Drive all the same: if the
+    var state = readRemoteSettings(copies, key, mayBePlain: backend.mayBePlain);
+    // A regeneration whose answer was lost (a timeout, the app killed) may have reached the space all the same: if the
     // file opens only with the regenerated key, it becomes this device's key. Either way it is no longer pending.
     if (await _keys.readPending() case final pending?) {
       if (state is LockedRemote) {
-        final withPending = readRemoteSettings(copies, pending);
+        final withPending = readRemoteSettings(copies, pending, mayBePlain: backend.mayBePlain);
         if (withPending is! LockedRemote) {
           await _keys.write(pending);
           (key, state) = (pending, withPending);
@@ -66,7 +80,7 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
       case LockedRemote() when !regenerate:
         return key == null ? const SyncNotPairedFailure() : const SyncKeyInvalidFailure();
       case UnreadableRemote() || LockedRemote():
-        // What was on Drive and is not here is lost: the confirmation of «Rigenera la chiave» says so.
+        // What was in the space and is not here is lost: the confirmation of «Rigenera la chiave» says so.
         remote = _empty;
     }
     // A newer Postino's file is never overwritten, not even by a new key: the regeneration fails, never seems done.
@@ -112,6 +126,9 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
         await _keys.write(sealWith);
       }
       if (await backend.write(sealSettings(encodeSettings(sealed.entries), sealWith)) case Err(:final failure)) {
+        // Refused, so no file has the key just made: the other device's file asks for the Abbinamento, not for another
+        // key in place of this one.
+        if (failure is SettingsConflictFailure && key == null && !regenerate) await _keys.restore(null);
         return failure;
       }
       if (regenerate) {
@@ -129,14 +146,14 @@ class SettingsExchange(final PostinoDatabase _db, final SyncKeyStore _keys, fina
     return null;
   }
 
-  /// Keeps [key] only once it opened the file on Drive as it is now: a [PairingCodeFailure] when it does not, a
+  /// Keeps [key] only once it opened the file in the space as it is now: a [PairingCodeFailure] when it does not, a
   /// [NothingToPairFailure] when there is no sealed file, the read's failure offline. Nothing is saved on a failure.
   Future<Failure?> pair(SettingsBackend backend, SyncKey key) async {
     switch (await backend.read()) {
       case Err(:final failure):
         return failure;
       case Ok(value: final copies):
-        final refused = pairingFailure(readRemoteSettings(copies, key));
+        final refused = pairingFailure(readRemoteSettings(copies, key, mayBePlain: backend.mayBePlain));
         if (refused == null) await _keys.write(key);
         return refused;
     }

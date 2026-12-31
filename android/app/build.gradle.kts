@@ -6,22 +6,20 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Google OAuth callback scheme: the reversed client ID, from --dart-define=GOOGLE_CLIENT_ID (never committed).
-val googleClientId = (project.findProperty("dart-defines") as String? ?: "")
+// The value of --dart-define=[name]; null without one.
+fun dartDefine(name: String): String? = (project.findProperty("dart-defines") as String? ?: "")
     .split(",")
     .filter { it.isNotEmpty() }
     .map { String(Base64.getDecoder().decode(it)) }
-    .firstOrNull { it.startsWith("GOOGLE_CLIENT_ID=") }
+    .firstOrNull { it.startsWith("$name=") }
     ?.substringAfter("=")
-    ?.removeSuffix(".apps.googleusercontent.com")
+    ?.ifEmpty { null }
 
-// Microsoft OAuth callback scheme: msal<client ID>, from --dart-define=MICROSOFT_CLIENT_ID (never committed).
-val microsoftClientId = (project.findProperty("dart-defines") as String? ?: "")
-    .split(",")
-    .filter { it.isNotEmpty() }
-    .map { String(Base64.getDecoder().decode(it)) }
-    .firstOrNull { it.startsWith("MICROSOFT_CLIENT_ID=") }
-    ?.substringAfter("=")
+// The OAuth callback schemes below come from these, never committed: the reversed client ID of Google,
+// msal<client ID> of Microsoft, db-<App key> of Dropbox.
+val googleClientId = dartDefine("GOOGLE_CLIENT_ID")?.removeSuffix(".apps.googleusercontent.com")
+val microsoftClientId = dartDefine("MICROSOFT_CLIENT_ID")
+val dropboxAppKey = dartDefine("DROPBOX_APP_KEY")
 
 android {
     namespace = "com.cbucciarelli.postino"
@@ -53,6 +51,8 @@ android {
             googleClientId?.let { "com.googleusercontent.apps.$it" } ?: "com.cbucciarelli.postino.oauth"
         manifestPlaceholders["microsoftAuthScheme"] =
             microsoftClientId?.let { "msal$it" } ?: "com.cbucciarelli.postino.microsoft"
+        manifestPlaceholders["dropboxAuthScheme"] =
+            dropboxAppKey?.let { "db-$it" } ?: "com.cbucciarelli.postino.dropbox"
         // llamadart has no armeabi-v7a runtime (ADR 0015): ship only 64-bit ABIs.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

@@ -19,12 +19,16 @@ Future<bool> confirmSpaceChange(BuildContext context, SyncSpace from, SyncSpace 
   );
 }
 
-/// What to tell the user when connecting a space fails.
-String spaceConnectError(BuildContext context, Failure failure) {
+/// What to tell the user when connecting a space on [service] fails.
+String spaceConnectError(BuildContext context, Failure failure, SyncService service) {
   final t = context.t.impostazioni;
+  final name = syncServiceName(context, service);
   return switch (failure) {
     DriveScopeFailure() => t.syncDenied,
-    OfflineFailure() => t.syncOffline,
-    _ => t.syncFailed,
+    // No network, or the service is down: they look the same from here.
+    OfflineFailure() => t.syncNoAnswer(service: name),
+    // Nothing tries a consent again by itself, unlike a cycle.
+    RateLimitFailure() => t.syncBusyService(service: name),
+    _ => t.syncFailed(service: name),
   };
 }

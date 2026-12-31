@@ -32,6 +32,8 @@ String describe(Result<int> r) => switch (r) {
   Err(failure: NothingToPairFailure()) => 'nothing-to-pair',
   Err(failure: PlainSettingsFailure()) => 'plain-settings',
   Err(failure: NewerSettingsFailure()) => 'newer-settings',
+  Err(failure: SettingsConflictFailure()) => 'settings-conflict',
+  Err(failure: SpaceFullFailure()) => 'space-full',
 };
 
 void main() {

@@ -8,14 +8,15 @@ import '../tokens/postino_tokens.dart';
 /// A dialog (`dialogTheme`, at most 480 wide) from `breakpoint-medium` (600), a bottom sheet (`bottomSheetTheme`)
 /// below it. Esc and a tap outside answer [cancelValue], the cancel action's answer («Aspetta il Wi-Fi»);
 /// to start the focus on an action give its PostinoButton `autofocus`. The route gives the focus back to what
-/// had it before.
+/// had it before. With [edgeToEdge] the child spans the whole width and keeps its own margins (rows, say).
 Future<T?> showPostinoDialog<T>(
   BuildContext context, {
   required String title,
   required Widget child,
   T? cancelValue,
+  bool edgeToEdge = false,
 }) async {
-  final body = _DialogBody(title: title, child: child);
+  final body = _DialogBody(title: title, edgeToEdge: edgeToEdge, child: child);
   // The nearest Navigator (the app has one), so a test can open it in a pane.
   final result = MediaQuery.sizeOf(context).width < PostinoSize.breakpointMedium
       ? await showModalBottomSheet<T>(
@@ -37,7 +38,10 @@ Future<T?> showPostinoDialog<T>(
   return result ?? cancelValue;
 }
 
-class const _DialogBody({required final String title, required final Widget child}) extends StatelessWidget {
+class const _DialogBody({required final String title, required final bool edgeToEdge, required final Widget child})
+    extends StatelessWidget {
+  static const _sides = EdgeInsets.symmetric(horizontal: PostinoSpacing.s6);
+
   @override
   Widget build(BuildContext context) => Semantics(
     namesRoute: true,
@@ -45,17 +49,25 @@ class const _DialogBody({required final String title, required final Widget chil
     explicitChildNodes: true,
     label: title,
     child: Padding(
-      padding: const EdgeInsets.all(PostinoSpacing.s6),
+      padding: const EdgeInsets.symmetric(vertical: PostinoSpacing.s6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: PostinoSpacing.s4,
         children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: PostinoText.sheetTitle.copyWith(color: context.pc.ink)),
+          Padding(
+            padding: _sides,
+            child: Semantics(
+              header: true,
+              child: Text(title, style: PostinoText.sheetTitle.copyWith(color: context.pc.ink)),
+            ),
           ),
-          Flexible(child: SingleChildScrollView(child: child)),
+          Flexible(
+            child: Padding(
+              padding: edgeToEdge ? EdgeInsets.zero : _sides,
+              child: SingleChildScrollView(child: child),
+            ),
+          ),
         ],
       ),
     ),

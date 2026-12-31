@@ -33,7 +33,8 @@ void main() {
     answer = true;
   });
 
-  Future<Result<SyncSpace>> connect() => spaces.connectDrive(
+  Future<Result<SyncSpace>> connect([SyncService service = SyncService.drive]) => spaces.connect(
+    service,
     confirmChange: (from, to) async {
       asked.add((from, to));
       return answer;
@@ -83,6 +84,31 @@ void main() {
     await connect();
     expect(await settings.syncSpace(), _bob);
     expect(h.keychain.values.keys, ['oauth:${_bob.id}']);
+  });
+
+  test('from Drive to Dropbox and back: a change like any other, one token at a time', () async {
+    const dropbox = SyncSpace(SyncService.dropbox, 'ada@dropbox.example');
+    expect(spaces.services, SyncService.values);
+    await connect();
+    await connect(SyncService.dropbox);
+    expect(await settings.syncSpace(), dropbox);
+    expect(h.keychain.values.keys, ['oauth:${dropbox.id}']);
+    await connect();
+    expect(asked, [(_ada, dropbox), (dropbox, _ada)]);
+    expect(h.keychain.values.keys, ['oauth:${_ada.id}']);
+  });
+
+  test('the same address on the two services is two spaces', () async {
+    h.dropbox.address = 'ada@gmail.com';
+    await connect();
+    await connect(SyncService.dropbox);
+    expect(asked, hasLength(1));
+    expect(await settings.syncSpace(), const SyncSpace(SyncService.dropbox, 'ada@gmail.com'));
+  });
+
+  test('without a Dropbox App key only Google Drive is offered', () {
+    h.dropbox.available = false;
+    expect(spaces.services, [SyncService.drive]);
   });
 
   test('the change stands even if the keychain keeps the token of the space left', () async {

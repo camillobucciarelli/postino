@@ -18,7 +18,7 @@ sealed class const SettingsCopy() {
   this;
 }
 
-/// A file in clear: an older Postino's, or one put there by whoever controls Drive.
+/// A file in clear: an older Postino's, or one put there by whoever controls the space.
 final class const PlainCopy(
   /// The document as it is.
   final String json,

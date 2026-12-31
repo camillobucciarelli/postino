@@ -36,6 +36,21 @@ flutter run --dart-define=MICROSOFT_CLIENT_ID=<application id>
 
 L'app va registrata su Microsoft Entra ID come «Accounts in any organizational directory and personal Microsoft accounts» (`signInAudience: AzureADandPersonalMicrosoftAccount`, richiesto dall'endpoint `common`), client pubblico (nessun secret), con i redirect URI di «Mobile and desktop applications» `msal<application id>://auth` (iOS, Android e macOS) e `http://localhost` (Windows e Linux, loopback sulla porta `53682`), e i permessi delegati di Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `MailboxSettings.ReadWrite` (chiesto solo per le Regole), `User.Read`, `offline_access`, `openid` ed `email`. In CI i valori di `.env.dart.define.example.json` stanno tutti nel secret `ENV_DART_DEFINE`, un oggetto JSON con le stesse chiavi. Senza, «Collega Outlook» mostra l'errore.
 
+## App Dropbox
+
+Serve solo per lo Spazio di sincronizzazione su Dropbox (ADR 0026). L'App key non sta nel repository; senza, Postino propone solo Google Drive:
+
+```sh
+flutter run --dart-define=DROPBOX_APP_KEY=<app key>
+```
+
+L'app si crea nella [console di Dropbox](https://www.dropbox.com/developers/apps) così:
+
+- **Accesso:** «Scoped access», tipo «App folder».
+- **Permessi:** `account_info.read`, `files.content.read`, `files.content.write`.
+- **Redirect URI:** `db-<app key>://2/token` (iOS, Android e macOS) e `http://localhost:53682` (Windows e Linux). `localhost` va aggiunto a mano: Dropbox accetta solo gli indirizzi in elenco.
+- **App secret:** non serve e non va mai messo nell'app, perché al suo posto c'è PKCE.
+
 ## Verifica
 
 ```sh

@@ -30,6 +30,9 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
   var _connecting = false;
   String? _error;
 
+  /// The last consent gave another account: the next one must let the user pick, or the browser gives it again.
+  var _wrongAccount = false;
+
   @override
   void dispose() {
     _outcome.dispose();
@@ -45,12 +48,15 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
       _error = null;
     });
     var other = false;
-    final result = await GetIt.I<SyncSpaceRepository>().connectDrive(
+    final result = await GetIt.I<SyncSpaceRepository>().connect(
+      widget.space.service,
+      anotherAccount: _wrongAccount,
       confirmChange: (_, _) async {
         other = true;
         return false;
       },
     );
+    _wrongAccount = other;
     if (result is Ok) unawaited(GetIt.I<SettingsSyncControl>().syncNow());
     if (!mounted) return;
     setState(() {
@@ -58,7 +64,7 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
       _error = switch (result) {
         _ when other => context.t.onboarding.spaceOtherAccount(address: widget.space.address),
         Ok() || Err(failure: CancelledFailure()) => null,
-        Err(:final failure) => spaceConnectError(context, failure),
+        Err(:final failure) => spaceConnectError(context, failure, widget.space.service),
       };
     });
   }
@@ -83,8 +89,17 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
       banner: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SyncSpaceProgress(progress: _connecting ? context.t.impostazioni.syncBusy : null, error: _error),
-          SyncSpaceOutcome(status: _outcome.value.value?[widget.space.id], onReconnect: () => unawaited(_reconnect())),
+          SyncSpaceProgress(
+            progress: _connecting
+                ? context.t.impostazioni.syncBusy(service: syncServiceName(context, widget.space.service))
+                : null,
+            error: _error,
+          ),
+          SyncSpaceOutcome(
+            space: widget.space,
+            status: _outcome.value.value?[widget.space.id],
+            onReconnect: () => unawaited(_reconnect()),
+          ),
           const SizedBox(height: PostinoSpacing.s2),
         ],
       ),

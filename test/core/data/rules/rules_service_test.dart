@@ -14,6 +14,7 @@ import 'package:postino/core/domain/rules/rule_saved.dart';
 import 'package:postino/core/domain/rules/rule_trait.dart';
 import 'package:postino/core/domain/rules/rules_backend.dart';
 import 'package:postino/core/domain/rules/rules_repository.dart';
+import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/core/domain/sync_space_repository.dart';
 import 'package:postino/main.dart';
 
@@ -186,7 +187,7 @@ void main() {
     await withoutPermission(scopes: ['https://mail.google.com/', _filters]);
     final before = h.keychain.values['oauth:a1'];
     h.consent.address = 'a1@example.com';
-    await getIt<SyncSpaceRepository>().connectDrive(confirmChange: (_, _) async => true);
+    await getIt<SyncSpaceRepository>().connect(SyncService.drive, confirmChange: (_, _) async => true);
     expect(h.keychain.values['oauth:a1'], before);
   });
 

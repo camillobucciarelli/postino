@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 import '../../domain/platform_services.dart';
 import '../../domain/settings_backend.dart';
 import '../../domain/sync_space.dart';
+import '../dropbox/dropbox_http.dart';
+import '../dropbox/dropbox_settings_backend.dart';
 import '../gmail/drive_http.dart';
 import '../gmail/drive_settings_backend.dart';
 import 'file_settings_backend.dart';
@@ -23,6 +25,7 @@ SettingsBackend settingsBackendFor(SyncSpace space) {
 SettingsBackend newSettingsBackend(SyncSpace space, SecureStore tokens, http.Client client, Clock clock) =>
     switch (space.service) {
       SyncService.drive => DriveSettingsBackend(DriveHttp(space.id, tokens, client, clock)),
+      SyncService.dropbox => DropboxSettingsBackend(DropboxHttp(space.id, tokens, client, clock)),
     };
 
 /// The file the user exports to and imports from (#143): in no space, asked for at each use.

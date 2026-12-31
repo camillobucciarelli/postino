@@ -17,7 +17,7 @@ class const TokenResponse({
   required final int expiresIn,
   required final List<String> scopes,
 
-  /// The payload of the `id_token`.
+  /// The payload of the `id_token`; empty without one (Dropbox is not asked for it).
   required final Map<String, dynamic> claims,
 }) {
   /// The grant for [address]; a response without a refresh token cannot keep the Account connected.
@@ -72,7 +72,7 @@ Future<Result<TokenResponse>> exchangeCode(
       log.record('refresh_token_expires_in $expires', context: 'consent ${oauth.tokenEndpoint.host}');
     }
     // The id_token comes straight from the token endpoint over TLS: its payload needs no signature check.
-    final idToken = (body['id_token'] as String).split('.')[1];
+    final idToken = (body['id_token'] as String?)?.split('.')[1];
     return Ok(
       TokenResponse(
         accessToken: body['access_token'] as String,
@@ -82,7 +82,9 @@ Future<Result<TokenResponse>> exchangeCode(
           for (final s in ((body['scope'] as String?) ?? '').split(' '))
             if (s.isNotEmpty) s,
         ],
-        claims: jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(idToken)))) as Map<String, dynamic>,
+        claims: idToken == null
+            ? const {}
+            : jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(idToken)))) as Map<String, dynamic>,
       ),
     );
   } on http.ClientException {

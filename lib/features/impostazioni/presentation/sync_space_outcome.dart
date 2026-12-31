@@ -7,10 +7,13 @@ import 'package:intl/intl.dart';
 import '../../../core/domain/platform_services.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/settings_sync_control.dart';
+import '../../../core/domain/sync_space.dart';
 import '../../../core/domain/sync_status.dart';
+import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'pairing_entry_dialog.dart';
+import 'sync_space_failure.dart';
 
 /// Whether the last cycle says this device must be paired, with a key it never had or with another one (ADR 0019).
 bool needsPairing(SyncStatus? status) =>
@@ -18,8 +21,12 @@ bool needsPairing(SyncStatus? status) =>
 
 /// How the last cycle with the active space went (#317): when it went through, or a banner with what to do. Its gap is
 /// above it, inside the opening (#283); nothing before the first outcome.
-class const SyncSpaceOutcome({super.key, required final SyncStatus? status, required final VoidCallback onReconnect})
-    extends StatelessWidget {
+class const SyncSpaceOutcome({
+  super.key,
+  required final SyncSpace space,
+  required final SyncStatus? status,
+  required final VoidCallback onReconnect,
+}) extends StatelessWidget {
   /// When the last cycle went through: the time today, the date before.
   static String _synced(BuildContext context, DateTime at) {
     final t = context.t.impostazioni;
@@ -49,7 +56,7 @@ class const SyncSpaceOutcome({super.key, required final SyncStatus? status, requ
         key: const ValueKey('settings-sync-reconnect'),
         tone: PostinoBannerTone.warning,
         title: t.syncReconnectTitle,
-        message: t.syncReconnectBody,
+        message: t.syncReconnectBody(service: syncServiceName(context, space.service)),
         actionLabel: t.syncReconnect,
         onAction: onReconnect,
       ),
@@ -58,7 +65,7 @@ class const SyncSpaceOutcome({super.key, required final SyncStatus? status, requ
         key: const ValueKey('settings-sync-error'),
         tone: PostinoBannerTone.danger,
         title: t.syncCycleFailed,
-        message: t.syncCycleReason(reason: '$f'),
+        message: syncSpaceFailureText(context, f, space.service) ?? t.syncCycleReason(reason: '$f'),
         actionLabel: context.t.syncStatus.retry,
         onAction: () => unawaited(GetIt.I<SettingsSyncControl>().syncNow()),
       ),

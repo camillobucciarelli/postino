@@ -17,7 +17,7 @@ abstract interface class SettingsSyncControl() {
   /// The codice di abbinamento of this device's key, for «Abbina un altro dispositivo»; null before it has one.
   Future<String?> pairingCode();
 
-  /// Pairs this device with [code]: its key is kept only once it opened the file on Drive as it is now. A malformed
+  /// Pairs this device with [code]: its key is kept only once it opened the file in the space as it is now. A malformed
   /// code, or one that does not open it, is a [PairingCodeFailure]; no sealed file a [NothingToPairFailure].
   Future<Result<void>> pair(String code);
 

@@ -20,6 +20,7 @@ import 'package:postino/core/domain/accounts_repository.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/settings_backend.dart';
 import 'package:postino/core/domain/settings_repository.dart';
+import 'package:postino/core/domain/space_consent.dart';
 import 'package:postino/core/domain/sync_resume_repository.dart';
 import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/design_system/design_system.dart';
@@ -39,7 +40,9 @@ const _bob = Account(
 );
 
 final _resume = find.text('Uso già Postino');
-final _drive = find.byKey(const ValueKey('onboarding-connect-drive'));
+final _drive = find.byKey(const ValueKey('sync-drive'));
+final _dropbox = find.byKey(const ValueKey('sync-dropbox'));
+final _another = find.byKey(const ValueKey('onboarding-another-account'));
 final _back = find.byKey(const ValueKey('onboarding-back'));
 final _entry = find.byKey(const ValueKey('pairing-entry'));
 final _active = find.text('Sincronizzazione: Google Drive · ada@gmail.com');
@@ -75,7 +78,7 @@ Future<Harness> _start(
   await getIt.unregister<SyncResumeRepository>();
   getIt.registerSingleton<SyncResumeRepository>(
     SyncResumeService(
-      h.consent,
+      getIt<SpaceConsent>(),
       getIt<SyncKeyStore>(),
       getIt<SyncSpaceActivation>(),
       getIt<PostinoDatabase>(),
@@ -173,7 +176,7 @@ void main() {
     await _tap(tester, _resume);
     await tester.tap(_drive);
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Accesso a Drive in corso…'), findsOneWidget);
+    expect(find.text('Continua nel browser…'), findsOneWidget);
     await tester.tap(_back);
     await tester.pump(const Duration(milliseconds: 500));
     page.complete();
@@ -217,7 +220,7 @@ void main() {
   });
 
   for (final (name, text, failure, message) in [
-    ('offline', null, const OfflineFailure(), 'Sei offline'),
+    ('offline', null, const OfflineFailure(), 'Google Drive non risponde'),
     ('in clear', '{"schemaVersion":2,"entries":{}}', null, "Aggiorna Postino sull'altro dispositivo"),
     ('from a newer Postino', '{"postinoEncrypted":99}', null, 'Aggiorna Postino su questo dispositivo'),
     ('damaged', 'x', null, 'il file è danneggiato'),
@@ -303,6 +306,25 @@ void main() {
     expect(_active, findsOneWidget);
   });
 
+  testWidgets('«Ricollega» on Dropbox after another account lets the user pick the right one', (tester) async {
+    final h = await _start(tester);
+    const space = SyncSpace(SyncService.dropbox, 'ada@dropbox.example');
+    getIt.registerSingleton<SettingsBackend>(
+      FakeSettingsBackend()..readFailure = const AuthFailure(),
+      instanceName: space.id,
+    );
+    await getIt<SettingsRepository>().setSyncSpace(space);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Sincronizzazione: Dropbox · ada@dropbox.example'));
+    h.dropbox.address = 'eve@dropbox.example';
+    await _tap(tester, find.text('Ricollega'));
+    expect(find.textContaining('Hai scelto un altro account'), findsOneWidget);
+    h.dropbox.address = space.address;
+    await _tap(tester, find.text('Ricollega'));
+    expect(h.dropbox.runs, [false, true]);
+    expect(find.textContaining('Hai scelto un altro account'), findsNothing);
+  });
+
   testWidgets('«Ricollega» with another account is refused: no file of its own, the space stays', (tester) async {
     final h = await _start(tester);
     await getIt<SettingsRepository>().setSyncSpace(_ada);
@@ -314,7 +336,7 @@ void main() {
     await _tap(tester, _active);
     h.consent.address = 'eve@gmail.com';
     await _tap(tester, find.text('Ricollega'));
-    expect(find.textContaining('un altro account Google'), findsOneWidget);
+    expect(find.textContaining('Hai scelto un altro account'), findsOneWidget);
     expect(await getIt<SettingsRepository>().syncSpace(), _ada);
     expect((eve.reads, eve.writeAttempts), (0, 0));
     expect(h.keychain.values, isEmpty);
@@ -345,7 +367,7 @@ void main() {
     expect(_focused(find.widgetWithText(PostinoButton, 'Collega Gmail')), isTrue);
     await _connect(tester);
     expect(find.text("Qui non c'è nulla"), findsOneWidget);
-    expect(_focused(_drive), isTrue);
+    expect(_focused(_another), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Riprendi da un altro dispositivo'), findsOneWidget);
@@ -372,6 +394,55 @@ void main() {
     await _remove(tester);
     await tester.pumpAndSettle();
     expect(_focused(find.widgetWithText(PostinoButton, 'Chiudi')), isTrue);
+  });
+
+  testWidgets('Dropbox: no file there, another account, then another space', (tester) async {
+    final h = await _start(tester);
+    await _tap(tester, _resume);
+    await _tap(tester, _dropbox);
+    expect(find.textContaining("Su Dropbox, con l'account ada@dropbox.example"), findsOneWidget);
+    await _tap(tester, _another);
+    expect(h.dropbox.runs, [false, true], reason: 'the second time the user must be able to pick');
+    await _tap(tester, find.text('Scegli un altro spazio'));
+    expect(_focused(_dropbox), isTrue, reason: 'on the service just tried');
+    _file.file = _sealed();
+    await _tap(tester, _drive);
+    expect(_entry, findsOneWidget);
+    expect(h.consent.drives, 1);
+  });
+
+  testWidgets('while the browser is open the row says so, the others are off, «Indietro» works', (tester) async {
+    final handle = tester.ensureSemantics();
+    final h = await _start(tester);
+    final page = Completer<void>();
+    h.dropbox.gate = page.future;
+    await _tap(tester, _resume);
+    await tester.tap(_dropbox);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.descendant(of: _dropbox, matching: find.text('Continua nel browser…')), findsOneWidget);
+    expect(tester.getSemantics(_dropbox), isSemantics(isLiveRegion: true));
+    expect(tester.getSemantics(_drive), isSemantics(hasEnabledState: true, isEnabled: false));
+    await tester.tap(_drive);
+    await tester.tap(_dropbox);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect((h.consent.drives, h.dropbox.runs.length), (0, 1));
+    await tester.tap(_back);
+    page.complete();
+    await tester.pumpAndSettle();
+    expect(_resume, findsOneWidget);
+    await _nothingSaved(h);
+    handle.dispose();
+  });
+
+  testWidgets('with one service only, no «altro spazio» to choose', (tester) async {
+    final h = await _start(tester);
+    h.dropbox.available = false;
+    await _connect(tester);
+    expect(find.text("Qui non c'è nulla"), findsOneWidget);
+    expect(find.text('Scegli un altro spazio'), findsNothing);
+    await _tap(tester, find.text('Indietro'));
+    expect(_dropbox, findsNothing);
+    expect(_drive, findsOneWidget);
   });
 
   testWidgets('by keyboard alone: Tab to «Uso già Postino», Enter, Enter', (tester) async {

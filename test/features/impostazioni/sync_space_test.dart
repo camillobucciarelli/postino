@@ -57,7 +57,7 @@ void main() {
     await _start(tester);
     expect(find.text('Sincronizza su…'), findsOneWidget);
     expect(find.descendant(of: _entry, matching: find.text('Nessuno')), findsOneWidget);
-    expect(find.textContaining('file nascosto nel tuo Google Drive'), findsOneWidget);
+    expect(find.textContaining('nello spazio cloud che scegli'), findsOneWidget);
   });
 
   testWidgets('without a Gmail Account, Google Drive connects with any Google account and remembers it', (
@@ -210,8 +210,11 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    // Nessuno is ticked, so it has the focus; Tab moves to Google Drive.
+    // Nessuno is ticked, so it has the focus; the services are before it.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
@@ -233,18 +236,114 @@ void main() {
     );
     await tester.tap(_entry);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Sincronizza le Impostazioni su'), findsWidgets);
-    expect(find.bySemanticsLabel('Nessuno'), findsWidgets);
+    expect(find.bySemanticsLabel('Sincronizza su'), findsWidgets);
     // One choice out of many: read as a radio group, the current one checked.
     expect(
       tester.getSemantics(find.byKey(const ValueKey('sync-none'))),
-      isSemantics(label: 'Nessuno', isInMutuallyExclusiveGroup: true, hasCheckedState: true, isChecked: true),
+      isSemantics(
+        label: 'Nessuno\nLe Impostazioni restano su questo dispositivo',
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: true,
+      ),
     );
     expect(
       tester.getSemantics(find.byKey(const ValueKey('sync-drive'))),
-      isSemantics(isInMutuallyExclusiveGroup: true, hasCheckedState: true, isChecked: false),
+      isSemantics(
+        label: 'Google Drive\nIn una cartella nascosta',
+        hint: 'Si apre nel browser',
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: false,
+      ),
     );
     semantics.dispose();
+  });
+
+  group('Dropbox (#461)', () {
+    const space = SyncSpace(SyncService.dropbox, 'ada@dropbox.example');
+    final row = find.byKey(const ValueKey('sync-dropbox'));
+
+    testWidgets('it connects like Drive, and every text names it', (tester) async {
+      final h = await _start(tester);
+      final gate = Completer<void>();
+      h.dropbox.gate = gate.future;
+      await tester.tap(_entry);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Accesso a Dropbox in corso…'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(await getIt<SettingsRepository>().syncSpace(), space);
+      expect(find.descendant(of: _entry, matching: find.text('Dropbox · ada@dropbox.example')), findsOneWidget);
+      expect(find.textContaining('nella cartella di Postino nel tuo Dropbox'), findsOneWidget);
+      expect(find.textContaining('Drive'), findsNothing);
+      expect(h.consent.runs, 0);
+    });
+
+    testWidgets('the ticked row shows the account; picked again it lets the user pick another', (tester) async {
+      final h = await _start(tester);
+      await _choose(tester, 'sync-dropbox');
+      await tester.tap(_entry);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: row, matching: find.text('ada@dropbox.example')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('Ricollega o cambia account')), findsOneWidget);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(h.dropbox.runs, [false, true]);
+    });
+
+    testWidgets('from Drive it asks first, then the old token goes', (tester) async {
+      final h = await _start(tester);
+      await _choose(tester, 'sync-drive');
+      await _choose(tester, 'sync-dropbox');
+      expect(find.textContaining('da Google Drive · ada@gmail.com a Dropbox · ada@dropbox.example'), findsOneWidget);
+      await tester.tap(find.text('Cambia spazio'));
+      await tester.pumpAndSettle();
+      expect(await getIt<SettingsRepository>().syncSpace(), space);
+      expect(h.keychain.values.keys, isNot(contains('oauth:${_ada.id}')));
+    });
+
+    testWidgets('without an App key the chooser has only Google Drive', (tester) async {
+      final h = await _start(tester);
+      h.dropbox.available = false;
+      await tester.tap(_entry);
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+      expect(find.byKey(const ValueKey('sync-drive')), findsOneWidget);
+    });
+
+    for (final (failure, message) in const [
+      (UnexpectedFailure('x'), 'Non è stato possibile collegare Dropbox. Riprova.'),
+      (RateLimitFailure(), 'Dropbox ha ricevuto troppe richieste. Riprova tra poco.'),
+      (OfflineFailure(), 'Dropbox non risponde. Controlla la rete, poi riprova.'),
+    ]) {
+      testWidgets('a consent that fails with $failure asks the user to try again', (tester) async {
+        final h = await _start(tester);
+        h.dropbox.failure = failure;
+        await _choose(tester, 'sync-dropbox');
+        expect(find.text(message), findsOneWidget);
+      });
+    }
+
+    for (final (failure, message) in const [
+      (SpaceFullFailure(), 'Il tuo Dropbox è pieno'),
+      (RateLimitFailure(), 'Dropbox ha ricevuto troppe richieste'),
+      (SettingsConflictFailure(), 'Un altro dispositivo sta salvando'),
+      (OfflineFailure(stalled: true), 'Dropbox non risponde'),
+      (IntegrityFailure(), 'non è cifrato o è danneggiato'),
+      (AuthFailure(), 'al suo file su Dropbox'),
+    ]) {
+      testWidgets('$failure has a message of its own', (tester) async {
+        await _start(tester);
+        getIt.registerSingleton<SettingsBackend>(FakeSettingsBackend()..readFailure = failure, instanceName: space.id);
+        await getIt<SettingsRepository>().setSyncSpace(space);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(message), findsOneWidget);
+      });
+    }
   });
 
   group('the last cycle of the sync (#317)', () {

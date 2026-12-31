@@ -34,7 +34,7 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
-  slang: ^4.19.2
+  slang: ^4.19.3
   slang_flutter: ^4.19.0
   flutter_localizations:
     sdk: flutter
@@ -43,7 +43,7 @@ dependencies:
   injectable: ^3.0.0
   signals_flutter: ^7.1.0
   intl: ^0.20.3
-  sqlite3: ^3.8.0
+  sqlite3: ^3.9.5
   flutter_secure_storage: ^11.2.0
   path_provider: ^2.1.6
   drift: ^2.35.3
@@ -69,7 +69,7 @@ dependencies:
   webview_flutter: ^4.14.1
   tray_manager: ^0.9.0
   window_manager: ^0.7.0
-  flutter_local_notifications: ^23.0.2
+  flutter_local_notifications: ^23.0.4
   share_plus: 13.3.1
   # On-device AI (ADR 0015): llamadart and its Apple companions, linked through SwiftPM.
   llamadart: ^0.19.8
@@ -98,7 +98,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # Already in the lock through flutter_test: the mirror's backoff is tested on fake time.
   fake_async: ^1.3.3
-  build_runner: ^2.16.1
+  build_runner: ^2.16.2
   injectable_generator: ^3.1.3
   drift_dev: ^2.35.2
   webview_flutter_platform_interface: ^2.15.1

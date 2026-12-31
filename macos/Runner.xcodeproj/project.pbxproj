@@ -471,7 +471,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# #325: sqlcipher and cnativeapi, native assets embedded by the next phase, ship no privacy manifest and use required-reason APIs (nm -u). sqlcipher's manifest is the iOS one (#323).\nset -e\nassets=\"$BUILT_PRODUCTS_DIR/native_assets\"\nfor fw in sqlcipher:../ios/sqlcipher cnativeapi:cnativeapi; do\n  dir=\"$assets/${fw%%:*}.framework/Versions/A/Resources\"\n  if [ ! -d \"$dir\" ]; then\n    echo \"error: no $dir for its privacy manifest\" >&2\n    exit 1\n  fi\n  cp \"$SRCROOT/${fw#*:}/PrivacyInfo.xcprivacy\" \"$dir/PrivacyInfo.xcprivacy\"\ndone\n";
+			shellScript = "# #325: sqlcipher and cnativeapi, native assets embedded by the next phase, ship no privacy manifest and use required-reason APIs (nm -u). sqlcipher's manifest is the iOS one (#323).\nset -e\nassets=\"$BUILT_PRODUCTS_DIR/native_assets\"\nfor fw in sqlcipher4:../ios/sqlcipher cnativeapi:cnativeapi; do\n  dir=\"$assets/${fw%%:*}.framework/Versions/A/Resources\"\n  if [ ! -d \"$dir\" ]; then\n    echo \"error: no $dir for its privacy manifest\" >&2\n    exit 1\n  fi\n  cp \"$SRCROOT/${fw#*:}/PrivacyInfo.xcprivacy\" \"$dir/PrivacyInfo.xcprivacy\"\ndone\n";
 		};
 		3399D490228B24CF009A79C7 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;

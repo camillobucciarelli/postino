@@ -62,11 +62,7 @@ class SyncSpaceService(
     unawaited(cancel?.then((_) => cancelled = true));
     if (await _probe.check(access) case Err(:final failure)) return Err(failure);
     if (cancelled) return const Err(CancelledFailure());
-    return _adopt(
-      access.bucket.space,
-      S3Credentials(access),
-      (from, to) async => await confirmChange(from, to) && !cancelled,
-    );
+    return _adopt(access.bucket.space, S3Credentials(access), confirmChange, cancelled: () => cancelled);
   }
 
   @override
@@ -82,13 +78,18 @@ class SyncSpaceService(
     return S3Bucket.of(space);
   }
 
-  Future<Result<SyncSpace>> _adopt(SyncSpace space, SpaceCredentials credentials, ConfirmSpaceChange confirm) async {
+  Future<Result<SyncSpace>> _adopt(
+    SyncSpace space,
+    SpaceCredentials credentials,
+    ConfirmSpaceChange confirm, {
+    bool Function()? cancelled,
+  }) async {
     // The one of an older Postino still to move is in use too: leaving it asks the same.
     final current = await _settings.syncSpace() ?? await _migration.pending();
     if (current != null && current != space && !await confirm(current, space)) {
       return const Err(CancelledFailure());
     }
-    return switch (await _activation.activate(space, credentials)) {
+    return switch (await _activation.activate(space, credentials, cancelled: cancelled)) {
       Err(:final failure) => Err(failure),
       Ok() => Ok(space),
     };

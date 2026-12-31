@@ -26,17 +26,30 @@ class SyncSpaceActivation(
 ) {
   /// [space] with [credentials]; those of the space left are deleted. With [resume] this device takes the Accounts from
   /// the file: its removals of Accounts give way to any copy there, and the key of [resume], if there is one, takes the
-  /// place of the one here. On a failure everything stays as before.
-  Future<Result<void>> activate(SyncSpace space, SpaceCredentials credentials, {({SyncKey? key})? resume}) =>
+  /// place of the one here. On a failure everything stays as before, and so it does when [cancelled] says that the user
+  /// has left by the time another space would take the place of the one here.
+  Future<Result<void>> activate(
+    SyncSpace space,
+    SpaceCredentials credentials, {
+    ({SyncKey? key})? resume,
+    bool Function()? cancelled,
+  }) =>
       // Under the lock of the migration, so neither overwrites the token the other has just written.
       _lock.run(() async {
         final left = await _settings.syncSpace();
+        // The lock may have been long to come.
+        if (cancelled?.call() ?? false) return const Err(CancelledFailure());
         final key = resume?.key;
         SyncKey? before;
         var keyTouched = false;
         try {
           if (key != null) before = await _keys.read();
           await credentials.write(_keychain, space.id);
+          // So may the keychain. On the space in use they are only newer credentials of its own: they stay.
+          if (left != space && (cancelled?.call() ?? false)) {
+            await _quietly(() => deleteSpaceCredentials(_keychain, space));
+            return const Err(CancelledFailure());
+          }
           if (key != null) {
             keyTouched = true;
             await _keys.write(key);

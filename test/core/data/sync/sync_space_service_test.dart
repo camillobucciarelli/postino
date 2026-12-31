@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/accounts_lock.dart';
 import 'package:postino/core/data/device_settings_store.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
@@ -155,7 +156,7 @@ void main() {
       expect(await settings.syncSpace(), _ada);
     });
 
-    test('the form closed while the bucket is tried, or during the question, saves nothing', () async {
+    test('the form closed while the bucket is tried saves nothing', () async {
       final gate = Completer<void>();
       final closed = Completer<void>();
       s3.gate = gate.future;
@@ -164,6 +165,43 @@ void main() {
       gate.complete();
       expect((await connecting as Err).failure, isA<CancelledFailure>());
       expect(h.keychain.values, isEmpty);
+    });
+
+    test('the form closed during the question saves nothing, whatever the answer', () async {
+      await connect();
+      final before = Map.of(h.keychain.values);
+      final closed = Completer<void>();
+      final result = await spaces.connectBucket(
+        s3Access,
+        cancel: closed.future,
+        confirmChange: (_, _) async {
+          closed.complete();
+          return true;
+        },
+      );
+      expect((result as Err).failure, isA<CancelledFailure>());
+      expect(h.keychain.values, before);
+      expect(await settings.syncSpace(), _ada);
+    });
+
+    test('the form closed while another operation holds the lock saves nothing', () async {
+      await connect();
+      final before = Map.of(h.keychain.values);
+      final lock = Completer<void>();
+      final closed = Completer<void>();
+      final held = getIt<AccountsLock>().run(() => lock.future);
+      final connecting = connectBucket(cancel: closed.future);
+      while (asked.isEmpty) {
+        await pumpEventQueue();
+      }
+      await pumpEventQueue();
+      closed.complete();
+      await pumpEventQueue();
+      lock.complete();
+      await held;
+      expect((await connecting as Err).failure, isA<CancelledFailure>());
+      expect(h.keychain.values, before);
+      expect(await settings.syncSpace(), _ada);
     });
 
     test('other keys connect it again without asking; disconnected, they are deleted', () async {

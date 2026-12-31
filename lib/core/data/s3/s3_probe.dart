@@ -20,11 +20,9 @@ class S3Probe(
   final Clock _clock, {
   @ignoreParam final Duration _pause = const Duration(milliseconds: 1200),
 }) {
-  static const _tries = 4;
-
   /// The [Failure] that says what is wrong with [access], if anything is.
   Future<Result<void>> check(S3Access access) => oauthGuard(() async {
-    final s3 = S3Http(() async => access, _http, _clock);
+    final s3 = S3Http(() async => access, _http, _clock, pause: _pause);
     final random = Random.secure();
     final key = 'postino-prova-${[for (var i = 0; i < 4; i++) random.nextInt(1 << 16).toRadixString(16)].join('-')}';
 
@@ -59,19 +57,7 @@ class S3Probe(
   });
 
   Future<http.Response> _put(S3Http s3, String key, String text, Map<String, String> condition) =>
-      _patiently(() => s3.send('PUT', key, headers: condition, body: utf8.encode(text)));
-
-  /// R2 takes one write a second on the same object, and says so with a rate limit.
-  Future<http.Response> _patiently(Future<http.Response> Function() write) async {
-    for (var i = 1; ; i++) {
-      try {
-        return await write();
-      } on OAuthFailed catch (e) {
-        if (e.failure is! RateLimitFailure || i == _tries) rethrow;
-        await Future<void>.delayed(_pause);
-      }
-    }
-  }
+      s3.send('PUT', key, headers: condition, body: utf8.encode(text));
 
   /// Why [call] was refused, when it is about the object; null when it went through. Any other failure ends the probe.
   Future<Failure?> _refusal(Future<http.Response> Function() call) async {
@@ -87,7 +73,7 @@ class S3Probe(
   /// Best effort: a small object left behind harms nothing, and its name says whose it is.
   Future<void> _forget(S3Http s3, String key) async {
     try {
-      await _patiently(() => s3.send('DELETE', key));
+      await s3.send('DELETE', key);
     } on Object catch (_) {}
   }
 }

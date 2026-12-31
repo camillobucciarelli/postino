@@ -73,6 +73,8 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
 
   /// Other keys for the same bucket, which the form does not let change.
   Future<void> _reconnectBucket() async {
+    // Nothing to show: the form does it all. But the keychain may take its time to open it, and one is enough.
+    _busy = true;
     final spaces = GetIt.I<SyncSpaceRepository>();
     final bucket = await spaces.bucket();
     if (!mounted) return;
@@ -84,6 +86,7 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
       connect: (access, cancel) =>
           spaces.connectBucket(access, cancel: cancel, confirmChange: (_, _) => Future.value(false)),
     );
+    _busy = false;
     if (space != null) unawaited(GetIt.I<SettingsSyncControl>().syncNow());
   }
 

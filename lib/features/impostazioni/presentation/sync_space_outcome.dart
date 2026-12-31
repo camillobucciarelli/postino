@@ -12,6 +12,7 @@ import '../../../core/domain/sync_status.dart';
 import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'bucket_failure_text.dart';
 import 'pairing_entry_dialog.dart';
 import 'sync_space_failure.dart';
 
@@ -38,6 +39,12 @@ class const SyncSpaceOutcome({
         : t.syncDoneOn(date: DateFormat.MMMd(locale).format(d));
   }
 
+  /// Of a bucket the reason is known, and says what to put right in the form.
+  String? _refusal(BuildContext context) => switch (status?.failure) {
+    final f? when space.service == SyncService.s3 => bucketFailureText(context, f),
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final t = context.t.impostazioni;
@@ -58,7 +65,7 @@ class const SyncSpaceOutcome({
           key: const ValueKey('settings-sync-reconnect'),
           tone: PostinoBannerTone.warning,
           title: t.syncReconnectTitle,
-          message: t.syncReconnectBody(service: syncServiceName(context, space.service)),
+          message: _refusal(context) ?? t.syncReconnectBody(service: syncServiceName(context, space.service)),
           actionLabel: t.syncReconnect,
           onAction: onReconnect,
         ),

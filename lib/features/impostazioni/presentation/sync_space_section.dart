@@ -37,6 +37,9 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
   /// The service being connected: the browser is open on its page.
   SyncService? _busy;
 
+  /// The form of a bucket is open, or about to be: the keychain may take its time.
+  var _form = false;
+
   /// Why connecting the space failed, or disconnecting it.
   String? _error;
 
@@ -48,7 +51,7 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
   }
 
   Future<void> _open() async {
-    if (_busy != null) return;
+    if (_busy != null || _form) return;
     final active = _current.value.value;
     final choice = await showSyncSpaceChooser(
       context,
@@ -90,6 +93,8 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
 
   /// The form does it all, its errors too: here only what comes after.
   Future<void> _connectBucket() async {
+    if (_form) return;
+    _form = true;
     final spaces = GetIt.I<SyncSpaceRepository>();
     final bucket = await spaces.bucket();
     if (!mounted) return;
@@ -103,6 +108,7 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
         confirmChange: (from, to) async => mounted && await confirmSpaceChange(context, from, to),
       ),
     );
+    _form = false;
     if (space == null) return;
     if (mounted) setState(() => _error = null);
     unawaited(GetIt.I<SettingsSyncControl>().syncNow());

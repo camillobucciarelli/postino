@@ -210,7 +210,11 @@ void main() {
     expect(h.keychain.values.keys, ['bucket:${_space.id}']);
   });
 
-  for (final (code, status) in [('Unauthorized', 401), ('AccessDenied', 403), ('NoSuchBucket', 404)]) {
+  for (final (code, status, reason) in [
+    ('Unauthorized', 401, 'non accetta queste chiavi'),
+    ('AccessDenied', 403, 'non possono leggere e scrivere'),
+    ('NoSuchBucket', 404, 'Questo bucket non esiste'),
+  ]) {
     testWidgets('keys refused later ($code): «Ricollega» opens the form on the bucket, with no keys', (tester) async {
       await _start(tester);
       await _open(tester);
@@ -219,6 +223,8 @@ void main() {
       _s3.answer = (_) => FakeS3.refusal(status, code);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
+      final banner = find.byKey(const ValueKey('settings-sync-reconnect'));
+      expect(find.descendant(of: banner, matching: find.textContaining(reason)), findsOneWidget);
       await _tap(tester, find.text('Ricollega'));
       expect(_text(tester, 'endpoint'), '${s3Access.bucket.endpoint}');
       expect(_text(tester, 'name'), 'postino');
@@ -230,6 +236,40 @@ void main() {
       expect(find.byKey(const ValueKey('settings-sync-done')), findsOneWidget);
     });
   }
+
+  testWidgets('a wrong clock in a cycle: its reason and «Riprova», not «Ricollega»', (tester) async {
+    await _start(tester);
+    await _open(tester);
+    await _fill(tester);
+    await _tap(tester, _connect);
+    _s3.answer = (_) => FakeS3.refusal(403, 'RequestTimeTooSkewed');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    final error = find.byKey(const ValueKey('settings-sync-error'));
+    expect(find.descendant(of: error, matching: find.textContaining("L'ora di questo dispositivo")), findsOneWidget);
+    expect(find.descendant(of: error, matching: find.text('Riprova')), findsOneWidget);
+    expect(find.text('Ricollega'), findsNothing);
+  });
+
+  testWidgets('with a slow keychain one form opens, not two', (tester) async {
+    final h = await _start(tester);
+    await _open(tester);
+    await _fill(tester);
+    await _tap(tester, _connect);
+    final gate = Completer<void>();
+    h.keychain.readGate = gate.future;
+    await _open(tester);
+    await tester.tap(_entry);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sync-s3')), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(_connect, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await _open(tester);
+    expect(_connect, findsOneWidget, reason: 'closed, it opens again');
+  });
 
   testWidgets('from the keyboard: the focus starts on the endpoint, Enter in a field connects', (tester) async {
     await _start(tester);

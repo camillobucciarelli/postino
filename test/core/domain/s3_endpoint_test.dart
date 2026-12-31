@@ -50,6 +50,7 @@ void main() {
     expect(bucket.space.id, 's3:s3.example.com:9000/postino');
     expect(SyncSpace.parse(bucket.space.id), bucket.space);
     expect(S3Bucket.of(bucket.space), S3Bucket(endpoint: uri, name: 'postino'));
+    expect(S3Bucket(endpoint: uri, name: 'My_Bucket').space.address, 's3.example.com:9000/My_Bucket');
     expect(S3Bucket.of(const SyncSpace(SyncService.drive, 'ada@gmail.com')), isNull);
     expect(S3Bucket.of(const SyncSpace(SyncService.s3, 'nothing')), isNull);
   });

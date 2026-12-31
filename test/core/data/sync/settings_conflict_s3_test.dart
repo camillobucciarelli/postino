@@ -105,6 +105,21 @@ void main() {
     expect(inFile(SyncKey.fromCode(code)), {'auto_labels/a1', 'auto_labels/b1'});
   });
 
+  test(
+    'the second write of the same second is refused before its condition: it waits, then asks to be paired',
+    () async {
+      final a = await device('a1');
+      final b = await device('b1');
+      s3.beforeWrite = () async {
+        await b.sync.syncNow();
+        s3.limited = 1;
+      };
+      await a.sync.syncNow();
+      expect(s3.limited, 0);
+      expect(await a.outcome(), isA<SyncNotPairedFailure>());
+    },
+  );
+
   test('a file in clear is refused by a device without a key', () async {
     const plain = '{"schemaVersion": 2, "entries": {}}';
     s3.put(plain);

@@ -99,7 +99,7 @@ PUT  If-Match: "<letto>"     ──► deve riuscire
 DELETE                       ──► se fallisce, il collegamento vale lo stesso
 ```
 
-- R2 accetta una scrittura al secondo sullo stesso oggetto: la prova aspetta e riprova poche volte.
+- R2 accetta una scrittura al secondo sullo stesso oggetto e rifiuta le altre con 429. Ogni scrittura, anche quella dei cicli, aspetta e riprova poche volte: solo così due dispositivi che creano il file insieme ricevono il 412 e chiedono l'Abbinamento.
 - Un servizio che ignora le condizioni si rifiuta: perderebbe le voci di un dispositivo senza dirlo.
 - Chiudere il modulo durante la prova non salva nulla.
 

@@ -16,15 +16,30 @@ class S3Http(
   final http.Client _http,
   final Clock _clock, {
   final Duration _timeout = const Duration(seconds: 30),
+  final Duration _pause = const Duration(milliseconds: 1200),
 }) {
+  static const _tries = 4;
+
   /// [method] on the object [key] of the bucket, both with no character to encode; anything but a 2xx throws an
-  /// [OAuthFailed].
+  /// [OAuthFailed]. R2 takes one write a second on the same object and refuses the others with a rate limit, before
+  /// looking at their condition: a write waits and tries again a few times, so that its true answer is known.
   Future<http.Response> send(
     String method,
     String key, {
     Map<String, String> headers = const {},
     List<int> body = const [],
   }) async {
+    for (var i = 1; ; i++) {
+      try {
+        return await _once(method, key, headers, body);
+      } on OAuthFailed catch (e) {
+        if (method == 'GET' || e.failure is! RateLimitFailure || i == _tries) rethrow;
+        await Future<void>.delayed(_pause);
+      }
+    }
+  }
+
+  Future<http.Response> _once(String method, String key, Map<String, String> headers, List<int> body) async {
     final access = await _access().timeout(_timeout);
     if (access == null) throw const OAuthFailed(AuthFailure(reason: 'S3: no keys'));
     final endpoint = access.bucket.endpoint;

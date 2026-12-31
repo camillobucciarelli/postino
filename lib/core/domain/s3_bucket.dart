@@ -27,8 +27,9 @@ class const S3Bucket({
     return endpoint == null ? null : S3Bucket(endpoint: endpoint, name: space.address.substring(slash + 1));
   }
 
-  /// The endpoint and the bucket are the space: other keys, or another region, open the same one.
-  SyncSpace get space => SyncSpace.of(SyncService.s3, '${endpoint.authority}/$name');
+  /// The endpoint and the bucket are the space: other keys, or another region, open the same one. The name as it is:
+  /// an old AWS bucket may tell capitals apart.
+  SyncSpace get space => SyncSpace(SyncService.s3, '${endpoint.authority}/$name');
 
   @override
   List<Object?> get props => [endpoint, name, region];

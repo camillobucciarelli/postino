@@ -23,6 +23,15 @@ val microsoftClientId = (project.findProperty("dart-defines") as String? ?: "")
     .firstOrNull { it.startsWith("MICROSOFT_CLIENT_ID=") }
     ?.substringAfter("=")
 
+// Dropbox OAuth callback scheme: db-<App key>, from --dart-define=DROPBOX_APP_KEY (never committed).
+val dropboxAppKey = (project.findProperty("dart-defines") as String? ?: "")
+    .split(",")
+    .filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("DROPBOX_APP_KEY=") }
+    ?.substringAfter("=")
+    ?.ifEmpty { null }
+
 android {
     namespace = "com.cbucciarelli.postino"
     // flutter_local_notifications 23 e androidx.core 1.19 compilano contro le API 37; il target resta quello di Flutter.
@@ -53,6 +62,8 @@ android {
             googleClientId?.let { "com.googleusercontent.apps.$it" } ?: "com.cbucciarelli.postino.oauth"
         manifestPlaceholders["microsoftAuthScheme"] =
             microsoftClientId?.let { "msal$it" } ?: "com.cbucciarelli.postino.microsoft"
+        manifestPlaceholders["dropboxAuthScheme"] =
+            dropboxAppKey?.let { "db-$it" } ?: "com.cbucciarelli.postino.dropbox"
         // llamadart has no armeabi-v7a runtime (ADR 0015): ship only 64-bit ABIs.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

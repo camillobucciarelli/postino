@@ -6,7 +6,7 @@ import '../../domain/synced_settings.dart';
 import 'settings_envelope.dart';
 import 'sync_key.dart';
 
-/// What the file on Drive is for this device and its key (ADR 0019): the states of the table «Stati di un dispositivo».
+/// What the file in the space is for this device and its key (ADR 0019): the states of the table «Stati di un dispositivo».
 sealed class const RemoteSettings() {
   /// Costruttore delle varianti.
   this;
@@ -55,17 +55,18 @@ final class const UnreadableRemote(
 /// from two devices that created it at once, are merged into it when they open with the key, and dropped when they are
 /// sealed with another key (the loser of that race asks to be paired) or in clear on a device with a key; a copy that
 /// cannot be read leaves every copy alone, as before the encryption. Without a key, any sealed copy locks the file:
-/// a key is made only when the file is absent or in clear.
-RemoteSettings readRemoteSettings(List<String> copies, SyncKey? key) {
+/// a key is made only when the file is absent or in clear. Where it cannot be in clear legitimately ([mayBePlain]
+/// false) a device without a key refuses such a file: whoever can write there would choose its Impostazioni (ADR 0026).
+RemoteSettings readRemoteSettings(List<String> copies, SyncKey? key, {required bool mayBePlain}) {
   if (copies.isEmpty) return const NoRemoteFile();
   // Without a key, a sealed copy anywhere means another device encrypted first: never a key of our own over it.
   if (key == null && copies.any((c) => openSettings(c, null) is LockedCopy)) return const LockedRemote();
-  final first = _copy(copies.first, key);
+  final first = _copy(copies.first, key, mayBePlain);
   if (first is! ReadableRemote || !first.doc.writable || copies.length == 1) return first;
   var entries = first.doc.entries;
   var opened = first.opened;
   for (final c in copies.skip(1)) {
-    switch (_copy(c, key)) {
+    switch (_copy(c, key, mayBePlain)) {
       case ReadableRemote(:final doc, opened: final o) when doc.writable:
         entries = mergeSettings(entries, doc.entries);
         // One copy opened with the key is enough to call the key that of the file (the pairing checks it).
@@ -83,17 +84,18 @@ RemoteSettings readRemoteSettings(List<String> copies, SyncKey? key) {
   );
 }
 
-RemoteSettings _copy(String text, SyncKey? key) => switch (openSettings(text, key)) {
+RemoteSettings _copy(String text, SyncKey? key, bool mayBePlain) => switch (openSettings(text, key)) {
   OpenedCopy(:final json) => switch (decodeSettings(json)) {
     Ok(value: final doc) => ReadableRemote(doc, opened: true),
     Err(:final failure) => UnreadableRemote(failure),
   },
-  // A device with a key never trusts a file in clear: a downgrade, maybe by whoever controls Drive. Nothing of it is
+  // A device with a key never trusts a file in clear: a downgrade, maybe by whoever controls the space. Nothing of it is
   // applied, and the sealed copy overwrites it.
   PlainCopy() when key != null => ReadableRemote(
     SettingsDocument(schemaVersion: settingsSchemaVersion, entries: const {}),
     opened: false,
   ),
+  PlainCopy() when !mayBePlain => const UnreadableRemote(UnexpectedFailure('file in clear')),
   PlainCopy(:final json) => _plain(json),
   LockedCopy() => const LockedRemote(),
   UnreadableCopy(:final reason, :final newer) => UnreadableRemote(UnexpectedFailure(reason), newer: newer),

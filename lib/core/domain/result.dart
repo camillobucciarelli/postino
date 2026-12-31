@@ -225,14 +225,14 @@ final class const OrganizationPolicyFailure() extends Failure {
   this;
 }
 
-/// The file of the Impostazioni on Drive is sealed and this device holds no Chiave di sincronizzazione (ADR 0019):
+/// The file of the Impostazioni in the space is sealed and this device holds no Chiave di sincronizzazione (ADR 0019):
 /// Non abbinato. Nothing is read nor written until it is paired.
 final class const SyncNotPairedFailure() extends Failure {
   /// Crea il fallimento.
   this;
 }
 
-/// The file of the Impostazioni on Drive is sealed with another key than this device's, after «Rigenera la chiave»
+/// The file of the Impostazioni in the space is sealed with another key than this device's, after «Rigenera la chiave»
 /// on another device or two first encryptions at once (ADR 0019): it must be paired again.
 final class const SyncKeyInvalidFailure() extends Failure {
   /// Crea il fallimento.
@@ -246,7 +246,8 @@ final class const PairingCodeFailure() extends Failure {
   this;
 }
 
-/// No sealed file on Drive yet, so nothing to pair with: this device makes its own key at its first cycle (ADR 0019).
+/// No sealed file in the space yet, so nothing to pair with: this device makes its own key at its first cycle (ADR
+/// 0019).
 final class const NothingToPairFailure() extends Failure {
   /// Crea il fallimento.
   this;
@@ -261,6 +262,18 @@ final class const PlainSettingsFailure() extends Failure {
 
 /// The file of the Impostazioni is from a newer Postino: only an update of this one reads it.
 final class const NewerSettingsFailure() extends Failure {
+  /// Crea il fallimento.
+  this;
+}
+
+/// The file of the Impostazioni changed after it was read, and nothing was written over it: read it again and merge.
+final class const SettingsConflictFailure() extends Failure {
+  /// Crea il fallimento.
+  this;
+}
+
+/// The Spazio di sincronizzazione has no room left for the file of the Impostazioni.
+final class const SpaceFullFailure() extends Failure {
   /// Crea il fallimento.
   this;
 }

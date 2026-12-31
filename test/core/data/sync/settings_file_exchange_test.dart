@@ -20,6 +20,9 @@ import '../../../support/fake_settings_backend.dart';
 /// A real file on disk, picked by every device.
 class _DiskBackend(final File file) implements SettingsBackend {
   @override
+  bool get mayBePlain => true;
+
+  @override
   Future<Result<List<String>>> read() async => Ok([file.readAsStringSync()]);
   @override
   Future<Result<void>> write(String text) async {

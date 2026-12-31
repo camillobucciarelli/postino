@@ -23,7 +23,7 @@ Quindi Postino dichiara quello che trasmette verso i Provider, il log della Segn
 | Domanda | Risposta |
 |---|---|
 | La tua app raccoglie o condivide uno dei tipi di dati utente richiesti? | **Sì** |
-| Tutti i dati raccolti sono criptati in transito? | **Sì**: IMAP e SMTP solo con SSL o STARTTLS (`ServerSecurity` in `lib/core/domain/mail_servers.dart`), Gmail, Graph e Drive in HTTPS, ML Kit in HTTPS |
+| Tutti i dati raccolti sono criptati in transito? | **Sì**: IMAP e SMTP solo con SSL o STARTTLS (`ServerSecurity` in `lib/core/domain/mail_servers.dart`), Gmail, Graph, Drive e Dropbox in HTTPS, ML Kit in HTTPS |
 | Fornisci agli utenti un modo per richiedere l'eliminazione dei dati? | **Sì**: la posta si elimina dall'app sul Provider, «Rimuovi Account» cancella la copia locale, e i dati della Segnalazione si cancellano scrivendo a `camillo@bucciarelli.dev` (informativa) |
 
 | Tipo di dato | Raccolto | Condiviso | Temporaneo | Obbligatorio o facoltativo | Finalità | Perché |
@@ -41,7 +41,7 @@ Quindi Postino dichiara quello che trasmette verso i Provider, il log della Segn
 
 | Dato che esce dal dispositivo | Dove va | Perché non va dichiarato |
 |---|---|---|
-| Impostazioni e credenziali sincronizzate | Cartella `appDataFolder` del Google Drive dell'utente, file AES-256-GCM | Cifrato end-to-end con la Chiave di sincronizzazione, che resta sui dispositivi dell'utente (ADR 0019): illeggibile per chiunque altro, sviluppatore compreso. Google esclude i dati cifrati end-to-end. |
+| Impostazioni e credenziali sincronizzate | Cartella `appDataFolder` del Google Drive dell'utente, o cartella di Postino nel suo Dropbox, file AES-256-GCM | Cifrato end-to-end con la Chiave di sincronizzazione, che resta sui dispositivi dell'utente (ADR 0019): illeggibile per chiunque altro, sviluppatore compreso. Google esclude i dati cifrati end-to-end. |
 | Password IMAP e token OAuth | Al Provider, per l'accesso | Credenziali di accesso al servizio dell'utente; non sono un tipo di dato del modulo (**non verificato**: nessuna voce «credenziali» nell'elenco di Google). |
 | Testo dei messaggi per l'Etichettatura automatica | Nessun luogo | Elaborato solo sul dispositivo (ADR 0015). |
 | Download del modello | Richiesta a `huggingface.co` | Non porta dati dell'utente (URL fisso, verifica SHA-256). |
@@ -57,7 +57,7 @@ Manifest unito di una build debug di `main` (16/11/2026), meno `REQUEST_IGNORE_B
 
 | Permesso | Da dove | Perché | Dichiarazione Play |
 |---|---|---|---|
-| `INTERNET` | app | Parlare con i Provider, Drive, il download del modello | No |
+| `INTERNET` | app | Parlare con i Provider, Drive, Dropbox, il download del modello | No |
 | `ACCESS_NETWORK_STATE` | plugin | Sapere se c'è rete (coda offline, Wi-Fi per il modello) | No |
 | `FOREGROUND_SERVICE` | app | Avviare il servizio delle Notifiche immediate | No (la dichiarazione è per tipo, sotto) |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | app | `ListeningService`, tipo `specialUse` | **Sì**, sezione 4 |

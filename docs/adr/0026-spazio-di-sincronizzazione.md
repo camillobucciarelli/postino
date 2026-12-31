@@ -57,10 +57,19 @@ Account di posta (qualsiasi) ──► solo posta
 
 ## Modello di minaccia
 
-Vale quello dell'ADR 0019, con «chi controlla Drive» che diventa «chi controlla lo spazio»: vede solo testo cifrato, e può cancellare il file o rimetterne una copia vecchia. Con Dropbox cambiano due cose.
+Vale quello dell'ADR 0019, con «chi controlla Drive» che diventa «chi controlla lo spazio»: vede solo testo cifrato, e può cancellare il file o rimetterne una copia vecchia. Con Dropbox cambiano tre cose.
 
 - **Il file è visibile.** Sta in una cartella dell'utente, che può spostarlo o cancellarlo per errore. Un dispositivo abbinato lo ricrea con le proprie voci e la stessa chiave. Un dispositivo senza chiave che arriva per primo trova il file assente, ne genera una sua, e gli altri devono abbinarsi di nuovo.
 - **Le versioni precedenti restano.** Dropbox conserva per un periodo le versioni sostituite, cifrate con la chiave di allora. Con una chiave rubata, «Rigenera la chiave» protegge le scritture nuove ma non quelle versioni. Il rimedio è quello dell'ADR 0019: revocare le credenziali presso i Provider.
+- **Un file in chiaro si rifiuta sempre.** L'ADR 0019 lo accetta da un dispositivo senza chiave, solo per la migrazione delle versioni vecchie. Su Dropbox quelle versioni non sono mai esistite: un file in chiaro non è di Postino. Un dispositivo senza chiave si ferma con un errore e non scrive nulla; uno con la chiave lo ignora e lo sostituisce con il proprio, cifrato. Decisione del proprietario (2026-12-31).
+
+## Scritture su Dropbox
+
+Drive accetta copie doppie e le unisce; Dropbox ha un solo file, `/postino-settings.json`, e ogni scrittura nomina la revisione letta (`mode: update`, oppure `add` se il file non c'era, con `strict_conflict`).
+
+- Se un altro dispositivo ha scritto, creato o cancellato il file nel frattempo, Dropbox rifiuta. Postino rilegge, unisce e riprova fino a quattro volte nello stesso ciclo; poi le voci aspettano il ciclo successivo.
+- Due dispositivi senza chiave che creano il file insieme: vince il primo. L'altro butta la chiave appena creata e chiede l'Abbinamento.
+- Lo spazio si identifica con l'indirizzo dell'account, come per Google: chi cambia l'indirizzo in Dropbox deve ricollegare lo spazio.
 
 ## Object storage S3
 
@@ -94,8 +103,12 @@ Terza fase, dopo Dropbox, per decisione del proprietario (#463): un bucket di ob
 Prima dell'implementazione, sulla documentazione ufficiale e con una prova reale.
 
 1. **Drive (#459).** Il file nella `appDataFolder` è lo stesso dal client Google «App desktop» e da quello mobile con il solo consenso Drive. Il consenso solo Drive mostra o no l'avviso di app non verificata (#42), e conta o no nel tetto di 100 utenti dell'ADR 0001.
-2. **Dropbox (#461).** Rinnovo del token con PKCE senza App secret e rifiuto di una scrittura con `rev` superata: per ora le fonti sono risposte sul forum. Redirect ammessi su ogni piattaforma. Durata delle versioni precedenti.
-3. **File in chiaro su Dropbox (#461).** L'ADR 0019 accetta un file in chiaro da un dispositivo senza chiave, solo per la migrazione delle versioni vecchie. Su Dropbox quelle versioni non esistono: va deciso se rifiutarlo sempre.
+2. **Dropbox (#461).** Verificato il 2026-12-31:
+   - il rinnovo con il solo `client_id` è accettato: con un token finto Dropbox risponde `invalid_grant` e non chiede il segreto;
+   - la documentazione ufficiale descrive il rifiuto (`conflict`) di una scrittura con `rev` superata;
+   - la pagina di consenso accetta `db-<app key>://2/token` e `http://localhost:53682`, e rifiuta `127.0.0.1`.
+
+   Resta da provare con un account vero, su ogni piattaforma: l'accesso, il rinnovo dopo quattro ore, due dispositivi che scrivono insieme. Non è verificata la durata delle versioni precedenti.
 
 ## Fonti
 
@@ -105,6 +118,7 @@ Consultate il 2026-12-25, tramite ricerca web: estratti delle pagine, non le pag
 - Google, cartella dei dati dell'app: https://developers.google.com/workspace/drive/api/guides/appdata
 - Dropbox, guida per gli sviluppatori (cartella dell'app, limiti di utenti): https://www.dropbox.com/developers/reference/developer-guide
 - Dropbox, accesso offline: https://dropbox.tech/developers/using-oauth-2-0-with-offline-access
+- Dropbox, riferimento dell'API HTTP (consenso, `upload`, errori), consultato il 2026-12-31 tramite Context7: https://www.dropbox.com/developers/documentation/http/documentation
 - Forum Dropbox, rinnovo senza segreto: https://dropboxforum.com/discussions/101000014/using-refresh-token-without-client-secret/584036
 - Forum Dropbox, scrittura con `rev`: https://community.dropbox.com/en/discussion/comment/397796
 - Cloudflare R2, operazioni condizionali: https://developers.cloudflare.com/r2/api/s3/conditional-operations/

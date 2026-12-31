@@ -21,6 +21,10 @@ class DriveSettingsBackend(final DriveHttp _drive) implements SettingsBackend {
 
   String? get _fileId => _ids.firstOrNull;
 
+  /// The versions before the encryption wrote it so, here only.
+  @override
+  bool get mayBePlain => true;
+
   @override
   Future<Result<List<String>>> read() => oauthGuard(() async {
     final ids = await _find();

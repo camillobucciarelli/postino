@@ -2,11 +2,11 @@ import 'package:http/http.dart' as http;
 import 'package:injectable/injectable.dart';
 
 import '../../domain/found_space.dart';
-import '../../domain/google_consent.dart';
 import '../../domain/oauth_grant.dart';
 import '../../domain/platform_services.dart';
 import '../../domain/result.dart';
 import '../../domain/settings_backend.dart';
+import '../../domain/space_consent.dart';
 import '../../domain/sync_resume_repository.dart';
 import '../../domain/sync_space.dart';
 import '../../domain/synced_settings.dart';
@@ -20,10 +20,10 @@ import 'sync_key.dart';
 import 'sync_key_store.dart';
 import 'sync_space_activation.dart';
 
-/// «Uso già Postino» over the file in Drive: it only reads it, with the token in memory until the key opens it.
+/// «Uso già Postino» over the file of a space: it only reads it, with the token in memory until the key opens it.
 @LazySingleton(as: SyncResumeRepository)
 class SyncResumeService(
-  final GoogleConsent _consent,
+  final SpaceConsent _consent,
   final SyncKeyStore _keys,
   final SyncSpaceActivation _activation,
   final PostinoDatabase _db,
@@ -33,16 +33,16 @@ class SyncResumeService(
   final SettingsBackend Function(SyncSpace, SecureStore, http.Client, Clock) _backendFor = newSettingsBackend,
 }) implements SyncResumeRepository {
   @override
-  Future<Result<FoundSpace>> connectDrive() async {
+  Future<Result<FoundSpace>> connect(SyncService service, {bool anotherAccount = false}) async {
     try {
       final OAuthGrant grant;
-      switch (await _consent.drive()) {
+      switch (await _consent.run(service, anotherAccount: anotherAccount)) {
         case Err(:final failure):
           return Err(failure);
         case Ok(:final value):
           grant = value;
       }
-      final space = SyncSpace.of(SyncService.drive, grant.address);
+      final space = SyncSpace.of(service, grant.address);
       final memory = MemorySecureStore();
       await OAuthTokens.of(grant).write(memory, space.id);
       final backend = _backendFor(space, memory, _http, _clock);
@@ -57,7 +57,8 @@ class SyncResumeService(
           // Paired before, then disconnected: asking for a code again could lock out who has no other device.
           return Ok(OpenSpace(space, resume: () => _resume(space, memory)));
         case Ok(value: ReadableRemote()):
-          return const Err(PlainSettingsFailure());
+          // In clear with a key here: an older Postino's, or nothing any Postino wrote there.
+          return Err(backend.mayBePlain ? const PlainSettingsFailure() : const IntegrityFailure());
         case Ok(value: UnreadableRemote(:final newer)):
           return Err(newer ? const NewerSettingsFailure() : const IntegrityFailure());
         case Ok(value: LockedRemote()):
@@ -99,7 +100,7 @@ class SyncResumeService(
 
   Future<Result<RemoteSettings>> _read(SettingsBackend backend, SyncKey? key) async => switch (await backend.read()) {
     Err(:final failure) => Err(failure),
-    Ok(value: final copies) => Ok(readRemoteSettings(copies, key)),
+    Ok(value: final copies) => Ok(readRemoteSettings(copies, key, mayBePlain: backend.mayBePlain)),
   };
 
   /// From [memory], not from the consent: the token may have been refreshed while the user looked for the code.

@@ -21,7 +21,7 @@ class SyncKeyStore(@Named(deviceOnlyKeychainName) final SecureStore _keychain) {
   /// Keeps [key] in place of the one before.
   Future<void> write(SyncKey key) => writeDeviceOnly(_keychain, name, key.encode());
 
-  /// A regenerated key not confirmed yet: the upload may have reached Drive even when its answer was lost.
+  /// A regenerated key not confirmed yet: the upload may have reached the space even when its answer was lost.
   Future<SyncKey?> readPending() => _read(pendingName);
 
   /// Keeps [key] as the regenerated one, before its upload.

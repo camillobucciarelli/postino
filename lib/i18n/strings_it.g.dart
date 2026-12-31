@@ -162,32 +162,32 @@ class Translations$onboarding$it {
 	/// it: 'Riprendi da un altro dispositivo'
 	String get resumeTitle => 'Riprendi da un altro dispositivo';
 
-	/// it: 'Collega lo spazio di sincronizzazione che usi già, con lo stesso account. Ti servirà il codice di abbinamento dell'altro dispositivo. Postino non chiede l'accesso alla tua posta.'
-	String get resumeBody => 'Collega lo spazio di sincronizzazione che usi già, con lo stesso account. Ti servirà il codice di abbinamento dell\'altro dispositivo.\n\nPostino non chiede l\'accesso alla tua posta.';
-
-	/// it: 'Collega Google Drive'
-	String get resumeDrive => 'Collega Google Drive';
+	/// it: 'Scegli lo stesso spazio e lo stesso account dell'altro dispositivo. Poi ti servirà il suo codice di abbinamento. Non ricordi quale? Sull'altro dispositivo apri Impostazioni › «Sincronizza su…». Postino non chiede l'accesso alla tua posta.'
+	String get resumeBody => 'Scegli lo stesso spazio e lo stesso account dell\'altro dispositivo. Poi ti servirà il suo codice di abbinamento.\n\nNon ricordi quale? Sull\'altro dispositivo apri Impostazioni › «Sincronizza su…».\n\nPostino non chiede l\'accesso alla tua posta.';
 
 	/// it: 'Recupero dei tuoi Account in corso…'
 	String get resumeAccounts => 'Recupero dei tuoi Account in corso…';
 
-	/// it: 'Le Impostazioni in questo Drive vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull'altro dispositivo, poi riprova.'
-	String get resumePlain => 'Le Impostazioni in questo Drive vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull\'altro dispositivo, poi riprova.';
+	/// it: 'Le Impostazioni su $service vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull'altro dispositivo, poi riprova.'
+	String resumePlain({required Object service}) => 'Le Impostazioni su ${service} vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull\'altro dispositivo, poi riprova.';
 
-	/// it: 'Le Impostazioni in questo Drive vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.'
-	String get resumeNewer => 'Le Impostazioni in questo Drive vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.';
+	/// it: 'Le Impostazioni su $service vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.'
+	String resumeNewer({required Object service}) => 'Le Impostazioni su ${service} vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.';
 
-	/// it: 'Le Impostazioni in questo Drive non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.'
-	String get resumeDamaged => 'Le Impostazioni in questo Drive non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.';
+	/// it: 'Le Impostazioni su $service non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.'
+	String resumeDamaged({required Object service}) => 'Le Impostazioni su ${service} non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.';
 
 	/// it: 'Qui non c'è nulla'
 	String get emptyTitle => 'Qui non c\'è nulla';
 
-	/// it: 'Nel Drive di $address non ci sono Impostazioni di Postino. Forse sull'altro dispositivo usi un altro account Google.'
-	String emptyBody({required Object address}) => 'Nel Drive di ${address} non ci sono Impostazioni di Postino. Forse sull\'altro dispositivo usi un altro account Google.';
+	/// it: 'Su $service, con l'account $address, non ci sono Impostazioni di Postino. Forse sull'altro dispositivo usi un altro account, o un altro spazio.'
+	String emptyBody({required Object service, required Object address}) => 'Su ${service}, con l\'account ${address}, non ci sono Impostazioni di Postino.\n\nForse sull\'altro dispositivo usi un altro account, o un altro spazio.';
 
 	/// it: 'Usa un altro account'
 	String get emptyRetry => 'Usa un altro account';
+
+	/// it: 'Scegli un altro spazio'
+	String get emptyOtherSpace => 'Scegli un altro spazio';
 
 	/// it: 'Sincronizzazione: $space'
 	String spaceActive({required Object space}) => 'Sincronizzazione: ${space}';
@@ -201,8 +201,8 @@ class Translations$onboarding$it {
 	/// it: 'Scollega'
 	String get spaceDisconnect => 'Scollega';
 
-	/// it: 'Hai scelto un altro account Google: lo spazio è quello di $address. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».'
-	String spaceOtherAccount({required Object address}) => 'Hai scelto un altro account Google: lo spazio è quello di ${address}. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».';
+	/// it: 'Hai scelto un altro account: lo spazio è quello di $address. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».'
+	String spaceOtherAccount({required Object address}) => 'Hai scelto un altro account: lo spazio è quello di ${address}. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».';
 }
 
 // Path: daRicollegare
@@ -924,17 +924,47 @@ class Translations$impostazioni$it {
 	/// it: 'Google Drive'
 	String get syncDrive => 'Google Drive';
 
-	/// it: 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel tuo Google Drive. Va bene qualsiasi account Google, anche se in Postino non ne usi la posta. La chiave resta sui tuoi dispositivi. Postino chiede a Google solo l'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.'
-	String get syncBody => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel tuo Google Drive. Va bene qualsiasi account Google, anche se in Postino non ne usi la posta. La chiave resta sui tuoi dispositivi. Postino chiede a Google solo l\'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.';
+	/// it: 'Dropbox'
+	String get syncDropbox => 'Dropbox';
 
-	/// it: 'Sincronizza le Impostazioni su'
-	String get syncChooserTitle => 'Sincronizza le Impostazioni su';
+	/// it: 'In una cartella nascosta'
+	String get syncDriveWhere => 'In una cartella nascosta';
+
+	/// it: 'In una cartella visibile, solo di Postino'
+	String get syncDropboxWhere => 'In una cartella visibile, solo di Postino';
+
+	/// it: 'Le Impostazioni restano su questo dispositivo'
+	String get syncNoneWhere => 'Le Impostazioni restano su questo dispositivo';
+
+	/// it: 'Ricollega o cambia account'
+	String get syncRowReconnect => 'Ricollega o cambia account';
+
+	/// it: 'Continua nel browser…'
+	String get syncRowBusy => 'Continua nel browser…';
+
+	/// it: 'Si apre nel browser'
+	String get syncRowOpens => 'Si apre nel browser';
+
+	/// it: 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nello spazio cloud che scegli. La chiave resta sui tuoi dispositivi.'
+	String get syncBody => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nello spazio cloud che scegli. La chiave resta sui tuoi dispositivi.';
+
+	/// it: 'Va bene qualsiasi account, anche se in Postino non ne usi la posta.'
+	String get syncNoneAbout => 'Va bene qualsiasi account, anche se in Postino non ne usi la posta.';
+
+	/// it: 'Il file è nascosto nel tuo Google Drive. Postino chiede a Google solo l'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.'
+	String get syncDriveAbout => 'Il file è nascosto nel tuo Google Drive. Postino chiede a Google solo l\'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.';
+
+	/// it: 'Il file postino-settings.json sta nella cartella di Postino nel tuo Dropbox: non spostarlo e non cancellarlo. Postino può aprire solo quella cartella, non gli altri tuoi file.'
+	String get syncDropboxAbout => 'Il file postino-settings.json sta nella cartella di Postino nel tuo Dropbox: non spostarlo e non cancellarlo. Postino può aprire solo quella cartella, non gli altri tuoi file.';
+
+	/// it: 'Sincronizza su'
+	String get syncChooserTitle => 'Sincronizza su';
 
 	/// it: 'Annulla'
 	String get syncCancel => 'Annulla';
 
-	/// it: 'Accesso a Drive in corso…'
-	String get syncBusy => 'Accesso a Drive in corso…';
+	/// it: 'Accesso a $service in corso…'
+	String syncBusy({required Object service}) => 'Accesso a ${service} in corso…';
 
 	/// it: 'Google non ha concesso l'accesso allo spazio nascosto di Drive. La sincronizzazione resta com'era.'
 	String get syncDenied => 'Google non ha concesso l\'accesso allo spazio nascosto di Drive. La sincronizzazione resta com\'era.';
@@ -942,8 +972,20 @@ class Translations$impostazioni$it {
 	/// it: 'Sei offline. Riprova quando torna la rete.'
 	String get syncOffline => 'Sei offline. Riprova quando torna la rete.';
 
-	/// it: 'Non è stato possibile collegare Drive. Riprova.'
-	String get syncFailed => 'Non è stato possibile collegare Drive. Riprova.';
+	/// it: 'Non è stato possibile collegare $service. Riprova.'
+	String syncFailed({required Object service}) => 'Non è stato possibile collegare ${service}. Riprova.';
+
+	/// it: 'Il tuo $service è pieno. Libera spazio, poi riprova: fino ad allora le modifiche restano qui.'
+	String syncFull({required Object service}) => 'Il tuo ${service} è pieno. Libera spazio, poi riprova: fino ad allora le modifiche restano qui.';
+
+	/// it: '$service non risponde. Postino riprova da solo tra poco.'
+	String syncUnreachable({required Object service}) => '${service} non risponde. Postino riprova da solo tra poco.';
+
+	/// it: '$service ha ricevuto troppe richieste. Postino riprova da solo tra poco.'
+	String syncRateLimited({required Object service}) => '${service} ha ricevuto troppe richieste. Postino riprova da solo tra poco.';
+
+	/// it: 'Un altro dispositivo sta salvando le Impostazioni. Postino riprova da solo tra poco.'
+	String get syncConflict => 'Un altro dispositivo sta salvando le Impostazioni. Postino riprova da solo tra poco.';
 
 	/// it: 'Non è stato possibile scollegare lo spazio. Riprova.'
 	String get syncDisconnectFailed => 'Non è stato possibile scollegare lo spazio. Riprova.';
@@ -951,8 +993,8 @@ class Translations$impostazioni$it {
 	/// it: 'Spazio di sincronizzazione da ricollegare'
 	String get syncReconnectTitle => 'Spazio di sincronizzazione da ricollegare';
 
-	/// it: 'Postino non ha accesso allo spazio nascosto di Drive. Ricollegalo: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.'
-	String get syncReconnectBody => 'Postino non ha accesso allo spazio nascosto di Drive. Ricollegalo: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.';
+	/// it: 'Postino non ha accesso al suo file su $service. Ricollega lo spazio: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.'
+	String syncReconnectBody({required Object service}) => 'Postino non ha accesso al suo file su ${service}. Ricollega lo spazio: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.';
 
 	/// it: 'Ricollega'
 	String get syncReconnect => 'Ricollega';
@@ -1059,8 +1101,8 @@ class Translations$impostazioni$it {
 	/// it: 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso spazio in «Sincronizza su…».'
 	String get syncPairInvalid => 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso spazio in «Sincronizza su…».';
 
-	/// it: 'Su Drive non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.'
-	String get syncPairNothing => 'Su Drive non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.';
+	/// it: 'Nello spazio non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.'
+	String get syncPairNothing => 'Nello spazio non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.';
 
 	/// it: 'Abbinamento non riuscito. Motivo: $reason'
 	String syncPairFailed({required Object reason}) => 'Abbinamento non riuscito. Motivo: ${reason}';
@@ -1068,14 +1110,14 @@ class Translations$impostazioni$it {
 	/// it: 'Questo dispositivo non è abbinato'
 	String get syncPairNeededTitle => 'Questo dispositivo non è abbinato';
 
-	/// it: 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.'
-	String get syncPairNeededBody => 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.';
+	/// it: 'Le Impostazioni nello spazio sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.'
+	String get syncPairNeededBody => 'Le Impostazioni nello spazio sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.';
 
 	/// it: 'Chiave di sincronizzazione non più valida'
 	String get syncKeyInvalidTitle => 'Chiave di sincronizzazione non più valida';
 
-	/// it: 'Le Impostazioni su Drive sono cifrate con un'altra chiave. Abbina di nuovo questo dispositivo: le modifiche fatte qui restano e si caricano dopo.'
-	String get syncKeyInvalidBody => 'Le Impostazioni su Drive sono cifrate con un\'altra chiave. Abbina di nuovo questo dispositivo: le modifiche fatte qui restano e si caricano dopo.';
+	/// it: 'Le Impostazioni nello spazio sono cifrate con un'altra chiave. Abbina di nuovo questo dispositivo: le modifiche fatte qui restano e si caricano dopo.'
+	String get syncKeyInvalidBody => 'Le Impostazioni nello spazio sono cifrate con un\'altra chiave. Abbina di nuovo questo dispositivo: le modifiche fatte qui restano e si caricano dopo.';
 
 	/// it: 'Rigenera la chiave'
 	String get syncRegenerate => 'Rigenera la chiave';
@@ -1086,11 +1128,11 @@ class Translations$impostazioni$it {
 	/// it: 'Rigenerare la chiave di sincronizzazione?'
 	String get syncRegenerateTitle => 'Rigenerare la chiave di sincronizzazione?';
 
-	/// it: 'Postino crea una chiave nuova e cifra con quella le Impostazioni su Drive. Gli altri dispositivi dovranno essere abbinati di nuovo.'
-	String get syncRegenerateMessage => 'Postino crea una chiave nuova e cifra con quella le Impostazioni su Drive. Gli altri dispositivi dovranno essere abbinati di nuovo.';
+	/// it: 'Postino crea una chiave nuova e cifra con quella le Impostazioni nello spazio. Gli altri dispositivi dovranno essere abbinati di nuovo.'
+	String get syncRegenerateMessage => 'Postino crea una chiave nuova e cifra con quella le Impostazioni nello spazio. Gli altri dispositivi dovranno essere abbinati di nuovo.';
 
-	/// it: 'Se le Impostazioni su Drive si leggono, prima vengono unite a quelle di questo dispositivo. Se non si leggono (chiave persa o file danneggiato), vengono sostituite da quelle di questo dispositivo: quello che c'era su Drive e non è qui va perso.'
-	String get syncRegenerateNote => 'Se le Impostazioni su Drive si leggono, prima vengono unite a quelle di questo dispositivo. Se non si leggono (chiave persa o file danneggiato), vengono sostituite da quelle di questo dispositivo: quello che c\'era su Drive e non è qui va perso.';
+	/// it: 'Se le Impostazioni nello spazio si leggono, prima vengono unite a quelle di questo dispositivo. Se non si leggono (chiave persa o file danneggiato), vengono sostituite da quelle di questo dispositivo: quello che c'era nello spazio e non è qui va perso.'
+	String get syncRegenerateNote => 'Se le Impostazioni nello spazio si leggono, prima vengono unite a quelle di questo dispositivo. Se non si leggono (chiave persa o file danneggiato), vengono sostituite da quelle di questo dispositivo: quello che c\'era nello spazio e non è qui va perso.';
 
 	/// it: 'Rigenera'
 	String get syncRegenerateConfirm => 'Rigenera';
@@ -2435,20 +2477,20 @@ extension on Translations {
 			'onboarding.back' => 'Indietro',
 			'onboarding.resume' => 'Uso già Postino',
 			'onboarding.resumeTitle' => 'Riprendi da un altro dispositivo',
-			'onboarding.resumeBody' => 'Collega lo spazio di sincronizzazione che usi già, con lo stesso account. Ti servirà il codice di abbinamento dell\'altro dispositivo.\n\nPostino non chiede l\'accesso alla tua posta.',
-			'onboarding.resumeDrive' => 'Collega Google Drive',
+			'onboarding.resumeBody' => 'Scegli lo stesso spazio e lo stesso account dell\'altro dispositivo. Poi ti servirà il suo codice di abbinamento.\n\nNon ricordi quale? Sull\'altro dispositivo apri Impostazioni › «Sincronizza su…».\n\nPostino non chiede l\'accesso alla tua posta.',
 			'onboarding.resumeAccounts' => 'Recupero dei tuoi Account in corso…',
-			'onboarding.resumePlain' => 'Le Impostazioni in questo Drive vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull\'altro dispositivo, poi riprova.',
-			'onboarding.resumeNewer' => 'Le Impostazioni in questo Drive vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.',
-			'onboarding.resumeDamaged' => 'Le Impostazioni in questo Drive non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.',
+			'onboarding.resumePlain' => ({required Object service}) => 'Le Impostazioni su ${service} vengono da una versione di Postino troppo vecchia. Aggiorna Postino sull\'altro dispositivo, poi riprova.',
+			'onboarding.resumeNewer' => ({required Object service}) => 'Le Impostazioni su ${service} vengono da una versione più nuova di Postino. Aggiorna Postino su questo dispositivo, poi riprova.',
+			'onboarding.resumeDamaged' => ({required Object service}) => 'Le Impostazioni su ${service} non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.',
 			'onboarding.emptyTitle' => 'Qui non c\'è nulla',
-			'onboarding.emptyBody' => ({required Object address}) => 'Nel Drive di ${address} non ci sono Impostazioni di Postino. Forse sull\'altro dispositivo usi un altro account Google.',
+			'onboarding.emptyBody' => ({required Object service, required Object address}) => 'Su ${service}, con l\'account ${address}, non ci sono Impostazioni di Postino.\n\nForse sull\'altro dispositivo usi un altro account, o un altro spazio.',
 			'onboarding.emptyRetry' => 'Usa un altro account',
+			'onboarding.emptyOtherSpace' => 'Scegli un altro spazio',
 			'onboarding.spaceActive' => ({required Object space}) => 'Sincronizzazione: ${space}',
 			'onboarding.spaceTitle' => 'Sincronizzazione',
 			'onboarding.spaceBody' => ({required Object space}) => 'Questo dispositivo sincronizza le Impostazioni su ${space}. Se scolleghi lo spazio, il file resta lì per gli altri dispositivi.',
 			'onboarding.spaceDisconnect' => 'Scollega',
-			'onboarding.spaceOtherAccount' => ({required Object address}) => 'Hai scelto un altro account Google: lo spazio è quello di ${address}. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».',
+			'onboarding.spaceOtherAccount' => ({required Object address}) => 'Hai scelto un altro account: lo spazio è quello di ${address}. Per cambiarlo scollega lo spazio, poi scegli «Uso già Postino».',
 			'daRicollegare.title' => ({required Object name}) => '${name} è da ricollegare',
 			'daRicollegare.message' => 'Google non accetta più l\'accesso. La posta resta leggibile ma non si aggiorna finché non accedi.',
 			'daRicollegare.signIn' => 'Accedi',
@@ -2658,16 +2700,30 @@ extension on Translations {
 			'impostazioni.syncTitle' => 'Sincronizza su…',
 			'impostazioni.syncNone' => 'Nessuno',
 			'impostazioni.syncDrive' => 'Google Drive',
-			'impostazioni.syncBody' => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nascosto nel tuo Google Drive. Va bene qualsiasi account Google, anche se in Postino non ne usi la posta. La chiave resta sui tuoi dispositivi. Postino chiede a Google solo l\'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.',
-			'impostazioni.syncChooserTitle' => 'Sincronizza le Impostazioni su',
+			'impostazioni.syncDropbox' => 'Dropbox',
+			'impostazioni.syncDriveWhere' => 'In una cartella nascosta',
+			'impostazioni.syncDropboxWhere' => 'In una cartella visibile, solo di Postino',
+			'impostazioni.syncNoneWhere' => 'Le Impostazioni restano su questo dispositivo',
+			'impostazioni.syncRowReconnect' => 'Ricollega o cambia account',
+			'impostazioni.syncRowBusy' => 'Continua nel browser…',
+			'impostazioni.syncRowOpens' => 'Si apre nel browser',
+			'impostazioni.syncBody' => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nello spazio cloud che scegli. La chiave resta sui tuoi dispositivi.',
+			'impostazioni.syncNoneAbout' => 'Va bene qualsiasi account, anche se in Postino non ne usi la posta.',
+			'impostazioni.syncDriveAbout' => 'Il file è nascosto nel tuo Google Drive. Postino chiede a Google solo l\'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.',
+			'impostazioni.syncDropboxAbout' => 'Il file postino-settings.json sta nella cartella di Postino nel tuo Dropbox: non spostarlo e non cancellarlo. Postino può aprire solo quella cartella, non gli altri tuoi file.',
+			'impostazioni.syncChooserTitle' => 'Sincronizza su',
 			'impostazioni.syncCancel' => 'Annulla',
-			'impostazioni.syncBusy' => 'Accesso a Drive in corso…',
+			'impostazioni.syncBusy' => ({required Object service}) => 'Accesso a ${service} in corso…',
 			'impostazioni.syncDenied' => 'Google non ha concesso l\'accesso allo spazio nascosto di Drive. La sincronizzazione resta com\'era.',
 			'impostazioni.syncOffline' => 'Sei offline. Riprova quando torna la rete.',
-			'impostazioni.syncFailed' => 'Non è stato possibile collegare Drive. Riprova.',
+			'impostazioni.syncFailed' => ({required Object service}) => 'Non è stato possibile collegare ${service}. Riprova.',
+			'impostazioni.syncFull' => ({required Object service}) => 'Il tuo ${service} è pieno. Libera spazio, poi riprova: fino ad allora le modifiche restano qui.',
+			'impostazioni.syncUnreachable' => ({required Object service}) => '${service} non risponde. Postino riprova da solo tra poco.',
+			'impostazioni.syncRateLimited' => ({required Object service}) => '${service} ha ricevuto troppe richieste. Postino riprova da solo tra poco.',
+			'impostazioni.syncConflict' => 'Un altro dispositivo sta salvando le Impostazioni. Postino riprova da solo tra poco.',
 			'impostazioni.syncDisconnectFailed' => 'Non è stato possibile scollegare lo spazio. Riprova.',
 			'impostazioni.syncReconnectTitle' => 'Spazio di sincronizzazione da ricollegare',
-			'impostazioni.syncReconnectBody' => 'Postino non ha accesso allo spazio nascosto di Drive. Ricollegalo: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.',
+			'impostazioni.syncReconnectBody' => ({required Object service}) => 'Postino non ha accesso al suo file su ${service}. Ricollega lo spazio: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.',
 			'impostazioni.syncReconnect' => 'Ricollega',
 			'impostazioni.syncChangeTitle' => 'Cambiare spazio di sincronizzazione?',
 			'impostazioni.syncChangeMessage' => ({required Object from, required Object to}) => 'Questo dispositivo passa da ${from} a ${to}. Le sue Impostazioni si uniscono a quelle che trova nel nuovo spazio.',
@@ -2703,17 +2759,17 @@ extension on Translations {
 			'impostazioni.syncPairType' => 'Digita il codice',
 			'impostazioni.syncPairBusy' => 'Verifica del codice in corso…',
 			'impostazioni.syncPairInvalid' => 'Codice non valido. Controlla di averlo copiato per intero, e che i due dispositivi sincronizzino sullo stesso spazio in «Sincronizza su…».',
-			'impostazioni.syncPairNothing' => 'Su Drive non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.',
+			'impostazioni.syncPairNothing' => 'Nello spazio non ci sono ancora Impostazioni cifrate da abbinare: questo dispositivo crea la sua chiave alla prima sincronizzazione.',
 			'impostazioni.syncPairFailed' => ({required Object reason}) => 'Abbinamento non riuscito. Motivo: ${reason}',
 			'impostazioni.syncPairNeededTitle' => 'Questo dispositivo non è abbinato',
-			'impostazioni.syncPairNeededBody' => 'Le Impostazioni su Drive sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.',
+			'impostazioni.syncPairNeededBody' => 'Le Impostazioni nello spazio sono cifrate. Abbinalo con il codice di un dispositivo che sincronizza su questo spazio: fino ad allora le modifiche restano qui.',
 			'impostazioni.syncKeyInvalidTitle' => 'Chiave di sincronizzazione non più valida',
-			'impostazioni.syncKeyInvalidBody' => 'Le Impostazioni su Drive sono cifrate con un\'altra chiave. Abbina di nuovo questo dispositivo: le modifiche fatte qui restano e si caricano dopo.',
+			'impostazioni.syncKeyInvalidBody' => 'Le Impostazioni nello spazio sono cifrate con un\'altra chiave. Abbina di nuovo questo dispositivo: le modifiche fatte qui restano e si caricano dopo.',
 			'impostazioni.syncRegenerate' => 'Rigenera la chiave',
 			'impostazioni.syncRegenerateSubtitle' => 'Gli altri dispositivi andranno abbinati di nuovo',
 			'impostazioni.syncRegenerateTitle' => 'Rigenerare la chiave di sincronizzazione?',
-			'impostazioni.syncRegenerateMessage' => 'Postino crea una chiave nuova e cifra con quella le Impostazioni su Drive. Gli altri dispositivi dovranno essere abbinati di nuovo.',
-			'impostazioni.syncRegenerateNote' => 'Se le Impostazioni su Drive si leggono, prima vengono unite a quelle di questo dispositivo. Se non si leggono (chiave persa o file danneggiato), vengono sostituite da quelle di questo dispositivo: quello che c\'era su Drive e non è qui va perso.',
+			'impostazioni.syncRegenerateMessage' => 'Postino crea una chiave nuova e cifra con quella le Impostazioni nello spazio. Gli altri dispositivi dovranno essere abbinati di nuovo.',
+			'impostazioni.syncRegenerateNote' => 'Se le Impostazioni nello spazio si leggono, prima vengono unite a quelle di questo dispositivo. Se non si leggono (chiave persa o file danneggiato), vengono sostituite da quelle di questo dispositivo: quello che c\'era nello spazio e non è qui va perso.',
 			'impostazioni.syncRegenerateConfirm' => 'Rigenera',
 			'impostazioni.syncRegenerateCancel' => 'Annulla',
 			'impostazioni.fileSection' => 'Esporta e importa',
@@ -2914,6 +2970,8 @@ extension on Translations {
 			'accounts.removeNote' => 'Le modifiche non ancora inviate al server vanno perse.',
 			'accounts.removeGmailNote' => 'Postino resta tra le app autorizzate del tuo account Google: puoi toglierlo dalle impostazioni dell\'account Google.',
 			'accounts.removeSpaceNote' => 'La sincronizzazione resta attiva su Google Drive e conserva su questo dispositivo anche il permesso per questa posta. Per toglierlo, in «Sincronizza su…» scegli di nuovo Google Drive: Postino chiederà solo il permesso di Drive.',
+			_ => null,
+		} ?? switch (path) {
 			'accounts.removeSyncedNote' => 'L\'Account e il suo accesso vengono rimossi da tutti i dispositivi abbinati.',
 			'accounts.removeConfirm' => 'Rimuovi',
 			'accounts.removeCancel' => 'Annulla',
@@ -2928,8 +2986,6 @@ extension on Translations {
 			'posticipa.monday' => 'Lunedì',
 			'posticipa.pick' => 'Scegli data…',
 			'posticipa.pickTitle' => 'Scegli data e ora',
-			_ => null,
-		} ?? switch (path) {
 			'posticipa.confirm' => 'Posticipa',
 			'posticipa.cancel' => 'Annulla',
 			'posticipa.past' => 'Questo momento è già passato: scegline uno futuro.',

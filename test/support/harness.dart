@@ -17,6 +17,7 @@ import 'package:postino/core/data/sync/sync_owner.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/app_updater.dart';
 import 'package:postino/core/domain/connection_tester.dart';
+import 'package:postino/core/domain/dropbox_consent.dart';
 import 'package:postino/core/domain/embedding_models.dart';
 import 'package:postino/core/domain/error_log.dart';
 import 'package:postino/core/domain/google_consent.dart';
@@ -36,6 +37,7 @@ import 'package:postino/core/domain/text_embedder.dart';
 import 'package:postino/features/impostazioni/presentation/qr_camera.dart';
 import 'package:postino/main.dart';
 
+import 'fake_dropbox_consent.dart';
 import 'fake_google_consent.dart';
 import 'fake_immediate_notifications.dart';
 import 'fake_mail_provider.dart';
@@ -56,6 +58,7 @@ import 'fake_text_embedder.dart';
 class Harness._() {
   final consent = FakeGoogleConsent();
   final microsoft = FakeMicrosoftConsent();
+  final dropbox = FakeDropboxConsent();
   final keychain = FakeSecureStore();
 
   /// The device-only keychain (ADR 0017): the Chiave di sincronizzazione (ADR 0019).
@@ -103,6 +106,7 @@ class Harness._() {
       ..registerSingleton<PostinoDatabase>(PostinoDatabase.inMemory(), dispose: (db) => db.close())
       ..registerSingleton<GoogleConsent>(h.consent)
       ..registerSingleton<MicrosoftConsent>(h.microsoft)
+      ..registerSingleton<DropboxConsent>(h.dropbox)
       ..registerSingleton<SecureStore>(h.keychain)
       ..registerSingleton<SecureStore>(h.deviceKeychain, instanceName: deviceOnlyKeychainName)
       ..registerSingleton<ScreenGuard>(h.screenGuard)

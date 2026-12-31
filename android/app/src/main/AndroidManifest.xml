@@ -60,6 +60,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${microsoftAuthScheme}" />
             </intent-filter>
+            <!-- Dropbox consent callback: db-<App key>://2/token; scheme set in build.gradle.kts. -->
+            <intent-filter android:label="flutter_web_auth_2">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${dropboxAuthScheme}" />
+            </intent-filter>
         </activity>
         <!-- The buttons of a notification (#211): flutter_local_notifications runs them through this receiver, which
              its own manifest does not declare. -->

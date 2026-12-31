@@ -30,6 +30,7 @@ import 'package:postino/core/data/desktop/native_app_window.dart' as _i634;
 import 'package:postino/core/data/desktop/native_system_tray.dart' as _i586;
 import 'package:postino/core/data/device_attachment_files.dart' as _i877;
 import 'package:postino/core/data/device_settings_store.dart' as _i207;
+import 'package:postino/core/data/dropbox/dropbox_web_consent.dart' as _i999;
 import 'package:postino/core/data/error_log/error_log_module.dart' as _i907;
 import 'package:postino/core/data/gmail/google_consent.dart' as _i1009;
 import 'package:postino/core/data/imap/enough_connection_tester.dart' as _i782;
@@ -53,6 +54,7 @@ import 'package:postino/core/data/sync/new_mail_notifier.dart' as _i27;
 import 'package:postino/core/data/sync/notification_cleanup.dart' as _i555;
 import 'package:postino/core/data/sync/periodic_schedule.dart' as _i190;
 import 'package:postino/core/data/sync/settings_file_exchange.dart' as _i833;
+import 'package:postino/core/data/sync/space_consents.dart' as _i117;
 import 'package:postino/core/data/sync/sync_key_store.dart' as _i167;
 import 'package:postino/core/data/sync/sync_resume_service.dart' as _i343;
 import 'package:postino/core/data/sync/sync_space_activation.dart' as _i1021;
@@ -70,6 +72,7 @@ import 'package:postino/core/domain/connection_tester.dart' as _i967;
 import 'package:postino/core/domain/contacts_repository.dart' as _i788;
 import 'package:postino/core/domain/copy_access_code_use_case.dart' as _i250;
 import 'package:postino/core/domain/device_attachments.dart' as _i418;
+import 'package:postino/core/domain/dropbox_consent.dart' as _i817;
 import 'package:postino/core/domain/error_log.dart' as _i346;
 import 'package:postino/core/domain/google_consent.dart' as _i902;
 import 'package:postino/core/domain/immediate_notifications.dart' as _i936;
@@ -99,6 +102,7 @@ import 'package:postino/core/domain/settings_file_control.dart' as _i787;
 import 'package:postino/core/domain/settings_repository.dart' as _i307;
 import 'package:postino/core/domain/settings_sync_control.dart' as _i355;
 import 'package:postino/core/domain/snooze_times_repository.dart' as _i218;
+import 'package:postino/core/domain/space_consent.dart' as _i188;
 import 'package:postino/core/domain/swipe_actions_repository.dart' as _i401;
 import 'package:postino/core/domain/sync_resume_repository.dart' as _i208;
 import 'package:postino/core/domain/sync_space_repository.dart' as _i92;
@@ -273,6 +277,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i398.SecureStore>(instanceName: 'deviceOnlyKeychain'),
       ),
     );
+    gh.singleton<_i817.DropboxConsent>(
+      () => _i999.DropboxWebConsent(
+        gh<_i519.Client>(),
+        gh<_i398.Clock>(),
+        gh<_i346.ErrorLog>(),
+      ),
+      registerFor: {_prod},
+    );
     gh.lazySingleton<_i374.TextEmbedder>(
       () => modelModule.textEmbedder(
         gh<_i689.ModelManager>(),
@@ -307,6 +319,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i71.SearchRepository>(
       () => _i934.SearchStore(gh<_i1028.PostinoDatabase>()),
+    );
+    gh.lazySingleton<_i188.SpaceConsent>(
+      () => _i117.SpaceConsents(
+        gh<_i902.GoogleConsent>(),
+        gh<_i817.DropboxConsent>(),
+      ),
     );
     gh.lazySingleton<_i418.DeviceAttachments>(
       () => _i877.DeviceAttachmentFiles(
@@ -445,7 +463,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i208.SyncResumeRepository>(
       () => _i343.SyncResumeService(
-        gh<_i902.GoogleConsent>(),
+        gh<_i188.SpaceConsent>(),
         gh<_i167.SyncKeyStore>(),
         gh<_i1021.SyncSpaceActivation>(),
         gh<_i1028.PostinoDatabase>(),
@@ -453,18 +471,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i398.Clock>(),
       ),
     );
+    gh.lazySingleton<_i355.SettingsSyncControl>(
+      () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
+    );
     gh.lazySingleton<_i92.SyncSpaceRepository>(
       () => _i186.SyncSpaceService(
-        gh<_i902.GoogleConsent>(),
+        gh<_i188.SpaceConsent>(),
         gh<_i398.SecureStore>(),
         gh<_i307.SettingsRepository>(),
         gh<_i681.AccountsLock>(),
         gh<_i738.SyncSpaceMigration>(),
         gh<_i1021.SyncSpaceActivation>(),
       ),
-    );
-    gh.lazySingleton<_i355.SettingsSyncControl>(
-      () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
     );
     gh.lazySingleton<_i893.SyncEngine>(
       () => _i893.SyncEngine(

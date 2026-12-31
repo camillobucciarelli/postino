@@ -1,24 +1,29 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/domain/sync_space.dart';
-import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'sync_service_row.dart';
 
 /// What the chooser answers: the service, or null for «Nessuno». Dismissing it answers nothing.
 typedef SyncSpaceChoice = ({SyncService? service});
 
-/// «Sincronizza su…»: «Nessuno» and one row per service that can keep the file (ADR 0026), the [current] one ticked.
-/// Picking a row, the ticked one too, closes it with the choice; Esc or «Annulla» close it with nothing. The ticked row
-/// has the focus when it opens.
-Future<SyncSpaceChoice?> showSyncSpaceChooser(BuildContext context, SyncService? current) =>
-    showPostinoDialog<SyncSpaceChoice>(
-      context,
-      title: context.t.impostazioni.syncChooserTitle,
-      child: _Chooser(current: current),
-    );
+/// «Sincronizza su…»: one row per service of [services], then «Nessuno» (ADR 0026), the one of the [active] space
+/// ticked. Picking a row, the ticked one too, closes it with the choice; Esc or «Annulla» close it with nothing. The
+/// ticked row has the focus when it opens.
+Future<SyncSpaceChoice?> showSyncSpaceChooser(
+  BuildContext context, {
+  required List<SyncService> services,
+  required SyncSpace? active,
+}) => showPostinoDialog<SyncSpaceChoice>(
+  context,
+  title: context.t.impostazioni.syncChooserTitle,
+  edgeToEdge: true,
+  child: _Chooser(services: services, active: active),
+);
 
-class const _Chooser({required final SyncService? current}) extends StatefulWidget {
+class const _Chooser({required final List<SyncService> services, required final SyncSpace? active})
+    extends StatefulWidget {
   @override
   State<_Chooser> createState() => _ChooserState();
 }
@@ -39,34 +44,49 @@ class _ChooserState() extends State<_Chooser> {
     super.dispose();
   }
 
+  void _pick(SyncService? service) => Navigator.of(context).pop<SyncSpaceChoice>((service: service));
+
   @override
   Widget build(BuildContext context) {
     final t = context.t.impostazioni;
+    final active = widget.active;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: PostinoSpacing.s4,
       children: [
-        Column(
-          children: [
-            for (final service in [null, ...SyncService.values])
-              PostinoCheckboxTile(
-                key: ValueKey('sync-${service?.name ?? 'none'}'),
-                label: service == null ? t.syncNone : syncServiceName(context, service),
-                value: service == widget.current,
-                focusNode: service == widget.current ? _first : null,
+        PostinoSyncSpacePicker(
+          services: [
+            for (final service in widget.services)
+              syncServiceRow(
+                context,
+                service,
+                active: active,
                 exclusive: true,
-                onChanged: (_) => Navigator.of(context).pop<SyncSpaceChoice>((service: service)),
+                focusNode: service == active?.service ? _first : null,
+                onTap: () => _pick(service),
               ),
           ],
+          none: PostinoServiceRow(
+            key: const ValueKey('sync-none'),
+            name: t.syncNone,
+            details: [t.syncNoneWhere],
+            initial: null,
+            selected: active == null,
+            focusNode: active == null ? _first : null,
+            onTap: () => _pick(null),
+          ),
         ),
-        PostinoDialogActions(
-          children: [
-            PostinoButton(
-              label: t.syncCancel,
-              variant: PostinoButtonVariant.ghost,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: PostinoSpacing.s6),
+          child: PostinoDialogActions(
+            children: [
+              PostinoButton(
+                label: t.syncCancel,
+                variant: PostinoButtonVariant.ghost,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
         ),
       ],
     );

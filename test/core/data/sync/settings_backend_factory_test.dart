@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:postino/core/data/dropbox/dropbox_settings_backend.dart';
 import 'package:postino/core/data/gmail/drive_settings_backend.dart';
 import 'package:postino/core/data/oauth/oauth_tokens.dart';
 import 'package:postino/core/data/sync/settings_backend_factory.dart';
@@ -30,6 +31,12 @@ void main() {
     expect(backend, isA<DriveSettingsBackend>());
     expect(settingsBackendFor(a1), same(backend));
     expect(settingsBackendFor(const SyncSpace(SyncService.drive, 'a2')), isNot(same(backend)));
+  });
+
+  test('a space on Dropbox gets its Dropbox file, apart from the Drive of the same address', () {
+    const dropbox = SyncSpace(SyncService.dropbox, 'a1');
+    expect(settingsBackendFor(dropbox), isA<DropboxSettingsBackend>());
+    expect(settingsBackendFor(a1), isA<DriveSettingsBackend>());
   });
 
   test('a backend for a space not saved yet uses the token it is given, and is registered nowhere', () async {

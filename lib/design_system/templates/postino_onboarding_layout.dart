@@ -18,6 +18,9 @@ class const PostinoOnboardingLayout({
   /// Azione principale, a larghezza piena in fondo alla schermata.
   required final Widget primaryAction,
 
+  /// [primaryAction] is a list of rows with margins of its own: it reaches both edges of the step.
+  final bool actionEdgeToEdge = false,
+
   /// Shown above the action, e.g. a `danger` Banner.
   final Widget? error,
 
@@ -26,6 +29,8 @@ class const PostinoOnboardingLayout({
 }) extends StatelessWidget {
   /// Crea il layout di un passaggio dell'onboarding.
   this;
+
+  static const _sides = EdgeInsets.symmetric(horizontal: PostinoSpacing.s6);
 
   @override
   Widget build(BuildContext context) {
@@ -45,36 +50,39 @@ class const PostinoOnboardingLayout({
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: box.maxHeight),
                     child: Padding(
-                      padding: const EdgeInsets.all(PostinoSpacing.s6),
+                      padding: const EdgeInsets.symmetric(vertical: PostinoSpacing.s6),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const SizedBox(height: PostinoSpacing.s16),
-                              // A step replaces the one before in place, with no route: the screen reader still says it.
-                              Semantics(
-                                namesRoute: true,
-                                header: true,
-                                child: Text(title, style: PostinoText.display.copyWith(color: c.ink)),
-                              ),
-                              const SizedBox(height: PostinoSpacing.s2),
-                              PostinoSelectable(
-                                child: Text(message, style: PostinoText.body.copyWith(color: c.inkMuted)),
-                              ),
-                              const SizedBox(height: PostinoSpacing.s6),
-                            ],
+                          Padding(
+                            padding: _sides,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: PostinoSpacing.s16),
+                                // A step replaces the one before in place, with no route: the screen reader still says it.
+                                Semantics(
+                                  namesRoute: true,
+                                  header: true,
+                                  child: Text(title, style: PostinoText.display.copyWith(color: c.ink)),
+                                ),
+                                const SizedBox(height: PostinoSpacing.s2),
+                                PostinoSelectable(
+                                  child: Text(message, style: PostinoText.body.copyWith(color: c.inkMuted)),
+                                ),
+                                const SizedBox(height: PostinoSpacing.s6),
+                              ],
+                            ),
                           ),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              ?error,
-                              primaryAction,
+                              if (error case final error?) Padding(padding: _sides, child: error),
+                              Padding(padding: actionEdgeToEdge ? EdgeInsets.zero : _sides, child: primaryAction),
                               if (secondaryAction case final secondary?) ...[
                                 const SizedBox(height: PostinoSpacing.s2),
-                                secondary,
+                                Padding(padding: _sides, child: secondary),
                               ],
                             ],
                           ),

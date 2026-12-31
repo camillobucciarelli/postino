@@ -17,7 +17,7 @@ void main() {
   });
 
   test('anything else is no space: a service of a newer Postino, an Account, a broken value', () {
-    for (final id in [null, '', 'drive', 'drive:', ':ada@gmail.com', 'dropbox:ada@gmail.com', 'gmail:ada@gmail.com']) {
+    for (final id in [null, '', 'drive', 'drive:', ':ada@gmail.com', 's3:ada@gmail.com', 'gmail:ada@gmail.com']) {
       expect(SyncSpace.parse(id), isNull, reason: '$id');
     }
   });

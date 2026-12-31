@@ -6,6 +6,9 @@ import 'account.dart';
 enum SyncService() {
   /// Google Drive, nella cartella nascosta riservata all'app.
   drive,
+
+  /// Dropbox, nella cartella dell'app: l'utente la vede.
+  dropbox,
 }
 
 /// Lo Spazio di sincronizzazione (ADR 0026): a service and the cloud account in it, never the service alone, so

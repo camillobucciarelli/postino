@@ -119,20 +119,20 @@ class _Translations$onboarding$en extends Translations$onboarding$it {
 	@override String get back => 'Back';
 	@override String get resume => 'I already use Postino';
 	@override String get resumeTitle => 'Pick up from another device';
-	@override String get resumeBody => 'Connect the sync space you already use, with the same account. You\'ll need the pairing code from the other device.\n\nPostino does not ask for access to your mail.';
-	@override String get resumeDrive => 'Connect Google Drive';
+	@override String get resumeBody => 'Choose the same space and the same account as on the other device. You\'ll then need its pairing code.\n\nNot sure which? On the other device open Settings › “Sync to…”.\n\nPostino does not ask for access to your mail.';
 	@override String get resumeAccounts => 'Getting your accounts…';
-	@override String get resumePlain => 'The settings in this Drive come from a version of Postino that is too old. Update Postino on the other device, then try again.';
-	@override String get resumeNewer => 'The settings in this Drive come from a newer version of Postino. Update Postino on this device, then try again.';
-	@override String get resumeDamaged => 'The settings in this Drive cannot be read: the file is damaged. On a device already paired choose “Regenerate the key”, then try again.';
+	@override String resumePlain({required Object service}) => 'The settings on ${service} come from a version of Postino that is too old. Update Postino on the other device, then try again.';
+	@override String resumeNewer({required Object service}) => 'The settings on ${service} come from a newer version of Postino. Update Postino on this device, then try again.';
+	@override String resumeDamaged({required Object service}) => 'The settings on ${service} cannot be read: the file is damaged. On a device already paired choose “Regenerate the key”, then try again.';
 	@override String get emptyTitle => 'Nothing here';
-	@override String emptyBody({required Object address}) => 'There are no Postino settings in the Drive of ${address}. You may use another Google account on the other device.';
+	@override String emptyBody({required Object service, required Object address}) => 'There are no Postino settings on ${service} for the account ${address}.\n\nYou may use another account, or another space, on the other device.';
 	@override String get emptyRetry => 'Use another account';
+	@override String get emptyOtherSpace => 'Choose another space';
 	@override String spaceActive({required Object space}) => 'Sync: ${space}';
 	@override String get spaceTitle => 'Sync';
 	@override String spaceBody({required Object space}) => 'This device syncs its settings to ${space}. If you disconnect the space, the file stays there for your other devices.';
 	@override String get spaceDisconnect => 'Disconnect';
-	@override String spaceOtherAccount({required Object address}) => 'You chose another Google account: this space belongs to ${address}. To change it, disconnect the space, then choose “I already use Postino”.';
+	@override String spaceOtherAccount({required Object address}) => 'You chose another account: this space belongs to ${address}. To change it, disconnect the space, then choose “I already use Postino”.';
 }
 
 // Path: daRicollegare
@@ -470,16 +470,30 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get syncTitle => 'Sync to…';
 	@override String get syncNone => 'None';
 	@override String get syncDrive => 'Google Drive';
-	@override String get syncBody => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a hidden file in your Google Drive. Any Google account will do, even one whose mail you do not use in Postino. The key stays on your devices. Postino asks Google only for access to that hidden space, not to your files nor your mail.';
-	@override String get syncChooserTitle => 'Sync settings to';
+	@override String get syncDropbox => 'Dropbox';
+	@override String get syncDriveWhere => 'In a hidden folder';
+	@override String get syncDropboxWhere => 'In a visible folder, for Postino only';
+	@override String get syncNoneWhere => 'Settings stay on this device';
+	@override String get syncRowReconnect => 'Reconnect or change account';
+	@override String get syncRowBusy => 'Continue in the browser…';
+	@override String get syncRowOpens => 'Opens in the browser';
+	@override String get syncBody => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a file in the cloud space you choose. The key stays on your devices.';
+	@override String get syncNoneAbout => 'Any account will do, even one whose mail you do not use in Postino.';
+	@override String get syncDriveAbout => 'The file is hidden in your Google Drive. Postino asks Google only for access to that hidden space, not to your files nor your mail.';
+	@override String get syncDropboxAbout => 'The file postino-settings.json is in Postino\'s folder in your Dropbox: do not move or delete it. Postino can open only that folder, not your other files.';
+	@override String get syncChooserTitle => 'Sync to';
 	@override String get syncCancel => 'Cancel';
-	@override String get syncBusy => 'Connecting to Drive…';
+	@override String syncBusy({required Object service}) => 'Connecting to ${service}…';
 	@override String get syncDenied => 'Google did not grant access to the hidden Drive space. Syncing stays as it was.';
 	@override String get syncOffline => 'You are offline. Try again when the network is back.';
-	@override String get syncFailed => 'Could not connect Drive. Try again.';
+	@override String syncFailed({required Object service}) => 'Could not connect ${service}. Try again.';
+	@override String syncFull({required Object service}) => 'Your ${service} is full. Free some space, then try again: until then the changes stay here.';
+	@override String syncUnreachable({required Object service}) => '${service} is not answering. Postino tries again by itself shortly.';
+	@override String syncRateLimited({required Object service}) => '${service} got too many requests. Postino tries again by itself shortly.';
+	@override String get syncConflict => 'Another device is saving the settings. Postino tries again by itself shortly.';
 	@override String get syncDisconnectFailed => 'Could not disconnect the space. Try again.';
 	@override String get syncReconnectTitle => 'Sync space to reconnect';
-	@override String get syncReconnectBody => 'Postino has no access to the hidden Drive space. Reconnect it: until then the changes stay here. Your mail keeps working.';
+	@override String syncReconnectBody({required Object service}) => 'Postino has no access to its file on ${service}. Reconnect the space: until then the changes stay here. Your mail keeps working.';
 	@override String get syncReconnect => 'Reconnect';
 	@override String get syncChangeTitle => 'Change the sync space?';
 	@override String syncChangeMessage({required Object from, required Object to}) => 'This device moves from ${from} to ${to}. Its settings are merged with those it finds in the new space.';
@@ -515,17 +529,17 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get syncPairType => 'Type the code';
 	@override String get syncPairBusy => 'Checking the code…';
 	@override String get syncPairInvalid => 'Invalid code. Check you copied all of it, and that both devices sync to the same space in “Sync to…”.';
-	@override String get syncPairNothing => 'There are no encrypted settings on Drive to pair with yet: this device makes its own key at its first sync.';
+	@override String get syncPairNothing => 'There are no encrypted settings in the space to pair with yet: this device makes its own key at its first sync.';
 	@override String syncPairFailed({required Object reason}) => 'Pairing failed. Reason: ${reason}';
 	@override String get syncPairNeededTitle => 'This device is not paired';
-	@override String get syncPairNeededBody => 'The settings on Drive are encrypted. Pair it with the code of a device that syncs to this space: until then the changes stay here.';
+	@override String get syncPairNeededBody => 'The settings in the space are encrypted. Pair it with the code of a device that syncs to this space: until then the changes stay here.';
 	@override String get syncKeyInvalidTitle => 'Sync key no longer valid';
-	@override String get syncKeyInvalidBody => 'The settings on Drive are encrypted with another key. Pair this device again: the changes made here stay and upload afterwards.';
+	@override String get syncKeyInvalidBody => 'The settings in the space are encrypted with another key. Pair this device again: the changes made here stay and upload afterwards.';
 	@override String get syncRegenerate => 'Regenerate the key';
 	@override String get syncRegenerateSubtitle => 'The other devices will have to be paired again';
 	@override String get syncRegenerateTitle => 'Regenerate the sync key?';
-	@override String get syncRegenerateMessage => 'Postino makes a new key and encrypts the settings on Drive with it. The other devices will have to be paired again.';
-	@override String get syncRegenerateNote => 'If the settings on Drive can be read, they are merged with this device\'s first. If they cannot (key lost or file damaged), they are replaced by this device\'s: what was on Drive and is not here is lost.';
+	@override String get syncRegenerateMessage => 'Postino makes a new key and encrypts the settings in the space with it. The other devices will have to be paired again.';
+	@override String get syncRegenerateNote => 'If the settings in the space can be read, they are merged with this device\'s first. If they cannot (key lost or file damaged), they are replaced by this device\'s: what was in the space and is not here is lost.';
 	@override String get syncRegenerateConfirm => 'Regenerate';
 	@override String get syncRegenerateCancel => 'Cancel';
 	@override String get fileSection => 'Export and import';
@@ -1134,20 +1148,20 @@ extension on TranslationsEn {
 			'onboarding.back' => 'Back',
 			'onboarding.resume' => 'I already use Postino',
 			'onboarding.resumeTitle' => 'Pick up from another device',
-			'onboarding.resumeBody' => 'Connect the sync space you already use, with the same account. You\'ll need the pairing code from the other device.\n\nPostino does not ask for access to your mail.',
-			'onboarding.resumeDrive' => 'Connect Google Drive',
+			'onboarding.resumeBody' => 'Choose the same space and the same account as on the other device. You\'ll then need its pairing code.\n\nNot sure which? On the other device open Settings › “Sync to…”.\n\nPostino does not ask for access to your mail.',
 			'onboarding.resumeAccounts' => 'Getting your accounts…',
-			'onboarding.resumePlain' => 'The settings in this Drive come from a version of Postino that is too old. Update Postino on the other device, then try again.',
-			'onboarding.resumeNewer' => 'The settings in this Drive come from a newer version of Postino. Update Postino on this device, then try again.',
-			'onboarding.resumeDamaged' => 'The settings in this Drive cannot be read: the file is damaged. On a device already paired choose “Regenerate the key”, then try again.',
+			'onboarding.resumePlain' => ({required Object service}) => 'The settings on ${service} come from a version of Postino that is too old. Update Postino on the other device, then try again.',
+			'onboarding.resumeNewer' => ({required Object service}) => 'The settings on ${service} come from a newer version of Postino. Update Postino on this device, then try again.',
+			'onboarding.resumeDamaged' => ({required Object service}) => 'The settings on ${service} cannot be read: the file is damaged. On a device already paired choose “Regenerate the key”, then try again.',
 			'onboarding.emptyTitle' => 'Nothing here',
-			'onboarding.emptyBody' => ({required Object address}) => 'There are no Postino settings in the Drive of ${address}. You may use another Google account on the other device.',
+			'onboarding.emptyBody' => ({required Object service, required Object address}) => 'There are no Postino settings on ${service} for the account ${address}.\n\nYou may use another account, or another space, on the other device.',
 			'onboarding.emptyRetry' => 'Use another account',
+			'onboarding.emptyOtherSpace' => 'Choose another space',
 			'onboarding.spaceActive' => ({required Object space}) => 'Sync: ${space}',
 			'onboarding.spaceTitle' => 'Sync',
 			'onboarding.spaceBody' => ({required Object space}) => 'This device syncs its settings to ${space}. If you disconnect the space, the file stays there for your other devices.',
 			'onboarding.spaceDisconnect' => 'Disconnect',
-			'onboarding.spaceOtherAccount' => ({required Object address}) => 'You chose another Google account: this space belongs to ${address}. To change it, disconnect the space, then choose “I already use Postino”.',
+			'onboarding.spaceOtherAccount' => ({required Object address}) => 'You chose another account: this space belongs to ${address}. To change it, disconnect the space, then choose “I already use Postino”.',
 			'daRicollegare.title' => ({required Object name}) => '${name} needs signing in again',
 			'daRicollegare.message' => 'Google no longer accepts the sign-in. Mail stays readable but won\'t update until you sign in.',
 			'daRicollegare.signIn' => 'Sign in',
@@ -1357,16 +1371,30 @@ extension on TranslationsEn {
 			'impostazioni.syncTitle' => 'Sync to…',
 			'impostazioni.syncNone' => 'None',
 			'impostazioni.syncDrive' => 'Google Drive',
-			'impostazioni.syncBody' => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a hidden file in your Google Drive. Any Google account will do, even one whose mail you do not use in Postino. The key stays on your devices. Postino asks Google only for access to that hidden space, not to your files nor your mail.',
-			'impostazioni.syncChooserTitle' => 'Sync settings to',
+			'impostazioni.syncDropbox' => 'Dropbox',
+			'impostazioni.syncDriveWhere' => 'In a hidden folder',
+			'impostazioni.syncDropboxWhere' => 'In a visible folder, for Postino only',
+			'impostazioni.syncNoneWhere' => 'Settings stay on this device',
+			'impostazioni.syncRowReconnect' => 'Reconnect or change account',
+			'impostazioni.syncRowBusy' => 'Continue in the browser…',
+			'impostazioni.syncRowOpens' => 'Opens in the browser',
+			'impostazioni.syncBody' => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a file in the cloud space you choose. The key stays on your devices.',
+			'impostazioni.syncNoneAbout' => 'Any account will do, even one whose mail you do not use in Postino.',
+			'impostazioni.syncDriveAbout' => 'The file is hidden in your Google Drive. Postino asks Google only for access to that hidden space, not to your files nor your mail.',
+			'impostazioni.syncDropboxAbout' => 'The file postino-settings.json is in Postino\'s folder in your Dropbox: do not move or delete it. Postino can open only that folder, not your other files.',
+			'impostazioni.syncChooserTitle' => 'Sync to',
 			'impostazioni.syncCancel' => 'Cancel',
-			'impostazioni.syncBusy' => 'Connecting to Drive…',
+			'impostazioni.syncBusy' => ({required Object service}) => 'Connecting to ${service}…',
 			'impostazioni.syncDenied' => 'Google did not grant access to the hidden Drive space. Syncing stays as it was.',
 			'impostazioni.syncOffline' => 'You are offline. Try again when the network is back.',
-			'impostazioni.syncFailed' => 'Could not connect Drive. Try again.',
+			'impostazioni.syncFailed' => ({required Object service}) => 'Could not connect ${service}. Try again.',
+			'impostazioni.syncFull' => ({required Object service}) => 'Your ${service} is full. Free some space, then try again: until then the changes stay here.',
+			'impostazioni.syncUnreachable' => ({required Object service}) => '${service} is not answering. Postino tries again by itself shortly.',
+			'impostazioni.syncRateLimited' => ({required Object service}) => '${service} got too many requests. Postino tries again by itself shortly.',
+			'impostazioni.syncConflict' => 'Another device is saving the settings. Postino tries again by itself shortly.',
 			'impostazioni.syncDisconnectFailed' => 'Could not disconnect the space. Try again.',
 			'impostazioni.syncReconnectTitle' => 'Sync space to reconnect',
-			'impostazioni.syncReconnectBody' => 'Postino has no access to the hidden Drive space. Reconnect it: until then the changes stay here. Your mail keeps working.',
+			'impostazioni.syncReconnectBody' => ({required Object service}) => 'Postino has no access to its file on ${service}. Reconnect the space: until then the changes stay here. Your mail keeps working.',
 			'impostazioni.syncReconnect' => 'Reconnect',
 			'impostazioni.syncChangeTitle' => 'Change the sync space?',
 			'impostazioni.syncChangeMessage' => ({required Object from, required Object to}) => 'This device moves from ${from} to ${to}. Its settings are merged with those it finds in the new space.',
@@ -1402,17 +1430,17 @@ extension on TranslationsEn {
 			'impostazioni.syncPairType' => 'Type the code',
 			'impostazioni.syncPairBusy' => 'Checking the code…',
 			'impostazioni.syncPairInvalid' => 'Invalid code. Check you copied all of it, and that both devices sync to the same space in “Sync to…”.',
-			'impostazioni.syncPairNothing' => 'There are no encrypted settings on Drive to pair with yet: this device makes its own key at its first sync.',
+			'impostazioni.syncPairNothing' => 'There are no encrypted settings in the space to pair with yet: this device makes its own key at its first sync.',
 			'impostazioni.syncPairFailed' => ({required Object reason}) => 'Pairing failed. Reason: ${reason}',
 			'impostazioni.syncPairNeededTitle' => 'This device is not paired',
-			'impostazioni.syncPairNeededBody' => 'The settings on Drive are encrypted. Pair it with the code of a device that syncs to this space: until then the changes stay here.',
+			'impostazioni.syncPairNeededBody' => 'The settings in the space are encrypted. Pair it with the code of a device that syncs to this space: until then the changes stay here.',
 			'impostazioni.syncKeyInvalidTitle' => 'Sync key no longer valid',
-			'impostazioni.syncKeyInvalidBody' => 'The settings on Drive are encrypted with another key. Pair this device again: the changes made here stay and upload afterwards.',
+			'impostazioni.syncKeyInvalidBody' => 'The settings in the space are encrypted with another key. Pair this device again: the changes made here stay and upload afterwards.',
 			'impostazioni.syncRegenerate' => 'Regenerate the key',
 			'impostazioni.syncRegenerateSubtitle' => 'The other devices will have to be paired again',
 			'impostazioni.syncRegenerateTitle' => 'Regenerate the sync key?',
-			'impostazioni.syncRegenerateMessage' => 'Postino makes a new key and encrypts the settings on Drive with it. The other devices will have to be paired again.',
-			'impostazioni.syncRegenerateNote' => 'If the settings on Drive can be read, they are merged with this device\'s first. If they cannot (key lost or file damaged), they are replaced by this device\'s: what was on Drive and is not here is lost.',
+			'impostazioni.syncRegenerateMessage' => 'Postino makes a new key and encrypts the settings in the space with it. The other devices will have to be paired again.',
+			'impostazioni.syncRegenerateNote' => 'If the settings in the space can be read, they are merged with this device\'s first. If they cannot (key lost or file damaged), they are replaced by this device\'s: what was in the space and is not here is lost.',
 			'impostazioni.syncRegenerateConfirm' => 'Regenerate',
 			'impostazioni.syncRegenerateCancel' => 'Cancel',
 			'impostazioni.fileSection' => 'Export and import',
@@ -1613,6 +1641,8 @@ extension on TranslationsEn {
 			'accounts.removeNote' => 'Changes not yet sent to the server are lost.',
 			'accounts.removeGmailNote' => 'Postino stays among the apps authorized in your Google account: you can remove it in your Google account settings.',
 			'accounts.removeSpaceNote' => 'Syncing stays on in Google Drive and also keeps, on this device, the permission for this mail. To drop it, pick Google Drive again in “Sync to…”: Postino will ask for the Drive permission only.',
+			_ => null,
+		} ?? switch (path) {
 			'accounts.removeSyncedNote' => 'The Account and its access are removed from all paired devices.',
 			'accounts.removeConfirm' => 'Remove',
 			'accounts.removeCancel' => 'Cancel',
@@ -1627,8 +1657,6 @@ extension on TranslationsEn {
 			'posticipa.monday' => 'Monday',
 			'posticipa.pick' => 'Pick a date…',
 			'posticipa.pickTitle' => 'Pick a date and time',
-			_ => null,
-		} ?? switch (path) {
 			'posticipa.confirm' => 'Snooze',
 			'posticipa.cancel' => 'Cancel',
 			'posticipa.past' => 'That time has already passed: pick a later one.',

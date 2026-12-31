@@ -19,11 +19,27 @@ class BucketDraft(S3Bucket? bucket) {
   final id = TextEditingController();
   final secret = TextEditingController();
 
+  final endpointFocus = FocusNode();
+  final nameFocus = FocusNode();
+  final idFocus = FocusNode();
+  final secretFocus = FocusNode();
+  final regionFocus = FocusNode();
+
   String? endpointError;
   String? nameError;
   String? regionError;
   String? idError;
   String? secretError;
+
+  /// The first field with an error, from the top of the form.
+  FocusNode? get firstWrong => switch (null) {
+    _ when endpointError != null => endpointFocus,
+    _ when nameError != null => nameFocus,
+    _ when idError != null => idFocus,
+    _ when secretError != null => secretFocus,
+    _ when regionError != null => regionFocus,
+    _ => null,
+  };
 
   /// The access typed, or null after setting the errors.
   S3Access? validate(Translations t) {
@@ -56,6 +72,9 @@ class BucketDraft(S3Bucket? bucket) {
   void dispose() {
     for (final c in [endpoint, name, region, id, secret]) {
       c.dispose();
+    }
+    for (final f in [endpointFocus, nameFocus, idFocus, secretFocus, regionFocus]) {
+      f.dispose();
     }
   }
 }

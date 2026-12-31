@@ -103,8 +103,11 @@ void main() {
     expect(find.textContaining('Scrivi il nome del bucket'), findsOneWidget);
     expect(find.textContaining('Incolla la chiave per intero'), findsNWidgets(2));
 
+    expect(tester.widget<EditableText>(_field('endpoint')).focusNode.hasFocus, isTrue);
+
     await _fill(tester, endpoint: 'http://acme.r2.cloudflarestorage.com');
     await _tap(tester, _connect);
+    expect(tester.widget<EditableText>(_field('endpoint')).focusNode.hasFocus, isTrue, reason: 'from the last field');
     expect(find.textContaining('Postino non usa connessioni in chiaro'), findsOneWidget);
 
     await _fill(tester, endpoint: '${s3Access.bucket.endpoint}/other');
@@ -159,8 +162,10 @@ void main() {
     await _tap(tester, _connect);
     expect(_text(tester, 'region'), 'auto');
     await tester.enterText(_field('region'), 'eu west');
+    await _tap(tester, find.byKey(const ValueKey('bucket-advanced')));
     await _tap(tester, _connect);
     expect(find.textContaining('Scrivi la regione'), findsOneWidget);
+    expect(tester.widget<EditableText>(_field('region')).focusNode.hasFocus, isTrue);
     await tester.enterText(_field('region'), 'eu-west-1');
     await _tap(tester, _connect);
     expect(_s3.requests.last.headers['authorization'], contains('/eu-west-1/s3/'));
@@ -265,5 +270,6 @@ void main() {
     await _tap(tester, _connect);
     expect(tester.takeException(), isNull);
     expect(find.textContaining('Scrivi il nome del bucket'), findsOneWidget);
+    expect(_field('endpoint').hitTestable(), findsOneWidget, reason: 'the first error is in sight');
   });
 }

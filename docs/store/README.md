@@ -56,7 +56,7 @@ Un solo bundle ID, quindi un solo record con le due piattaforme.
 |---|---|
 | [scheda-it.md](scheda-it.md) | Nome, sottotitolo, testo promozionale, descrizione, parole chiave, categoria, copyright (italiano) |
 | [scheda-en.md](scheda-en.md) | Lo stesso in inglese |
-| [note-revisione.md](note-revisione.md) | Note per il revisore Apple (inglese): account demo, Gmail non verificato, IA sul dispositivo, Drive e Dropbox, nessun account Postino |
+| [note-revisione.md](note-revisione.md) | Note per il revisore Apple (inglese): account demo, Gmail non verificato, IA sul dispositivo, Drive, Dropbox e bucket S3, nessun account Postino |
 | [app-privacy.md](app-privacy.md) | Risposte per l'etichetta App Privacy e per il questionario sull'età |
 | [screenshot.md](screenshot.md) | Elenco delle schermate e risoluzioni; stato: iPhone e iPad pronti (it, en), Mac da produrre |
 | [checklist-titolare.md](checklist-titolare.md) | Azioni manuali in App Store Connect |
@@ -80,7 +80,7 @@ Verificate nel codice: tutte le funzioni nominate nelle schede, tranne quanto se
 - **Modello da circa 165 MB**: vale per iOS, iPadOS e Mac Apple Silicon (formato `.litertlm`, ADR 0015); su Mac Intel il file è il GGUF da circa 310 MB. La scheda dice 165 MB.
 - **Etichettatura automatica**: il codice la offre solo dove l'Account ha Etichette vere (Gmail), non sulle cartelle IMAP e Microsoft (verifica di Codex su `AutoLabelsView`); le schede la limitano a Gmail.
 - **Tema scuro**: non menzionato perché non l'ho trovato nel codice.
-- **Impostazioni su Drive**: con #321 (ADR 0019) il file su Drive porta anche le credenziali degli Account, tutto cifrato con una chiave che resta sui dispositivi. Schede, note e informativa lo dicono dal 16/11/2026 (#348); su App Store Connect descrizione e note di revisione si aggiornano con la prossima versione inviata. Con #461 lo spazio può essere anche Dropbox: schede, note e informativa lo nominano dal 31/12/2026, e gli store vanno aggiornati con la prima versione che lo contiene.
+- **Impostazioni su Drive**: con #321 (ADR 0019) il file su Drive porta anche le credenziali degli Account, tutto cifrato con una chiave che resta sui dispositivi. Schede, note e informativa lo dicono dal 16/11/2026 (#348); su App Store Connect descrizione e note di revisione si aggiornano con la prossima versione inviata. Con #461 lo spazio può essere anche Dropbox: schede, note e informativa lo nominano dal 31/12/2026, e gli store vanno aggiornati con la prima versione che lo contiene. Lo stesso vale per il bucket S3 (#463).
 - **Fascia d'età**: calcolata da Apple al salvataggio, non prevedibile con certezza.
 - **Funzioni che non esistono e quindi non compaiono**: PGP/S-MIME, Inviti. Sono nel glossario ma non nel codice. Le **Regole** ci sono solo per Gmail (#444) e Microsoft (#445): le schede non le nominano ancora.
 - **Prezzo**: non indicato nelle schede; il titolare ha scelto gratis (16/11/2026).

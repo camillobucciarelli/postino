@@ -21,6 +21,9 @@ class const PostinoSecretField({
   /// Nome del comando che lo nasconde.
   required final String hideLabel,
 
+  /// Focus del campo, se lo guida chi lo usa.
+  final FocusNode? focusNode,
+
   /// Errore sotto il campo; annunciato dallo screen reader.
   final String? error,
 
@@ -41,6 +44,7 @@ class _PostinoSecretFieldState() extends State<PostinoSecretField> {
   Widget build(BuildContext context) => PostinoTextField(
     label: widget.label,
     controller: widget.controller,
+    focusNode: widget.focusNode,
     error: widget.error,
     obscure: !_shown,
     // Shown, it is still no text to correct or to learn.

@@ -59,14 +59,23 @@ class _BucketFormState<T extends Object>() extends State<_BucketForm<T>> {
     if (!_closed.isCompleted) _closed.complete();
   }
 
+  void _showFirstWrong() {
+    final field = mounted ? _draft.firstWrong : null;
+    field?.requestFocus();
+    // It may have the focus already, scrolled away.
+    if (field?.context case final at?) unawaited(Scrollable.ensureVisible(at, alignment: 0.3));
+  }
+
   Future<void> _connect() async {
     if (_busy) return;
     final access = _draft.validate(context.t);
     if (access == null) {
-      return setState(() {
+      setState(() {
         _error = null;
         _advanced |= _draft.regionError != null;
       });
+      // On a small screen the field may be out of sight; the region has just been built.
+      return WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstWrong());
     }
     final navigator = Navigator.of(context);
     setState(() {
@@ -109,6 +118,7 @@ class _BucketFormState<T extends Object>() extends State<_BucketForm<T>> {
             key: const ValueKey('bucket-endpoint'),
             label: t.endpoint,
             controller: _draft.endpoint,
+            focusNode: _draft.endpointFocus,
             helper: t.endpointHelper,
             error: _draft.endpointError,
             readOnly: widget.locked,
@@ -121,6 +131,7 @@ class _BucketFormState<T extends Object>() extends State<_BucketForm<T>> {
             key: const ValueKey('bucket-name'),
             label: t.name,
             controller: _draft.name,
+            focusNode: _draft.nameFocus,
             error: _draft.nameError,
             readOnly: widget.locked,
             verbatim: true,
@@ -130,6 +141,7 @@ class _BucketFormState<T extends Object>() extends State<_BucketForm<T>> {
             key: const ValueKey('bucket-id'),
             label: t.accessKeyId,
             controller: _draft.id,
+            focusNode: _draft.idFocus,
             error: _draft.idError,
             autofocus: widget.locked,
             verbatim: true,
@@ -143,6 +155,7 @@ class _BucketFormState<T extends Object>() extends State<_BucketForm<T>> {
                 key: const ValueKey('bucket-secret'),
                 label: t.secretAccessKey,
                 controller: _draft.secret,
+                focusNode: _draft.secretFocus,
                 error: _draft.secretError,
                 showLabel: t.showSecret,
                 hideLabel: t.hideSecret,
@@ -174,6 +187,7 @@ class _BucketFormState<T extends Object>() extends State<_BucketForm<T>> {
                           key: const ValueKey('bucket-region'),
                           label: t.region,
                           controller: _draft.region,
+                          focusNode: _draft.regionFocus,
                           helper: t.regionHelper,
                           error: _draft.regionError,
                           verbatim: true,

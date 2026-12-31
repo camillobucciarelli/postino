@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/design_system/design_system.dart';
 
-import '../../support/golden_grid.dart';
+import '../support/golden_grid.dart';
 
 PostinoSecretField _field([String? error]) => PostinoSecretField(
   label: 'Secret Access Key',

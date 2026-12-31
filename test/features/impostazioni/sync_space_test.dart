@@ -315,18 +315,25 @@ void main() {
       expect(find.byKey(const ValueKey('sync-drive')), findsOneWidget);
     });
 
-    testWidgets('a consent that fails says so with its name', (tester) async {
-      final h = await _start(tester);
-      h.dropbox.failure = const UnexpectedFailure('x');
-      await _choose(tester, 'sync-dropbox');
-      expect(find.text('Non è stato possibile collegare Dropbox. Riprova.'), findsOneWidget);
-    });
+    for (final (failure, message) in const [
+      (UnexpectedFailure('x'), 'Non è stato possibile collegare Dropbox. Riprova.'),
+      (RateLimitFailure(), 'Dropbox ha ricevuto troppe richieste. Riprova tra poco.'),
+      (OfflineFailure(), 'Dropbox non risponde. Controlla la rete, poi riprova.'),
+    ]) {
+      testWidgets('a consent that fails with $failure asks the user to try again', (tester) async {
+        final h = await _start(tester);
+        h.dropbox.failure = failure;
+        await _choose(tester, 'sync-dropbox');
+        expect(find.text(message), findsOneWidget);
+      });
+    }
 
     for (final (failure, message) in const [
       (SpaceFullFailure(), 'Il tuo Dropbox è pieno'),
       (RateLimitFailure(), 'Dropbox ha ricevuto troppe richieste'),
       (SettingsConflictFailure(), 'Un altro dispositivo sta salvando'),
       (OfflineFailure(stalled: true), 'Dropbox non risponde'),
+      (IntegrityFailure(), 'non è cifrato o è danneggiato'),
       (AuthFailure(), 'al suo file su Dropbox'),
     ]) {
       testWidgets('$failure has a message of its own', (tester) async {

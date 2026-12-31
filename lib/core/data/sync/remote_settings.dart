@@ -95,7 +95,7 @@ RemoteSettings _copy(String text, SyncKey? key, bool mayBePlain) => switch (open
     SettingsDocument(schemaVersion: settingsSchemaVersion, entries: const {}),
     opened: false,
   ),
-  PlainCopy() when !mayBePlain => const UnreadableRemote(UnexpectedFailure('file in clear')),
+  PlainCopy() when !mayBePlain => const UnreadableRemote(IntegrityFailure()),
   PlainCopy(:final json) => _plain(json),
   LockedCopy() => const LockedRemote(),
   UnreadableCopy(:final reason, :final newer) => UnreadableRemote(UnexpectedFailure(reason), newer: newer),

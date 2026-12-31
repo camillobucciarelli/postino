@@ -6,31 +6,20 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Google OAuth callback scheme: the reversed client ID, from --dart-define=GOOGLE_CLIENT_ID (never committed).
-val googleClientId = (project.findProperty("dart-defines") as String? ?: "")
+// The value of --dart-define=[name]; null without one.
+fun dartDefine(name: String): String? = (project.findProperty("dart-defines") as String? ?: "")
     .split(",")
     .filter { it.isNotEmpty() }
     .map { String(Base64.getDecoder().decode(it)) }
-    .firstOrNull { it.startsWith("GOOGLE_CLIENT_ID=") }
-    ?.substringAfter("=")
-    ?.removeSuffix(".apps.googleusercontent.com")
-
-// Microsoft OAuth callback scheme: msal<client ID>, from --dart-define=MICROSOFT_CLIENT_ID (never committed).
-val microsoftClientId = (project.findProperty("dart-defines") as String? ?: "")
-    .split(",")
-    .filter { it.isNotEmpty() }
-    .map { String(Base64.getDecoder().decode(it)) }
-    .firstOrNull { it.startsWith("MICROSOFT_CLIENT_ID=") }
-    ?.substringAfter("=")
-
-// Dropbox OAuth callback scheme: db-<App key>, from --dart-define=DROPBOX_APP_KEY (never committed).
-val dropboxAppKey = (project.findProperty("dart-defines") as String? ?: "")
-    .split(",")
-    .filter { it.isNotEmpty() }
-    .map { String(Base64.getDecoder().decode(it)) }
-    .firstOrNull { it.startsWith("DROPBOX_APP_KEY=") }
+    .firstOrNull { it.startsWith("$name=") }
     ?.substringAfter("=")
     ?.ifEmpty { null }
+
+// The OAuth callback schemes below come from these, never committed: the reversed client ID of Google,
+// msal<client ID> of Microsoft, db-<App key> of Dropbox.
+val googleClientId = dartDefine("GOOGLE_CLIENT_ID")?.removeSuffix(".apps.googleusercontent.com")
+val microsoftClientId = dartDefine("MICROSOFT_CLIENT_ID")
+val dropboxAppKey = dartDefine("DROPBOX_APP_KEY")
 
 android {
     namespace = "com.cbucciarelli.postino"

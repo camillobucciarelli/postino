@@ -61,7 +61,7 @@ Vale quello dell'ADR 0019, con «chi controlla Drive» che diventa «chi control
 
 - **Il file è visibile.** Sta in una cartella dell'utente, che può spostarlo o cancellarlo per errore. Un dispositivo abbinato lo ricrea con le proprie voci e la stessa chiave. Un dispositivo senza chiave che arriva per primo trova il file assente, ne genera una sua, e gli altri devono abbinarsi di nuovo.
 - **Le versioni precedenti restano.** Dropbox conserva per un periodo le versioni sostituite, cifrate con la chiave di allora. Con una chiave rubata, «Rigenera la chiave» protegge le scritture nuove ma non quelle versioni. Il rimedio è quello dell'ADR 0019: revocare le credenziali presso i Provider.
-- **Un file in chiaro si rifiuta sempre.** L'ADR 0019 lo accetta da un dispositivo senza chiave, solo per la migrazione delle versioni vecchie. Su Dropbox quelle versioni non sono mai esistite: un file in chiaro non è di Postino. Un dispositivo senza chiave si ferma con un errore e non scrive nulla; uno con la chiave lo ignora e lo sostituisce con il proprio, cifrato. Decisione del proprietario (2026-12-31).
+- **Un file in chiaro si rifiuta sempre.** L'ADR 0019 lo accetta da un dispositivo senza chiave, solo per la migrazione delle versioni vecchie. Su Dropbox quelle versioni non sono mai esistite: un file in chiaro non è di Postino. Un dispositivo senza chiave si ferma con un errore e non scrive nulla; uno con la chiave lo ignora e lo sostituisce con il proprio, cifrato. Senza chiave lo sostituisce solo l'utente, senza leggerlo, con «Rigenera la chiave» e la sua conferma: altrimenti dovrebbe cancellarlo a mano. Decisione del proprietario (2026-12-31).
 
 ## Scritture su Dropbox
 

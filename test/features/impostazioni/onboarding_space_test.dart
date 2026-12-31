@@ -220,7 +220,7 @@ void main() {
   });
 
   for (final (name, text, failure, message) in [
-    ('offline', null, const OfflineFailure(), 'Sei offline'),
+    ('offline', null, const OfflineFailure(), 'Google Drive non risponde'),
     ('in clear', '{"schemaVersion":2,"entries":{}}', null, "Aggiorna Postino sull'altro dispositivo"),
     ('from a newer Postino', '{"postinoEncrypted":99}', null, 'Aggiorna Postino su questo dispositivo'),
     ('damaged', 'x', null, 'il file è danneggiato'),
@@ -304,6 +304,25 @@ void main() {
     await _connect(tester);
     await _type(tester, testSyncKey.code);
     expect(_active, findsOneWidget);
+  });
+
+  testWidgets('«Ricollega» on Dropbox after another account lets the user pick the right one', (tester) async {
+    final h = await _start(tester);
+    const space = SyncSpace(SyncService.dropbox, 'ada@dropbox.example');
+    getIt.registerSingleton<SettingsBackend>(
+      FakeSettingsBackend()..readFailure = const AuthFailure(),
+      instanceName: space.id,
+    );
+    await getIt<SettingsRepository>().setSyncSpace(space);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Sincronizzazione: Dropbox · ada@dropbox.example'));
+    h.dropbox.address = 'eve@dropbox.example';
+    await _tap(tester, find.text('Ricollega'));
+    expect(find.textContaining('Hai scelto un altro account'), findsOneWidget);
+    h.dropbox.address = space.address;
+    await _tap(tester, find.text('Ricollega'));
+    expect(h.dropbox.runs, [false, true]);
+    expect(find.textContaining('Hai scelto un altro account'), findsNothing);
   });
 
   testWidgets('«Ricollega» with another account is refused: no file of its own, the space stays', (tester) async {

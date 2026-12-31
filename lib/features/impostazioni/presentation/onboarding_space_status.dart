@@ -30,6 +30,9 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
   var _connecting = false;
   String? _error;
 
+  /// The last consent gave another account: the next one must let the user pick, or the browser gives it again.
+  var _wrongAccount = false;
+
   @override
   void dispose() {
     _outcome.dispose();
@@ -47,11 +50,13 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
     var other = false;
     final result = await GetIt.I<SyncSpaceRepository>().connect(
       widget.space.service,
+      anotherAccount: _wrongAccount,
       confirmChange: (_, _) async {
         other = true;
         return false;
       },
     );
+    _wrongAccount = other;
     if (result is Ok) unawaited(GetIt.I<SettingsSyncControl>().syncNow());
     if (!mounted) return;
     setState(() {

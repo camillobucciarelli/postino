@@ -5,7 +5,6 @@ import '../../../core/domain/sync_space.dart';
 import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
-import 'sync_space_failure.dart';
 
 /// Asks whether this device moves from the space [from] to [to], another cloud account (ADR 0026).
 Future<bool> confirmSpaceChange(BuildContext context, SyncSpace from, SyncSpace to) {
@@ -23,9 +22,13 @@ Future<bool> confirmSpaceChange(BuildContext context, SyncSpace from, SyncSpace 
 /// What to tell the user when connecting a space on [service] fails.
 String spaceConnectError(BuildContext context, Failure failure, SyncService service) {
   final t = context.t.impostazioni;
+  final name = syncServiceName(context, service);
   return switch (failure) {
     DriveScopeFailure() => t.syncDenied,
-    OfflineFailure() => t.syncOffline,
-    _ => syncSpaceFailureText(context, failure, service) ?? t.syncFailed(service: syncServiceName(context, service)),
+    // No network, or the service is down: they look the same from here.
+    OfflineFailure() => t.syncNoAnswer(service: name),
+    // Nothing tries a consent again by itself, unlike a cycle.
+    RateLimitFailure() => t.syncBusyService(service: name),
+    _ => t.syncFailed(service: name),
   };
 }

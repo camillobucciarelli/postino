@@ -5,7 +5,7 @@ import '../../../core/domain/sync_space.dart';
 import '../../../core/presentation/sync_space_name.dart';
 import '../../../i18n/strings.g.dart';
 
-/// What [failure] of the space on [service] means for the user and what to do; null for one with no text of its own.
+/// What a [failure] of the cycle with the space on [service] means for the user and what to do; null for one with no text of its own.
 String? syncSpaceFailureText(BuildContext context, Failure failure, SyncService service) {
   final t = context.t.impostazioni;
   final name = syncServiceName(context, service);
@@ -15,6 +15,7 @@ String? syncSpaceFailureText(BuildContext context, Failure failure, SyncService 
     OfflineFailure() => t.syncUnreachable(service: name),
     RateLimitFailure() => t.syncRateLimited(service: name),
     SettingsConflictFailure() => t.syncConflict,
+    IntegrityFailure() => t.syncDamaged(service: name),
     _ => null,
   };
 }

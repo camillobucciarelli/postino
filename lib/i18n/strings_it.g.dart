@@ -972,6 +972,9 @@ class Translations$impostazioni$it {
 	/// it: 'Sei offline. Riprova quando torna la rete.'
 	String get syncOffline => 'Sei offline. Riprova quando torna la rete.';
 
+	/// it: '$service non risponde. Controlla la rete, poi riprova.'
+	String syncNoAnswer({required Object service}) => '${service} non risponde. Controlla la rete, poi riprova.';
+
 	/// it: 'Non è stato possibile collegare $service. Riprova.'
 	String syncFailed({required Object service}) => 'Non è stato possibile collegare ${service}. Riprova.';
 
@@ -986,6 +989,12 @@ class Translations$impostazioni$it {
 
 	/// it: 'Un altro dispositivo sta salvando le Impostazioni. Postino riprova da solo tra poco.'
 	String get syncConflict => 'Un altro dispositivo sta salvando le Impostazioni. Postino riprova da solo tra poco.';
+
+	/// it: '$service ha ricevuto troppe richieste. Riprova tra poco.'
+	String syncBusyService({required Object service}) => '${service} ha ricevuto troppe richieste. Riprova tra poco.';
+
+	/// it: 'Il file su $service non è cifrato o è danneggiato: Postino non lo usa. Se è rimasto lì per errore, scegli «Rigenera la chiave» per sostituirlo con le Impostazioni di questo dispositivo.'
+	String syncDamaged({required Object service}) => 'Il file su ${service} non è cifrato o è danneggiato: Postino non lo usa. Se è rimasto lì per errore, scegli «Rigenera la chiave» per sostituirlo con le Impostazioni di questo dispositivo.';
 
 	/// it: 'Non è stato possibile scollegare lo spazio. Riprova.'
 	String get syncDisconnectFailed => 'Non è stato possibile scollegare lo spazio. Riprova.';
@@ -2716,11 +2725,14 @@ extension on Translations {
 			'impostazioni.syncBusy' => ({required Object service}) => 'Accesso a ${service} in corso…',
 			'impostazioni.syncDenied' => 'Google non ha concesso l\'accesso allo spazio nascosto di Drive. La sincronizzazione resta com\'era.',
 			'impostazioni.syncOffline' => 'Sei offline. Riprova quando torna la rete.',
+			'impostazioni.syncNoAnswer' => ({required Object service}) => '${service} non risponde. Controlla la rete, poi riprova.',
 			'impostazioni.syncFailed' => ({required Object service}) => 'Non è stato possibile collegare ${service}. Riprova.',
 			'impostazioni.syncFull' => ({required Object service}) => 'Il tuo ${service} è pieno. Libera spazio, poi riprova: fino ad allora le modifiche restano qui.',
 			'impostazioni.syncUnreachable' => ({required Object service}) => '${service} non risponde. Postino riprova da solo tra poco.',
 			'impostazioni.syncRateLimited' => ({required Object service}) => '${service} ha ricevuto troppe richieste. Postino riprova da solo tra poco.',
 			'impostazioni.syncConflict' => 'Un altro dispositivo sta salvando le Impostazioni. Postino riprova da solo tra poco.',
+			'impostazioni.syncBusyService' => ({required Object service}) => '${service} ha ricevuto troppe richieste. Riprova tra poco.',
+			'impostazioni.syncDamaged' => ({required Object service}) => 'Il file su ${service} non è cifrato o è danneggiato: Postino non lo usa. Se è rimasto lì per errore, scegli «Rigenera la chiave» per sostituirlo con le Impostazioni di questo dispositivo.',
 			'impostazioni.syncDisconnectFailed' => 'Non è stato possibile scollegare lo spazio. Riprova.',
 			'impostazioni.syncReconnectTitle' => 'Spazio di sincronizzazione da ricollegare',
 			'impostazioni.syncReconnectBody' => ({required Object service}) => 'Postino non ha accesso al suo file su ${service}. Ricollega lo spazio: fino ad allora le modifiche restano qui. La tua posta continua a funzionare.',
@@ -2967,11 +2979,11 @@ extension on Translations {
 			'accounts.remove' => ({required Object address}) => 'Rimuovi l\'Account ${address}',
 			'accounts.removeTitle' => ({required Object name}) => 'Rimuovere l\'Account ${name}?',
 			'accounts.removeMessage' => 'Le email scaricate su questo dispositivo vengono eliminate; sul server restano come sono.',
+			_ => null,
+		} ?? switch (path) {
 			'accounts.removeNote' => 'Le modifiche non ancora inviate al server vanno perse.',
 			'accounts.removeGmailNote' => 'Postino resta tra le app autorizzate del tuo account Google: puoi toglierlo dalle impostazioni dell\'account Google.',
 			'accounts.removeSpaceNote' => 'La sincronizzazione resta attiva su Google Drive e conserva su questo dispositivo anche il permesso per questa posta. Per toglierlo, in «Sincronizza su…» scegli di nuovo Google Drive: Postino chiederà solo il permesso di Drive.',
-			_ => null,
-		} ?? switch (path) {
 			'accounts.removeSyncedNote' => 'L\'Account e il suo accesso vengono rimossi da tutti i dispositivi abbinati.',
 			'accounts.removeConfirm' => 'Rimuovi',
 			'accounts.removeCancel' => 'Annulla',

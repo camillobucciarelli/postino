@@ -486,11 +486,14 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String syncBusy({required Object service}) => 'Connecting to ${service}…';
 	@override String get syncDenied => 'Google did not grant access to the hidden Drive space. Syncing stays as it was.';
 	@override String get syncOffline => 'You are offline. Try again when the network is back.';
+	@override String syncNoAnswer({required Object service}) => '${service} is not answering. Check the network, then try again.';
 	@override String syncFailed({required Object service}) => 'Could not connect ${service}. Try again.';
 	@override String syncFull({required Object service}) => 'Your ${service} is full. Free some space, then try again: until then the changes stay here.';
 	@override String syncUnreachable({required Object service}) => '${service} is not answering. Postino tries again by itself shortly.';
 	@override String syncRateLimited({required Object service}) => '${service} got too many requests. Postino tries again by itself shortly.';
 	@override String get syncConflict => 'Another device is saving the settings. Postino tries again by itself shortly.';
+	@override String syncBusyService({required Object service}) => '${service} got too many requests. Try again shortly.';
+	@override String syncDamaged({required Object service}) => 'The file on ${service} is not encrypted or is damaged: Postino does not use it. If it is there by mistake, choose “Regenerate the key” to replace it with this device\'s settings.';
 	@override String get syncDisconnectFailed => 'Could not disconnect the space. Try again.';
 	@override String get syncReconnectTitle => 'Sync space to reconnect';
 	@override String syncReconnectBody({required Object service}) => 'Postino has no access to its file on ${service}. Reconnect the space: until then the changes stay here. Your mail keeps working.';
@@ -1387,11 +1390,14 @@ extension on TranslationsEn {
 			'impostazioni.syncBusy' => ({required Object service}) => 'Connecting to ${service}…',
 			'impostazioni.syncDenied' => 'Google did not grant access to the hidden Drive space. Syncing stays as it was.',
 			'impostazioni.syncOffline' => 'You are offline. Try again when the network is back.',
+			'impostazioni.syncNoAnswer' => ({required Object service}) => '${service} is not answering. Check the network, then try again.',
 			'impostazioni.syncFailed' => ({required Object service}) => 'Could not connect ${service}. Try again.',
 			'impostazioni.syncFull' => ({required Object service}) => 'Your ${service} is full. Free some space, then try again: until then the changes stay here.',
 			'impostazioni.syncUnreachable' => ({required Object service}) => '${service} is not answering. Postino tries again by itself shortly.',
 			'impostazioni.syncRateLimited' => ({required Object service}) => '${service} got too many requests. Postino tries again by itself shortly.',
 			'impostazioni.syncConflict' => 'Another device is saving the settings. Postino tries again by itself shortly.',
+			'impostazioni.syncBusyService' => ({required Object service}) => '${service} got too many requests. Try again shortly.',
+			'impostazioni.syncDamaged' => ({required Object service}) => 'The file on ${service} is not encrypted or is damaged: Postino does not use it. If it is there by mistake, choose “Regenerate the key” to replace it with this device\'s settings.',
 			'impostazioni.syncDisconnectFailed' => 'Could not disconnect the space. Try again.',
 			'impostazioni.syncReconnectTitle' => 'Sync space to reconnect',
 			'impostazioni.syncReconnectBody' => ({required Object service}) => 'Postino has no access to its file on ${service}. Reconnect the space: until then the changes stay here. Your mail keeps working.',
@@ -1638,11 +1644,11 @@ extension on TranslationsEn {
 			'accounts.remove' => ({required Object address}) => 'Remove the Account ${address}',
 			'accounts.removeTitle' => ({required Object name}) => 'Remove the Account ${name}?',
 			'accounts.removeMessage' => 'The emails downloaded on this device are deleted; on the server they stay as they are.',
+			_ => null,
+		} ?? switch (path) {
 			'accounts.removeNote' => 'Changes not yet sent to the server are lost.',
 			'accounts.removeGmailNote' => 'Postino stays among the apps authorized in your Google account: you can remove it in your Google account settings.',
 			'accounts.removeSpaceNote' => 'Syncing stays on in Google Drive and also keeps, on this device, the permission for this mail. To drop it, pick Google Drive again in “Sync to…”: Postino will ask for the Drive permission only.',
-			_ => null,
-		} ?? switch (path) {
 			'accounts.removeSyncedNote' => 'The Account and its access are removed from all paired devices.',
 			'accounts.removeConfirm' => 'Remove',
 			'accounts.removeCancel' => 'Cancel',

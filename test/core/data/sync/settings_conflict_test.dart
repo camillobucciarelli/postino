@@ -169,10 +169,18 @@ void main() {
       final a = await device();
       await a.labels.setAutomatic('a1', 'A', automatic: true);
       await a.sync.syncNow();
-      expect('${await a.outcome()}', contains('in clear'));
+      expect(await a.outcome(), isA<IntegrityFailure>());
       expect(dropbox.file, plain);
       expect(await a.sync.pairingCode(), isNull);
       expect(await a.db.postinoSettingsDao.read('auto_labels/evil'), isNull);
+    });
+
+    test('is replaced, unread, only when the user chooses «Rigenera la chiave»', () async {
+      dropbox.put(plain);
+      final a = await device();
+      await a.labels.setAutomatic('a1', 'A', automatic: true);
+      expect(await a.sync.regenerateKey(), isA<Ok<void>>());
+      expect(inFile(SyncKey.fromCode((await a.sync.pairingCode())!)), {'auto_labels/a1'});
     });
 
     test('is replaced by a device with a key, which takes nothing of it', () async {

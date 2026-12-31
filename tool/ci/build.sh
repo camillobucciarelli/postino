@@ -40,7 +40,7 @@ case "$piattaforma" in
     app=build/macos/Build/Products/Release-store/Postino.app
     "$script/store_bundle_check.sh" "$app"
     # officina checks the privacy manifests it finds; these three must be there (ADR 0021).
-    for manifest in Resources/PrivacyInfo.xcprivacy Frameworks/{sqlcipher,cnativeapi}.framework/Resources/PrivacyInfo.xcprivacy; do
+    for manifest in Resources/PrivacyInfo.xcprivacy Frameworks/{sqlcipher4,cnativeapi}.framework/Resources/PrivacyInfo.xcprivacy; do
       [ -f "$app/Contents/$manifest" ] || { echo "::error::Manca $manifest nella variante Store"; exit 1; }
     done
     ;;

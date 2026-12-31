@@ -316,7 +316,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# #323: sqlcipher.framework (a native asset of the sqlite3 package) has no privacy manifest of its own; Thin Binary copies it from here into the app and signs it.\nfw=\"$BUILT_PRODUCTS_DIR/native_assets/sqlcipher.framework\"\nif [ ! -d \"$fw\" ]; then\n  echo \"error: no $fw for its privacy manifest (ios/sqlcipher/PrivacyInfo.xcprivacy)\" >&2\n  exit 1\nfi\ncp \"$SRCROOT/sqlcipher/PrivacyInfo.xcprivacy\" \"$fw/PrivacyInfo.xcprivacy\"\n";
+			shellScript = "# #323: sqlcipher4.framework (a native asset of the sqlite3 package) has no privacy manifest of its own; Thin Binary copies it from here into the app and signs it.\nfw=\"$BUILT_PRODUCTS_DIR/native_assets/sqlcipher4.framework\"\nif [ ! -d \"$fw\" ]; then\n  echo \"error: no $fw for its privacy manifest (ios/sqlcipher/PrivacyInfo.xcprivacy)\" >&2\n  exit 1\nfi\ncp \"$SRCROOT/sqlcipher/PrivacyInfo.xcprivacy\" \"$fw/PrivacyInfo.xcprivacy\"\n";
 		};
 		9740EEB61CF901F6004384FC /* Run Script */ = {
 			isa = PBXShellScriptBuildPhase;

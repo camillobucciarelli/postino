@@ -5,7 +5,7 @@
   Required-reason APIs: none in the app's own code. Checked on the built Runner.app with `nm -u` (2026-11-15): the
   Runner executable imports only NSUserDefaults, from the plugins linked into it (workmanager_apple,
   flutter_local_notifications), whose resource bundles declare it; Flutter.framework, llama.framework and
-  LiteRtLm.framework carry their own manifests; sqlcipher.framework gets ios/sqlcipher/PrivacyInfo.xcprivacy.
+  LiteRtLm.framework carry their own manifests; sqlcipher4.framework gets ios/sqlcipher/PrivacyInfo.xcprivacy.
 -->
 <plist version="1.0">
 <dict>

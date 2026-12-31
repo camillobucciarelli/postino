@@ -1,11 +1,36 @@
-# Aggiornamenti settimanali delle action e dei pacchetti Dart; le PR passano dalla CI come le altre.
+# Aggiornamenti settimanali; le PR passano dalla CI come le altre. Le versioni minor e patch di un ecosistema arrivano in
+# una PR sola, le major una alla volta.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      actions:
+        update-types: [minor, patch]
+
   - package-ecosystem: pub
-    directory: /
+    directories:
+      - /
+      - /packages/litehtml_flutter
+      - /packages/secret_clipboard
     schedule:
       interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      dart:
+        update-types: [minor, patch]
+        # Nelle versioni 0.x una minor può rompere: questi arrivano da soli.
+        exclude-patterns: ['llamadart*', flutter_widget_from_html_core]
+
+  # Gradle, Android Gradle Plugin e Kotlin non vanno oltre i massimi di Flutter (`gradle_utils.dart` in flutter_tools).
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      android:
+        update-types: [minor, patch]

@@ -10,7 +10,7 @@ abstract interface class SpaceConsent() {
   /// The services this build can connect, in the order the user sees them.
   List<SyncService> get services;
 
-  /// The consent of [service] in the system browser; [anotherAccount] when the user wants to pick another cloud account
+  /// The consent of [service], which must have one (S3 has keys instead), in the system browser; [anotherAccount] when the user wants to pick another cloud account
   /// than the one signed in there. [CancelledFailure] when the user backs out, [DriveScopeFailure] when Google does not
   /// grant Drive.
   Future<Result<OAuthGrant>> run(SyncService service, {bool anotherAccount = false});

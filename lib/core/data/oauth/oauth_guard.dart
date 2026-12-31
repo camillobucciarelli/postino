@@ -7,7 +7,7 @@ import '../../domain/result.dart';
 import 'oauth_failed.dart';
 
 /// Adapters never throw: an [OAuthFailed] is its failure, no network (a socket or TLS error too) is [OfflineFailure], anything else
-/// [UnexpectedFailure]. Shared by the HTTP adapters (Gmail, Drive, Graph).
+/// [UnexpectedFailure]. Shared by the HTTP adapters (Gmail, Drive, Graph, Dropbox, S3).
 Future<Result<T>> oauthGuard<T>(Future<Result<T>> Function() body) async {
   try {
     return await body();

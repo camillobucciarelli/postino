@@ -20,22 +20,26 @@ PostinoServiceRow syncServiceRow(
 }) {
   final t = context.t.impostazioni;
   final name = syncServiceName(context, service);
+  final bucket = service == SyncService.s3;
   final current = active != null && active.service == service ? active : null;
   return PostinoServiceRow(
     key: ValueKey('sync-${service.name}'),
     name: name,
-    initial: name.characters.first,
+    // The service's own name is «S3»: «Object storage» says what it is.
+    initial: bucket ? 'S' : name.characters.first,
     details: switch (current) {
       _ when busy => [t.syncRowBusy],
-      final space? => [space.address, t.syncRowReconnect],
+      final space? => [space.address, bucket ? t.syncRowReconnectS3 : t.syncRowReconnect],
       null => [
         switch (service) {
           SyncService.drive => t.syncDriveWhere,
           SyncService.dropbox => t.syncDropboxWhere,
+          SyncService.s3 => t.syncS3Where,
         },
       ],
     },
-    opensHint: t.syncRowOpens,
+    opensHint: bucket ? t.syncRowOpensForm : t.syncRowOpens,
+    opensHere: bucket,
     selected: exclusive ? current != null : null,
     busy: busy,
     focusNode: focusNode,

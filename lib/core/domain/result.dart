@@ -277,3 +277,33 @@ final class const SpaceFullFailure() extends Failure {
   /// Crea il fallimento.
   this;
 }
+
+/// What keeps the bucket of an object storage from hosting the file of the Impostazioni (ADR 0026).
+enum BucketProblem() {
+  /// Non c'è un bucket con quel nome.
+  missing,
+
+  /// Le chiavi non possono leggere e scrivere nel bucket.
+  denied,
+
+  /// La regione non è quella del bucket.
+  region,
+
+  /// L'ora del dispositivo è troppo lontana da quella del servizio, che rifiuta la firma.
+  clock,
+
+  /// Il servizio ignora le scritture condizionali: due dispositivi si sovrascriverebbero.
+  unconditional,
+}
+
+/// The bucket of the Spazio di sincronizzazione cannot be used as it is: [problem] says what to put right.
+final class const BucketFailure(
+  /// Il motivo.
+  final BucketProblem problem,
+) extends Failure {
+  /// Crea il fallimento con il suo [problem].
+  this;
+
+  @override
+  String toString() => 'BucketFailure(${problem.name})';
+}

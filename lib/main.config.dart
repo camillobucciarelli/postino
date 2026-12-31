@@ -45,6 +45,7 @@ import 'package:postino/core/data/platform_services.dart' as _i524;
 import 'package:postino/core/data/postino_database.dart' as _i1028;
 import 'package:postino/core/data/report_sharer_module.dart' as _i439;
 import 'package:postino/core/data/rules/rules_service.dart' as _i508;
+import 'package:postino/core/data/s3/s3_probe.dart' as _i300;
 import 'package:postino/core/data/search_store.dart' as _i934;
 import 'package:postino/core/data/settings_sync.dart' as _i311;
 import 'package:postino/core/data/snooze_times_store.dart' as _i559;
@@ -232,6 +233,9 @@ extension GetItInjectableX on _i174.GetIt {
       ),
       registerFor: {_prod},
       preResolve: true,
+    );
+    gh.lazySingleton<_i300.S3Probe>(
+      () => _i300.S3Probe(gh<_i519.Client>(), gh<_i398.Clock>()),
     );
     await gh.singletonAsync<_i325.ReportSharer>(
       () => reportSharerModule.reportSharer(gh<_i398.FileSaver>()),
@@ -461,16 +465,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i738.SyncSpaceMigration>(),
       ),
     );
-    gh.lazySingleton<_i208.SyncResumeRepository>(
-      () => _i343.SyncResumeService(
-        gh<_i188.SpaceConsent>(),
-        gh<_i167.SyncKeyStore>(),
-        gh<_i1021.SyncSpaceActivation>(),
-        gh<_i1028.PostinoDatabase>(),
-        gh<_i519.Client>(),
-        gh<_i398.Clock>(),
-      ),
-    );
     gh.lazySingleton<_i355.SettingsSyncControl>(
       () => settingsSyncModule.settingsSyncControl(gh<_i311.SettingsSync>()),
     );
@@ -482,6 +476,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i681.AccountsLock>(),
         gh<_i738.SyncSpaceMigration>(),
         gh<_i1021.SyncSpaceActivation>(),
+        gh<_i300.S3Probe>(),
+      ),
+    );
+    gh.lazySingleton<_i208.SyncResumeRepository>(
+      () => _i343.SyncResumeService(
+        gh<_i188.SpaceConsent>(),
+        gh<_i167.SyncKeyStore>(),
+        gh<_i1021.SyncSpaceActivation>(),
+        gh<_i300.S3Probe>(),
+        gh<_i1028.PostinoDatabase>(),
+        gh<_i519.Client>(),
+        gh<_i398.Clock>(),
       ),
     );
     gh.lazySingleton<_i893.SyncEngine>(

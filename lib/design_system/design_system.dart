@@ -18,6 +18,7 @@ export 'atoms/postino_progress_bar.dart';
 export 'atoms/postino_qr_code.dart';
 export 'atoms/postino_resize_handle.dart';
 export 'atoms/postino_reveal.dart';
+export 'atoms/postino_secret_field.dart';
 export 'atoms/postino_selectable.dart';
 export 'atoms/postino_sender_picker.dart';
 export 'atoms/postino_shortcut_tooltip.dart';

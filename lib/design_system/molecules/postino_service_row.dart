@@ -9,7 +9,7 @@ import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
 /// A cloud service to pick: a neutral mark (never the service's logo or color), its [name] and [details], and at the
-/// end `external` when it opens the browser ([opensHint]), `check` when [selected], a spinner while it is [busy]. The
+/// end `external` when it opens the browser ([opensHint]), `chevron-right` when it [opensHere], `check` when [selected], a spinner while it is [busy]. The
 /// whole row is one control, one Tab stop, read in one go; without [onTap] it is off.
 class const PostinoServiceRow({
   super.key,
@@ -26,8 +26,11 @@ class const PostinoServiceRow({
   /// Chiamata al tocco; null se la riga è spenta.
   required final VoidCallback? onTap,
 
-  /// Cosa dice lo screen reader di una riga che apre il browser.
+  /// Cosa dice lo screen reader di una riga che apre il browser, o un modulo.
   final String? opensHint,
+
+  /// The row opens a form here, not the browser: `chevron-right` in place of `external`.
+  final bool opensHere = false,
 
   /// One choice out of many: whether it is the current one; null for a row that is only a button.
   final bool? selected,
@@ -89,7 +92,7 @@ class const PostinoServiceRow({
                       else if (active)
                         PostinoIcon(PostinoIcons.check, color: c.brand)
                       else if (opensHint != null)
-                        PostinoIcon(PostinoIcons.external, color: muted),
+                        PostinoIcon(opensHere ? PostinoIcons.chevronRight : PostinoIcons.external, color: muted),
                     ],
                   ),
                 ),

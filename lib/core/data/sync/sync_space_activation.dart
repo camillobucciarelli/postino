@@ -6,13 +6,14 @@ import '../../domain/result.dart';
 import '../../domain/settings_repository.dart';
 import '../../domain/sync_space.dart';
 import '../accounts_lock.dart';
-import '../oauth/oauth_tokens.dart';
 import '../postino_database.dart';
+import 'space_credentials.dart';
+import 'space_credentials_store.dart';
 import 'sync_key.dart';
 import 'sync_key_store.dart';
 import 'sync_space_migration.dart';
 
-/// Makes a Spazio di sincronizzazione the active one: its token, the key that opens its file if there is a new one,
+/// Makes a Spazio di sincronizzazione the active one: its credentials, the key that opens its file if there is a new one,
 /// and only then the reference, so the sync never starts on a space without them.
 @lazySingleton
 class SyncSpaceActivation(
@@ -23,10 +24,10 @@ class SyncSpaceActivation(
   final AccountsLock _lock,
   final SyncSpaceMigration _migration,
 ) {
-  /// [space] with [tokens]; the token of the space left is deleted. With [resume] this device takes the Accounts from
+  /// [space] with [credentials]; those of the space left are deleted. With [resume] this device takes the Accounts from
   /// the file: its removals of Accounts give way to any copy there, and the key of [resume], if there is one, takes the
   /// place of the one here. On a failure everything stays as before.
-  Future<Result<void>> activate(SyncSpace space, OAuthTokens tokens, {({SyncKey? key})? resume}) =>
+  Future<Result<void>> activate(SyncSpace space, SpaceCredentials credentials, {({SyncKey? key})? resume}) =>
       // Under the lock of the migration, so neither overwrites the token the other has just written.
       _lock.run(() async {
         final left = await _settings.syncSpace();
@@ -35,7 +36,7 @@ class SyncSpaceActivation(
         var keyTouched = false;
         try {
           if (key != null) before = await _keys.read();
-          await tokens.write(_keychain, space.id);
+          await credentials.write(_keychain, space.id);
           if (key != null) {
             keyTouched = true;
             await _keys.write(key);
@@ -45,15 +46,15 @@ class SyncSpaceActivation(
             await _settings.setSyncSpace(space);
           });
         } on Object catch (e) {
-          // The space in use keeps the token just written: it is its own, only newer.
-          if (left != space) await _quietly(() => OAuthTokens.delete(_keychain, space.id));
+          // The space in use keeps the credentials just written: they are its own, only newer.
+          if (left != space) await _quietly(() => deleteSpaceCredentials(_keychain, space));
           if (keyTouched) await _quietly(() => _keys.restore(before));
           return Err(UnexpectedFailure('space not saved: ${e.runtimeType}'));
         }
         // Nothing left to move: the sync waiting for it starts.
         _migration.retry();
         // ponytail: a keychain that refuses here keeps the old token, unused; the change stands all the same.
-        if (left != null && left != space) await _quietly(() => OAuthTokens.delete(_keychain, left.id));
+        if (left != null && left != space) await _quietly(() => deleteSpaceCredentials(_keychain, left));
         return const Ok(null);
       });
 

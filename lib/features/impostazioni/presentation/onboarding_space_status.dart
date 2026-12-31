@@ -11,6 +11,7 @@ import '../../../core/domain/sync_space_repository.dart';
 import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'bucket_form.dart';
 import 'onboarding_step.dart';
 import 'sync_space_connect.dart';
 import 'sync_space_outcome.dart';
@@ -43,6 +44,7 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
   /// Abbinamento. It takes «Scollega», then «Uso già Postino».
   Future<void> _reconnect() async {
     if (_busy) return;
+    if (widget.space.service == SyncService.s3) return _reconnectBucket();
     setState(() {
       _busy = _connecting = true;
       _error = null;
@@ -67,6 +69,22 @@ class _OnboardingSpaceStatusState() extends State<OnboardingSpaceStatus> {
         Err(:final failure) => spaceConnectError(context, failure, widget.space.service),
       };
     });
+  }
+
+  /// Other keys for the same bucket, which the form does not let change.
+  Future<void> _reconnectBucket() async {
+    final spaces = GetIt.I<SyncSpaceRepository>();
+    final bucket = await spaces.bucket();
+    if (!mounted) return;
+    final space = await showBucketForm<SyncSpace>(
+      context,
+      bucket: bucket,
+      locked: bucket != null,
+      explain: (failure) => spaceConnectError(context, failure, SyncService.s3),
+      connect: (access, cancel) =>
+          spaces.connectBucket(access, cancel: cancel, confirmChange: (_, _) => Future.value(false)),
+    );
+    if (space != null) unawaited(GetIt.I<SettingsSyncControl>().syncNow());
   }
 
   Future<void> _disconnect() async {

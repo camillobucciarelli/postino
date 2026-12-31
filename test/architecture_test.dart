@@ -117,6 +117,7 @@ List<String> violations(String file, String source) {
         !file.startsWith('core/data/gmail/') &&
         (t.endsWith('core/data/gmail/drive_settings_backend.dart') ||
             t.endsWith('core/data/dropbox/dropbox_settings_backend.dart') ||
+            t.endsWith('core/data/s3/s3_settings_backend.dart') ||
             t.endsWith('core/data/sync/file_settings_backend.dart'))) {
       bad('only the settings backend factory may import a concrete SettingsBackend');
     }
@@ -295,6 +296,12 @@ void main() {
     test('the settings sync may not import the Dropbox backend', () {
       expect(
         violations('core/data/settings_sync.dart', "import 'dropbox/dropbox_settings_backend.dart';"),
+        contains(contains('only the settings backend factory')),
+      );
+    });
+    test('the settings sync may not import the S3 backend', () {
+      expect(
+        violations('core/data/settings_sync.dart', "import 's3/s3_settings_backend.dart';"),
         contains(contains('only the settings backend factory')),
       );
     });

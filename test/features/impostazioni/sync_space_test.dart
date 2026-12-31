@@ -214,6 +214,7 @@ void main() {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
@@ -306,7 +307,7 @@ void main() {
       expect(h.keychain.values.keys, isNot(contains('oauth:${_ada.id}')));
     });
 
-    testWidgets('without an App key the chooser has only Google Drive', (tester) async {
+    testWidgets('without an App key the chooser has no Dropbox', (tester) async {
       final h = await _start(tester);
       h.dropbox.available = false;
       await tester.tap(_entry);

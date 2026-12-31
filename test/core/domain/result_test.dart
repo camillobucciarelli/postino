@@ -34,6 +34,7 @@ String describe(Result<int> r) => switch (r) {
   Err(failure: NewerSettingsFailure()) => 'newer-settings',
   Err(failure: SettingsConflictFailure()) => 'settings-conflict',
   Err(failure: SpaceFullFailure()) => 'space-full',
+  Err(failure: BucketFailure(:final problem)) => 'bucket ${problem.name}',
 };
 
 void main() {

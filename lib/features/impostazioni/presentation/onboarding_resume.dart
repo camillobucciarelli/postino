@@ -12,6 +12,7 @@ import '../../../core/domain/sync_space_repository.dart';
 import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'bucket_form.dart';
 import 'onboarding_step.dart';
 import 'pairing_entry_dialog.dart';
 import 'sync_service_row.dart';
@@ -50,6 +51,7 @@ class _OnboardingResumeState() extends State<OnboardingResume> {
 
   Future<void> _connect(SyncService service, {bool anotherAccount = false}) async {
     if (_busy != null) return;
+    if (service == SyncService.s3) return _connectBucket();
     final attempt = ++_attempt;
     setState(() {
       _busy = _Busy.consent;
@@ -71,8 +73,29 @@ class _OnboardingResumeState() extends State<OnboardingResume> {
         Err(:final failure) => _why(failure, service),
       };
     });
-    switch (result) {
-      case Ok(value: LockedSpace(:final open)):
+    if (result case Ok(:final value)) await _take(value, service);
+  }
+
+  /// The form says its own errors, those of the file too, and stays open; left, everything is as it was.
+  Future<void> _connectBucket() async {
+    setState(() {
+      _service = SyncService.s3;
+      _error = null;
+    });
+    final found = await showBucketForm<FoundSpace>(
+      context,
+      explain: (failure) => _why(failure, SyncService.s3),
+      connect: (access, cancel) => GetIt.I<SyncResumeRepository>().connectBucket(access, cancel: cancel),
+    );
+    if (found == null || !mounted) return;
+    setState(() => _empty = found is EmptySpace ? found.space : null);
+    await _take(found, SyncService.s3);
+  }
+
+  /// Opens what was [found]: with the code if it takes one, then the Accounts.
+  Future<void> _take(FoundSpace found, SyncService service) async {
+    switch (found) {
+      case LockedSpace(:final open):
         OpenSpace? opened;
         final paired = await showPairingEntry(
           context,
@@ -84,9 +107,9 @@ class _OnboardingResumeState() extends State<OnboardingResume> {
         );
         // Only once the dialog says so: a code still being checked when the user leaves it saves nothing.
         if (opened case final space? when paired && mounted) await _resume(space, service);
-      case Ok(value: final OpenSpace space):
-        await _resume(space, service);
-      case Ok(value: EmptySpace()) || Err():
+      case OpenSpace():
+        await _resume(found, service);
+      case EmptySpace():
     }
   }
 
@@ -161,9 +184,12 @@ class _OnboardingResumeState() extends State<OnboardingResume> {
   Widget _nothingIn(BuildContext context, SyncSpace empty) {
     final t = context.t.onboarding;
     final service = syncServiceName(context, empty.service);
+    final bucket = empty.service == SyncService.s3;
     return OnboardingStep(
       title: t.emptyTitle,
-      message: t.emptyBody(service: service, address: empty.address),
+      message: bucket
+          ? t.emptyBucketBody(address: empty.address)
+          : t.emptyBody(service: service, address: empty.address),
       banner: SyncSpaceProgress(
         progress: switch (_busy) {
           _Busy.consent => context.t.impostazioni.syncBusy(service: service),
@@ -174,12 +200,12 @@ class _OnboardingResumeState() extends State<OnboardingResume> {
       ),
       action: PostinoButton(
         key: const ValueKey('onboarding-another-account'),
-        label: t.emptyRetry,
+        label: bucket ? t.emptyBucketRetry : t.emptyRetry,
         size: PostinoButtonSize.lg,
         autofocus: true,
         onPressed: () => _connect(empty.service, anotherAccount: true),
       ),
-      backLabel: _services.length > 1 ? t.emptyOtherSpace : null,
+      backLabel: t.emptyOtherSpace,
       onBack: _back,
     );
   }

@@ -33,6 +33,19 @@ abstract final class PostinoIcons() {
   /// Chiave.
   static const key = PostinoIconData(['M8 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8z', 'M12 12h8.5', 'M18.5 12v3', 'M15.5 12v2.5']);
 
+  /// Occhio (mostra un testo oscurato).
+  static const eye = PostinoIconData([
+    'M3 12a10.5 10.5 0 0 1 18 0 10.5 10.5 0 0 1-18 0z',
+    'M12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 1 0 0-5.5z',
+  ]);
+
+  /// Occhio barrato (nascondi).
+  static const eyeOff = PostinoIconData([
+    'M3 12a10.5 10.5 0 0 1 18 0 10.5 10.5 0 0 1-18 0z',
+    'M12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 1 0 0-5.5z',
+    'M4.5 4.5l15 15',
+  ]);
+
   /// Nuvola barrata (offline).
   static const cloudOff = PostinoIconData([
     'M7 18h10.5a3.5 3.5 0 0 0 1-6.85',

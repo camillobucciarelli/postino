@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:postino/core/data/account_settings_json.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
+import 'package:postino/core/data/s3/s3_probe.dart';
 import 'package:postino/core/data/settings_sync.dart';
 import 'package:postino/core/data/sync/sync_key.dart';
 import 'package:postino/core/data/sync/sync_key_store.dart';
@@ -27,6 +28,7 @@ import 'package:postino/design_system/design_system.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
 
+import '../../support/fake_s3.dart';
 import '../../support/fake_settings_backend.dart';
 import '../../support/harness.dart';
 
@@ -42,6 +44,7 @@ const _bob = Account(
 final _resume = find.text('Uso già Postino');
 final _drive = find.byKey(const ValueKey('sync-drive'));
 final _dropbox = find.byKey(const ValueKey('sync-dropbox'));
+final _s3Row = find.byKey(const ValueKey('sync-s3'));
 final _another = find.byKey(const ValueKey('onboarding-another-account'));
 final _back = find.byKey(const ValueKey('onboarding-back'));
 final _entry = find.byKey(const ValueKey('pairing-entry'));
@@ -81,6 +84,7 @@ Future<Harness> _start(
       getIt<SpaceConsent>(),
       getIt<SyncKeyStore>(),
       getIt<SyncSpaceActivation>(),
+      getIt<S3Probe>(),
       getIt<PostinoDatabase>(),
       getIt<http.Client>(),
       h.clock,
@@ -434,15 +438,102 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('with one service only, no «altro spazio» to choose', (tester) async {
+  testWidgets('without a Dropbox App key there is still another space to choose', (tester) async {
     final h = await _start(tester);
     h.dropbox.available = false;
     await _connect(tester);
-    expect(find.text("Qui non c'è nulla"), findsOneWidget);
-    expect(find.text('Scegli un altro spazio'), findsNothing);
-    await _tap(tester, find.text('Indietro'));
+    await _tap(tester, find.text('Scegli un altro spazio'));
     expect(_dropbox, findsNothing);
     expect(_drive, findsOneWidget);
+    expect(_s3Row, findsOneWidget);
+  });
+
+  group('a bucket (#463)', () {
+    final connect = find.byKey(const ValueKey('bucket-connect'));
+    final space = s3Access.bucket.space;
+    Finder field(String name) =>
+        find.descendant(of: find.byKey(ValueKey('bucket-$name')), matching: find.byType(EditableText));
+
+    late FakeS3 s3;
+    Future<Harness> start(WidgetTester tester) async {
+      final h = await _start(tester, size: const Size(1200, 1400));
+      s3 = FakeS3();
+      h.answer = s3.handle;
+      return h;
+    }
+
+    Future<void> submit(WidgetTester tester, {bool address = true}) async {
+      if (address) {
+        await tester.enterText(field('endpoint'), '${s3Access.bucket.endpoint}');
+        await tester.enterText(field('name'), s3Access.bucket.name);
+      }
+      await tester.enterText(field('id'), s3Access.accessKeyId);
+      await tester.enterText(field('secret'), s3Access.secretAccessKey);
+      await _tap(tester, connect);
+    }
+
+    testWidgets('tried, paired: the Accounts arrive, and only then the keys are saved', (tester) async {
+      final h = await start(tester);
+      _file.file = _sealed();
+      getIt.registerSingleton<SettingsBackend>(_file, instanceName: space.id);
+      await _tap(tester, _resume);
+      await _tap(tester, _s3Row);
+      await submit(tester);
+      expect(_entry, findsOneWidget);
+      await _nothingSaved(h);
+      await _type(tester, testSyncKey.code);
+      expect(find.text('Posta unificata'), findsOneWidget);
+      expect(await getIt<SettingsRepository>().syncSpace(), space);
+      expect(h.keychain.values.keys, contains('bucket:${space.id}'));
+    });
+
+    testWidgets('a file that is damaged, or a bucket refused, is said in the form', (tester) async {
+      final h = await start(tester);
+      _file.file = 'x';
+      await _tap(tester, _resume);
+      await _tap(tester, _s3Row);
+      await submit(tester);
+      expect(find.textContaining('il file è danneggiato'), findsOneWidget);
+      s3.conditional = false;
+      await submit(tester);
+      expect(find.textContaining('sovrascriversi a vicenda'), findsOneWidget);
+      await _tap(tester, find.text('Annulla'));
+      expect(_s3Row, findsOneWidget);
+      await _nothingSaved(h);
+    });
+
+    testWidgets('no file there: another bucket, or another space', (tester) async {
+      final h = await start(tester);
+      await _tap(tester, _resume);
+      await _tap(tester, _s3Row);
+      await submit(tester);
+      expect(find.textContaining('In ${space.address} non ci sono Impostazioni'), findsOneWidget);
+      await _nothingSaved(h);
+      await _tap(tester, find.text('Usa un altro bucket'));
+      expect(connect, findsOneWidget);
+      await _tap(tester, find.text('Annulla'));
+      expect(find.text("Qui non c'è nulla"), findsOneWidget);
+      await _tap(tester, find.text('Scegli un altro spazio'));
+      expect(_focused(_s3Row), isTrue);
+    });
+
+    testWidgets('«Ricollega» in the welcome takes other keys for the same bucket only', (tester) async {
+      await start(tester);
+      final file = FakeSettingsBackend()..readFailure = const AuthFailure();
+      getIt.registerSingleton<SettingsBackend>(file, instanceName: space.id);
+      await getIt<SettingsRepository>().setSyncSpace(space);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.textContaining('Sincronizzazione: Object storage S3'));
+      await _tap(tester, find.text('Ricollega'));
+      for (final name in ['endpoint', 'name']) {
+        expect(tester.widget<EditableText>(field(name)).readOnly, isTrue);
+      }
+      expect(tester.widget<EditableText>(field('id')).focusNode.hasFocus, isTrue);
+      file.readFailure = null;
+      await submit(tester, address: false);
+      expect(connect, findsNothing);
+      expect(find.text('Ricollega'), findsNothing);
+    });
   });
 
   testWidgets('by keyboard alone: Tab to «Uso già Postino», Enter, Enter', (tester) async {

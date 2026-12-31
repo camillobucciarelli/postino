@@ -52,14 +52,16 @@ class const SyncSpaceOutcome({
         onAction: () => unawaited(showPairingEntry(context)),
       ),
       // Riprova would fail the same way: only a new consent gives the space a token that works (ADR 0026).
-      SyncStatus(failure: AuthFailure() || DriveScopeFailure()) => PostinoBanner(
-        key: const ValueKey('settings-sync-reconnect'),
-        tone: PostinoBannerTone.warning,
-        title: t.syncReconnectTitle,
-        message: t.syncReconnectBody(service: syncServiceName(context, space.service)),
-        actionLabel: t.syncReconnect,
-        onAction: onReconnect,
-      ),
+      // A bucket gone, or closed to these keys, asks for the same form; a wrong clock does not.
+      SyncStatus(failure: AuthFailure() || DriveScopeFailure() || BucketFailure(problem: != BucketProblem.clock)) =>
+        PostinoBanner(
+          key: const ValueKey('settings-sync-reconnect'),
+          tone: PostinoBannerTone.warning,
+          title: t.syncReconnectTitle,
+          message: t.syncReconnectBody(service: syncServiceName(context, space.service)),
+          actionLabel: t.syncReconnect,
+          onAction: onReconnect,
+        ),
       // A live region: the screen reader says it as it comes.
       SyncStatus(failure: final f?) && final s when s.failed => PostinoBanner(
         key: const ValueKey('settings-sync-error'),

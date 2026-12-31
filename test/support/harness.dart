@@ -83,9 +83,10 @@ class Harness._() {
   final discovery = FakeServerDiscovery();
   final connection = FakeConnectionTester();
 
-  /// Every HTTP request the app sends outside the Providers, each answered 200: none since #353 dropped the Google
-  /// revocation.
+  /// Every HTTP request the app sends outside the Providers, each answered 200 unless [answer] is set: none since #353
+  /// dropped the Google revocation, but those to a bucket (#463).
   final httpRequests = <http.Request>[];
+  Future<http.Response> Function(http.Request)? answer;
 
   /// The app's folders, in memory: the attachment cache and its temporary copies.
   /// [onFileOp] sees (and may fail, by throwing) every operation on them.
@@ -132,7 +133,7 @@ class Harness._() {
       ..registerSingleton<http.Client>(
         MockClient((r) async {
           h.httpRequests.add(r);
-          return http.Response('', 200);
+          return await h.answer?.call(r) ?? http.Response('', 200);
         }),
       )
       // An IMAP Account without a fake Provider gets the real adapter, offline: never a real server.

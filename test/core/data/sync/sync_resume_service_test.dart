@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:postino/core/data/account_settings_json.dart';
 import 'package:postino/core/data/oauth/oauth_tokens.dart';
 import 'package:postino/core/data/postino_database.dart';
+import 'package:postino/core/data/s3/s3_probe.dart';
 import 'package:postino/core/data/sync/sync_key.dart';
 import 'package:postino/core/data/sync/sync_key_store.dart';
 import 'package:postino/core/data/sync/sync_resume_service.dart';
@@ -17,6 +18,7 @@ import 'package:postino/core/domain/space_consent.dart';
 import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/main.dart';
 
+import '../../../support/fake_s3.dart';
 import '../../../support/fake_settings_backend.dart';
 import '../../../support/harness.dart';
 
@@ -37,6 +39,7 @@ void main() {
       getIt<SpaceConsent>(),
       getIt<SyncKeyStore>(),
       getIt<SyncSpaceActivation>(),
+      getIt<S3Probe>(),
       getIt<PostinoDatabase>(),
       getIt<http.Client>(),
       h.clock,
@@ -179,5 +182,33 @@ void main() {
     expect(await service.hasSyncedAccounts(), isTrue);
     await voci.write(accountSettingsKey(ada.id), null, at: h.clock.now().add(const Duration(seconds: 1)));
     expect(await service.hasSyncedAccounts(), isFalse);
+  });
+
+  group('from a bucket', () {
+    late FakeS3 s3;
+    setUp(() {
+      space = s3Access.bucket.space;
+      s3 = FakeS3();
+      h.answer = s3.handle;
+    });
+
+    test('opened with the key here: its keys are saved only by the resume', () async {
+      file.file = sealedWith({'schemaVersion': 3, 'entries': <String, Object?>{}});
+      final found = (await service.connectBucket(s3Access) as Ok<FoundSpace>).value as LockedSpace;
+      await nothingSaved();
+      final open = (await found.open(testSyncKey.code) as Ok<OpenSpace>).value;
+      await nothingSaved();
+      expect(await open.resume(), isA<Ok<void>>());
+      expect(await getIt<SettingsRepository>().syncSpace(), space);
+      expect(h.keychain.values.keys, ['bucket:${space.id}']);
+    });
+
+    test('without the file, one that fails, or the form closed meanwhile: nothing saved', () async {
+      expect((await service.connectBucket(s3Access) as Ok<FoundSpace>).value, isA<EmptySpace>());
+      expect((await service.connectBucket(s3Access, cancel: Future.value()) as Err).failure, isA<CancelledFailure>());
+      s3.conditional = false;
+      expect((await service.connectBucket(s3Access) as Err).failure, isA<BucketFailure>());
+      await nothingSaved();
+    });
   });
 }

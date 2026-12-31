@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../domain/oauth_grant.dart';
 import '../../domain/platform_services.dart';
+import '../sync/space_credentials.dart';
 
 /// OAuth tokens of an Account (Gmail, Microsoft), under the same key for every Provider: they live only in the keychain, never in the database.
 class const OAuthTokens({
@@ -14,7 +15,7 @@ class const OAuthTokens({
 
   /// [refresh] came from the synced file, not from a consent here (ADR 0019): said in the log if refused (#353).
   final bool synced = false,
-}) {
+}) implements SpaceCredentials {
   OAuthTokens.of(OAuthGrant g)
     : this(access: g.accessToken, refresh: g.refreshToken, expiresAt: g.expiresAt, scopes: g.scopes);
 
@@ -37,6 +38,7 @@ class const OAuthTokens({
   /// Forgets the tokens of [ownerId]: the Account was removed, or the space disconnected.
   static Future<void> delete(SecureStore keychain, String ownerId) => keychain.delete(keychainKey(ownerId));
 
+  @override
   Future<void> write(SecureStore keychain, String ownerId) => keychain.write(
     keychainKey(ownerId),
     jsonEncode({

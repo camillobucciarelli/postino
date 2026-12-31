@@ -24,6 +24,14 @@ PostinoSyncSpacePicker _connect() => PostinoSyncSpacePicker(
   services: [
     _row('Google Drive', 'In una cartella nascosta'),
     _row('Dropbox', 'In una cartella visibile, solo di Postino'),
+    const PostinoServiceRow(
+      name: 'Object storage S3',
+      initial: 'S',
+      details: ['Per esperti: un tuo bucket, per esempio su Cloudflare R2'],
+      opensHint: 'Apre un modulo',
+      opensHere: true,
+      onTap: _noop,
+    ),
   ],
 );
 

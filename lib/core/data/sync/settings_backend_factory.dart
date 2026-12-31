@@ -8,6 +8,9 @@ import '../dropbox/dropbox_http.dart';
 import '../dropbox/dropbox_settings_backend.dart';
 import '../gmail/drive_http.dart';
 import '../gmail/drive_settings_backend.dart';
+import '../s3/s3_credentials.dart';
+import '../s3/s3_http.dart';
+import '../s3/s3_settings_backend.dart';
 import 'file_settings_backend.dart';
 
 /// Where [space] keeps the Impostazioni di Postino, created on first use; tests register fakes by [SyncSpace.id]
@@ -20,12 +23,16 @@ SettingsBackend settingsBackendFor(SyncSpace space) {
   return g<SettingsBackend>(instanceName: space.id);
 }
 
-/// A backend of [space] with its token in [tokens], registered nowhere: for a space not saved yet it goes with the
+/// A backend of [space] with its token, or its keys, in [tokens], registered nowhere: for a space not saved yet it goes with the
 /// attempt.
 SettingsBackend newSettingsBackend(SyncSpace space, SecureStore tokens, http.Client client, Clock clock) =>
     switch (space.service) {
       SyncService.drive => DriveSettingsBackend(DriveHttp(space.id, tokens, client, clock)),
       SyncService.dropbox => DropboxSettingsBackend(DropboxHttp(space.id, tokens, client, clock)),
+      // Read at each call: connecting the space again changes its keys.
+      SyncService.s3 => S3SettingsBackend(
+        S3Http(() async => (await S3Credentials.read(tokens, space.id))?.access, client, clock),
+      ),
     };
 
 /// The file the user exports to and imports from (#143): in no space, asked for at each use.

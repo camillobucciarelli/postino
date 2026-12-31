@@ -12,6 +12,7 @@ import '../../../core/domain/sync_status.dart';
 import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'bucket_failure_text.dart';
 import 'pairing_entry_dialog.dart';
 import 'sync_space_failure.dart';
 
@@ -38,6 +39,12 @@ class const SyncSpaceOutcome({
         : t.syncDoneOn(date: DateFormat.MMMd(locale).format(d));
   }
 
+  /// Of a bucket the reason is known, and says what to put right in the form.
+  String? _refusal(BuildContext context) => switch (status?.failure) {
+    final f? when space.service == SyncService.s3 => bucketFailureText(context, f),
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final t = context.t.impostazioni;
@@ -52,14 +59,16 @@ class const SyncSpaceOutcome({
         onAction: () => unawaited(showPairingEntry(context)),
       ),
       // Riprova would fail the same way: only a new consent gives the space a token that works (ADR 0026).
-      SyncStatus(failure: AuthFailure() || DriveScopeFailure()) => PostinoBanner(
-        key: const ValueKey('settings-sync-reconnect'),
-        tone: PostinoBannerTone.warning,
-        title: t.syncReconnectTitle,
-        message: t.syncReconnectBody(service: syncServiceName(context, space.service)),
-        actionLabel: t.syncReconnect,
-        onAction: onReconnect,
-      ),
+      // A bucket gone, or closed to these keys, asks for the same form; a wrong clock does not.
+      SyncStatus(failure: AuthFailure() || DriveScopeFailure() || BucketFailure(problem: != BucketProblem.clock)) =>
+        PostinoBanner(
+          key: const ValueKey('settings-sync-reconnect'),
+          tone: PostinoBannerTone.warning,
+          title: t.syncReconnectTitle,
+          message: _refusal(context) ?? t.syncReconnectBody(service: syncServiceName(context, space.service)),
+          actionLabel: t.syncReconnect,
+          onAction: onReconnect,
+        ),
       // A live region: the screen reader says it as it comes.
       SyncStatus(failure: final f?) && final s when s.failed => PostinoBanner(
         key: const ValueKey('settings-sync-error'),

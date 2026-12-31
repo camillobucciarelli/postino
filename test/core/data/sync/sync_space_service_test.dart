@@ -3,17 +3,22 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/accounts_lock.dart';
 import 'package:postino/core/data/device_settings_store.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
+import 'package:postino/core/data/s3/s3_credentials.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/accounts_repository.dart';
 import 'package:postino/core/domain/result.dart';
+import 'package:postino/core/domain/s3_access.dart';
+import 'package:postino/core/domain/s3_bucket.dart';
 import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/core/domain/sync_space.dart';
 import 'package:postino/core/domain/sync_space_repository.dart';
 import 'package:postino/main.dart';
 
+import '../../../support/fake_s3.dart';
 import '../../../support/harness.dart';
 
 const _ada = SyncSpace(SyncService.drive, 'ada@gmail.com');
@@ -106,9 +111,122 @@ void main() {
     expect(await settings.syncSpace(), const SyncSpace(SyncService.dropbox, 'ada@gmail.com'));
   });
 
-  test('without a Dropbox App key only Google Drive is offered', () {
+  test('without a Dropbox App key Dropbox is not offered', () {
     h.dropbox.available = false;
-    expect(spaces.services, [SyncService.drive]);
+    expect(spaces.services, [SyncService.drive, SyncService.s3]);
+  });
+
+  group('a bucket', () {
+    final space = s3Access.bucket.space;
+    late FakeS3 s3;
+    setUp(() {
+      s3 = FakeS3();
+      h.answer = s3.handle;
+    });
+
+    Future<Result<SyncSpace>> connectBucket({S3Access? access, Future<void>? cancel}) => spaces.connectBucket(
+      access ?? s3Access,
+      cancel: cancel,
+      confirmChange: (from, to) async {
+        asked.add((from, to));
+        return answer;
+      },
+    );
+
+    test('its keys go to the keychain only once it was tried, in place of the token of the space left', () async {
+      await connect();
+      expect(await connectBucket(), isA<Ok<SyncSpace>>().having((r) => r.value, 'space', space));
+      expect(asked, [(_ada, space)]);
+      expect(await settings.syncSpace(), space);
+      expect(h.keychain.values.keys, ['bucket:${space.id}']);
+
+      await connect();
+      expect(h.keychain.values.keys, ['oauth:${_ada.id}'], reason: 'and the other way round');
+    });
+
+    test('a bucket that fails, or a change refused, saves nothing', () async {
+      await connect();
+      final before = Map.of(h.keychain.values);
+      s3.conditional = false;
+      expect((await connectBucket() as Err).failure, isA<BucketFailure>());
+      s3.conditional = true;
+      answer = false;
+      expect((await connectBucket() as Err).failure, isA<CancelledFailure>());
+      expect(h.keychain.values, before);
+      expect(await settings.syncSpace(), _ada);
+    });
+
+    test('the form closed while the bucket is tried saves nothing', () async {
+      final gate = Completer<void>();
+      final closed = Completer<void>();
+      s3.gate = gate.future;
+      final connecting = connectBucket(cancel: closed.future);
+      closed.complete();
+      gate.complete();
+      expect((await connecting as Err).failure, isA<CancelledFailure>());
+      expect(h.keychain.values, isEmpty);
+    });
+
+    test('the form closed during the question saves nothing, whatever the answer', () async {
+      await connect();
+      final before = Map.of(h.keychain.values);
+      final closed = Completer<void>();
+      final result = await spaces.connectBucket(
+        s3Access,
+        cancel: closed.future,
+        confirmChange: (_, _) async {
+          closed.complete();
+          return true;
+        },
+      );
+      expect((result as Err).failure, isA<CancelledFailure>());
+      expect(h.keychain.values, before);
+      expect(await settings.syncSpace(), _ada);
+    });
+
+    test('the form closed while another operation holds the lock saves nothing', () async {
+      await connect();
+      final before = Map.of(h.keychain.values);
+      final lock = Completer<void>();
+      final closed = Completer<void>();
+      final held = getIt<AccountsLock>().run(() => lock.future);
+      final connecting = connectBucket(cancel: closed.future);
+      while (asked.isEmpty) {
+        await pumpEventQueue();
+      }
+      await pumpEventQueue();
+      closed.complete();
+      await pumpEventQueue();
+      lock.complete();
+      await held;
+      expect((await connecting as Err).failure, isA<CancelledFailure>());
+      expect(h.keychain.values, before);
+      expect(await settings.syncSpace(), _ada);
+    });
+
+    test('other keys connect it again without asking; disconnected, they are deleted', () async {
+      await connectBucket();
+      await connectBucket();
+      expect(asked, isEmpty);
+      expect(await spaces.disconnect(), isA<Ok<void>>());
+      expect(h.keychain.values, isEmpty);
+      expect(await settings.syncSpace(), isNull);
+    });
+
+    test('is known without its keys, and by its address alone when the keychain is locked', () async {
+      expect(await spaces.bucket(), isNull);
+      await connect();
+      expect(await spaces.bucket(), isNull);
+      final far = S3Bucket(endpoint: s3Access.bucket.endpoint, name: 'postino', region: 'eu-west-1');
+      h.answer = null;
+      await connectBucket();
+      await S3Credentials(S3Access(bucket: far, accessKeyId: 'a', secretAccessKey: 'b'))
+          .write(h.keychain, far.space.id);
+      await settings.setSyncSpace(far.space);
+      expect(await spaces.bucket(), far);
+      h.keychain.failure = Exception('locked');
+      expect(await spaces.bucket(), s3Access.bucket);
+    });
   });
 
   test('the change stands even if the keychain keeps the token of the space left', () async {

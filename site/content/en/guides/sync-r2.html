@@ -1,0 +1,20 @@
+<p class="lead">If you know Cloudflare R2, Postino can keep its settings in a bucket of yours instead of Google Drive or Dropbox. The file is encrypted: Cloudflare cannot read it.</p>
+<dl class="facts">
+<div><dt>What you need</dt><dd>A Cloudflare account with R2 turned on</dd></div>
+<div><dt>What Postino saves</dt><dd>One file, <code>postino-settings.json</code></dd></div>
+</dl>
+<h2>In Cloudflare</h2>
+<ol class="steps">
+<li><p>Create a private bucket</p><p>Use it only for Postino. Do not turn on public access.</p></li>
+<li><p>Create a token</p><p>On the R2 page open “Manage API Tokens” and create a token with the “Object Read &amp; Write” permission. Choose “Apply to specific buckets only” and select your bucket: the keys then do not open the others.</p></li>
+<li><p>Copy the keys</p><p>You need the Access Key ID, the Secret Access Key and the S3 endpoint, for example <code>https://&lt;account&gt;.r2.cloudflarestorage.com</code>. Cloudflare shows the Secret Access Key only once: keep it, you need it on every device.</p></li>
+</ol>
+<h2>In Postino</h2>
+<ol class="steps">
+<li><p>Open the form</p><p>In @ui:impostazioni.title choose @ui:impostazioni.syncTitle, then @ui:impostazioni.syncS3.</p></li>
+<li><p>Enter the bucket</p><p>Paste the endpoint, the bucket name and the two keys. The region is already right for R2.</p></li>
+<li><p>Choose @ui:bucket.connect</p><p>Postino tries to read and write in the bucket, then deletes the test object. If something is wrong, the form says what to correct.</p></li>
+<li><p>Pair the other devices</p><p>On each device enter the same details, then enter the code. The steps are in <a href="@guide:sync-devices">Use Postino on more than one device</a>.</p></li>
+</ol>
+<div class="callout"><p><strong>Other S3-compatible services</strong></p><p>We prepared Postino for Cloudflare R2. Another service can work if it passes the test, but we cannot guarantee it.</p></div>
+<div class="callout callout-warn"><p><strong>If you lose a device</strong></p><p>Revoke the token in Cloudflare and create a new one. Then choose @ui:impostazioni.syncRegenerate and change the passwords of your accounts.</p></div>

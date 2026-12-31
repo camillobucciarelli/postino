@@ -80,6 +80,33 @@ Terza fase, dopo Dropbox, per decisione del proprietario (#463): un bucket di ob
 - **Contro.** L'utente crea bucket e chiavi a mano e le inserisce su ogni dispositivo. Le chiavi non scadono da sole e, se create male, aprono tutti i bucket: la guida deve chiedere un token «Object Read & Write» limitato a un solo bucket.
 - **Vincoli.** Solo HTTPS. Una prova di lettura e scrittura prima di salvare. Le chiavi seguono le regole del token dello spazio: solo nel Portachiavi, mai nel file. Se il servizio non supporta le scritture condizionali, il collegamento si rifiuta.
 
+Decisioni del proprietario (2026-12-31):
+
+- **Solo R2 è dichiarato compatibile** nei testi. Un altro servizio si collega se supera la prova, senza promesse.
+- **Le chiavi si scrivono a mano su ogni dispositivo.** Il QR dell'Abbinamento non le contiene.
+- **Un file in chiaro si rifiuta sempre**, come su Dropbox.
+
+**La prova.** Il modulo prova il bucket prima di salvare qualsiasi cosa. Usa un oggetto con un nome a caso e non tocca mai `postino-settings.json`.
+
+```
+oggetto postino-prova-<caso>
+GET                          ──► deve mancare (404)
+PUT  If-None-Match: *        ──► deve riuscire
+PUT  If-None-Match: *        ──► deve fallire (412): l'oggetto ora c'è
+PUT  If-Match: "<sbagliato>" ──► deve fallire (412)
+GET                          ──► deve dare il primo testo e il suo ETag
+PUT  If-Match: "<letto>"     ──► deve riuscire
+DELETE                       ──► se fallisce, il collegamento vale lo stesso
+```
+
+- R2 accetta una scrittura al secondo sullo stesso oggetto e rifiuta le altre con 429. Ogni scrittura, anche quella dei cicli, aspetta e riprova poche volte: solo così due dispositivi che creano il file insieme ricevono il 412 e chiedono l'Abbinamento.
+- Un servizio che ignora le condizioni si rifiuta: perderebbe le voci di un dispositivo senza dirlo.
+- Chiudere il modulo durante la prova non salva nulla.
+
+**Le richieste.** Firma AWS Signature V4, scritta nel progetto con `crypto` e controllata con gli esempi ufficiali di AWS: nessuna dipendenza nuova. Il bucket sta nel percorso, non nel nome dell'host. Un redirect non si segue, perché porterebbe la firma a un altro host. Una firma vale solo se l'ora del dispositivo è giusta entro 15 minuti: quando il rifiuto dipende dall'ora, Postino lo dice invece di accusare le chiavi.
+
+**Lo spazio e le chiavi.** Lo spazio si identifica con host e bucket, senza la regione. Nel database sta solo quel nome; regione e chiavi stanno nel Portachiavi. Chiavi rifiutate, bucket mancante e permesso negato chiedono di ricollegare lo spazio.
+
 ## Alternative considerate
 
 - **Inviarsi un'email con il file allegato.** Funziona con ogni Provider, ma passa da SMTP e antispam, genera notifiche e copie in Inviati, e nella posta in arrivo chiunque può far arrivare un file falso. Scartata.
@@ -109,6 +136,7 @@ Prima dell'implementazione, sulla documentazione ufficiale e con una prova reale
    - la pagina di consenso accetta `db-<app key>://2/token` e `http://localhost:53682`, e rifiuta `127.0.0.1`.
 
    Resta da provare con un account vero, su ogni piattaforma: l'accesso, il rinnovo dopo quattro ore, due dispositivi che scrivono insieme. Non è verificata la durata delle versioni precedenti.
+3. **Object storage S3 (#463).** Verificato il 2026-12-31 sulla documentazione di Cloudflare: scritture condizionali, codici d'errore, limite di una scrittura al secondo per oggetto, lettura coerente dopo la scrittura. Resta da provare con un bucket R2 vero, prima della release: il collegamento, due dispositivi che scrivono insieme, un token di sola lettura.
 
 ## Fonti
 
@@ -124,3 +152,5 @@ Consultate il 2026-12-25, tramite ricerca web: estratti delle pagine, non le pag
 - Cloudflare R2, operazioni condizionali: https://developers.cloudflare.com/r2/api/s3/conditional-operations/
 - Cloudflare R2, token e permessi: https://developers.cloudflare.com/r2/api/tokens/
 - Cloudflare R2, prezzi e soglie gratuite: https://developers.cloudflare.com/r2/pricing/
+- Cloudflare R2, codici d'errore, coerenza e giurisdizioni, consultati il 2026-12-31 tramite Context7: https://developers.cloudflare.com/r2/api/error-codes/, https://developers.cloudflare.com/r2/reference/consistency/, https://developers.cloudflare.com/r2/reference/data-location/
+- AWS, firma Signature V4 ed esempi: https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html

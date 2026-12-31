@@ -38,7 +38,7 @@ L'app va registrata su Microsoft Entra ID come «Accounts in any organizational 
 
 ## App Dropbox
 
-Serve solo per lo Spazio di sincronizzazione su Dropbox (ADR 0026). L'App key non sta nel repository; senza, Postino propone solo Google Drive:
+Serve solo per lo Spazio di sincronizzazione su Dropbox (ADR 0026). L'App key non sta nel repository; senza, Postino non propone Dropbox:
 
 ```sh
 flutter run --dart-define=DROPBOX_APP_KEY=<app key>

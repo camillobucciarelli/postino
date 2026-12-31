@@ -12,6 +12,7 @@ import '../../../core/domain/sync_space_repository.dart';
 import '../../../core/presentation/sync_space_name.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'bucket_form.dart';
 import 'pairing_code_view.dart';
 import 'sync_space_chooser.dart';
 import 'sync_space_connect.dart';
@@ -36,6 +37,9 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
   /// The service being connected: the browser is open on its page.
   SyncService? _busy;
 
+  /// The form of a bucket is open, or about to be: the keychain may take its time.
+  var _form = false;
+
   /// Why connecting the space failed, or disconnecting it.
   String? _error;
 
@@ -47,7 +51,7 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
   }
 
   Future<void> _open() async {
-    if (_busy != null) return;
+    if (_busy != null || _form) return;
     final active = _current.value.value;
     final choice = await showSyncSpaceChooser(
       context,
@@ -64,6 +68,7 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
 
   Future<void> _connect(SyncService service, {bool anotherAccount = false}) async {
     if (_busy != null) return;
+    if (service == SyncService.s3) return _connectBucket();
     setState(() {
       _busy = service;
       _error = null;
@@ -84,6 +89,29 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
     });
     // Connecting the same space again changes no setting, so no cycle would start.
     if (result is Ok) unawaited(GetIt.I<SettingsSyncControl>().syncNow());
+  }
+
+  /// The form does it all, its errors too: here only what comes after.
+  Future<void> _connectBucket() async {
+    if (_form) return;
+    _form = true;
+    final spaces = GetIt.I<SyncSpaceRepository>();
+    final bucket = await spaces.bucket();
+    if (!mounted) return;
+    final space = await showBucketForm<SyncSpace>(
+      context,
+      bucket: bucket,
+      explain: (failure) => spaceConnectError(context, failure, SyncService.s3),
+      connect: (access, cancel) => spaces.connectBucket(
+        access,
+        cancel: cancel,
+        confirmChange: (from, to) async => mounted && await confirmSpaceChange(context, from, to),
+      ),
+    );
+    _form = false;
+    if (space == null) return;
+    if (mounted) setState(() => _error = null);
+    unawaited(GetIt.I<SettingsSyncControl>().syncNow());
   }
 
   Future<void> _disconnect() async {
@@ -127,6 +155,7 @@ class _SyncSpaceSectionState() extends State<SyncSpaceSection> {
       switch (service) {
         SyncService.drive => t.syncDriveAbout,
         SyncService.dropbox => t.syncDropboxAbout,
+        SyncService.s3 => t.syncS3About,
         null => t.syncNoneAbout,
       },
     ].join(' ');

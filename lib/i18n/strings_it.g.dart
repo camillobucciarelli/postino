@@ -83,6 +83,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$bozze$it bozze = Translations$bozze$it.internal(_root);
 	late final Translations$inviati$it inviati = Translations$inviati$it.internal(_root);
 	late final Translations$impostazioni$it impostazioni = Translations$impostazioni$it.internal(_root);
+	late final Translations$bucket$it bucket = Translations$bucket$it.internal(_root);
 	late final Translations$segnalazione$it segnalazione = Translations$segnalazione$it.internal(_root);
 	late final Translations$tray$it tray = Translations$tray$it.internal(_root);
 	late final Translations$selettoreEtichette$it selettoreEtichette = Translations$selettoreEtichette$it.internal(_root);
@@ -183,8 +184,14 @@ class Translations$onboarding$it {
 	/// it: 'Su $service, con l'account $address, non ci sono Impostazioni di Postino. Forse sull'altro dispositivo usi un altro account, o un altro spazio.'
 	String emptyBody({required Object service, required Object address}) => 'Su ${service}, con l\'account ${address}, non ci sono Impostazioni di Postino.\n\nForse sull\'altro dispositivo usi un altro account, o un altro spazio.';
 
+	/// it: 'In $address non ci sono Impostazioni di Postino. Forse sull'altro dispositivo usi un altro bucket, o un altro spazio.'
+	String emptyBucketBody({required Object address}) => 'In ${address} non ci sono Impostazioni di Postino.\n\nForse sull\'altro dispositivo usi un altro bucket, o un altro spazio.';
+
 	/// it: 'Usa un altro account'
 	String get emptyRetry => 'Usa un altro account';
+
+	/// it: 'Usa un altro bucket'
+	String get emptyBucketRetry => 'Usa un altro bucket';
 
 	/// it: 'Scegli un altro spazio'
 	String get emptyOtherSpace => 'Scegli un altro spazio';
@@ -927,11 +934,17 @@ class Translations$impostazioni$it {
 	/// it: 'Dropbox'
 	String get syncDropbox => 'Dropbox';
 
+	/// it: 'Object storage S3'
+	String get syncS3 => 'Object storage S3';
+
 	/// it: 'In una cartella nascosta'
 	String get syncDriveWhere => 'In una cartella nascosta';
 
 	/// it: 'In una cartella visibile, solo di Postino'
 	String get syncDropboxWhere => 'In una cartella visibile, solo di Postino';
+
+	/// it: 'Per esperti: un tuo bucket, per esempio su Cloudflare R2'
+	String get syncS3Where => 'Per esperti: un tuo bucket, per esempio su Cloudflare R2';
 
 	/// it: 'Le Impostazioni restano su questo dispositivo'
 	String get syncNoneWhere => 'Le Impostazioni restano su questo dispositivo';
@@ -939,11 +952,17 @@ class Translations$impostazioni$it {
 	/// it: 'Ricollega o cambia account'
 	String get syncRowReconnect => 'Ricollega o cambia account';
 
+	/// it: 'Ricollega o cambia bucket'
+	String get syncRowReconnectS3 => 'Ricollega o cambia bucket';
+
 	/// it: 'Continua nel browser…'
 	String get syncRowBusy => 'Continua nel browser…';
 
 	/// it: 'Si apre nel browser'
 	String get syncRowOpens => 'Si apre nel browser';
+
+	/// it: 'Apre un modulo'
+	String get syncRowOpensForm => 'Apre un modulo';
 
 	/// it: 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nello spazio cloud che scegli. La chiave resta sui tuoi dispositivi.'
 	String get syncBody => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nello spazio cloud che scegli. La chiave resta sui tuoi dispositivi.';
@@ -956,6 +975,9 @@ class Translations$impostazioni$it {
 
 	/// it: 'Il file postino-settings.json sta nella cartella di Postino nel tuo Dropbox: non spostarlo e non cancellarlo. Postino può aprire solo quella cartella, non gli altri tuoi file.'
 	String get syncDropboxAbout => 'Il file postino-settings.json sta nella cartella di Postino nel tuo Dropbox: non spostarlo e non cancellarlo. Postino può aprire solo quella cartella, non gli altri tuoi file.';
+
+	/// it: 'Il file postino-settings.json sta nel tuo bucket: non cancellarlo. Le chiavi del bucket restano nel portachiavi di questo dispositivo: su ogni altro dispositivo vanno inserite di nuovo.'
+	String get syncS3About => 'Il file postino-settings.json sta nel tuo bucket: non cancellarlo. Le chiavi del bucket restano nel portachiavi di questo dispositivo: su ogni altro dispositivo vanno inserite di nuovo.';
 
 	/// it: 'Sincronizza su'
 	String get syncChooserTitle => 'Sincronizza su';
@@ -1191,6 +1213,102 @@ class Translations$impostazioni$it {
 
 	/// it: 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.'
 	String get deletesCopiedCodeBody => 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.';
+}
+
+// Path: bucket
+class Translations$bucket$it {
+	Translations$bucket$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Object storage S3'
+	String get title => 'Object storage S3';
+
+	/// it: 'Serve un bucket privato, con chiavi che aprono solo quello. Con Cloudflare R2 crea un token «Object Read & Write» limitato al bucket.'
+	String get body => 'Serve un bucket privato, con chiavi che aprono solo quello. Con Cloudflare R2 crea un token «Object Read & Write» limitato al bucket.';
+
+	/// it: 'Endpoint'
+	String get endpoint => 'Endpoint';
+
+	/// it: 'Per esempio https://<account>.r2.cloudflarestorage.com'
+	String get endpointHelper => 'Per esempio https://<account>.r2.cloudflarestorage.com';
+
+	/// it: 'Bucket'
+	String get name => 'Bucket';
+
+	/// it: 'Access Key ID'
+	String get accessKeyId => 'Access Key ID';
+
+	/// it: 'Secret Access Key'
+	String get secretAccessKey => 'Secret Access Key';
+
+	/// it: 'Mostra la chiave'
+	String get showSecret => 'Mostra la chiave';
+
+	/// it: 'Nascondi la chiave'
+	String get hideSecret => 'Nascondi la chiave';
+
+	/// it: 'Avanzate'
+	String get advanced => 'Avanzate';
+
+	/// it: 'Regione'
+	String get region => 'Regione';
+
+	/// it: 'Con Cloudflare R2 lascia auto.'
+	String get regionHelper => 'Con Cloudflare R2 lascia auto.';
+
+	/// it: 'Prova e collega'
+	String get connect => 'Prova e collega';
+
+	/// it: 'Prova del bucket in corso…'
+	String get connecting => 'Prova del bucket in corso…';
+
+	/// it: 'Annulla'
+	String get cancel => 'Annulla';
+
+	/// it: 'Scrivi l'indirizzo del servizio, senza altro dopo il nome del bucket.'
+	String get invalidEndpoint => 'Scrivi l\'indirizzo del servizio, senza altro dopo il nome del bucket.';
+
+	/// it: 'Serve un indirizzo https://: Postino non usa connessioni in chiaro.'
+	String get insecureEndpoint => 'Serve un indirizzo https://: Postino non usa connessioni in chiaro.';
+
+	/// it: 'L'indirizzo finisce con un bucket diverso da quello scritto sotto.'
+	String get otherBucket => 'L\'indirizzo finisce con un bucket diverso da quello scritto sotto.';
+
+	/// it: 'Scrivi il nome del bucket: da 3 a 63 lettere, cifre, punti e trattini.'
+	String get invalidName => 'Scrivi il nome del bucket: da 3 a 63 lettere, cifre, punti e trattini.';
+
+	/// it: 'Scrivi la regione, per esempio auto o eu-west-1.'
+	String get invalidRegion => 'Scrivi la regione, per esempio auto o eu-west-1.';
+
+	/// it: 'Incolla la chiave per intero, senza spazi.'
+	String get invalidKey => 'Incolla la chiave per intero, senza spazi.';
+
+	/// it: 'Il servizio non accetta queste chiavi. Controlla Access Key ID e Secret Access Key.'
+	String get wrongKeys => 'Il servizio non accetta queste chiavi. Controlla Access Key ID e Secret Access Key.';
+
+	/// it: 'Questo bucket non esiste. Controlla il nome e l'endpoint.'
+	String get missing => 'Questo bucket non esiste. Controlla il nome e l\'endpoint.';
+
+	/// it: 'Queste chiavi non possono leggere e scrivere nel bucket. Con Cloudflare R2 serve un token «Object Read & Write» che comprenda questo bucket.'
+	String get denied => 'Queste chiavi non possono leggere e scrivere nel bucket. Con Cloudflare R2 serve un token «Object Read & Write» che comprenda questo bucket.';
+
+	/// it: 'La regione non è quella del bucket. Correggila in «Avanzate».'
+	String get wrongRegion => 'La regione non è quella del bucket. Correggila in «Avanzate».';
+
+	/// it: 'L'ora di questo dispositivo è sbagliata, quindi il servizio rifiuta le richieste. Correggila nelle impostazioni di sistema, poi riprova.'
+	String get clock => 'L\'ora di questo dispositivo è sbagliata, quindi il servizio rifiuta le richieste. Correggila nelle impostazioni di sistema, poi riprova.';
+
+	/// it: 'Questo servizio non impedisce a due dispositivi di sovrascriversi a vicenda: Postino non può usarlo.'
+	String get unconditional => 'Questo servizio non impedisce a due dispositivi di sovrascriversi a vicenda: Postino non può usarlo.';
+
+	/// it: 'L'endpoint non risponde. Controlla l'indirizzo e la rete, poi riprova.'
+	String get unreachable => 'L\'endpoint non risponde. Controlla l\'indirizzo e la rete, poi riprova.';
+
+	/// it: 'La prova del bucket non è riuscita. Controlla che l'endpoint sia quello dell'API S3, poi riprova.'
+	String get failed => 'La prova del bucket non è riuscita. Controlla che l\'endpoint sia quello dell\'API S3, poi riprova.';
 }
 
 // Path: segnalazione
@@ -2493,7 +2611,9 @@ extension on Translations {
 			'onboarding.resumeDamaged' => ({required Object service}) => 'Le Impostazioni su ${service} non si leggono: il file è danneggiato. Su un dispositivo già abbinato scegli «Rigenera la chiave», poi riprova.',
 			'onboarding.emptyTitle' => 'Qui non c\'è nulla',
 			'onboarding.emptyBody' => ({required Object service, required Object address}) => 'Su ${service}, con l\'account ${address}, non ci sono Impostazioni di Postino.\n\nForse sull\'altro dispositivo usi un altro account, o un altro spazio.',
+			'onboarding.emptyBucketBody' => ({required Object address}) => 'In ${address} non ci sono Impostazioni di Postino.\n\nForse sull\'altro dispositivo usi un altro bucket, o un altro spazio.',
 			'onboarding.emptyRetry' => 'Usa un altro account',
+			'onboarding.emptyBucketRetry' => 'Usa un altro bucket',
 			'onboarding.emptyOtherSpace' => 'Scegli un altro spazio',
 			'onboarding.spaceActive' => ({required Object space}) => 'Sincronizzazione: ${space}',
 			'onboarding.spaceTitle' => 'Sincronizzazione',
@@ -2710,16 +2830,21 @@ extension on Translations {
 			'impostazioni.syncNone' => 'Nessuno',
 			'impostazioni.syncDrive' => 'Google Drive',
 			'impostazioni.syncDropbox' => 'Dropbox',
+			'impostazioni.syncS3' => 'Object storage S3',
 			'impostazioni.syncDriveWhere' => 'In una cartella nascosta',
 			'impostazioni.syncDropboxWhere' => 'In una cartella visibile, solo di Postino',
+			'impostazioni.syncS3Where' => 'Per esperti: un tuo bucket, per esempio su Cloudflare R2',
 			'impostazioni.syncNoneWhere' => 'Le Impostazioni restano su questo dispositivo',
 			'impostazioni.syncRowReconnect' => 'Ricollega o cambia account',
+			'impostazioni.syncRowReconnectS3' => 'Ricollega o cambia bucket',
 			'impostazioni.syncRowBusy' => 'Continua nel browser…',
 			'impostazioni.syncRowOpens' => 'Si apre nel browser',
+			'impostazioni.syncRowOpensForm' => 'Apre un modulo',
 			'impostazioni.syncBody' => 'Le Impostazioni di Postino (per esempio le Etichette automatiche) e le credenziali degli Account vengono salvate cifrate in un file nello spazio cloud che scegli. La chiave resta sui tuoi dispositivi.',
 			'impostazioni.syncNoneAbout' => 'Va bene qualsiasi account, anche se in Postino non ne usi la posta.',
 			'impostazioni.syncDriveAbout' => 'Il file è nascosto nel tuo Google Drive. Postino chiede a Google solo l\'accesso a quello spazio nascosto, non ai tuoi file né alla tua posta.',
 			'impostazioni.syncDropboxAbout' => 'Il file postino-settings.json sta nella cartella di Postino nel tuo Dropbox: non spostarlo e non cancellarlo. Postino può aprire solo quella cartella, non gli altri tuoi file.',
+			'impostazioni.syncS3About' => 'Il file postino-settings.json sta nel tuo bucket: non cancellarlo. Le chiavi del bucket restano nel portachiavi di questo dispositivo: su ogni altro dispositivo vanno inserite di nuovo.',
 			'impostazioni.syncChooserTitle' => 'Sincronizza su',
 			'impostazioni.syncCancel' => 'Annulla',
 			'impostazioni.syncBusy' => ({required Object service}) => 'Accesso a ${service} in corso…',
@@ -2797,6 +2922,35 @@ extension on Translations {
 			'impostazioni.fileImportFailedBody' => 'Il file non è leggibile o non contiene Impostazioni di Postino. Le Impostazioni di questo dispositivo non sono cambiate.',
 			'impostazioni.deletesCopiedCode' => 'Elimina il messaggio dopo la copia del codice',
 			'impostazioni.deletesCopiedCodeBody' => 'Quando copi un codice di accesso, il suo messaggio va nel Cestino. Spento, il messaggio resta.',
+			'bucket.title' => 'Object storage S3',
+			'bucket.body' => 'Serve un bucket privato, con chiavi che aprono solo quello. Con Cloudflare R2 crea un token «Object Read & Write» limitato al bucket.',
+			'bucket.endpoint' => 'Endpoint',
+			'bucket.endpointHelper' => 'Per esempio https://<account>.r2.cloudflarestorage.com',
+			'bucket.name' => 'Bucket',
+			'bucket.accessKeyId' => 'Access Key ID',
+			'bucket.secretAccessKey' => 'Secret Access Key',
+			'bucket.showSecret' => 'Mostra la chiave',
+			'bucket.hideSecret' => 'Nascondi la chiave',
+			'bucket.advanced' => 'Avanzate',
+			'bucket.region' => 'Regione',
+			'bucket.regionHelper' => 'Con Cloudflare R2 lascia auto.',
+			'bucket.connect' => 'Prova e collega',
+			'bucket.connecting' => 'Prova del bucket in corso…',
+			'bucket.cancel' => 'Annulla',
+			'bucket.invalidEndpoint' => 'Scrivi l\'indirizzo del servizio, senza altro dopo il nome del bucket.',
+			'bucket.insecureEndpoint' => 'Serve un indirizzo https://: Postino non usa connessioni in chiaro.',
+			'bucket.otherBucket' => 'L\'indirizzo finisce con un bucket diverso da quello scritto sotto.',
+			'bucket.invalidName' => 'Scrivi il nome del bucket: da 3 a 63 lettere, cifre, punti e trattini.',
+			'bucket.invalidRegion' => 'Scrivi la regione, per esempio auto o eu-west-1.',
+			'bucket.invalidKey' => 'Incolla la chiave per intero, senza spazi.',
+			'bucket.wrongKeys' => 'Il servizio non accetta queste chiavi. Controlla Access Key ID e Secret Access Key.',
+			'bucket.missing' => 'Questo bucket non esiste. Controlla il nome e l\'endpoint.',
+			'bucket.denied' => 'Queste chiavi non possono leggere e scrivere nel bucket. Con Cloudflare R2 serve un token «Object Read & Write» che comprenda questo bucket.',
+			'bucket.wrongRegion' => 'La regione non è quella del bucket. Correggila in «Avanzate».',
+			'bucket.clock' => 'L\'ora di questo dispositivo è sbagliata, quindi il servizio rifiuta le richieste. Correggila nelle impostazioni di sistema, poi riprova.',
+			'bucket.unconditional' => 'Questo servizio non impedisce a due dispositivi di sovrascriversi a vicenda: Postino non può usarlo.',
+			'bucket.unreachable' => 'L\'endpoint non risponde. Controlla l\'indirizzo e la rete, poi riprova.',
+			'bucket.failed' => 'La prova del bucket non è riuscita. Controlla che l\'endpoint sia quello dell\'API S3, poi riprova.',
 			'segnalazione.action' => 'Segnala un problema',
 			'segnalazione.subject' => 'Problema in Postino',
 			'segnalazione.intro' => 'Descrivi qui cosa è andato storto. Sotto trovi il log degli errori di Postino: senza password né token, rileggilo prima di inviare.',
@@ -2943,6 +3097,8 @@ extension on Translations {
 			'scorrimento.markRead' => 'Segna come letto/non letto',
 			'scorrimento.star' => 'Stella',
 			'passwordForm.icloudTitle' => 'Collega iCloud',
+			_ => null,
+		} ?? switch (path) {
 			'passwordForm.imapTitle' => 'Collega un Account IMAP',
 			'passwordForm.reconnectTitle' => 'Ricollega l\'Account',
 			'passwordForm.address' => 'Indirizzo email',
@@ -2979,8 +3135,6 @@ extension on Translations {
 			'accounts.remove' => ({required Object address}) => 'Rimuovi l\'Account ${address}',
 			'accounts.removeTitle' => ({required Object name}) => 'Rimuovere l\'Account ${name}?',
 			'accounts.removeMessage' => 'Le email scaricate su questo dispositivo vengono eliminate; sul server restano come sono.',
-			_ => null,
-		} ?? switch (path) {
 			'accounts.removeNote' => 'Le modifiche non ancora inviate al server vanno perse.',
 			'accounts.removeGmailNote' => 'Postino resta tra le app autorizzate del tuo account Google: puoi toglierlo dalle impostazioni dell\'account Google.',
 			'accounts.removeSpaceNote' => 'La sincronizzazione resta attiva su Google Drive e conserva su questo dispositivo anche il permesso per questa posta. Per toglierlo, in «Sincronizza su…» scegli di nuovo Google Drive: Postino chiederà solo il permesso di Drive.',

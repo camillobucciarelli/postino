@@ -9,15 +9,18 @@ enum SyncService() {
 
   /// Dropbox, nella cartella dell'app: l'utente la vede.
   dropbox,
+
+  /// Un bucket di un object storage con l'API S3, che l'utente apre con le proprie chiavi.
+  s3,
 }
 
-/// Lo Spazio di sincronizzazione (ADR 0026): a service and the cloud account in it, never the service alone, so
+/// Lo Spazio di sincronizzazione (ADR 0026): a service and the cloud account in it (for S3 the endpoint and the bucket), never the service alone, so
 /// another account is another space with its own token and backend. Not an Account: it has no mail.
 class const SyncSpace(
   /// Il servizio che ospita il file.
   final SyncService service,
 
-  /// Indirizzo dell'account cloud, normalizzato.
+  /// Indirizzo dell'account cloud, normalizzato; per S3 `endpoint/bucket`.
   final String address,
 ) extends Equatable {
   /// Crea lo spazio di [address] su [service].

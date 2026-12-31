@@ -65,6 +65,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$bozze$en bozze = _Translations$bozze$en._(_root);
 	@override late final _Translations$inviati$en inviati = _Translations$inviati$en._(_root);
 	@override late final _Translations$impostazioni$en impostazioni = _Translations$impostazioni$en._(_root);
+	@override late final _Translations$bucket$en bucket = _Translations$bucket$en._(_root);
 	@override late final _Translations$segnalazione$en segnalazione = _Translations$segnalazione$en._(_root);
 	@override late final _Translations$tray$en tray = _Translations$tray$en._(_root);
 	@override late final _Translations$selettoreEtichette$en selettoreEtichette = _Translations$selettoreEtichette$en._(_root);
@@ -126,7 +127,9 @@ class _Translations$onboarding$en extends Translations$onboarding$it {
 	@override String resumeDamaged({required Object service}) => 'The settings on ${service} cannot be read: the file is damaged. On a device already paired choose “Regenerate the key”, then try again.';
 	@override String get emptyTitle => 'Nothing here';
 	@override String emptyBody({required Object service, required Object address}) => 'There are no Postino settings on ${service} for the account ${address}.\n\nYou may use another account, or another space, on the other device.';
+	@override String emptyBucketBody({required Object address}) => 'There are no Postino Settings in ${address}.\n\nMaybe the other device uses another bucket, or another space.';
 	@override String get emptyRetry => 'Use another account';
+	@override String get emptyBucketRetry => 'Use another bucket';
 	@override String get emptyOtherSpace => 'Choose another space';
 	@override String spaceActive({required Object space}) => 'Sync: ${space}';
 	@override String get spaceTitle => 'Sync';
@@ -471,16 +474,21 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get syncNone => 'None';
 	@override String get syncDrive => 'Google Drive';
 	@override String get syncDropbox => 'Dropbox';
+	@override String get syncS3 => 'S3 object storage';
 	@override String get syncDriveWhere => 'In a hidden folder';
 	@override String get syncDropboxWhere => 'In a visible folder, for Postino only';
+	@override String get syncS3Where => 'For experts: a bucket of yours, for example on Cloudflare R2';
 	@override String get syncNoneWhere => 'Settings stay on this device';
 	@override String get syncRowReconnect => 'Reconnect or change account';
+	@override String get syncRowReconnectS3 => 'Reconnect or change bucket';
 	@override String get syncRowBusy => 'Continue in the browser…';
 	@override String get syncRowOpens => 'Opens in the browser';
+	@override String get syncRowOpensForm => 'Opens a form';
 	@override String get syncBody => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a file in the cloud space you choose. The key stays on your devices.';
 	@override String get syncNoneAbout => 'Any account will do, even one whose mail you do not use in Postino.';
 	@override String get syncDriveAbout => 'The file is hidden in your Google Drive. Postino asks Google only for access to that hidden space, not to your files nor your mail.';
 	@override String get syncDropboxAbout => 'The file postino-settings.json is in Postino\'s folder in your Dropbox: do not move or delete it. Postino can open only that folder, not your other files.';
+	@override String get syncS3About => 'The file postino-settings.json is in your bucket: do not delete it. The keys of the bucket stay in this device\'s keychain: on every other device you enter them again.';
 	@override String get syncChooserTitle => 'Sync to';
 	@override String get syncCancel => 'Cancel';
 	@override String syncBusy({required Object service}) => 'Connecting to ${service}…';
@@ -562,6 +570,44 @@ class _Translations$impostazioni$en extends Translations$impostazioni$it {
 	@override String get fileImportFailedBody => 'The file cannot be read or holds no Postino settings. This device\'s settings have not changed.';
 	@override String get deletesCopiedCode => 'Delete the message after copying its code';
 	@override String get deletesCopiedCodeBody => 'When you copy an access code, its message goes to the Trash. Off, the message stays.';
+}
+
+// Path: bucket
+class _Translations$bucket$en extends Translations$bucket$it {
+	_Translations$bucket$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'S3 object storage';
+	@override String get body => 'You need a private bucket, with keys that open only that one. With Cloudflare R2, create an «Object Read & Write» token limited to the bucket.';
+	@override String get endpoint => 'Endpoint';
+	@override String get endpointHelper => 'For example https://<account>.r2.cloudflarestorage.com';
+	@override String get name => 'Bucket';
+	@override String get accessKeyId => 'Access Key ID';
+	@override String get secretAccessKey => 'Secret Access Key';
+	@override String get showSecret => 'Show the key';
+	@override String get hideSecret => 'Hide the key';
+	@override String get advanced => 'Advanced';
+	@override String get region => 'Region';
+	@override String get regionHelper => 'With Cloudflare R2, leave auto.';
+	@override String get connect => 'Test and connect';
+	@override String get connecting => 'Testing the bucket…';
+	@override String get cancel => 'Cancel';
+	@override String get invalidEndpoint => 'Enter the address of the service, with nothing after the bucket name.';
+	@override String get insecureEndpoint => 'An https:// address is needed: Postino does not use unencrypted connections.';
+	@override String get otherBucket => 'The address ends with a different bucket from the one below.';
+	@override String get invalidName => 'Enter the bucket name: 3 to 63 letters, digits, dots and hyphens.';
+	@override String get invalidRegion => 'Enter the region, for example auto or eu-west-1.';
+	@override String get invalidKey => 'Paste the whole key, without spaces.';
+	@override String get wrongKeys => 'The service does not accept these keys. Check the Access Key ID and the Secret Access Key.';
+	@override String get missing => 'This bucket does not exist. Check the name and the endpoint.';
+	@override String get denied => 'These keys cannot read and write in the bucket. With Cloudflare R2 you need an «Object Read & Write» token that includes this bucket.';
+	@override String get wrongRegion => 'The region is not the bucket\'s. Correct it in «Advanced».';
+	@override String get clock => 'The time on this device is wrong, so the service refuses the requests. Correct it in the system settings, then try again.';
+	@override String get unconditional => 'This service does not stop two devices from overwriting each other: Postino cannot use it.';
+	@override String get unreachable => 'The endpoint does not answer. Check the address and the network, then try again.';
+	@override String get failed => 'The bucket test failed. Check that the endpoint is the one of the S3 API, then try again.';
 }
 
 // Path: segnalazione
@@ -1158,7 +1204,9 @@ extension on TranslationsEn {
 			'onboarding.resumeDamaged' => ({required Object service}) => 'The settings on ${service} cannot be read: the file is damaged. On a device already paired choose “Regenerate the key”, then try again.',
 			'onboarding.emptyTitle' => 'Nothing here',
 			'onboarding.emptyBody' => ({required Object service, required Object address}) => 'There are no Postino settings on ${service} for the account ${address}.\n\nYou may use another account, or another space, on the other device.',
+			'onboarding.emptyBucketBody' => ({required Object address}) => 'There are no Postino Settings in ${address}.\n\nMaybe the other device uses another bucket, or another space.',
 			'onboarding.emptyRetry' => 'Use another account',
+			'onboarding.emptyBucketRetry' => 'Use another bucket',
 			'onboarding.emptyOtherSpace' => 'Choose another space',
 			'onboarding.spaceActive' => ({required Object space}) => 'Sync: ${space}',
 			'onboarding.spaceTitle' => 'Sync',
@@ -1375,16 +1423,21 @@ extension on TranslationsEn {
 			'impostazioni.syncNone' => 'None',
 			'impostazioni.syncDrive' => 'Google Drive',
 			'impostazioni.syncDropbox' => 'Dropbox',
+			'impostazioni.syncS3' => 'S3 object storage',
 			'impostazioni.syncDriveWhere' => 'In a hidden folder',
 			'impostazioni.syncDropboxWhere' => 'In a visible folder, for Postino only',
+			'impostazioni.syncS3Where' => 'For experts: a bucket of yours, for example on Cloudflare R2',
 			'impostazioni.syncNoneWhere' => 'Settings stay on this device',
 			'impostazioni.syncRowReconnect' => 'Reconnect or change account',
+			'impostazioni.syncRowReconnectS3' => 'Reconnect or change bucket',
 			'impostazioni.syncRowBusy' => 'Continue in the browser…',
 			'impostazioni.syncRowOpens' => 'Opens in the browser',
+			'impostazioni.syncRowOpensForm' => 'Opens a form',
 			'impostazioni.syncBody' => 'Postino\'s settings (for example the automatic labels) and the Accounts\' credentials are saved encrypted in a file in the cloud space you choose. The key stays on your devices.',
 			'impostazioni.syncNoneAbout' => 'Any account will do, even one whose mail you do not use in Postino.',
 			'impostazioni.syncDriveAbout' => 'The file is hidden in your Google Drive. Postino asks Google only for access to that hidden space, not to your files nor your mail.',
 			'impostazioni.syncDropboxAbout' => 'The file postino-settings.json is in Postino\'s folder in your Dropbox: do not move or delete it. Postino can open only that folder, not your other files.',
+			'impostazioni.syncS3About' => 'The file postino-settings.json is in your bucket: do not delete it. The keys of the bucket stay in this device\'s keychain: on every other device you enter them again.',
 			'impostazioni.syncChooserTitle' => 'Sync to',
 			'impostazioni.syncCancel' => 'Cancel',
 			'impostazioni.syncBusy' => ({required Object service}) => 'Connecting to ${service}…',
@@ -1462,6 +1515,35 @@ extension on TranslationsEn {
 			'impostazioni.fileImportFailedBody' => 'The file cannot be read or holds no Postino settings. This device\'s settings have not changed.',
 			'impostazioni.deletesCopiedCode' => 'Delete the message after copying its code',
 			'impostazioni.deletesCopiedCodeBody' => 'When you copy an access code, its message goes to the Trash. Off, the message stays.',
+			'bucket.title' => 'S3 object storage',
+			'bucket.body' => 'You need a private bucket, with keys that open only that one. With Cloudflare R2, create an «Object Read & Write» token limited to the bucket.',
+			'bucket.endpoint' => 'Endpoint',
+			'bucket.endpointHelper' => 'For example https://<account>.r2.cloudflarestorage.com',
+			'bucket.name' => 'Bucket',
+			'bucket.accessKeyId' => 'Access Key ID',
+			'bucket.secretAccessKey' => 'Secret Access Key',
+			'bucket.showSecret' => 'Show the key',
+			'bucket.hideSecret' => 'Hide the key',
+			'bucket.advanced' => 'Advanced',
+			'bucket.region' => 'Region',
+			'bucket.regionHelper' => 'With Cloudflare R2, leave auto.',
+			'bucket.connect' => 'Test and connect',
+			'bucket.connecting' => 'Testing the bucket…',
+			'bucket.cancel' => 'Cancel',
+			'bucket.invalidEndpoint' => 'Enter the address of the service, with nothing after the bucket name.',
+			'bucket.insecureEndpoint' => 'An https:// address is needed: Postino does not use unencrypted connections.',
+			'bucket.otherBucket' => 'The address ends with a different bucket from the one below.',
+			'bucket.invalidName' => 'Enter the bucket name: 3 to 63 letters, digits, dots and hyphens.',
+			'bucket.invalidRegion' => 'Enter the region, for example auto or eu-west-1.',
+			'bucket.invalidKey' => 'Paste the whole key, without spaces.',
+			'bucket.wrongKeys' => 'The service does not accept these keys. Check the Access Key ID and the Secret Access Key.',
+			'bucket.missing' => 'This bucket does not exist. Check the name and the endpoint.',
+			'bucket.denied' => 'These keys cannot read and write in the bucket. With Cloudflare R2 you need an «Object Read & Write» token that includes this bucket.',
+			'bucket.wrongRegion' => 'The region is not the bucket\'s. Correct it in «Advanced».',
+			'bucket.clock' => 'The time on this device is wrong, so the service refuses the requests. Correct it in the system settings, then try again.',
+			'bucket.unconditional' => 'This service does not stop two devices from overwriting each other: Postino cannot use it.',
+			'bucket.unreachable' => 'The endpoint does not answer. Check the address and the network, then try again.',
+			'bucket.failed' => 'The bucket test failed. Check that the endpoint is the one of the S3 API, then try again.',
 			'segnalazione.action' => 'Report a problem',
 			'segnalazione.subject' => 'Problem in Postino',
 			'segnalazione.intro' => 'Describe here what went wrong. Below is Postino\'s error log: it has no passwords or tokens, read it before sending.',
@@ -1608,6 +1690,8 @@ extension on TranslationsEn {
 			'scorrimento.markRead' => 'Mark as read/unread',
 			'scorrimento.star' => 'Star',
 			'passwordForm.icloudTitle' => 'Connect iCloud',
+			_ => null,
+		} ?? switch (path) {
 			'passwordForm.imapTitle' => 'Connect an IMAP Account',
 			'passwordForm.reconnectTitle' => 'Reconnect the Account',
 			'passwordForm.address' => 'Email address',
@@ -1644,8 +1728,6 @@ extension on TranslationsEn {
 			'accounts.remove' => ({required Object address}) => 'Remove the Account ${address}',
 			'accounts.removeTitle' => ({required Object name}) => 'Remove the Account ${name}?',
 			'accounts.removeMessage' => 'The emails downloaded on this device are deleted; on the server they stay as they are.',
-			_ => null,
-		} ?? switch (path) {
 			'accounts.removeNote' => 'Changes not yet sent to the server are lost.',
 			'accounts.removeGmailNote' => 'Postino stays among the apps authorized in your Google account: you can remove it in your Google account settings.',
 			'accounts.removeSpaceNote' => 'Syncing stays on in Google Drive and also keeps, on this device, the permission for this mail. To drop it, pick Google Drive again in “Sync to…”: Postino will ask for the Drive permission only.',

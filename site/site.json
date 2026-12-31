@@ -251,6 +251,19 @@
      ]
     },
     {
+     "slug": "sync-r2",
+     "it": [
+      "Sincronizzare su Cloudflare R2",
+      "Per esperti: tieni le Impostazioni in un tuo bucket privato.",
+      "Cloudflare R2"
+     ],
+     "en": [
+      "Sync on Cloudflare R2",
+      "For experts: keep the settings in a private bucket of your own.",
+      "Cloudflare R2"
+     ]
+    },
+    {
      "slug": "shortcuts",
      "it": [
       "Scorciatoie da tastiera",

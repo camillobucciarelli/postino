@@ -273,6 +273,11 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
         movedTo: movedTo,
       );
 
+  /// Elimina definitivamente [q] may find a message restored elsewhere, now at [provider] (#378): from now its voce is
+  /// an ordinary Elimina. False when it no longer waits.
+  Future<bool> onlyDelete(String accountId, QueuedAction q, Object provider) =>
+      _db.intentsDao.onlyDelete(accountId, q.messageId, encodeValue(provider));
+
   /// Elimina definitivamente [q] deleted nothing (#378): the message is at [provider] there, and here again.
   Future<void> notDeleted(String accountId, QueuedAction q, Object provider) =>
       _db.intentsDao.notDeleted(accountId, q.messageId, encodeValue(provider));

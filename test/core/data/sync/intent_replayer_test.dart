@@ -7,6 +7,7 @@ import 'package:postino/core/data/daos/outbox_dao.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/sync/intent_replayer.dart';
 import 'package:postino/core/data/sync_engine.dart';
+import 'package:postino/core/domain/conflict.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/message.dart';
@@ -183,6 +184,156 @@ void main() {
       expect(valueOf(a.message('1'), placementAttribute), Placement.trash);
       await replayer.replayActions('a', a);
       expect(a.has('1'), isFalse);
+      expect(await queued(), isEmpty);
+    });
+  });
+
+  // Once a write of the voce may have arrived, the message may have been restored since: only an ordinary Elimina goes,
+  // and no retry of it may end as the deletion the user confirmed before.
+  group('Elimina definitivamente in doubt (#378)', () {
+    Future<List<String>> shown(String view) async => [
+      for (final e in await GetIt.I<InboxRepository>().watchMessages('a', view).first) e.message.id,
+    ];
+    Future<List<Conflict>> conflicts() => GetIt.I<InboxRepository>().watchConflicts().first;
+
+    /// An Elimina whose answer was lost, the message restored elsewhere since, then Elimina definitivamente here.
+    Future<void> lostThenRestored() async {
+      await actOffline(['1'], const Delete());
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      a.changeElsewhere('1', placementAttribute, Placement.inbox);
+      await actOffline(['1'], const DeletePermanently());
+    }
+
+    /// The Archivia of message 1 in Conflitto: the Provider has it in Posticipati.
+    Future<void> conflictOnArchive() async {
+      await actOffline(['1'], const Archive());
+      a.changeElsewhere('1', placementAttribute, Placement.snoozed);
+      await replayer.replayActions('a', a);
+      expect(await conflicts(), hasLength(1));
+    }
+
+    /// The message is in the Cestino, there and here, with nothing left to send however often the queue goes.
+    Future<void> onlyInTrash() async {
+      for (var i = 0; i < 2; i++) {
+        await replayer.replayActions('a', a);
+        expect(a.has('1'), isTrue);
+      }
+      expect(valueOf(a.message('1'), placementAttribute), Placement.trash);
+      expect(await shown(trashLabelId), ['1']);
+      expect(await queued(), isEmpty);
+      expect(await conflicts(), isEmpty);
+    }
+
+    test('the answer of its Elimina lost too: shown in the Cestino at once, and no retry deletes it', () async {
+      await lostThenRestored();
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      expect(await queued(), [('1', const Delete())]);
+      expect(await shown(trashLabelId), ['1']);
+      await onlyInTrash();
+    });
+
+    test('the app killed once its Elimina arrived, before anything is saved here', () async {
+      await lostThenRestored();
+      a.killed = true;
+      await expectLater(replayer.replayActions('a', a), throwsStateError);
+      expect(valueOf(a.message('1'), placementAttribute), Placement.trash);
+      replayer = newReplayer();
+      await onlyInTrash();
+    });
+
+    test('a forced voce, which expects nothing, with the answer lost', () async {
+      await conflictOnArchive();
+      a.goOffline();
+      await GetIt.I<SyncEngine>().resolveConflict((await conflicts()).single, keepMine: true);
+      a.goOnline();
+      await actOffline(['1'], const Delete());
+      await actOffline(['1'], const DeletePermanently());
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      await onlyInTrash();
+    });
+
+    test('its Elimina refused: shown where the Provider has it', () async {
+      await lostThenRestored();
+      a.deleteFailure = const RejectedFailure('no');
+      await replayer.replayActions('a', a);
+      expect(await queued(), isEmpty);
+      expect(await shown(inboxLabelId), contains('1'));
+      expect(await shown(trashLabelId), isEmpty);
+    });
+
+    test('the same over a Conflitto: it does not come back', () async {
+      await conflictOnArchive();
+      await actOffline(['1'], const Delete());
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      a.changeElsewhere('1', placementAttribute, Placement.inbox);
+      await actOffline(['1'], const DeletePermanently());
+      a.deleteFailure = const RejectedFailure('no');
+      await replayer.replayActions('a', a);
+      expect(await queued(), isEmpty);
+      expect(await conflicts(), isEmpty);
+      expect(await shown(inboxLabelId), contains('1'));
+    });
+
+    test('its Elimina rate limited: the Account waits, and then only the Elimina goes', () async {
+      await lostThenRestored();
+      final until = h.clock.now().add(const Duration(minutes: 5));
+      a.deleteFailure = RateLimitFailure(retryAfter: until);
+      expect(await replayer.replayActions('a', a), isTrue);
+      expect(pauses, [('a', until)]);
+      expect(await queued(), [('1', const Delete())]);
+      expect(valueOf(a.message('1'), placementAttribute), Placement.inbox);
+      a.deleteFailure = null;
+      await onlyInTrash();
+    });
+
+    test('confirmed again, it is deleted', () async {
+      await lostThenRestored();
+      await replayer.replayActions('a', a);
+      await onlyInTrash();
+      await actOffline(['1'], const DeletePermanently());
+      await replayer.replayActions('a', a);
+      expect(a.has('1'), isFalse);
+      expect(await shown(trashLabelId), isEmpty);
+    });
+
+    test('confirmed again while the answer of its Elimina is missing: deleted from the Cestino', () async {
+      await lostThenRestored();
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      await actOffline(['1'], const DeletePermanently());
+      await replayer.replayActions('a', a);
+      expect(a.has('1'), isFalse);
+      expect(await queued(), isEmpty);
+    });
+
+    test('with no doubt, its Elimina unanswered and the message restored since: never deleted', () async {
+      await actOffline(['1'], const Delete());
+      await actOffline(['1'], const DeletePermanently());
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      a
+        ..changeElsewhere('1', placementAttribute, Placement.inbox)
+        ..loseAnswer = true;
+      await replayer.replayActions('a', a);
+      await onlyInTrash();
+    });
+
+    test('with no doubt, the deletion failed after its Elimina and the message restored since: left there', () async {
+      await actOffline(['1'], const Delete());
+      await actOffline(['1'], const DeletePermanently());
+      a.purgeFailure = const OfflineFailure();
+      await replayer.replayActions('a', a);
+      expect(valueOf(a.message('1'), placementAttribute), Placement.trash);
+      a
+        ..purgeFailure = null
+        ..changeElsewhere('1', placementAttribute, Placement.inbox);
+      await replayer.replayActions('a', a);
+      expect(valueOf(a.message('1'), placementAttribute), Placement.inbox);
+      expect(await shown(inboxLabelId), contains('1'));
       expect(await queued(), isEmpty);
     });
   });

@@ -528,8 +528,14 @@ class FakeMailProvider() implements MailProvider {
     return created;
   });
 
-  /// The Provider refuses to delete for good a message of the Cestino.
-  bool refuseDeletion = false;
+  /// What the deletion for good of a message of the Cestino answers, without deleting it.
+  Failure? purgeFailure;
+
+  /// What each Elimina answers, without moving the message; the other Azioni go.
+  Failure? deleteFailure;
+
+  /// The app is killed right after the next Azione is applied: what follows the call never runs.
+  bool killed = false;
 
   /// The next Azione is applied, but its answer is lost.
   bool loseAnswer = false;
@@ -567,8 +573,9 @@ class FakeMailProvider() implements MailProvider {
     if (current != action.wanted && action.stoppedBy(current, expected: expected)) {
       return Ok(ActionConflict(current));
     }
-    if (action is DeletePermanently && refuseDeletion) return const Err(RejectedFailure('refused'));
+    if (purgeFailure case final f? when action is DeletePermanently) return Err(f);
     if (current != action.wanted) await beforeWrite?.call();
+    if (deleteFailure case final f? when action is Delete) return Err(f);
     final changed = withValue(m, action.attribute, action.wanted);
     if (action is DeletePermanently) {
       _old.remove(messageId);
@@ -577,6 +584,10 @@ class FakeMailProvider() implements MailProvider {
       _old[messageId] = changed;
     } else {
       deliver(changed);
+    }
+    if (killed) {
+      killed = false;
+      throw StateError('killed');
     }
     if (loseAnswer) {
       loseAnswer = false;

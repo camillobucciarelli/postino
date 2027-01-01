@@ -12,6 +12,7 @@ import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/model_download.dart';
+import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/swipe_actions.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/posta/presentation/conversation_view.dart';
@@ -273,7 +274,7 @@ void main() {
 
   _onMac('refused by the Provider, the Conversazione is back in the list', (tester) async {
     await _start(tester);
-    gmail.refuseDeletion = true;
+    gmail.purgeFailure = const RejectedFailure('refused');
     await _focusRow(tester, 'm2');
     await _hash(tester);
     await _tap(tester, _button('Elimina'));

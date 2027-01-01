@@ -195,6 +195,19 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
     await attachedDatabase.attributesDao.write(accountId, messageId, placementAttribute, provider);
   });
 
+  /// The voce of Elimina definitivamente (#378) becomes an ordinary Elimina, with what it expected and whether a write
+  /// may have arrived; the message shows in the Cestino again. A refusal then shows it at [provider], where it is now:
+  /// a Conflitto before it is closed. False when no such voce waits.
+  Future<bool> onlyDelete(String accountId, String messageId, String provider) => transaction(() async {
+    final changed =
+        await (update(intents)
+              ..where((t) => _key(accountId, messageId, placementAttribute)(t) & t.wanted.equals(_deleted)))
+            .write(IntentsCompanion(wanted: Value(encodeValue(Placement.trash)), synced: Value(provider)));
+    if (changed == 0) return false;
+    await (delete(conflicts)..where(_conflictKey(accountId, messageId, placementAttribute))).go();
+    return true;
+  });
+
   Future<int> _drop(String accountId, String messageId, String attribute, String wanted) => (delete(
     intents,
   )..where((t) => _key(accountId, messageId, attribute)(t) & t.wanted.equals(wanted) & t.heldUntil.isNull())).go();

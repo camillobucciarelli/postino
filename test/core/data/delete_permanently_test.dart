@@ -172,7 +172,7 @@ void main() {
       offline();
       await engine.act('a', ['2'], const Delete());
       await engine.act('a', ['2'], _forGood);
-      a.refuseDeletion = true;
+      a.purgeFailure = const RejectedFailure('refused');
       await online();
       expect(await list(trashLabelId), contains('2'));
       expect(await list(inboxLabelId), isEmpty);

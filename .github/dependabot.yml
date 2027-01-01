@@ -24,8 +24,12 @@ updates:
         update-types: [minor, patch]
         # Nelle versioni 0.x una minor può rompere: questi arrivano da soli.
         exclude-patterns: ['llamadart*', flutter_widget_from_html_core]
+    # Dalla 0.9.2 e dalla 0.7.2 portano in cnativeapi la cattura dello schermo e API che il manifest della privacy non
+    # dichiara: si aggiornano a mano, insieme a macos/cnativeapi/PrivacyInfo.xcprivacy.
+    ignore:
+      - dependency-name: tray_manager
+      - dependency-name: window_manager
 
-  # Gradle, Android Gradle Plugin e Kotlin non vanno oltre i massimi di Flutter (`gradle_utils.dart` in flutter_tools).
   - package-ecosystem: gradle
     directory: /android
     schedule:
@@ -34,3 +38,8 @@ updates:
     groups:
       android:
         update-types: [minor, patch]
+    # Seguono i massimi di Flutter (`gradle_utils.dart` in flutter_tools): si alzano a mano, con Flutter.
+    ignore:
+      - dependency-name: gradle-wrapper
+      - dependency-name: com.android.application
+      - dependency-name: org.jetbrains.kotlin.android

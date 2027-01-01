@@ -69,12 +69,22 @@ class ImapLookup(final ImapSession _session) {
     return out;
   }
 
-  /// The ids of the [messages] that [related] would search something for: without it, their Conversazione is a guess.
+  /// The ids of the [messages] that [related] would search something for, and of the replies to them: without it, their
+  /// Conversazione is a guess.
   Set<String> unresolved(List<ThreadInput> messages) {
     final ids = {for (final m in messages) _identity(m)};
+    final guessed = <String>{};
+    bool guess(ThreadInput m) => _key(m, ids) != null || guessed.contains(m.inReplyTo);
+    for (var found = -1; found != guessed.length;) {
+      found = guessed.length;
+      guessed.addAll([
+        for (final m in messages)
+          if (m.message.references.isEmpty && guess(m)) _identity(m),
+      ]);
+    }
     return {
       for (final m in messages)
-        if (m.message.references.isEmpty && _key(m, ids) != null) m.message.id,
+        if (guessed.contains(_identity(m))) m.message.id,
     };
   }
 

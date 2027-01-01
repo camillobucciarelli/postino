@@ -136,7 +136,7 @@ class ImapProvider(
       // One answer for every folder, with what tells an unchanged one (#427): only with QRESYNC a deletion shows too.
       final listed = _listed(await _boxes(c, status: _session.listStatus && _session.qresync));
       final was = ImapCursor.decode(cursor) ?? (throw const ImapFailed(NotFoundFailure()));
-      final stored = await _storedIds?.call() ?? const <String>[];
+      final stored = {...?await _storedIds?.call()};
       final change = await _changes.read(c, listed, was, _since, stored: stored, limit: limit);
       return SyncBatch(
         cursor: change.cursor.encode(),

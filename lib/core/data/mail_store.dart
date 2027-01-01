@@ -117,6 +117,12 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
       if (!await hasMessage(accountId, m.id)) m,
   ];
 
+  /// The messages of [messages] the Account has in another Conversazione: a reply whose own was not known yet (#427).
+  Future<List<Message>> rethreaded(String accountId, List<Message> messages) async => [
+    for (final m in messages)
+      if (await _db.messagesDao.conversationOf(accountId, m.id) case final id? when id != m.conversationId) m,
+  ];
+
   /// [fullSnapshot]: the batch is the Account's whole state, so cached messages absent from it are gone from the Provider.
   /// Nothing is written for an Account removed meanwhile (ADR 0016): a sync in flight does not bring its mail back.
   /// False, and nothing written, when it was removed.

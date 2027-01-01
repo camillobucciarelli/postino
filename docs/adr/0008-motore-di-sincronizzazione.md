@@ -24,6 +24,8 @@ Su IMAP la sincronizzazione incrementale apre una cartella alla volta: da una a 
 
 In un batch parziale le cancellazioni aspettano la sincronizzazione successiva: il messaggio può essere stato spostato in una cartella non ancora letta, e sparirebbe per un po'. Fino ad allora resta dov'era, anche se la copia nuova è già arrivata. Una risposta di cui non c'è stato il tempo di cercare la Conversazione si scarica di nuovo la volta dopo.
 
+Resta un limite: la posta in arrivo si salva solo tutta insieme. Se i suoi messaggi nuovi, con gli allegati, non si scaricano in tempo, quel passaggio in background non salva nulla, come prima.
+
 ## Alternative considerate
 
 - **In background solo la posta in arrivo e le Etichette con notifiche**: le altre cartelle non si aggiornerebbero mai in background, anche quando il tempo basta. Scartata.

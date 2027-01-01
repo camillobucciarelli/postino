@@ -110,12 +110,14 @@ class SnoozeReturn(
   }
 
   /// Brings back at once the Conversazioni that wait and have a message of [arrived] in the posta in arrivo; their
-  /// momento goes. True when there was one.
+  /// momento goes. True when there was one. A new copy of a message that waits is no reply: another device brought it
+  /// back, and its going from Posticipati is not known yet (#427).
   Future<bool> _answered(String accountId, List<Message> arrived) async {
     final waits = await waiting(accountId);
     final answered = {
       for (final m in arrived)
-        if (m.labelIds.contains(inboxLabelId) && waits.containsKey(m.conversationId)) m.conversationId,
+        if (m.labelIds.contains(inboxLabelId))
+          if (waits[m.conversationId] case final headers? when !headers.contains(m.messageId)) m.conversationId,
     };
     for (final conversationId in answered) {
       await _restore(accountId, conversationId);

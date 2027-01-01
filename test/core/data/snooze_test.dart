@@ -309,6 +309,37 @@ void main() {
     expect(a.actionCalls, hasLength(calls));
   });
 
+  test('brought back by another device, its going from Posticipati not read yet (#427): no reply, and it notifies once '
+      'it is', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    final back = Snoozed(until: until, returnedAt: h.clock.now());
+    await SnoozeStore(getIt<PostinoDatabase>()).set('a', 't-old', back, at: h.clock.now());
+    a
+      ..deliver(msg('moved', conversationId: 't-old', messageId: a.message('old').messageId))
+      ..awaitingRetry = true;
+    await engine.syncAll();
+    expect(await momenti(), {'t-old': back});
+    expect([for (final n in h.notifications.shown) n.messageId], isNot(contains('ritorno:t-old')));
+
+    a
+      ..removeRemotely('old')
+      ..awaitingRetry = false;
+    await engine.syncAll();
+    expect([for (final n in h.notifications.shown) n.messageId], contains('ritorno:t-old'));
+  });
+
+  test('a reply whose Conversazione is known only at a later sync (#427) brings it back then', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    a.deliver(msg('reply', conversationId: 't-guess', date: DateTime.utc(2026, 3)));
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), ['old']);
+    a.deliver(msg('reply', conversationId: 't-old', date: DateTime.utc(2026, 3)));
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), isEmpty);
+    expect(await momenti(), isEmpty);
+  });
+
   test('due and moved elsewhere, not said to be back: no notification, the momento stays', () async {
     await engine.act('a', ['old'], Snooze(until));
     h.clock.advance(const Duration(days: 1));

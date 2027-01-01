@@ -9,6 +9,7 @@ typedef FakeMail = ({String subject, List<String> headers});
 class FakeFolder() {
   var modSeq = 1;
   var uidNext = 1;
+  var uidValidity = 7;
   final mail = <int, FakeMail>{};
   final _since = <int, int>{};
   final _gone = <int, int>{};
@@ -37,6 +38,9 @@ class FakeFolder() {
 /// The account; [hanging] folders never answer a SELECT.
 class FakeImapFolders(final Map<String, FakeFolder> folders, {final bool listStatus = false}) {
   final hanging = <String>{};
+
+  /// A SEARCH with this is never answered.
+  String? hangingSearch;
   String? _selected;
 
   List<String> answer(String command) {
@@ -46,7 +50,7 @@ class FakeImapFolders(final Map<String, FakeFolder> folders, {final bool listSta
         for (final MapEntry(key: path, value: f) in folders.entries) ...[
           '* LIST () "/" "$path"',
           if (command.contains('STATUS'))
-            '* STATUS "$path" (UIDNEXT ${f.uidNext} UIDVALIDITY 7 HIGHESTMODSEQ ${f.modSeq})',
+            '* STATUS "$path" (UIDNEXT ${f.uidNext} UIDVALIDITY ${f.uidValidity} HIGHESTMODSEQ ${f.modSeq})',
         ],
       ];
     }
@@ -56,13 +60,14 @@ class FakeImapFolders(final Map<String, FakeFolder> folders, {final bool listSta
       final f = folders[_selected = m[1]]!;
       return [
         '* ${f.mail.length} EXISTS',
-        '* OK [UIDVALIDITY 7] ok',
+        '* OK [UIDVALIDITY ${f.uidValidity}] ok',
         '* OK [UIDNEXT ${f.uidNext}] ok',
         '* OK [HIGHESTMODSEQ ${f.modSeq}] ok',
         'OK [READ-WRITE] SELECT completed',
       ];
     }
     final f = folders[_selected]!;
+    if (hangingSearch case final s? when command.startsWith('UID SEARCH') && command.contains(s)) return hang;
     if (RegExp('^UID SEARCH (.*)').firstMatch(command) case final m?) return ['* SEARCH ${_found(f, m[1]!).join(' ')}'];
     if (RegExp(r'CHANGEDSINCE (\d+) VANISHED').firstMatch(command) case final m?) {
       final since = int.parse(m[1]!);

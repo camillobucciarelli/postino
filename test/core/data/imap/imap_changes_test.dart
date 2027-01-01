@@ -170,16 +170,47 @@ void main() {
       expect(okValue(await p.incrementalSync(cut.cursor)).removedMessageIds, ['Altro/7/1']);
     });
 
-    test('a reply whose parent there was no time to look for comes again, in its Conversazione', () async {
+    test('replies whose parent there was no time to look for come again, in its Conversazione', () async {
+      folders['Viaggi']!.deliver('padre', headers: ['References: <radice@example.com>']);
+      final first = apply(okValue(await p.initialSync()));
+      folders['INBOX']!
+        ..deliver('figlio', headers: ['In-Reply-To: <padre@example.com>'])
+        ..deliver('nipote', headers: ['In-Reply-To: <figlio@example.com>']);
+      final cut = apply(okValue(await p.incrementalSync(first.cursor, limit: limit(Duration.zero))));
+      expect(cut.messages.map((m) => m.id), ['INBOX/7/2', 'INBOX/7/3']);
+      expect(cache['INBOX/7/2'], isNot('<radice@example.com>'));
+
+      final again = apply(okValue(await p.incrementalSync(cut.cursor, limit: limit(Duration.zero))));
+      expect(again.messages, isEmpty, reason: 'stored already, and still a guess');
+
+      apply(okValue(await p.incrementalSync(again.cursor)));
+      expect([cache['INBOX/7/2'], cache['INBOX/7/3']], everyElement('<radice@example.com>'));
+    });
+
+    test('the time over during that lookup: every folder was read, so what is gone goes', () async {
       folders['Viaggi']!.deliver('padre', headers: ['References: <radice@example.com>']);
       final first = apply(okValue(await p.initialSync()));
       folders['INBOX']!.deliver('figlio', headers: ['In-Reply-To: <padre@example.com>']);
-      final cut = apply(okValue(await p.incrementalSync(first.cursor, limit: limit(Duration.zero))));
+      folders['Altro']!.expunge(1);
+      account.hangingSearch = 'HEADER Message-ID';
+      final cut = okValue(await p.incrementalSync(first.cursor, limit: limit(const Duration(milliseconds: 400))));
+      expect(opened().take(4), ['INBOX', 'Altro', 'Lavoro', 'Viaggi']);
       expect(cut.messages.single.id, 'INBOX/7/2');
-      expect(cache['INBOX/7/2'], isNot('<radice@example.com>'));
+      expect(cut.removedMessageIds, ['Altro/7/1']);
+      expect(cut.isComplete, isFalse);
+      apply(cut);
 
+      account.hangingSearch = null;
       apply(okValue(await p.incrementalSync(cut.cursor)));
       expect(cache['INBOX/7/2'], '<radice@example.com>');
+    });
+
+    test('a new UIDVALIDITY: the old ids go at once, they are no longer anything', () async {
+      final first = apply(okValue(await p.initialSync()));
+      folders['INBOX']!.uidValidity = 8;
+      final cut = okValue(await p.incrementalSync(first.cursor, limit: limit(Duration.zero)));
+      expect(cut.removedMessageIds, ['INBOX/7/1']);
+      expect(cut.messages.single.id, 'INBOX/8/1');
     });
   });
 }

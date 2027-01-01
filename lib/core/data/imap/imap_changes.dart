@@ -33,7 +33,7 @@ class ImapChanges(
     List<ListedFolder> listed,
     ImapCursor was,
     DateTime since, {
-    required Iterable<String> stored,
+    required Set<String> stored,
     SyncLimit? limit,
   }) async {
     final ids = <String, List<ImapId>>{};
@@ -70,7 +70,8 @@ class ImapChanges(
         ? null
         : await _within(limit, () => _lookup.related(c, [for (final l in listed) l.folder], inputs, inputs));
     // Without that lookup their Conversazione is not known for sure: not followed in the cursor, as the stored messages
-    // never followed, they come again whole at the next sync.
+    // never followed, they come again whole at the next sync. Given now only if new: a guess does not replace what is
+    // stored.
     final again = related == null ? _lookup.unresolved(inputs) : const <String>{};
 
     final removed = <String>[];
@@ -104,7 +105,10 @@ class ImapChanges(
       }
     }
     return (
-      messages: messages,
+      messages: [
+        for (final m in messages)
+          if (!again.contains(m.message.id) || !stored.contains(m.message.id)) m,
+      ],
       removed: removed,
       related: related?.value ?? const [],
       cursor: ImapCursor(states),

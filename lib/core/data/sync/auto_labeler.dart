@@ -38,6 +38,8 @@ class AutoLabeler(
       // Computed once per run: the mail labelled now does not shift the prototypes of the next.
       final prototypes = <String, List<double>?>{};
       for (final (i, m) in mail.indexed) {
+        // Never labelled (`queueAutoLabel`): spares the model a whole Cestino synced for the first time.
+        if (m.labelIds.contains(trashLabelId)) continue;
         final candidates = [
           for (final MapEntry(:key, :value) in active.entries)
             if (m.date.millisecondsSinceEpoch >= value.at) key,

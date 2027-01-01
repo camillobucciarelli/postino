@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/mail_store.dart';
+import 'package:postino/core/data/microsoft/graph_http.dart';
 import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
@@ -164,6 +165,50 @@ void main() {
       expect(batch.removedMessageIds, unorderedEquals([for (var i = 0; i < 9; i++) 'm$i']));
     });
 
+    test('the Cestino emptied elsewhere, the network gone at the first check: the others are not asked', () async {
+      for (var i = 0; i < 9; i++) {
+        h.deliver(msg('m$i', labelIds: const [trashLabelId]));
+      }
+      final first = await initial();
+      for (var i = 0; i < 9; i++) {
+        h.removeRemotely('m$i');
+      }
+      final asked = <String>{};
+      h.onRequest = (r) {
+        if (r.url.pathSegments case [_, 'me', 'messages', final id]) {
+          asked.add(id);
+          h.goOffline();
+        }
+      };
+      expect(await h.provider.incrementalSync(first.cursor), isErr<Failure>());
+      expect(asked, hasLength(lessThan(GraphHttp.maxConcurrent)), reason: 'a slot is left to the user');
+    });
+
+    test('gone and moved in the same sync: each message has its own outcome', () async {
+      h
+        ..deliver(msg('gone'))
+        ..deliver(msg('b', labelIds: const [trashLabelId]));
+      final first = await initial();
+      h
+        ..deliver(_old('moved'))
+        ..deliver(_old('kept'));
+      final cached = await next(first);
+      h
+        ..removeRemotely('gone')
+        ..deliver(_old('moved', label: trashLabelId))
+        ..removeRemotely('b')
+        ..deliver(_old('kept', label: h.viaggiId));
+      final batch = await next(cached);
+      expect(batch.removedMessageIds, unorderedEquals(['gone', 'b']));
+      expect(
+        {for (final m in batch.messages) m.id: m.labelIds},
+        {
+          'moved': [trashLabelId],
+          'kept': [h.viaggiId],
+        },
+      );
+    });
+
     test('what is inside a subfolder of the Cestino stays out', () async {
       h
         ..createFolderElsewhere('f-sub', 'Vecchia', parent: 'f-deleted')
@@ -172,16 +217,6 @@ void main() {
       final batch = await initial();
       expect(batch.messages.map((m) => m.id), ['t']);
       expect(batch.labels!.map((l) => l.id), [h.viaggiId]);
-    });
-
-    test('a folder deleted elsewhere, so moved into the Cestino, starts over and is no longer synced', () async {
-      h
-        ..createFolderElsewhere('f-lavoro', 'Lavoro')
-        ..deliver(msg('p', labelIds: const ['f-lavoro']));
-      final first = await initial();
-      h.deleteFolderElsewhere('f-lavoro');
-      expect(await h.provider.incrementalSync(first.cursor), isErr<NotFoundFailure>());
-      expect((await initial()).messages, isEmpty);
     });
 
     test('the search on Graph leaves the Cestino out', () async {

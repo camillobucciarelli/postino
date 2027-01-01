@@ -64,6 +64,13 @@ void main() {
     expect(h.embedder.texts, contains('Viaggi: voli e alberghi'));
   });
 
+  test('mail already in the Cestino is not even read by the model', () async {
+    final m = await stored(msg('1', subject: 'Lisbona', date: after, labelIds: const [trashLabelId]));
+    expect(await labeler.queueAutoLabels('a', [m], const {}), isFalse);
+    expect(await queued(), isEmpty);
+    expect(h.embedder.texts, isEmpty);
+  });
+
   test('with three examples the centroid wins over the name', () async {
     for (final id in ['e1', 'e2', 'e3']) {
       await stored(msg(id, labelIds: const [inboxLabelId, _viaggi]));

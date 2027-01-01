@@ -159,14 +159,18 @@ class MicrosoftProvider(
     // A removal alone may be a move: between two folder rounds (of this sync or the last), or of a message older
     // than the window, which the destination's filtered delta never reports. A message still in a synced folder
     // stays, with that folder's Etichetta.
-    // ponytail: one GET per removed message, [GraphHttp.maxConcurrent] at a time; fine for the few deletions of a poll,
-    // `$batch` if a Cestino emptied elsewhere (#318) gets slow.
+    // A few at a time: a failure stops the rest, and one slot stays free for what the user opens meanwhile.
+    // ponytail: one GET per removed message; fine for the few deletions of a poll, `$batch` if a Cestino emptied
+    // elsewhere (#318) gets slow.
+    const few = GraphHttp.maxConcurrent - 1;
     final gone = removed.toList();
-    for (final (i, now) in (await Future.wait(gone.map(_delta.current))).indexed) {
-      final id = gone[i];
-      if (synced[now?['parentFolderId']] case final label?) {
-        removed.remove(id);
-        messages[id] = parseGraphMessage(now!, labelId: label);
+    for (var at = 0; at < gone.length; at += few) {
+      final ids = gone.skip(at).take(few).toList();
+      for (final (i, now) in (await Future.wait(ids.map(_delta.current))).indexed) {
+        if (synced[now?['parentFolderId']] case final label?) {
+          removed.remove(ids[i]);
+          messages[ids[i]] = parseGraphMessage(now!, labelId: label);
+        }
       }
     }
     return Ok(

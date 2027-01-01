@@ -32,6 +32,8 @@ void main() {
         messages: [
           msg('plain', labelIds: const [inboxLabelId, 'UNREAD', 'CATEGORY_UPDATES']),
           msg('mine', labelIds: [inboxLabelId, _lavoro.id]),
+          msg('junk', labelIds: const [spamLabelId]),
+          msg('deleted', labelIds: const [trashLabelId]),
         ],
       ),
     );
@@ -50,6 +52,13 @@ void main() {
     expect(await db.intentsDao.pending('a1', now: 0), isEmpty);
     final rows = await (db.select(db.messageLabels)..where((t) => t.labelId.equals(_viaggi.id))).get();
     expect(rows, isEmpty);
+  });
+
+  test('a message in Spam or in the Cestino is skipped: where the Provider moves it, that would take it out', () async {
+    for (final id in ['junk', 'deleted']) {
+      expect(await db.intentsDao.queueAutoLabel('a1', id, _viaggi.id, activatedAt: _at), isFalse, reason: id);
+    }
+    expect(await db.intentsDao.pending('a1', now: 0), isEmpty);
   });
 
   test('an Etichetta switched off, or off and on again, since the classification: nothing written', () async {

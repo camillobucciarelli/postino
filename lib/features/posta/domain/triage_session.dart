@@ -50,10 +50,11 @@ class TriageSession(final List<InboxEntry> cards, {required final DateTime start
   /// the cards a Regola took, do not count.
   List<TriageRule> get repeated => [
     for (final rule in _steps.lastOrNull?.rules ?? const <TriageRule>[])
-      if (_times(rule) > 1) rule,
+      if (repeats(rule)) rule,
   ];
 
-  int _times(TriageRule rule) => _steps.where((s) => s.rules.contains(rule)).length;
+  /// Whether at least two steps did what [rule] would.
+  bool repeats(TriageRule rule) => _steps.where((s) => s.rules.contains(rule)).length > 1;
 
   /// Whether there is something to take back.
   bool get canUndo => _steps.isNotEmpty;

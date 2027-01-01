@@ -10,6 +10,7 @@ import 'triage_labels.dart';
 class TriageRuleAct(final RuleContent content, final List<InboxEntry> cards) {
   /// By card, what takes back each Azione done, in order; gone once it did.
   final _undos = <List<Future<bool> Function()>>[];
+  final _acts = <TriageAct>[];
 
   // ponytail: one Conversazione after the other, each with its fetch of the older messages, as the Azioni by hand.
   Future<void> apply() async {
@@ -27,6 +28,7 @@ class TriageRuleAct(final RuleContent content, final List<InboxEntry> cards) {
 
   Future<Future<bool> Function()> _act(InboxEntry card, MailAction action) async {
     final act = TriageAct(card.account, card.message.conversationId, action);
+    _acts.add(act);
     await act.apply();
     return act.undo;
   }
@@ -37,9 +39,12 @@ class TriageRuleAct(final RuleContent content, final List<InboxEntry> cards) {
     return () => undoLabels(account, conversationId, before);
   }
 
-  /// Annulla; call it once [apply] is done. False when some messages could not be brought here again: asked again, it
-  /// goes on from those.
+  /// Annulla; call it once [apply] is done. False when some messages could not be brought here again: then no card
+  /// comes back, as they stay out of the Sessione together.
   Future<bool> undo() async {
+    for (final act in _acts) {
+      if (!await act.bringHere()) return false;
+    }
     for (final undos in _undos) {
       while (undos.isNotEmpty && await undos.last()) {
         undos.removeLast();

@@ -1107,6 +1107,8 @@ class _Translations$smistamento$rule$en extends Translations$smistamento$rule$it
 	@override String get create => 'Create';
 	@override String get edit => 'Edit';
 	@override String get created => 'Rule created';
+	@override String get createdLate => 'Rule created: it works for new messages, no conversation was moved.';
+	@override String failedLate({required Object reason}) => 'Rule not saved. ${reason}';
 	@override String staysTitle({required Object webmail}) => 'The rule stays on ${webmail}';
 	@override String get staysBody => 'The conversations are back to sort. You find the rule in the account\'s Settings.';
 	@override String get dismiss => 'Close';
@@ -1342,6 +1344,8 @@ extension on TranslationsEn {
 			'smistamento.rule.create' => 'Create',
 			'smistamento.rule.edit' => 'Edit',
 			'smistamento.rule.created' => 'Rule created',
+			'smistamento.rule.createdLate' => 'Rule created: it works for new messages, no conversation was moved.',
+			'smistamento.rule.failedLate' => ({required Object reason}) => 'Rule not saved. ${reason}',
 			'smistamento.rule.staysTitle' => ({required Object webmail}) => 'The rule stays on ${webmail}',
 			'smistamento.rule.staysBody' => 'The conversations are back to sort. You find the rule in the account\'s Settings.',
 			'smistamento.rule.dismiss' => 'Close',
@@ -1719,10 +1723,10 @@ extension on TranslationsEn {
 			'azioni.archived' => 'Conversation archived',
 			'azioni.deleted' => 'Conversation moved to Trash',
 			'azioni.restored' => 'Conversation restored',
-			'azioni.labelApplied' => ({required Object name}) => 'Label “${name}” applied',
-			'azioni.undo' => 'Undo',
 			_ => null,
 		} ?? switch (path) {
+			'azioni.labelApplied' => ({required Object name}) => 'Label “${name}” applied',
+			'azioni.undo' => 'Undo',
 			'azioni.more' => 'More actions',
 			'azioni.applyLabel' => 'Apply Label',
 			'azioni.shiftKey' => 'Shift',

@@ -27,7 +27,7 @@ class GraphRuleMail(final GraphHttp _graph, final GraphMoves _moves) {
     );
     return [
       for (final j in messages)
-        if (ruleMatches(content, parseGraphMessage(j, labelId: inboxLabelId))) j['id'] as String,
+        if (ruleMatches(content, parseGraphMessage(j, labelId: inboxLabelId), wholeWords: false)) j['id'] as String,
     ];
   }
 

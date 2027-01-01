@@ -54,6 +54,18 @@ class TriageAct(final Account account, final String conversationId, final MailAc
     await reachOlder(accountId, conversationId, _ids, action, _offer, view: inboxLabelId);
   }
 
+  /// Brings here again the messages that [undo] needs: out of the sync window, a message in the Cestino may be no
+  /// longer here, as a sync started over drops it. False when that could not be done; nothing else changes.
+  Future<bool> bringHere() async {
+    if (action is! Delete || (await _now()).length >= _before.length) return true;
+    return switch (await _sync.completeConversation(accountId, conversationId)) {
+      Ok() || Err(failure: NotFoundFailure()) => true,
+      Err() => false,
+    };
+  }
+
+  Future<Map<String, Message>> _now() async => messagesNow(_before, await messagesOf(accountId, conversationId));
+
   /// Annulla; call it once [apply] is done. Completes when the messages are back as they were here, the Provider
   /// hears of it after; false, with nothing changed, when they could not be brought here again.
   Future<bool> undo() async {
@@ -61,13 +73,8 @@ class TriageAct(final Account account, final String conversationId, final MailAc
     if (action is MarkRead) chooseRead(accountId, conversationId);
     // Still held: the Provider never hears of them. What is left is what already went, or was about to.
     final held = await _sync.cancelAction(accountId, _ids, action);
-    var now = messagesNow(_before, await messagesOf(accountId, conversationId));
-    // Out of the sync window, a message in the Cestino may be no longer here: a sync started over drops it.
-    if (action is Delete && now.length < _before.length) {
-      final fetched = await _sync.completeConversation(accountId, conversationId);
-      if (fetched case Err(:final failure) when failure is! NotFoundFailure) return false;
-      now = messagesNow(_before, await messagesOf(accountId, conversationId));
-    }
+    if (!await bringHere()) return false;
+    final now = await _now();
     final back = <MailAction, List<String>>{};
     for (final was in _before) {
       final opposite = _opposite(was);

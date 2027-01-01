@@ -24,7 +24,7 @@ Outlook invece modifica una regola sul posto: conserva la posizione e «Interrom
 
 **Posta già arrivata.** Il Provider applica una Regola solo alla posta nuova. A richiesta, e una volta sola, Postino applica le Azioni ai messaggi che sono nella posta in arrivo, dopo una conferma con il loro numero esatto. Non è una Regola locale: nulla resta attivo sul dispositivo.
 
-Una Regola creata dalla Sessione di smistamento (#447) vale subito solo per le schede ancora da smistare, con il loro numero esatto prima di «Crea». Lì non si chiede al Provider di applicarla: Postino fa su quelle Conversazioni le sue Azioni, che passano dalla coda (ADR 0008) e si annullano in un solo passo. Annulla non cancella la Regola, e un messaggio lo dice.
+Una Regola creata dalla Sessione di smistamento (#447) vale subito solo per le schede ancora da smistare, con il loro numero esatto prima di «Crea». Lì non si chiede al Provider di applicarla: Postino fa su quelle Conversazioni le sue Azioni, che passano dalla coda (ADR 0008) e si annullano in un solo passo. Annulla non cancella la Regola, e un messaggio lo dice. Se il foglio si chiude mentre salva, la Regola conta ma nessuna scheda si muove, e un messaggio dice com'è andata. L'Oggetto si confronta come fa il Provider: parole intere e di seguito su Gmail, testo contenuto su Outlook.
 
 **Offline.** Il dispositivo tiene l'ultimo elenco letto nel database cifrato, fuori dalle Impostazioni sincronizzate, e lo mostra in sola lettura. Nessuna scrittura va in coda: una Regola salvata in ritardo si scontrerebbe con le modifiche fatte altrove. La copia si cancella con l'Account.
 

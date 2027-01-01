@@ -14,15 +14,11 @@ import '../../../core/domain/rules/rule_text.dart';
 import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/account_label.dart';
 import '../../../core/presentation/rules/rule_failure_text.dart';
-
 import '../../../core/presentation/rules/rule_provider.dart';
-
 import '../../../core/presentation/rules/rule_traits_text.dart';
-
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
-
 import 'rule_actions_section.dart';
 import 'rule_apply_dialog.dart';
 import 'rule_conditions_section.dart';

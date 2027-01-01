@@ -17,14 +17,26 @@ Future<Result<RuleContent>?> openRuleOver(
   required int Function(RuleContent rule) waiting,
 }) async {
   final navigator = Navigator.of(context);
-  final write = await navigator.push(
-    PageRouteBuilder<RuleWrite>(
-      pageBuilder: (_, _, _) => HeroMode(
-        enabled: false,
-        child: RulePageView(accountId: accountId, prefilled: content, waiting: waiting, onClose: navigator.pop),
+  late final Route<RuleWrite> route;
+  route = PageRouteBuilder<RuleWrite>(
+    pageBuilder: (_, _, _) => HeroMode(
+      enabled: false,
+      child: RulePageView(
+        accountId: accountId,
+        prefilled: content,
+        waiting: waiting,
+        // The save may outlast the form: only this very page goes, not one opened over it.
+        onClose: ([write]) {
+          if (route.isCurrent) {
+            navigator.pop(write);
+          } else if (route.isActive) {
+            navigator.removeRoute(route, write);
+          }
+        },
       ),
     ),
   );
+  final write = await navigator.push(route);
   if (write == null) return null;
   final result = await write.result;
   // Gone meanwhile: the list of the Regole says how it went.

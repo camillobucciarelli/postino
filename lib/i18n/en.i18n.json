@@ -182,6 +182,8 @@
       "create": "Create",
       "edit": "Edit",
       "created": "Rule created",
+      "createdLate": "Rule created: it works for new messages, no conversation was moved.",
+      "failedLate": "Rule not saved. $reason",
       "staysTitle": "The rule stays on $webmail",
       "staysBody": "The conversations are back to sort. You find the rule in the account's Settings.",
       "dismiss": "Close",

@@ -2440,6 +2440,12 @@ class Translations$smistamento$rule$it {
 	/// it: 'Regola creata'
 	String get created => 'Regola creata';
 
+	/// it: 'Regola creata: vale per i messaggi nuovi, nessuna conversazione è stata spostata.'
+	String get createdLate => 'Regola creata: vale per i messaggi nuovi, nessuna conversazione è stata spostata.';
+
+	/// it: 'Regola non salvata. $reason'
+	String failedLate({required Object reason}) => 'Regola non salvata. ${reason}';
+
 	/// it: 'La Regola resta su $webmail'
 	String staysTitle({required Object webmail}) => 'La Regola resta su ${webmail}';
 
@@ -2780,6 +2786,8 @@ extension on Translations {
 			'smistamento.rule.create' => 'Crea',
 			'smistamento.rule.edit' => 'Modifica',
 			'smistamento.rule.created' => 'Regola creata',
+			'smistamento.rule.createdLate' => 'Regola creata: vale per i messaggi nuovi, nessuna conversazione è stata spostata.',
+			'smistamento.rule.failedLate' => ({required Object reason}) => 'Regola non salvata. ${reason}',
 			'smistamento.rule.staysTitle' => ({required Object webmail}) => 'La Regola resta su ${webmail}',
 			'smistamento.rule.staysBody' => 'Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell\'Account.',
 			'smistamento.rule.dismiss' => 'Chiudi',
@@ -3157,10 +3165,10 @@ extension on Translations {
 			'azioni.archived' => 'Conversazione archiviata',
 			'azioni.deleted' => 'Conversazione spostata nel Cestino',
 			'azioni.restored' => 'Conversazione ripristinata',
-			'azioni.labelApplied' => ({required Object name}) => 'Etichetta «${name}» applicata',
-			'azioni.undo' => 'Annulla',
 			_ => null,
 		} ?? switch (path) {
+			'azioni.labelApplied' => ({required Object name}) => 'Etichetta «${name}» applicata',
+			'azioni.undo' => 'Annulla',
 			'azioni.more' => 'Altre azioni',
 			'azioni.applyLabel' => 'Applica Etichetta',
 			'azioni.shiftKey' => 'Maiusc',

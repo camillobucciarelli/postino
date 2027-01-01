@@ -16,6 +16,8 @@ import '../../../core/presentation/rules/rule_provider.dart';
 import '../../../core/presentation/rules/rule_traits_text.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import '../domain/inbox_sections.dart';
+import 'triage_rule_consent.dart';
 
 /// Opens the whole form of a new Regola of an Account over the page, filled in with `content`; `waiting` says how many
 /// cards still to do a Regola would take. Completes when the form is closed and its save is over: with what was
@@ -29,9 +31,12 @@ typedef OpenRuleForm = Future<Result<RuleContent>?> Function(
 /// A Regola created from the sheet, with the cards it takes.
 typedef TriageRuleCreated = ({RuleContent rule, List<InboxEntry> cards});
 
+/// A save under way: what it saved, or why not; null when there was nothing to save.
+typedef RuleSaving = Future<Result<RuleContent>?>;
+
 /// Opens the sheet of the Regola that the Sessione di smistamento offers (#447): what it says in a sentence and how
 /// many cards it takes, then «Crea», «Modifica» and «Annulla». Null when closed without a Regola; a failure stays on
-/// it. Left while it saves, the save goes on: [onLate] hears of the Regola then, which takes no card.
+/// it. [onSaving] hears of each save as it starts, and null once it is over here: left while it saves, the save goes on.
 Future<TriageRuleCreated?> openTriageRuleSheet(
   BuildContext context, {
   required Account account,
@@ -39,11 +44,18 @@ Future<TriageRuleCreated?> openTriageRuleSheet(
   required List<InboxEntry> Function(RuleContent rule) cards,
   required List<Label> Function() labels,
   required OpenRuleForm onOpenForm,
-  required void Function(RuleContent rule) onLate,
+  required void Function(RuleSaving? saving) onSaving,
 }) => showPostinoDialog<TriageRuleCreated>(
   context,
   title: context.t.regole.create,
-  child: _RuleSheet(account: account, rule: rule, cards: cards, labels: labels, onOpenForm: onOpenForm, onLate: onLate),
+  child: _RuleSheet(
+    account: account,
+    rule: rule,
+    cards: cards,
+    labels: labels,
+    onOpenForm: onOpenForm,
+    onSaving: onSaving,
+  ),
 );
 
 class const _RuleSheet({
@@ -54,13 +66,16 @@ class const _RuleSheet({
   required final List<InboxEntry> Function(RuleContent rule) cards,
   required final List<Label> Function() labels,
   required final OpenRuleForm onOpenForm,
-  required final void Function(RuleContent rule) onLate,
+  required final void Function(RuleSaving? saving) onSaving,
 }) extends StatefulWidget {
   @override
   State<_RuleSheet> createState() => _RuleSheetState();
 }
 
-class _RuleSheetState() extends State<_RuleSheet> {
+class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
+  @override
+  Account get account => widget.account;
+
   final _repository = GetIt.I<RulesRepository>();
   late final _known = streamSignal(() => _repository.watch(widget.account.id));
   late final _outlook = rulesOfOutlook(widget.account.provider);
@@ -69,45 +84,14 @@ class _RuleSheetState() extends State<_RuleSheet> {
   var _saving = false;
   Failure? _failure;
 
-  /// Outlook only, where not even the list can be read without the permission: whether it is missing, and why it did
-  /// not come.
-  var _consent = false;
-  Failure? _refused;
-  Future<Result<void>>? _asked;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_outlook) unawaited(_check());
-  }
-
   @override
   void dispose() {
     _known.dispose();
     super.dispose();
   }
 
-  Future<void> _check() async {
-    final read = await _repository.refresh(widget.account.id);
-    if (mounted && read is Err<void> && read.failure is RulesScopeFailure) setState(() => _consent = true);
-  }
-
-  Future<void> _allow() async {
-    final asked = _asked = _repository.allow(widget.account.id);
-    final allowed = await asked;
-    // Asked again meanwhile, as when the first page was closed without an answer: the new one tells.
-    if (!mounted || !identical(_asked, asked)) return;
-    setState(() {
-      _consent = allowed is! Ok;
-      _refused = switch (allowed) {
-        Ok() || Err(failure: RulesScopeFailure()) => null,
-        Err(:final failure) => failure,
-      };
-    });
-  }
-
   void _create() {
-    // At once: these are the cards counted on the sheet.
+    // At once: no more than the cards counted on the sheet.
     final cards = widget.cards(widget.rule);
     unawaited(
       _save(
@@ -119,7 +103,7 @@ class _RuleSheetState() extends State<_RuleSheet> {
                 Err(:final failure) => Err(failure),
               },
             ),
-        cards: cards,
+        counted: cards,
       ),
     );
   }
@@ -127,30 +111,37 @@ class _RuleSheetState() extends State<_RuleSheet> {
   void _edit() =>
       unawaited(_save(widget.onOpenForm(widget.account.id, widget.rule, waiting: (rule) => widget.cards(rule).length)));
 
-  /// Waits for [saving], and closes with the Regola and the [cards] it takes, by default those of now.
-  Future<void> _save(Future<Result<RuleContent>?> saving, {List<InboxEntry>? cards}) async {
+  /// Waits for [saving], and closes with the Regola and the cards it takes now, only those among [counted] if given: a
+  /// message that came meanwhile may have taken one away from it.
+  Future<void> _save(RuleSaving saving, {List<InboxEntry>? counted}) async {
     final route = ModalRoute.of(context)!;
     final navigator = Navigator.of(context);
     setState(() {
       _saving = true;
       _failure = null;
     });
+    widget.onSaving(saving);
     final saved = await saving;
-    // Closed meanwhile (still on screen while it leaves).
-    if (!mounted || !route.isActive) {
-      if (saved case Ok(:final value)) widget.onLate(value);
-      return;
-    }
+    // Closed meanwhile (still on screen while it leaves): the Sessione tells how it went.
+    if (!mounted || !route.isActive) return;
+    widget.onSaving(null);
     switch (saved) {
       case Ok(:final value):
-        final created = (rule: value, cards: cards ?? widget.cards(value));
+        final keys = counted?.map(keyOf).toSet();
+        final created = (
+          rule: value,
+          cards: [
+            for (final card in widget.cards(value))
+              if (keys?.contains(keyOf(card)) ?? true) card,
+          ],
+        );
         // Another page may be over it by now: only the sheet goes.
         route.isCurrent ? navigator.pop(created) : navigator.removeRoute(route, created);
       case Err(:final failure):
         setState(() {
           _saving = false;
           if (_outlook && failure is RulesScopeFailure) {
-            _consent = true;
+            consentMissing = true;
           } else {
             _failure = failure;
           }
@@ -169,7 +160,7 @@ class _RuleSheetState() extends State<_RuleSheet> {
       final rule = widget.rule;
       final count = widget.cards(rule).length;
       final stopped = (_known.value.value ?? const <MailRule>[]).any((r) => r.enabled && r.stops);
-      final ready = !_saving && !_consent;
+      final ready = !_saving && !consentMissing;
       Widget muted(String text) => Text(text, style: PostinoText.preview.copyWith(color: context.pc.inkMuted));
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,19 +199,7 @@ class _RuleSheetState() extends State<_RuleSheet> {
               message: t.regole.stopsBody,
               spaced: false,
             ),
-          if (_consent)
-            PostinoBanner(
-              key: const ValueKey('triage-rule-consent'),
-              tone: _refused == null ? PostinoBannerTone.info : PostinoBannerTone.warning,
-              title: t.regole.consentTitle,
-              message: switch (_refused) {
-                final f? => ruleFailureText(t, provider, f),
-                null => t.regole.consentBody,
-              },
-              actionLabel: t.regole.consentAction,
-              onAction: () => unawaited(_allow()),
-              spaced: false,
-            ),
+          if (consentMissing) consentBanner(),
           if (_saving)
             PostinoBanner(
               key: const ValueKey('triage-rule-saving'),

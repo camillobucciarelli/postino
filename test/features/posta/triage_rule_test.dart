@@ -145,6 +145,36 @@ bool get _cardFocused => primaryFocus?.debugLabel == 'scheda';
 Future<List<String>> _labelsOf(WidgetTester tester, String id) async =>
     (await tester.runAsync(() => messagesOf('a1', 't-$id')))!.single.labelIds;
 
+/// «Crea» pressed after two Archivia, and the sheet closed: the save waits for the result.
+Future<Completer<void>> _closedWhileSaving(WidgetTester tester, List<String> senders) async {
+  await _start(tester, senders);
+  await _do(tester, 'left');
+  await _do(tester, 'left');
+  await _open(tester);
+  final gate = Completer<void>();
+  _rules.writeGate = gate.future;
+  await _create(tester);
+  await _key(tester, LogicalKeyboardKey.escape);
+  expect(_sheet, findsNothing);
+  return gate;
+}
+
+/// Another page opens over the one of [finder], as from a notification.
+Future<void> _pageOver(WidgetTester tester, Finder finder) async {
+  unawaited(
+    Navigator.of(
+      tester.element(finder),
+    ).push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => const Focus(autofocus: true, child: Text('Pagina sopra')))),
+  );
+  await _settle(tester);
+}
+
+/// Leaves the Sessione and starts another.
+Future<void> _again(WidgetTester tester) async {
+  await _do(tester, 'exit');
+  await _tap(tester, find.widgetWithText(PostinoButton, 'Smista'));
+}
+
 void main() {
   group('the offer', () {
     testWidgets('comes at the second same Azione on the same address, not in a row too, without the focus', (
@@ -505,7 +535,152 @@ void main() {
       expect((_subject, _strip(tester)), ('Oggetto 3', '3 di 4 · 1 Regola creata'));
       expect(_offer, findsNothing);
       expect(await _labelsOf(tester, '3'), [inboxLabelId]);
-      expect(tester.takeAnnouncements().map((a) => a.message), contains('Regola creata'));
+      expect(find.textContaining('nessuna conversazione è stata spostata'), findsOneWidget);
+    });
+
+    testWidgets('closed while it saves, a failure is said with its reason, and the offer is back', (tester) async {
+      final gate = await _closedWhileSaving(tester, [_ada, _ada, _ada, _ada]);
+      _rules.createFailure = const RejectedFailure('quota');
+      gate.complete();
+      await _settle(tester);
+      expect(find.descendant(of: find.byType(PostinoSnackbar), matching: find.textContaining('quota')), findsOneWidget);
+      expect(_offer, findsOneWidget);
+      expect((_subject, _strip(tester)), ('Oggetto 3', '3 di 4'));
+      _rules.createFailure = null;
+      await _open(tester);
+      await _create(tester);
+      expect(_strip(tester), '4 di 4 · 1 Regola creata');
+    });
+
+    testWidgets('while it saves the same Regola is not offered again, not after an Annulla either', (tester) async {
+      final gate = await _closedWhileSaving(tester, [_ada, _ada, _ada, _ada, _ada]);
+      expect(_offer, findsNothing);
+      await _do(tester, 'undo');
+      await _do(tester, 'left');
+      expect(_offer, findsNothing);
+      await _do(tester, 'left');
+      expect(_offer, findsNothing);
+      gate.complete();
+      await _settle(tester);
+      expect(_offer, findsNothing);
+      expect(_rules.log, ['create new1']);
+      expect(_strip(tester), '4 di 5 · 1 Regola creata');
+    });
+
+    testWidgets('a failure after the Azione was taken back: offered again only at the second one', (tester) async {
+      final gate = await _closedWhileSaving(tester, [_ada, _ada, _ada]);
+      _rules.createFailure = const RejectedFailure('quota');
+      await _do(tester, 'undo');
+      gate.complete();
+      await _settle(tester);
+      expect(_offer, findsNothing);
+      await tester.tap(find.text('Chiudi'));
+      await _settle(tester);
+      await _do(tester, 'left');
+      expect(_offer, findsOneWidget);
+    });
+
+    testWidgets('a reply from another sender during the save keeps its card in the Sessione', (tester) async {
+      await _start(tester, [_ada, _ada, _ada, _ada]);
+      await _do(tester, 'down');
+      await _do(tester, 'down');
+      await _open(tester);
+      final gate = Completer<void>();
+      _rules.writeGate = gate.future;
+      await _create(tester);
+      _mail.deliver(
+        msg('r', conversationId: 't-3', from: _bea, subject: 'Re: Oggetto 3', date: DateTime.utc(2026, 10, 2)),
+      );
+      unawaited(getIt<MailSync>().syncAll());
+      await _settle(tester);
+      gate.complete();
+      await _settle(tester);
+      expect(_subject, 'Re: Oggetto 3');
+      await _windowOver(tester);
+      expect({for (final c in _mail.actionCalls) c.$1}, {'1', '2', '4'});
+    });
+
+    testWidgets('a card the sheet did not count stays, though the sender writes there during the save', (tester) async {
+      await _start(tester, [_ada, _ada, _ada, _bea]);
+      await _do(tester, 'down');
+      await _do(tester, 'down');
+      await _open(tester);
+      final gate = Completer<void>();
+      _rules.writeGate = gate.future;
+      await _create(tester);
+      _mail.deliver(msg('r', conversationId: 't-4', subject: 'Re: Oggetto 4', date: DateTime.utc(2026, 10, 2)));
+      unawaited(getIt<MailSync>().syncAll());
+      await _settle(tester);
+      gate.complete();
+      await _settle(tester);
+      expect(_subject, 'Re: Oggetto 4');
+    });
+
+    testWidgets('with another page over it, only the sheet goes, and the focus stays on the page', (tester) async {
+      await _start(tester, [_ada, _ada, _ada, _bea]);
+      await _do(tester, 'left');
+      await _do(tester, 'left');
+      await _open(tester);
+      final gate = Completer<void>();
+      _rules.writeGate = gate.future;
+      await _create(tester);
+      await _pageOver(tester, _sheet);
+      gate.complete();
+      await _settle(tester);
+      expect(find.text('Pagina sopra'), findsOneWidget);
+      expect(_cardFocused, isFalse);
+      Navigator.of(tester.element(find.text('Pagina sopra'))).pop();
+      await _settle(tester);
+      expect(_sheet, findsNothing);
+      expect((_subject, _strip(tester)), ('Oggetto 4', '4 di 4 · 1 Regola creata'));
+      expect(_cardFocused, isTrue, reason: 'the page over it is gone');
+    });
+
+    testWidgets('the cards a Regola took with the Stella are gone through: not in a later Sessione', (tester) async {
+      await _start(tester, [_ada, _ada, _ada, _bea]);
+      await _do(tester, 'up');
+      await _do(tester, 'up');
+      await _open(tester);
+      await _create(tester);
+      await _again(tester);
+      expect((_subject, _strip(tester)), ('Oggetto 4', '1 di 1'));
+    });
+
+    testWidgets('brought back by Annulla, they are in a later Sessione', (tester) async {
+      await _start(tester, [_ada, _ada, _ada, _bea]);
+      await _label(tester);
+      await _label(tester);
+      await _open(tester);
+      await _create(tester);
+      await _do(tester, 'undo');
+      await _again(tester);
+      expect((_subject, _strip(tester)), ('Oggetto 3', '1 di 2'));
+    });
+
+    testWidgets('when a card cannot come back, Annulla touches none', (tester) async {
+      await _start(tester, [_ada, _ada, _ada, _ada, _bea], provider: ProviderKind.microsoft);
+      await _do(tester, 'down');
+      await _do(tester, 'down');
+      await _open(tester);
+      await _create(tester);
+      await _windowOver(tester);
+      _mail
+        ..removeRemotely('4')
+        ..deliverOutsideWindow(msg('4', subject: 'Oggetto 4', labelIds: [trashLabelId]));
+      unawaited(getIt<MailSync>().syncAll());
+      await _settle(tester);
+      _mail.goOffline();
+      await _do(tester, 'undo');
+      expect(_subject, 'Oggetto 5');
+      expect(await _labelsOf(tester, '3'), [trashLabelId]);
+      _mail.goOnline();
+      await _tap(tester, find.text('Riprova'));
+      // More than one turn of the queue: the messages come back from the Provider first.
+      await _settle(tester);
+      expect(_subject, 'Oggetto 3');
+      for (final id in ['3', '4']) {
+        expect(await _labelsOf(tester, id), [inboxLabelId], reason: id);
+      }
     });
 
     testWidgets('an Annulla that could not bring every card back can be tried again', (tester) async {
@@ -529,6 +704,8 @@ void main() {
       expect(_by('triage-rule-stays'), findsNothing);
       _mail.goOnline();
       await _tap(tester, find.text('Riprova'));
+      // More than one turn of the queue: the messages come back from the Provider first.
+      await _settle(tester);
       expect(_subject, 'Oggetto 3');
       for (final id in ['3', '4']) {
         expect(await _labelsOf(tester, id), [inboxLabelId], reason: id);
@@ -551,6 +728,7 @@ void main() {
       await _settle(tester);
       expect(tester.takeException(), isNull);
       expect(_rules.log, ['create new1']);
+      expect(find.textContaining('nessuna conversazione è stata spostata'), findsOneWidget);
     });
   });
 
@@ -583,7 +761,7 @@ void main() {
       expect(tester.widget<PostinoButton>(_by('triage-rule-create')).onPressed, isNull);
       _h.microsoft.failure = const CancelledFailure();
       await _tap(tester, find.text('Consenti'));
-      expect(find.textContaining('non è stato completato'), findsOneWidget);
+      expect(find.textContaining('Outlook chiede un permesso'), findsOneWidget, reason: 'as in the Impostazioni');
       expect(_subject, 'Oggetto 3');
       _h.microsoft.failure = null;
       await _tap(tester, find.text('Consenti'));
@@ -593,9 +771,40 @@ void main() {
     });
   });
 
+  group('«Consenti»', () {
+    Future<void> start(WidgetTester tester, List<MailRule> known) async {
+      await _start(tester, [_ada, _ada, _ada], provider: ProviderKind.microsoft);
+      _rules.rules.addAll(known);
+      _rules.readable = _rules.granted = () => _h.microsoft.runs > 0;
+      await _do(tester, 'left');
+      await _do(tester, 'left');
+      await _open(tester);
+    }
+
+    testWidgets('allowed, the list is read: one that stops the others is said', (tester) async {
+      await start(tester, [MailRule.of('f1', RuleContent(from: _bea, star: true), stops: true)]);
+      expect(find.text('Una regola precedente interrompe le altre'), findsNothing);
+      await _tap(tester, find.text('Consenti'));
+      expect(find.text('Una regola precedente interrompe le altre'), findsOneWidget);
+    });
+
+    testWidgets('a refusal that trying again does not solve is said', (tester) async {
+      await start(tester, const []);
+      _h.microsoft.failure = const AdminConsentFailure();
+      await _tap(tester, find.text('Consenti'));
+      expect(find.textContaining("Chiedi all'amministratore"), findsOneWidget);
+      expect(find.text('Consenti'), findsOneWidget);
+    });
+  });
+
   group('«Modifica»', () {
-    Future<void> edit(WidgetTester tester) async {
-      await _start(tester, [_ada, _ada, _ada, 'zoe@example.com', _bea], size: const Size(1000, 1600));
+    Future<void> edit(WidgetTester tester, {ProviderKind provider = ProviderKind.gmail}) async {
+      await _start(
+        tester,
+        [_ada, _ada, _ada, 'zoe@example.com', _bea],
+        size: const Size(1000, 1600),
+        provider: provider,
+      );
       await _do(tester, 'left');
       await _do(tester, 'left');
       await _open(tester);
@@ -634,6 +843,36 @@ void main() {
       await _do(tester, 'undo');
       expect(_subject, 'Oggetto 3');
       expect(await _labelsOf(tester, '5'), [inboxLabelId]);
+    });
+
+    for (final (provider, text, count) in const [
+      (ProviderKind.gmail, 'Ogg', 'Nessuna'),
+      (ProviderKind.gmail, 'oggetto 3', 'Vale subito per 1 '),
+      (ProviderKind.microsoft, 'Ogg', 'Vale subito per 1 '),
+    ]) {
+      testWidgets('${provider.name}: the subject «$text» takes the cards that the Provider would', (tester) async {
+        await edit(tester, provider: provider);
+        await tester.enterText(find.descendant(of: _by('rule-subject'), matching: find.byType(EditableText)), text);
+        await _settle(tester);
+        expect(_text(tester, 'rule-waiting'), startsWith(count));
+        await _tap(tester, _by('rule-save'));
+        expect(_subject, count == 'Nessuna' ? 'Oggetto 3' : 'Oggetto 4');
+      });
+    }
+
+    testWidgets('with another page over it, only the form goes', (tester) async {
+      await edit(tester);
+      final gate = Completer<void>();
+      _rules.writeGate = gate.future;
+      await _tap(tester, _by('rule-save'));
+      await _pageOver(tester, _by('rule-save'));
+      gate.complete();
+      await _settle(tester);
+      expect(find.text('Pagina sopra'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Pagina sopra'))).pop();
+      await _settle(tester);
+      expect(_by('rule-save'), findsNothing);
+      expect(_strip(tester), '4 di 5 · 1 Regola creata');
     });
 
     testWidgets('closed without saving nothing changes', (tester) async {

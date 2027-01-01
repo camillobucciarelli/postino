@@ -5,10 +5,9 @@ import '../../../core/domain/result.dart';
 import '../../../core/domain/rules/rule_saved.dart';
 import '../../../core/presentation/rules/rule_failure_text.dart';
 import '../../../core/presentation/rules/rule_provider.dart';
+import '../../../core/presentation/rules/rules_consent.dart';
 import '../../../design_system/design_system.dart';
-
 import '../../../i18n/strings.g.dart';
-
 import 'rule_write.dart';
 
 /// Above the list of the Regole (#444): how its latest reading went ([listed]: whether there is a list to show), and
@@ -58,17 +57,12 @@ class const RulesBanners({
           ),
           Err(failure: RulesScopeFailure()) => Padding(
             padding: const EdgeInsets.fromLTRB(PostinoSpacing.s4, PostinoSpacing.s4, PostinoSpacing.s4, 0),
-            child: PostinoBanner(
+            child: rulesConsentBanner(
+              context,
               key: const ValueKey('rules-consent'),
-              tone: refused == null ? PostinoBannerTone.info : PostinoBannerTone.warning,
-              title: t.consentTitle,
-              message: switch (refused) {
-                final f? => ruleFailureText(context.t, provider, f),
-                null => t.consentBody,
-              },
-              actionLabel: t.consentAction,
-              onAction: onAllow,
-              spaced: false,
+              provider: provider,
+              refused: refused,
+              onAllow: onAllow,
             ),
           ),
           Err(:final failure) => banner(

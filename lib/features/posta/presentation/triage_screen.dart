@@ -76,6 +76,9 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
   /// The focus of the page, for its shortcuts when there is no card.
   final _page = FocusNode(debugLabel: 'smistamento', skipTraversal: true);
 
+  /// Whether the focus waits for the page over this one to go.
+  var _focusLater = false;
+
   TriageSession? _session;
   @override
   TriageSession? get session => _session;
@@ -106,7 +109,22 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
   void notePassed(InboxEntry card, {required bool passed}) => passed ? _passed.add(card) : _passed.remove(card);
 
   @override
-  void focusFront() => (current == null ? _page : card).requestFocus();
+  void focusFront() => _focus(current == null ? _page : card);
+
+  /// Gives [node] the focus; under another page, which keeps its own, only once that is gone.
+  void _focus(FocusNode node) {
+    _focusLater = !(ModalRoute.of(context)?.isCurrent ?? true);
+    if (!_focusLater) node.requestFocus();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!(ModalRoute.isCurrentOf(context) ?? true) || !_focusLater) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focusLater) focusFront();
+    });
+  }
 
   @override
   InboxEntry? get current => switch (_session?.current) {
@@ -152,7 +170,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     final next = entry == null ? t.done : t.card(progress: _progress(session), card: triageCardLabel(context, entry));
     unawaited(SemanticsService.sendAnnouncement(View.of(context), '$what. $next', Directionality.of(context)));
     // A button of the summary may have had it.
-    if (entry != null) card.requestFocus();
+    if (entry != null) _focus(card);
   }
 
   String _progress(TriageSession s) => context.t.smistamento.progress(n: s.number, total: s.cards.length);

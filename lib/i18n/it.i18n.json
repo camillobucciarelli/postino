@@ -182,6 +182,8 @@
       "create": "Crea",
       "edit": "Modifica",
       "created": "Regola creata",
+      "createdLate": "Regola creata: vale per i messaggi nuovi, nessuna conversazione è stata spostata.",
+      "failedLate": "Regola non salvata. $reason",
       "staysTitle": "La Regola resta su $webmail",
       "staysBody": "Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell'Account.",
       "dismiss": "Chiudi",

@@ -13,15 +13,12 @@ import '../../../core/domain/rules/rule_saved.dart';
 import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/account_label.dart';
 import '../../../core/presentation/accounts_signal.dart';
-
 import '../../../core/presentation/rules/rule_provider.dart';
-
 import '../../../core/presentation/rules/rule_traits_text.dart';
-
+import '../../../core/presentation/rules/rules_consent.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
-
 import 'rule_write.dart';
 import 'rule_writes.dart';
 import 'rules_banners.dart';
@@ -104,16 +101,7 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     final allowed = await asked;
     // Asked again meanwhile: the new one tells.
     if (!mounted || !identical(_consent, asked)) return;
-    setState(
-      () => _refused = switch (allowed) {
-        // Backing out leaves the page as it was, and so does an Account removed meanwhile.
-        Ok() ||
-        Err(
-          failure: CancelledFailure() || RulesScopeFailure() || MissingPermissionFailure() || NotFoundFailure(),
-        ) => null,
-        Err(:final failure) => failure,
-      },
-    );
+    setState(() => _refused = rulesRefusal(allowed));
     if (allowed is Ok) await _refresh();
     if (mounted) setState(() => _asking = false);
   }

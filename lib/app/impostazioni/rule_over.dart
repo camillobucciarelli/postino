@@ -8,13 +8,14 @@ import '../../features/impostazioni/presentation/rule_write.dart';
 import '../../features/impostazioni/presentation/rule_writes.dart';
 
 /// Opens the form of a new Regola as a page over the current one (the Sessione di smistamento, #447), filled in with
-/// [content]; [waiting] says how many cards a Regola would take. Completes when the form is closed and its save is over:
-/// what was saved, or why it was not; null when it was closed without a save.
+/// [content]; [waiting] says how many cards a Regola would take, [onSaving] hears of each save as it starts.
+/// Completes when the form is closed and its save is over: what was saved, or why it was not; null when it was closed without a save.
 Future<Result<RuleContent>?> openRuleOver(
   BuildContext context,
   String accountId,
   RuleContent content, {
   required int Function(RuleContent rule) waiting,
+  required void Function(RuleContent rule) onSaving,
 }) async {
   final navigator = Navigator.of(context);
   final writes = GetIt.I<RuleWrites>();
@@ -27,6 +28,7 @@ Future<Result<RuleContent>?> openRuleOver(
         accountId: accountId,
         prefilled: content,
         waiting: waiting,
+        onSaving: onSaving,
         // The save may outlast the form: only this very page goes, not one opened over it.
         onClose: ([write]) {
           if (route.isCurrent) {

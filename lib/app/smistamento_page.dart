@@ -30,7 +30,7 @@ class _TriagePageState() extends State<TriagePage> {
     onExit: () => goBackOrToPosta(context),
     onOpenConversation: (accountId, conversationId) => openConversationOver(context, accountId, conversationId),
     onOpenDraft: (accountId, messageId, {from}) => openDraftOver(context, accountId, messageId, from: from),
-    onOpenRuleForm: (accountId, content, {required waiting}) =>
-        openRuleOver(context, accountId, content, waiting: waiting),
+    onOpenRuleForm: (accountId, content, {required waiting, required onSaving}) =>
+        openRuleOver(context, accountId, content, waiting: waiting, onSaving: onSaving),
   );
 }

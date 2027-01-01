@@ -20,12 +20,13 @@ import '../domain/inbox_sections.dart';
 import 'triage_rule_consent.dart';
 
 /// Opens the whole form of a new Regola of an Account over the page, filled in with `content`; `waiting` says how many
-/// cards still to do a Regola would take. Completes when the form is closed and its save is over: with what was
-/// saved, or why it was not; null when nothing was to save.
+/// cards still to do a Regola would take, `onSaving` hears of each save as it starts. Completes when the form is
+/// closed and its save is over: with what was saved, or why it was not; null when nothing was to save.
 typedef OpenRuleForm = Future<Result<RuleContent>?> Function(
   String accountId,
   RuleContent content, {
   required int Function(RuleContent rule) waiting,
+  required void Function(RuleContent rule) onSaving,
 });
 
 /// A Regola created from the sheet, with the cards it takes.
@@ -82,6 +83,9 @@ class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
 
   /// «Crea» or the form is at work.
   var _saving = false;
+
+  /// The cards that the Regola took when its save started: no others leave, as they were not in the number shown.
+  List<InboxEntry> _counted = const [];
   Failure? _failure;
 
   @override
@@ -91,8 +95,7 @@ class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
   }
 
   void _create() {
-    // At once: no more than the cards counted on the sheet.
-    final cards = widget.cards(widget.rule);
+    _counted = widget.cards(widget.rule);
     unawaited(
       _save(
         _repository
@@ -103,17 +106,24 @@ class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
                 Err(:final failure) => Err(failure),
               },
             ),
-        counted: cards,
       ),
     );
   }
 
-  void _edit() =>
-      unawaited(_save(widget.onOpenForm(widget.account.id, widget.rule, waiting: (rule) => widget.cards(rule).length)));
+  void _edit() => unawaited(
+    _save(
+      widget.onOpenForm(
+        widget.account.id,
+        widget.rule,
+        waiting: (rule) => widget.cards(rule).length,
+        onSaving: (rule) => _counted = widget.cards(rule),
+      ),
+    ),
+  );
 
-  /// Waits for [saving], and closes with the Regola and the cards it takes now, only those among [counted] if given: a
+  /// Waits for [saving], and closes with the Regola and the cards it takes now, only those among [_counted]: a
   /// message that came meanwhile may have taken one away from it.
-  Future<void> _save(RuleSaving saving, {List<InboxEntry>? counted}) async {
+  Future<void> _save(RuleSaving saving) async {
     final route = ModalRoute.of(context)!;
     final navigator = Navigator.of(context);
     setState(() {
@@ -127,12 +137,12 @@ class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
     widget.onSaving(null);
     switch (saved) {
       case Ok(:final value):
-        final keys = counted?.map(keyOf).toSet();
+        final keys = _counted.map(keyOf).toSet();
         final created = (
           rule: value,
           cards: [
             for (final card in widget.cards(value))
-              if (keys?.contains(keyOf(card)) ?? true) card,
+              if (keys.contains(keyOf(card))) card,
           ],
         );
         // Another page may be over it by now: only the sheet goes.

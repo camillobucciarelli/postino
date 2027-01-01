@@ -845,6 +845,20 @@ void main() {
       expect(await _labelsOf(tester, '5'), [inboxLabelId]);
     });
 
+    testWidgets('a card the form did not count stays, though the sender writes there during the save', (tester) async {
+      await edit(tester);
+      final gate = Completer<void>();
+      _rules.writeGate = gate.future;
+      await _tap(tester, _by('rule-save'));
+      _mail.deliver(msg('r', conversationId: 't-4', subject: 'Re: Oggetto 4', date: DateTime.utc(2026, 10, 2)));
+      unawaited(getIt<MailSync>().syncAll());
+      await _settle(tester);
+      gate.complete();
+      await _settle(tester);
+      expect(_sheet, findsNothing);
+      expect(_subject, 'Re: Oggetto 4');
+    });
+
     testWidgets('the Sessione gone while its form saves: the message says how it went', (tester) async {
       await edit(tester);
       final gate = Completer<void>();

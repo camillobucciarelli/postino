@@ -25,6 +25,9 @@ class const RulePageView({
 
   /// From the Sessione di smistamento (#447), how many of its cards a Regola would take.
   final int Function(RuleContent rule)? waiting,
+
+  /// Hears of each save of the form as it starts.
+  final void Function(RuleContent rule)? onSaving,
 }) extends StatefulWidget {
   @override
   State<RulePageView> createState() => _RulePageViewState();
@@ -56,6 +59,7 @@ class _RulePageViewState() extends State<RulePageView> with AccountsSignal {
           others: known.value ?? const [],
           prefilled: widget.prefilled,
           waiting: widget.waiting,
+          onSaving: widget.onSaving,
           onClose: widget.onClose,
         );
       }

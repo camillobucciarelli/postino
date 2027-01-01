@@ -46,6 +46,9 @@ class const RuleFormView({
   /// How many cards of the Sessione di smistamento that opened it a Regola takes (#447): said in place of the choice on
   /// the mail already there, which they stand for.
   final int Function(RuleContent rule)? waiting,
+
+  /// Hears of each save as it starts.
+  final void Function(RuleContent rule)? onSaving,
 }) extends StatefulWidget {
   @override
   State<RuleFormView> createState() => _RuleFormViewState();
@@ -188,6 +191,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
         if (!apply) ids = const [];
       }
     }
+    widget.onSaving?.call(content);
     await _write(
       t.saving,
       t.failedTitle,

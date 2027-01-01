@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/background_notification_action.dart';
+import 'package:postino/core/data/imap/imap_threads.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/snooze_store.dart';
@@ -328,6 +329,22 @@ void main() {
     await engine.syncAll();
     expect([for (final n in h.notifications.shown) n.messageId], contains('ritorno:t-old'));
   });
+
+  for (final own in [false, true]) {
+    test(
+      'known later to be of another Conversazione (#427): its momento goes there${own ? ', unless it has one' : ''}',
+      () async {
+        await engine.act('a', ['old'], Snooze(until));
+        final other = Snoozed(until: until.add(const Duration(days: 1)));
+        if (own) await getIt<MailStore>().snoozes.set('a', 't-new', other, at: h.clock.now());
+        a.deliver(withConversation(a.message('old'), 't-new'));
+        await engine.syncAll();
+        expect(await momenti(), {'t-new': own ? other : Snoozed(until: until)});
+        expect(await ids(snoozedLabelId), hasLength(1));
+        expect(placement(a.message('old')), Placement.snoozed);
+      },
+    );
+  }
 
   test('due and moved elsewhere, not said to be back: no notification, the momento stays', () async {
     await engine.act('a', ['old'], Snooze(until));

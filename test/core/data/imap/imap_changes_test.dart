@@ -209,6 +209,18 @@ void main() {
       expect(conversation('INBOX/7/2'), '<radice@example.com>');
     });
 
+    test('one moved by another device stays in the Conversazione of its copy', () async {
+      folders['Viaggi']!.deliver('padre', headers: ['References: <radice@example.com>']);
+      folders['Altro']!.deliver('figlio', headers: ['In-Reply-To: <padre@example.com>']);
+      final first = apply(okValue(await p.initialSync()));
+      expect(conversation('Altro/7/2'), '<radice@example.com>');
+      cache.remove('Viaggi/7/${cache.keys.where((id) => id.startsWith('Viaggi/')).length}');
+      folders['Altro']!.expunge(2);
+      folders['INBOX']!.deliver('figlio', headers: ['In-Reply-To: <padre@example.com>']);
+      apply(okValue(await p.incrementalSync(first.cursor, limit: limit(Duration.zero))));
+      expect(conversation('INBOX/7/2'), '<radice@example.com>');
+    });
+
     test('the time over during that lookup: every folder was read, so what is gone goes', () async {
       folders['Viaggi']!.deliver('padre', headers: ['References: <radice@example.com>']);
       final first = apply(okValue(await p.initialSync()));

@@ -123,13 +123,24 @@ class ImapChanges(
       messages: messages,
       removed: removed,
       related: related?.value ?? [for (final m in cached) settledInput(m)],
-      settled: {
-        for (final m in cached)
-          if (again.contains(m.id)) m.id: m.conversationId,
-      },
+      settled: _settled(inputs, again, cached),
       cursor: ImapCursor(states),
       whole: !cut && again.isEmpty,
     );
+  }
+
+  /// By id, the Conversazione the [cached] copy of each of [again] is in: by its Message-ID too, as its id changes when it
+  /// moves. A copy that is a Conversazione of its own (in Spam) says nothing of another.
+  static Map<String, String> _settled(List<ThreadInput> inputs, Set<String> again, List<Message> cached) {
+    final byId = {for (final m in cached) m.id: m.conversationId};
+    final byHeader = {
+      for (final m in cached)
+        if (m.messageId.isNotEmpty && m.conversationId != m.id) m.messageId: m.conversationId,
+    };
+    return {
+      for (final i in inputs)
+        if (again.contains(i.message.id)) i.message.id: ?byId[i.message.id] ?? byHeader[i.message.messageId],
+    };
   }
 
   /// What the cache has to thread [replies]: themselves, their parents, and what came in the [threadWindow] before them.

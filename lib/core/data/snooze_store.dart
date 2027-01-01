@@ -90,6 +90,14 @@ class SnoozeStore(final PostinoDatabase _db) {
     return _db.postinoSettingsDao.write(key, snoozed == null ? null : encodeSnoozed(snoozed), at: at);
   }
 
+  /// What waits in the Conversazione [from] with [snoozed] is now known to be of [to]: its momento goes there, unless [to]
+  /// has its own.
+  Future<void> moved(String accountId, String from, String to, Snoozed snoozed, {required DateTime at}) =>
+      _db.transaction(() async {
+        if (!(await of(accountId)).containsKey(to)) await set(accountId, to, snoozed, at: at);
+        await set(accountId, from, null, at: at);
+      });
+
   /// [snoozed] came back here, its move to the Provider queued. [offline], it is stamped just after the momento it
   /// replaces, not now: another one chosen elsewhere meanwhile wins (ADR 0016), and [takeBackReturn] undoes the return.
   Future<void> returned(String accountId, String conversationId, Snoozed snoozed, {required bool offline}) =>

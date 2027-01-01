@@ -95,8 +95,17 @@ ThreadInput? _earliestSibling(
   return best;
 }
 
-/// [m] in the Conversazione [conversationId], with the list preview [snippet] where given.
-Message withConversation(Message m, String conversationId, {String? snippet}) => Message(
+/// A [stored] message as [threadMessages] takes it: its Conversazione is settled, and a reply goes there. One that is
+/// its own by its Provider id (in Spam, or without a Message-ID) says nothing of the others.
+ThreadInput settledInput(Message stored) => (
+  message: stored.conversationId == stored.id
+      ? stored
+      : withConversation(stored, stored.conversationId, references: [stored.conversationId]),
+  inReplyTo: null,
+);
+
+/// [m] in the Conversazione [conversationId], with the list preview [snippet] and the [references] where given.
+Message withConversation(Message m, String conversationId, {String? snippet, List<String>? references}) => Message(
   id: m.id,
   messageId: m.messageId,
   conversationId: conversationId,
@@ -112,6 +121,6 @@ Message withConversation(Message m, String conversationId, {String? snippet}) =>
   snippet: snippet ?? m.snippet,
   date: m.date,
   replyTo: m.replyTo,
-  references: m.references,
+  references: references ?? m.references,
   hasAttachments: m.hasAttachments,
 );

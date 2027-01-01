@@ -329,17 +329,6 @@ void main() {
     expect([for (final n in h.notifications.shown) n.messageId], contains('ritorno:t-old'));
   });
 
-  test('a reply whose Conversazione is known only at a later sync (#427) brings it back then', () async {
-    await engine.act('a', ['old'], Snooze(until));
-    a.deliver(msg('reply', conversationId: 't-guess', date: DateTime.utc(2026, 3)));
-    await engine.syncAll();
-    expect(await ids(snoozedLabelId), ['old']);
-    a.deliver(msg('reply', conversationId: 't-old', date: DateTime.utc(2026, 3)));
-    await engine.syncAll();
-    expect(await ids(snoozedLabelId), isEmpty);
-    expect(await momenti(), isEmpty);
-  });
-
   test('due and moved elsewhere, not said to be back: no notification, the momento stays', () async {
     await engine.act('a', ['old'], Snooze(until));
     h.clock.advance(const Duration(days: 1));

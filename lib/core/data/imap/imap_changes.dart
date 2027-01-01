@@ -1,5 +1,6 @@
 import 'package:enough_mail/enough_mail.dart' show ImapClient;
 
+import '../../domain/message.dart';
 import '../../domain/platform_services.dart';
 import '../../domain/sync_limit.dart';
 import 'imap_cursor.dart';
@@ -15,9 +16,15 @@ typedef ImapChange = ({
   List<ImapParsed> messages,
   List<String> removed,
   List<ThreadInput> related,
+
+  /// By id, the Conversazione of those already stored that could not be looked up again: it stays.
+  Map<String, String> settled,
   ImapCursor cursor,
   bool whole,
 });
+
+/// The messages in the app's cache sent from [since] on, and those with a Message-ID of [messageIds].
+typedef StoredHeaders = Future<List<Message>> Function({required DateTime since, required Set<String> messageIds});
 
 /// The incremental sync over the folders of an Account (ADR 0008): it opens only those that may have changed, and with
 /// a [SyncLimit] it gives what it read in time (#427).
@@ -26,6 +33,7 @@ class ImapChanges(
   final ImapFolderSync _folders,
   final ImapLookup _lookup,
   final Clock _clock,
+  final StoredHeaders? _headers,
 ) {
   /// The changes of [listed] since [was]; [stored] are the ids in the app's cache, [since] the start of the window.
   Future<ImapChange> read(
@@ -33,7 +41,7 @@ class ImapChanges(
     List<ListedFolder> listed,
     ImapCursor was,
     DateTime since, {
-    required Set<String> stored,
+    required Iterable<String> stored,
     SyncLimit? limit,
   }) async {
     final ids = <String, List<ImapId>>{};
@@ -69,10 +77,17 @@ class ImapChanges(
     final related = cut
         ? null
         : await _within(limit, () => _lookup.related(c, [for (final l in listed) l.folder], inputs, inputs));
-    // Without that lookup their Conversazione is not known for sure: not followed in the cursor, as the stored messages
-    // never followed, they come again whole at the next sync. Given now only if new: a guess does not replace what is
-    // stored.
+    // Without that lookup they go where the app's cache says, and are not followed in the cursor: as the stored messages
+    // never followed, they come again whole at the next sync, which can look in every folder.
+    // ponytail: a reply whose parent is only in a folder not read yet changes Conversazione then, and does not bring back
+    // one in Posticipati; every other parent of the window is in the cache.
     final again = related == null ? _lookup.unresolved(inputs) : const <String>{};
+    final cached = again.isEmpty
+        ? const <Message>[]
+        : await _cached([
+            for (final i in inputs)
+              if (again.contains(i.message.id)) i,
+          ]);
 
     final removed = <String>[];
     final states = <String, FolderState>{};
@@ -105,15 +120,28 @@ class ImapChanges(
       }
     }
     return (
-      messages: [
-        for (final m in messages)
-          if (!again.contains(m.message.id) || !stored.contains(m.message.id)) m,
-      ],
+      messages: messages,
       removed: removed,
-      related: related?.value ?? const [],
+      related: related?.value ?? [for (final m in cached) settledInput(m)],
+      settled: {
+        for (final m in cached)
+          if (again.contains(m.id)) m.id: m.conversationId,
+      },
       cursor: ImapCursor(states),
       whole: !cut && again.isEmpty,
     );
+  }
+
+  /// What the cache has to thread [replies]: themselves, their parents, and what came in the [threadWindow] before them.
+  Future<List<Message>> _cached(List<ThreadInput> replies) async {
+    final oldest = replies.map((r) => r.message.date).reduce((a, b) => a.isBefore(b) ? a : b);
+    return await _headers?.call(
+          since: oldest.subtract(threadWindow),
+          messageIds: {
+            for (final r in replies) ...{r.message.messageId, ?r.inReplyTo},
+          }..remove(''),
+        ) ??
+        const [];
   }
 
   /// The inbox, the Etichette of [first], then the others.

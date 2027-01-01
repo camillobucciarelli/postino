@@ -92,6 +92,13 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   /// The Provider ids of the Account's stored messages.
   Future<List<String>> messageIds(String accountId) => _db.messagesDao.ids(accountId);
 
+  /// The Account's stored messages sent from [since] on, and those with a Message-ID of [messageIds], without their
+  /// Etichette: where an adapter finds the Conversazione of a reply when it has no time to ask the Provider (#427).
+  Future<List<Message>> headers(String accountId, {required DateTime since, required Set<String> messageIds}) async => [
+    for (final r in await _db.messagesDao.headers(accountId, since: since, messageIds: messageIds))
+      messageOf(r, const []),
+  ];
+
   /// The Message-ID (RFC 5322) of the message with Provider id [id]: how an adapter finds it again once its id is gone.
   /// A sync may have removed the message from here (it moved); the voce queued over it kept its Message-ID.
   Future<String?> rfcMessageId(String accountId, String id) async =>
@@ -115,12 +122,6 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   Future<List<Message>> unknown(String accountId, List<Message> messages) async => [
     for (final m in messages)
       if (!await hasMessage(accountId, m.id)) m,
-  ];
-
-  /// The messages of [messages] the Account has in another Conversazione: a reply whose own was not known yet (#427).
-  Future<List<Message>> rethreaded(String accountId, List<Message> messages) async => [
-    for (final m in messages)
-      if (await _db.messagesDao.conversationOf(accountId, m.id) case final id? when id != m.conversationId) m,
   ];
 
   /// [fullSnapshot]: the batch is the Account's whole state, so cached messages absent from it are gone from the Provider.

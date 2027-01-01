@@ -3,7 +3,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/imap/imap_folders.dart';
 import 'package:postino/core/data/imap/imap_provider.dart';
+import 'package:postino/core/data/imap/imap_threads.dart';
 import 'package:postino/core/domain/mail_provider.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/sync_limit.dart';
 
 import '../../../support/fake_imap_folders.dart';
@@ -21,7 +23,7 @@ void main() {
   late ImapProvider p;
 
   /// The app's cache: what the batches brought.
-  final cache = <String, String>{};
+  final cache = <String, Message>{};
 
   Future<void> start({bool listStatus = false}) async {
     cache.clear();
@@ -40,13 +42,17 @@ void main() {
       FakeClock(_now),
       connect: plainConnector,
       storedIds: () async => cache.keys,
+      headers: ({required since, required messageIds}) async => [
+        for (final m in cache.values)
+          if (!m.date.isBefore(since) || messageIds.contains(m.messageId)) m,
+      ],
     );
     addTearDown(p.close);
   }
 
   SyncBatch apply(SyncBatch batch) {
     for (final m in batch.messages) {
-      cache[m.id] = m.conversationId;
+      cache[m.id] = m;
     }
     batch.removedMessageIds.forEach(cache.remove);
     server.commands.clear();
@@ -85,7 +91,7 @@ void main() {
         ..deliver('aperto')
         ..expunge(1);
       final next = apply(okValue(await p.incrementalSync(first.cursor)));
-      cache['Altro/7/1'] = 'x';
+      cache['Altro/7/1'] = first.messages.firstWhere((m) => m.id == 'Altro/7/1');
       okValue(await p.incrementalSync(next.cursor));
       expect(opened(), ['INBOX', 'Altro']);
     });
@@ -170,21 +176,37 @@ void main() {
       expect(okValue(await p.incrementalSync(cut.cursor)).removedMessageIds, ['Altro/7/1']);
     });
 
-    test('replies whose parent there was no time to look for come again, in its Conversazione', () async {
+    String? conversation(String id) => cache[id]?.conversationId;
+
+    test('replies there was no time to look up: in the Conversazione that the cache says, checked at the next '
+        'sync', () async {
       folders['Viaggi']!.deliver('padre', headers: ['References: <radice@example.com>']);
       final first = apply(okValue(await p.initialSync()));
       folders['INBOX']!
         ..deliver('figlio', headers: ['In-Reply-To: <padre@example.com>'])
         ..deliver('nipote', headers: ['In-Reply-To: <figlio@example.com>']);
       final cut = apply(okValue(await p.incrementalSync(first.cursor, limit: limit(Duration.zero))));
-      expect(cut.messages.map((m) => m.id), ['INBOX/7/2', 'INBOX/7/3']);
-      expect(cache['INBOX/7/2'], isNot('<radice@example.com>'));
+      expect([conversation('INBOX/7/2'), conversation('INBOX/7/3')], everyElement('<radice@example.com>'));
+      expect(cut.isComplete, isFalse);
 
+      final next = okValue(await p.incrementalSync(cut.cursor));
+      expect(next.messages.map((m) => m.id), ['INBOX/7/2', 'INBOX/7/3']);
+      expect(next.isComplete, isTrue);
+    });
+
+    test('a reply to a message only in a folder not read yet goes to its Conversazione at the next sync, and a cut '
+        'sync meanwhile leaves it where it is', () async {
+      final first = apply(okValue(await p.initialSync()));
+      folders['Viaggi']!.deliver('padre', headers: ['References: <radice@example.com>']);
+      folders['INBOX']!.deliver('figlio', headers: ['In-Reply-To: <padre@example.com>']);
+      final cut = apply(okValue(await p.incrementalSync(first.cursor, limit: limit(Duration.zero))));
+      expect(conversation('INBOX/7/2'), '<padre@example.com>');
+      cache['INBOX/7/2'] = withConversation(cache['INBOX/7/2']!, '<altra@example.com>');
       final again = apply(okValue(await p.incrementalSync(cut.cursor, limit: limit(Duration.zero))));
-      expect(again.messages, isEmpty, reason: 'stored already, and still a guess');
+      expect(again.messages.single.conversationId, '<altra@example.com>');
 
       apply(okValue(await p.incrementalSync(again.cursor)));
-      expect([cache['INBOX/7/2'], cache['INBOX/7/3']], everyElement('<radice@example.com>'));
+      expect(conversation('INBOX/7/2'), '<radice@example.com>');
     });
 
     test('the time over during that lookup: every folder was read, so what is gone goes', () async {
@@ -202,7 +224,7 @@ void main() {
 
       account.hangingSearch = null;
       apply(okValue(await p.incrementalSync(cut.cursor)));
-      expect(cache['INBOX/7/2'], '<radice@example.com>');
+      expect(conversation('INBOX/7/2'), '<radice@example.com>');
     });
 
     test('a new UIDVALIDITY: the old ids go at once, they are no longer anything', () async {

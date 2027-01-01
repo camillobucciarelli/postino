@@ -158,8 +158,6 @@ class SyncPhase(
         // ponytail: a sync redone for an expired cursor notifies nothing either; diff against the database if that loses mail.
         final unknown = full ? const <Message>[] : await _store.unknown(accountId, value.messages);
         final fresh = await _newMail.fresh(account, unknown);
-        // It arrived before, but only now is known for a reply to what may wait in Posticipati.
-        final rethreaded = full ? const <Message>[] : await _store.rethreaded(accountId, value.messages);
         // The messages the batch touched, the removed ones too (#238).
         final touched = full ? stale : {for (final m in value.messages) m.id, ...value.removedMessageIds};
         // Before the commit, which must stay short (iOS, #213), and deletes the rows of the messages gone.
@@ -176,7 +174,7 @@ class SyncPhase(
           returned = await _snoozes.afterSync(
             account,
             posticipate,
-            full ? await _snoozes.replies(accountId, value.messages) : [...unknown, ...rethreaded],
+            full ? await _snoozes.replies(accountId, value.messages) : unknown,
             complete: complete,
           );
           await _cleanup.clean(accountId, touched, conversationIds: conversations);

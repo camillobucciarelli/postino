@@ -62,6 +62,9 @@ class ImapProvider(
   /// opened) get their flags followed too (#185).
   final Future<Iterable<String>> Function()? _storedIds,
 
+  /// The headers in the app's cache, for the replies a sync has no time to look up (#427).
+  final StoredHeaders? _headers,
+
   /// How long the search of one folder may take (#208).
   final Duration _searchTimeout = const Duration(seconds: 6),
 }) implements MailProvider {
@@ -73,7 +76,7 @@ class ImapProvider(
   final SmtpSender _smtp;
   late final _folders = ImapFolderSync(_session);
   late final _lookup = ImapLookup(_session);
-  late final _changes = ImapChanges(_session, _folders, _lookup, _clock);
+  late final _changes = ImapChanges(_session, _folders, _lookup, _clock, _headers);
   late final _actions = ImapActions(
     _session,
     _lookup,
@@ -136,12 +139,15 @@ class ImapProvider(
       // One answer for every folder, with what tells an unchanged one (#427): only with QRESYNC a deletion shows too.
       final listed = _listed(await _boxes(c, status: _session.listStatus && _session.qresync));
       final was = ImapCursor.decode(cursor) ?? (throw const ImapFailed(NotFoundFailure()));
-      final stored = {...?await _storedIds?.call()};
+      final stored = await _storedIds?.call() ?? const <String>[];
       final change = await _changes.read(c, listed, was, _since, stored: stored, limit: limit);
       return SyncBatch(
         cursor: change.cursor.encode(),
         labels: _labels([for (final l in listed) l.folder]),
-        messages: _thread(change.messages, change.messages, change.related),
+        messages: [
+          for (final m in _thread(change.messages, change.messages, change.related))
+            if (change.settled[m.id] case final id?) withConversation(m, id) else m,
+        ],
         removedMessageIds: change.removed,
         bodies: _bodies(change.messages),
         awaitingRetry: !change.whole,

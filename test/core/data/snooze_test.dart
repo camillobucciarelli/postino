@@ -330,20 +330,25 @@ void main() {
     expect([for (final n in h.notifications.shown) n.messageId], contains('ritorno:t-old'));
   });
 
-  for (final own in [false, true]) {
-    test(
-      'known later to be of another Conversazione (#427): its momento goes there${own ? ', unless it has one' : ''}',
-      () async {
-        await engine.act('a', ['old'], Snooze(until));
-        final other = Snoozed(until: until.add(const Duration(days: 1)));
-        if (own) await getIt<MailStore>().snoozes.set('a', 't-new', other, at: h.clock.now());
-        a.deliver(withConversation(a.message('old'), 't-new'));
-        await engine.syncAll();
-        expect(await momenti(), {'t-new': own ? other : Snoozed(until: until)});
-        expect(await ids(snoozedLabelId), hasLength(1));
-        expect(placement(a.message('old')), Placement.snoozed);
-      },
-    );
+  for (final (own, what) in [
+    (null, 'there'),
+    ('waiting', 'nowhere, it has one'),
+    ('returned', 'there, its own is over'),
+  ]) {
+    test('known later to be of another Conversazione (#427): its momento goes $what', () async {
+      await engine.act('a', ['old'], Snooze(until));
+      final other = switch (own) {
+        null => null,
+        'waiting' => Snoozed(until: until.add(const Duration(days: 1))),
+        _ => Snoozed(until: h.clock.now(), returnedAt: h.clock.now(), moved: true),
+      };
+      if (other != null) await getIt<MailStore>().snoozes.set('a', 't-new', other, at: h.clock.now());
+      a.deliver(withConversation(a.message('old'), 't-new'));
+      await engine.syncAll();
+      expect(await momenti(), {'t-new': own == 'waiting' ? other : Snoozed(until: until)});
+      expect(await ids(snoozedLabelId), hasLength(1));
+      expect(placement(a.message('old')), Placement.snoozed);
+    });
   }
 
   test('due and moved elsewhere, not said to be back: no notification, the momento stays', () async {

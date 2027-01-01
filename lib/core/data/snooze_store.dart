@@ -91,10 +91,11 @@ class SnoozeStore(final PostinoDatabase _db) {
   }
 
   /// What waits in the Conversazione [from] with [snoozed] is now known to be of [to]: its momento goes there, unless [to]
-  /// has its own.
+  /// has its own still to come.
   Future<void> moved(String accountId, String from, String to, Snoozed snoozed, {required DateTime at}) =>
       _db.transaction(() async {
-        if (!(await of(accountId)).containsKey(to)) await set(accountId, to, snoozed, at: at);
+        final own = (await of(accountId))[to];
+        if (own == null || own.returnedAt != null) await set(accountId, to, snoozed, at: at);
         await set(accountId, from, null, at: at);
       });
 

@@ -71,7 +71,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     ..reply = reply
     ..labels = openLabels
     ..undo = undo
-    ..reportProblem = widget.onReportProblem;
+    ..reportProblem = _report;
   @override
   final card = FocusNode(debugLabel: 'scheda');
   @override
@@ -232,6 +232,11 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     if (letter == PostaAction.snooze) return openSnooze();
     final action = mailActionFor(letter, starred: isStarred(entry), view: inboxLabelId);
     if (action != null && action is! MarkUnread) _run(action);
+  }
+
+  /// `p`: not over what is opening or open (a reply being prepared), as the Azioni.
+  void _report() {
+    if (!busy) widget.onReportProblem();
   }
 
   void _skip() {

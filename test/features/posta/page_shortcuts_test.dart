@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/composizione/presentation/composer_view.dart';
 import 'package:postino/features/posta/presentation/conversation_view.dart';
@@ -21,14 +23,17 @@ import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
 
 /// Two Accounts, each with four Conversazioni da leggere, in turn from the oldest, a1's; the Posta unificata, or the inbox of [accountId].
-Future<void> _start(WidgetTester tester, {String? accountId}) async {
+/// Gives their Providers.
+Future<List<FakeMailProvider>> _start(WidgetTester tester, {String? accountId}) async {
   tester.view
     ..physicalSize = const Size(1600, 900)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final h = await Harness.create();
+  final providers = <FakeMailProvider>[];
   for (final id in ['a1', 'a2']) {
     final p = await h.addAccount(id);
+    providers.add(p);
     for (var i = 1; i <= 4; i++) {
       p.deliver(msg('$id-$i', subject: 'Fattura $i', date: DateTime.utc(2026, 10, i, id == 'a1' ? 9 : 10)));
     }
@@ -42,6 +47,7 @@ Future<void> _start(WidgetTester tester, {String? accountId}) async {
     ),
   );
   await _settle(tester);
+  return providers;
 }
 
 /// The database and the log answer outside the fake time of the test.
@@ -99,15 +105,12 @@ Future<void> _end(WidgetTester tester) async {
 
 ComposerView _composer(WidgetTester tester) => tester.widget(find.byType(ComposerView));
 
-String _to(WidgetTester tester) => tester
-    .widget<TextField>(
-      find.descendant(
-        of: find.byWidgetPredicate((w) => w is PostinoComposerField && w.label == 'A'),
-        matching: find.byType(TextField),
-      ),
-    )
-    .controller!
-    .text;
+Finder get _toField => find.descendant(
+  of: find.byWidgetPredicate((w) => w is PostinoComposerField && w.label == 'A'),
+  matching: find.byType(TextField),
+);
+
+String _to(WidgetTester tester) => tester.widget<TextField>(_toField).controller!.text;
 
 void main() {
   group('c writes a new message', () {
@@ -145,6 +148,26 @@ void main() {
       expect(find.byType(ConversationView), findsOneWidget);
       await _end(tester);
     });
+  });
+
+  testWidgets('after Invia of a new message the focus is back on the row it was on', (tester) async {
+    await _start(tester);
+    await _search(tester);
+    await _key(tester, LogicalKeyboardKey.keyJ);
+    String? row() => primaryFocus?.context?.findAncestorWidgetOfExactType<PostinoMessageTile>()?.subject;
+    final before = row();
+    expect(before, isNotNull);
+    // Beside the list: it must not take the focus.
+    expect(find.byType(ConversationView), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.keyC, character: 'c');
+    await tester.enterText(_toField, 'ada@example.com');
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Invia'));
+    await _settle(tester);
+    await _settle(tester);
+    expect(find.byType(ComposerView), findsNothing);
+    expect(row(), before);
+    await _end(tester);
   });
 
   testWidgets('c does nothing in the Sessione di smistamento', (tester) async {
@@ -185,6 +208,26 @@ void main() {
         await _end(tester);
       });
     }
+  });
+
+  testWidgets('p waits for the reply being prepared in the Sessione: one composer', (tester) async {
+    final providers = await _start(tester);
+    final db = GetIt.I<PostinoDatabase>();
+    await tester.runAsync(() => db.delete(db.bodies).go());
+    final gate = Completer<void>();
+    for (final p in providers) {
+      p.holdBody = gate;
+    }
+    await _triage(tester);
+    await _key(tester, LogicalKeyboardKey.keyR, character: 'r');
+    await _key(tester, LogicalKeyboardKey.keyP, character: 'p');
+    expect(find.byType(ComposerView, skipOffstage: false), findsNothing);
+    gate.complete();
+    await _settle(tester);
+    await _settle(tester);
+    expect(find.byType(ComposerView, skipOffstage: false), findsOneWidget);
+    expect(_to(tester), isNot(problemReportAddress));
+    await _end(tester);
   });
 
   testWidgets('a page left while the report is prepared: it opens in the Posta', (tester) async {

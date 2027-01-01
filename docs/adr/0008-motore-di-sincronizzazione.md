@@ -15,7 +15,21 @@ La coda offline conserva intenti idempotenti (per esempio "assicurati che sia ar
 
 Quando un Provider rifiuta l'accesso a un Account (password cambiata, accesso revocato), l'Account diventa **Da ricollegare**: la sua sincronizzazione si ferma da sola, la posta resta leggibile e la coda attende. Un Banner nella sua posta in arrivo e un punto nell'AccountSwitcher portano ad accedere di nuovo.
 
+## Molte cartelle IMAP (issue [#427](https://github.com/camillobucciarelli/postino/issues/427))
+
+Su IMAP la sincronizzazione incrementale apre una cartella alla volta: da una a quattro richieste per ogni cartella, anche senza novità. Con circa 100 cartelle e 100 ms di latenza supera i 25 secondi che Postino usa del tempo dato da iOS in background, e una sincronizzazione interrotta non salvava nulla. Due regole:
+
+1. **Le cartelle invariate non si aprono.** Se il server annuncia LIST-STATUS (RFC 5819) e QRESYNC, un solo `LIST` dà UIDVALIDITY, UIDNEXT e HIGHESTMODSEQ di ogni cartella: si aprono la posta in arrivo e le cartelle cambiate. Serve QRESYNC perché solo lì una cancellazione cambia HIGHESTMODSEQ (RFC 7162). Gli altri server aprono ogni cartella come prima. Vale su tutte le piattaforme.
+2. **Con un tempo limite si salva ciò che si è letto.** Solo nel task in background di iOS: prima la posta in arrivo, sempre per intero, poi le Etichette con notifiche, poi le altre. Cinque secondi prima della fine la lettura si ferma, il batch parziale si salva e notifica, e il cursore lascia le cartelle non lette com'erano: le legge la sincronizzazione successiva.
+
+In un batch parziale le cancellazioni aspettano la sincronizzazione successiva: il messaggio può essere stato spostato in una cartella non ancora letta, e sparirebbe per un po'. Fino ad allora resta dov'era, anche se la copia nuova è già arrivata. Una risposta di cui non c'è stato il tempo di cercare la Conversazione sul server va dove dice la posta già salvata sul dispositivo, e si scarica di nuovo la volta dopo per il controllo.
+
+Resta un limite: la posta in arrivo si salva solo tutta insieme. Se i suoi messaggi nuovi, con gli allegati, non si scaricano in tempo, quel passaggio in background non salva nulla, come prima.
+
 ## Alternative considerate
+
+- **In background solo la posta in arrivo e le Etichette con notifiche**: le altre cartelle non si aggiornerebbero mai in background, anche quando il tempo basta. Scartata.
+- **Più connessioni IMAP in parallelo per le cartelle**: i server limitano le connessioni per account. Scartata; il rilevamento immediato nelle Etichette (#414) può averne bisogno.
 
 - **Gmail push con `users.watch` + Pub/Sub**: serve un server o credenziali del servizio Pub/Sub distribuite dentro l'app. Scartata.
 - **Notifiche di modifica di Microsoft Graph**: richiedono un webhook HTTPS pubblico. Scartata (ADR 0001).

@@ -46,6 +46,8 @@ MailProvider providerFor(Account account) {
           g(),
           messageIdOf: (id) => g<MailStore>().rfcMessageId(account.id, id),
           storedIds: () => g<MailStore>().messageIds(account.id),
+          headers: ({required since, required messageIds}) =>
+              g<MailStore>().headers(account.id, since: since, messageIds: messageIds),
           // Tests register one that never opens a socket: `flutter test` stops HTTP, not IMAP.
           connect: g.isRegistered<ImapConnector>() ? g<ImapConnector>() : connectImap,
           appendToSent: appendsToSent(account.provider),

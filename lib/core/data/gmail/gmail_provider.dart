@@ -14,6 +14,7 @@ import '../../domain/platform_services.dart';
 import '../../domain/provider_search_page.dart';
 import '../../domain/result.dart';
 import '../../domain/search_query.dart';
+import '../../domain/sync_limit.dart';
 import '../imap/imap_idle.dart';
 import '../json_objects.dart';
 import '../mime.dart';
@@ -118,7 +119,7 @@ class GmailProvider(
   });
 
   @override
-  Future<Result<SyncBatch>> incrementalSync(String cursor) => oauthGuard(() async {
+  Future<Result<SyncBatch>> incrementalSync(String cursor, {SyncLimit? limit}) => oauthGuard(() async {
     final was = GmailCursor.decode(cursor);
     final changed = <String>{};
     final deleted = <String>{};

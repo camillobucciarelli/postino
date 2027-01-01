@@ -92,6 +92,13 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
   /// The Provider ids of the Account's stored messages.
   Future<List<String>> messageIds(String accountId) => _db.messagesDao.ids(accountId);
 
+  /// The Account's stored messages sent from [since] on, and those with a Message-ID of [messageIds], without their
+  /// Etichette: where an adapter finds the Conversazione of a reply when it has no time to ask the Provider (#427).
+  Future<List<Message>> headers(String accountId, {required DateTime since, required Set<String> messageIds}) async => [
+    for (final r in await _db.messagesDao.headers(accountId, since: since, messageIds: messageIds))
+      messageOf(r, const []),
+  ];
+
   /// The Message-ID (RFC 5322) of the message with Provider id [id]: how an adapter finds it again once its id is gone.
   /// A sync may have removed the message from here (it moved); the voce queued over it kept its Message-ID.
   Future<String?> rfcMessageId(String accountId, String id) async =>

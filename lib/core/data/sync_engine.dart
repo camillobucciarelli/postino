@@ -178,15 +178,19 @@ class SyncEngine(
   @override
   Stream<Map<String, SyncStatus>> watchSyncStatus() => _status.watch();
 
+  /// What the background task keeps of its budget to save what was downloaded and notify it.
+  static const commitReserve = Duration(seconds: 5);
+
   /// The background task's sync (#212), once [SyncOwner] gave it the sync: every attivo Account once, with its
   /// notifications, replay and due outbox; the Etichettatura automatica waits for the next sync in the app.
   /// With a [budget] (iOS gives about 30 s, #213) an Account whose turn comes after it ran out is not started: those
-  /// that finished have their cursor saved (`applySync` is atomic), the others go on the next time.
+  /// that finished have their cursor saved (`applySync` is atomic), the others go on the next time. One that reads a
+  /// folder at a time stops [commitReserve] before, and saves what it has (#427).
   Future<void> syncInBackground({Duration? budget}) {
     final end = budget == null ? null : _clock.now().add(budget);
     Future<void> sync(Account a, Completer<void> s) async {
       if (end != null && !_clock.now().isBefore(end)) return;
-      await _phase.run(a, s, autoLabel: false);
+      await _phase.run(a, s, autoLabel: false, until: end?.subtract(commitReserve));
     }
 
     return _eachActive((a) => _gate.paused(a.id) ? null : _queue.sync(a.id, (s) => sync(a, s)).done);

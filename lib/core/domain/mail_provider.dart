@@ -7,6 +7,7 @@ import 'message.dart';
 import 'provider_search_page.dart';
 import 'result.dart';
 import 'search_query.dart';
+import 'sync_limit.dart';
 
 /// What a sync returns: changes since the previous cursor (everything, for the initial sync).
 class const SyncBatch({
@@ -29,7 +30,7 @@ class const SyncBatch({
   /// snapshot keeps their stored copy until then.
   final List<String> deferredMessageIds = const [],
 
-  /// Whether messages an earlier sync left behind still wait for their retry in the cursor, not asked for in this one:
+  /// Whether messages an earlier sync left behind, or folders this one had no time for (#427), still wait in the cursor:
   /// their stored copy may be old.
   final bool awaitingRetry = false,
 
@@ -97,7 +98,8 @@ abstract interface class MailProvider() {
   Future<Result<SyncBatch>> initialSync({SyncPage? onPage, bool resume = false});
 
   /// Changes since [cursor]; an expired cursor is [NotFoundFailure], and the caller redoes the initial sync.
-  Future<Result<SyncBatch>> incrementalSync(String cursor);
+  /// With a [limit] it may stop early: what it left is asked for by its new cursor, and the batch is not complete.
+  Future<Result<SyncBatch>> incrementalSync(String cursor, {SyncLimit? limit});
 
   /// "Something changed" signal (IMAP IDLE on the inbox); data comes from [incrementalSync].
   Stream<ChangeSignal> get changes;

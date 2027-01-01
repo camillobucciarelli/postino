@@ -49,6 +49,10 @@ class SnoozeReturn(
     for (final MapEntry(key: conversationId, value: headers) in before.entries) {
       final snoozed = momenti[conversationId];
       if (snoozed == null || waits.containsKey(conversationId)) continue;
+      if (_stillWaiting(waits, headers) case final elsewhere?) {
+        await _store.snoozes.moved(accountId, conversationId, elsewhere, snoozed, at: now);
+        continue;
+      }
       // No longer stored here says nothing of where it is: only a message seen elsewhere was moved.
       if (!(await _messages(accountId, conversationId)).any((m) => headers.contains(m.messageId))) continue;
       if (snoozed.returnedAt != null) {
@@ -73,6 +77,14 @@ class SnoozeReturn(
     final returned = await due(account) || answered;
     if (complete) await _store.snoozes.settle(accountId);
     return returned;
+  }
+
+  /// The Conversazione where a message of [headers] still waits: its own was not known when it arrived (#427).
+  static String? _stillWaiting(Map<String, Set<String>> waits, Set<String> headers) {
+    for (final MapEntry(key: id, value: waiting) in waits.entries) {
+      if (waiting.any((h) => h.isNotEmpty && headers.contains(h))) return id;
+    }
+    return null;
   }
 
   /// Whether one that waits with [snoozed] is to bring back now.
@@ -110,12 +122,15 @@ class SnoozeReturn(
   }
 
   /// Brings back at once the Conversazioni that wait and have a message of [arrived] in the posta in arrivo; their
-  /// momento goes. True when there was one.
+  /// momento goes. True when there was one. A new copy of a message that waits is no reply: another device brought it
+  /// back, and its going from Posticipati is not known yet (#427).
   Future<bool> _answered(String accountId, List<Message> arrived) async {
     final waits = await waiting(accountId);
     final answered = {
       for (final m in arrived)
-        if (m.labelIds.contains(inboxLabelId) && waits.containsKey(m.conversationId)) m.conversationId,
+        if (m.labelIds.contains(inboxLabelId))
+          if (waits[m.conversationId] case final headers? when m.messageId.isEmpty || !headers.contains(m.messageId))
+            m.conversationId,
     };
     for (final conversationId in answered) {
       await _restore(accountId, conversationId);

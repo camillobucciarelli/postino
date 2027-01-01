@@ -12,10 +12,12 @@ import '../../domain/platform_services.dart';
 import '../../domain/provider_search_page.dart';
 import '../../domain/result.dart';
 import '../../domain/search_query.dart';
+import '../../domain/sync_limit.dart';
 import '../message_id_of.dart';
 import '../mime.dart';
 import 'imap_actions.dart';
 import 'imap_bodies.dart';
+import 'imap_changes.dart';
 import 'imap_conversations.dart';
 import 'imap_cursor.dart';
 import 'imap_drafts.dart';
@@ -60,6 +62,9 @@ class ImapProvider(
   /// opened) get their flags followed too (#185).
   final Future<Iterable<String>> Function()? _storedIds,
 
+  /// The headers in the app's cache, for the replies a sync has no time to look up (#427).
+  final StoredHeaders? _headers,
+
   /// How long the search of one folder may take (#208).
   final Duration _searchTimeout = const Duration(seconds: 6),
 }) implements MailProvider {
@@ -71,6 +76,7 @@ class ImapProvider(
   final SmtpSender _smtp;
   late final _folders = ImapFolderSync(_session);
   late final _lookup = ImapLookup(_session);
+  late final _changes = ImapChanges(_session, _folders, _lookup, _clock, _headers);
   late final _actions = ImapActions(
     _session,
     _lookup,
@@ -105,7 +111,7 @@ class ImapProvider(
       final all = <ImapParsed>[];
       final states = <String, FolderState>{};
       for (final f in folders) {
-        final delta = await _unlessGone(
+        final delta = await unlessGone(
           () => _folders.window(
             c,
             f,
@@ -128,45 +134,23 @@ class ImapProvider(
 
   /// Logs in first: a refused login wins over an unreadable [cursor], which is [NotFoundFailure].
   @override
-  Future<Result<SyncBatch>> incrementalSync(String cursor) => imapGuard(
+  Future<Result<SyncBatch>> incrementalSync(String cursor, {SyncLimit? limit}) => imapGuard(
     () => _session.run((c) async {
-      final folders = await _list(c);
+      // One answer for every folder, with what tells an unchanged one (#427): only with QRESYNC a deletion shows too.
+      final listed = _listed(await _boxes(c, status: _session.listStatus && _session.qresync));
       final was = ImapCursor.decode(cursor) ?? (throw const ImapFailed(NotFoundFailure()));
-      final since = _since;
-      final stored = <String, List<({String path, int uidValidity, int uid})>>{};
-      for (final id in await _storedIds?.call() ?? const <String>[]) {
-        if (parseImapMessageId(id) case final p?) (stored[p.path] ??= []).add(p);
-      }
-      final messages = <ImapParsed>[];
-      final removed = <String>[];
-      final states = <String, FolderState>{};
-      for (final f in folders) {
-        final state = was.folders[f.path];
-        final delta = await _unlessGone(
-          () => state == null
-              ? _folders.window(c, f, since)
-              : _folders.changes(c, f, state, since, stored: stored[f.path] ?? const []),
-        );
-        if (delta == null) {
-          // Listed but refused (gone since the LIST, or not readable): as it was, until the next sync.
-          if (state != null) states[f.path] = state;
-          continue;
-        }
-        messages.addAll(delta.messages);
-        removed.addAll(delta.removed);
-        states[f.path] = delta.state;
-      }
-      // A folder gone (deleted or renamed elsewhere) takes its messages along.
-      for (final MapEntry(key: path, value: s) in was.folders.entries) {
-        if (states.containsKey(path)) continue;
-        removed.addAll([for (final u in s.uids) imapMessageId(path, s.uidValidity, u)]);
-      }
+      final stored = await _storedIds?.call() ?? const <String>[];
+      final change = await _changes.read(c, listed, was, _since, stored: stored, limit: limit);
       return SyncBatch(
-        cursor: ImapCursor(states).encode(),
-        labels: _labels(folders),
-        messages: _thread(messages, messages, await _related(c, folders, messages)),
-        removedMessageIds: removed,
-        bodies: _bodies(messages),
+        cursor: change.cursor.encode(),
+        labels: _labels([for (final l in listed) l.folder]),
+        messages: [
+          for (final m in _thread(change.messages, change.messages, change.related))
+            if (change.settled[m.id] case final id?) withConversation(m, id) else m,
+        ],
+        removedMessageIds: change.removed,
+        bodies: _bodies(change.messages),
+        awaitingRetry: !change.whole,
       );
     }),
   );
@@ -259,14 +243,26 @@ class ImapProvider(
   DateTime get _since => _clock.now().subtract(syncWindow);
 
   /// The synced folders (all of them), the inbox first: its page is the first the user sees.
-  Future<List<ImapFolder>> _list(ImapClient c) async {
-    final folders = imapFolders(await _boxes(c));
-    return [...folders.where((f) => f.role == FolderRole.inbox), ...folders.where((f) => f.role != FolderRole.inbox)];
+  Future<List<ImapFolder>> _list(ImapClient c) async => [for (final l in _listed(await _boxes(c))) l.folder];
+
+  static List<ListedFolder> _listed(List<Mailbox> boxes) {
+    final byPath = {for (final b in boxes) b.path: b};
+    final folders = [for (final f in imapFolders(boxes)) (folder: f, status: byPath[f.path]!)];
+    return [
+      ...folders.where((l) => l.folder.role == FolderRole.inbox),
+      ...folders.where((l) => l.folder.role != FolderRole.inbox),
+    ];
   }
 
   /// Every folder, with `RETURN (SPECIAL-USE)` where announced: a plain LIST may leave the roles out (RFC 6154 §2).
-  Future<List<Mailbox>> _boxes(ImapClient c) =>
-      c.listMailboxes(recursive: true, returnOptions: _session.specialUse ? [ReturnOption.specialUse()] : null);
+  /// [status]: with what tells whether it changed, where LIST-STATUS is announced.
+  Future<List<Mailbox>> _boxes(ImapClient c, {bool status = false}) {
+    final options = [
+      if (_session.specialUse) ReturnOption.specialUse(),
+      if (status) ReturnOption.status(['UIDNEXT', 'UIDVALIDITY', 'HIGHESTMODSEQ']),
+    ];
+    return c.listMailboxes(recursive: true, returnOptions: options.isEmpty ? null : options);
+  }
 
   static Label _labelOf(ImapFolder f) => f.label ?? Label(id: f.labelId, name: f.path, kind: LabelKind.cartella);
 
@@ -275,26 +271,14 @@ class ImapProvider(
   /// [messages] threaded over [known] and the [related] headers looked up on the server.
   List<Message> _thread(List<ImapParsed> messages, List<ImapParsed> known, [List<ThreadInput> related = const []]) =>
       threadMessages(
-        [for (final p in messages) _input(p)],
-        known: [for (final p in known) _input(p), ...related],
+        [for (final p in messages) threadInput(p)],
+        known: [for (final p in known) threadInput(p), ...related],
         address: _address,
       );
 
   Future<List<ThreadInput>> _related(ImapClient c, List<ImapFolder> folders, List<ImapParsed> messages) {
-    final inputs = [for (final p in messages) _input(p)];
+    final inputs = [for (final p in messages) threadInput(p)];
     return _lookup.related(c, folders, inputs, inputs);
-  }
-
-  static ThreadInput _input(ImapParsed p) => (message: p.message, inReplyTo: p.inReplyTo);
-
-  /// [sync] of one folder; null when the server refuses the folder ([NotFoundFailure]).
-  static Future<FolderDelta?> _unlessGone(Future<FolderDelta> Function() sync) async {
-    try {
-      return await sync();
-    } on ImapFailed catch (e) {
-      if (e.failure is NotFoundFailure) return null;
-      rethrow;
-    }
   }
 
   static Map<String, MessageBody> _bodies(List<ImapParsed> messages) => {

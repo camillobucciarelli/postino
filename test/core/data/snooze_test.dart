@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/background_notification_action.dart';
+import 'package:postino/core/data/imap/imap_threads.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/snooze_store.dart';
@@ -308,6 +309,57 @@ void main() {
     expect([for (final n in h.notifications.shown) n.messageId], ['ritorno:t-old']);
     expect(a.actionCalls, hasLength(calls));
   });
+
+  test('brought back by another device, its going from Posticipati not read yet (#427): no reply, and it notifies once '
+      'it is', () async {
+    await engine.act('a', ['old'], Snooze(until));
+    h.clock.advance(const Duration(days: 1));
+    final back = Snoozed(until: until, returnedAt: h.clock.now());
+    await SnoozeStore(getIt<PostinoDatabase>()).set('a', 't-old', back, at: h.clock.now());
+    a
+      ..deliver(msg('moved', conversationId: 't-old', messageId: a.message('old').messageId))
+      ..awaitingRetry = true;
+    await engine.syncAll();
+    expect(await momenti(), {'t-old': back});
+    expect([for (final n in h.notifications.shown) n.messageId], isNot(contains('ritorno:t-old')));
+
+    a
+      ..removeRemotely('old')
+      ..awaitingRetry = false;
+    await engine.syncAll();
+    expect([for (final n in h.notifications.shown) n.messageId], contains('ritorno:t-old'));
+  });
+
+  test('a reply brings it back also when neither has a Message-ID', () async {
+    a.deliver(msg('bare', messageId: '', isRead: true));
+    await engine.syncAll();
+    await engine.act('a', ['bare'], Snooze(until));
+    a.deliver(msg('reply', conversationId: 't-bare', messageId: '', date: DateTime.utc(2026, 3)));
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), isEmpty);
+    expect(await momenti(), isEmpty);
+  });
+
+  for (final (own, what) in [
+    (null, 'there'),
+    ('waiting', 'nowhere, it has one'),
+    ('returned', 'there, its own is over'),
+  ]) {
+    test('known later to be of another Conversazione (#427): its momento goes $what', () async {
+      await engine.act('a', ['old'], Snooze(until));
+      final other = switch (own) {
+        null => null,
+        'waiting' => Snoozed(until: until.add(const Duration(days: 1))),
+        _ => Snoozed(until: h.clock.now(), returnedAt: h.clock.now(), moved: true),
+      };
+      if (other != null) await getIt<MailStore>().snoozes.set('a', 't-new', other, at: h.clock.now());
+      a.deliver(withConversation(a.message('old'), 't-new'));
+      await engine.syncAll();
+      expect(await momenti(), {'t-new': own == 'waiting' ? other : Snoozed(until: until)});
+      expect(await ids(snoozedLabelId), hasLength(1));
+      expect(placement(a.message('old')), Placement.snoozed);
+    });
+  }
 
   test('due and moved elsewhere, not said to be back: no notification, the momento stays', () async {
     await engine.act('a', ['old'], Snooze(until));

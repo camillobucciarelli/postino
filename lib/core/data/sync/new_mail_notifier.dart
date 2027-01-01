@@ -35,6 +35,9 @@ class NewMailNotifier(
   final SettingsRepository _settings,
   final Clock _clock,
 ) {
+  /// The Etichette of [accountId] that notify.
+  Future<Set<String>> labels(String accountId) => _settings.notificationLabels(accountId);
+
   /// The messages of [messages] to notify; read before the batch is applied, which makes them all known.
   /// One moved there by hand is not new: it keeps its id (Gmail, Microsoft) or, on IMAP, where the id changes, its
   /// Message-ID. A message without one, moved by hand, notifies.

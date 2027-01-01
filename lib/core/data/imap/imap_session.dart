@@ -49,6 +49,9 @@ class ImapSession(
   /// SPECIAL-USE (RFC 6154): the folder roles come only when LIST asks for them.
   bool specialUse = false;
 
+  /// LIST-STATUS (RFC 5819): one LIST also gives the STATUS of every folder.
+  bool listStatus = false;
+
   /// MOVE (RFC 6851) and UIDPLUS (`UID EXPUNGE`, RFC 4315): without MOVE a move is COPY, `\Deleted` and EXPUNGE.
   bool move = false;
   bool uidPlus = false;
@@ -115,6 +118,7 @@ class ImapSession(
       qresync = capabilities.contains('QRESYNC');
       condstore = qresync || capabilities.contains('CONDSTORE');
       specialUse = capabilities.contains('SPECIAL-USE');
+      listStatus = capabilities.contains('LIST-STATUS');
       move = capabilities.contains('MOVE');
       uidPlus = capabilities.contains('UIDPLUS');
       partial = capabilities.contains('PARTIAL');
@@ -143,6 +147,14 @@ class ImapSession(
     } finally {
       if (identical(_opening, c)) _opening = null;
     }
+  }
+
+  /// Cuts the connection under the command running on it, whose answer nobody waits for any more; the next [run] opens
+  /// another.
+  void drop() {
+    final c = _client;
+    _client = null;
+    if (c != null) unawaited(_quietly(c.disconnect));
   }
 
   /// Logs out, best effort, and drops a login in flight; the next [run] opens a new connection.

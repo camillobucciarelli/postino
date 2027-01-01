@@ -8,8 +8,11 @@ import 'imap_body_structure.dart';
 /// The Provider-side id of a message: `cartella/UIDVALIDITY/UID` (the folder's decoded path may hold `/` itself).
 String imapMessageId(String path, int uidValidity, int uid) => '$path/$uidValidity/$uid';
 
+/// The parts of an [imapMessageId].
+typedef ImapId = ({String path, int uidValidity, int uid});
+
 /// The parts of an [imapMessageId]; null for an id this adapter did not make.
-({String path, int uidValidity, int uid})? parseImapMessageId(String id) {
+ImapId? parseImapMessageId(String id) {
   final m = RegExp(r'^(.+)/(\d+)/(\d+)$').firstMatch(id);
   if (m == null) return null;
   return (path: m[1]!, uidValidity: int.parse(m[2]!), uid: int.parse(m[3]!));

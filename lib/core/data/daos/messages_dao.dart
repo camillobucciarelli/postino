@@ -47,6 +47,15 @@ class MessagesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDataba
               .getSingleOrNull())
           ?.conversationId;
 
+  /// The messages of the Account sent from [since] on, and those with a Message-ID of [messageIds].
+  Future<List<MessageRow>> headers(String accountId, {required DateTime since, required Set<String> messageIds}) =>
+      (select(messages)..where(
+            (t) =>
+                t.accountId.equals(accountId) &
+                (t.date.isBiggerOrEqualValue(since.millisecondsSinceEpoch) | t.messageId.isIn(messageIds)),
+          ))
+          .get();
+
   /// The Message-ID (RFC 5322) of the message with Provider id [id]; null if the Account has no such message.
   Future<String?> rfcMessageId(String accountId, String id) async =>
       (await (select(messages)

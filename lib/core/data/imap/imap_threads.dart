@@ -1,5 +1,6 @@
 import '../../domain/mailbox.dart';
 import '../../domain/message.dart';
+import 'imap_message_parser.dart';
 
 /// A reply without references joins a message with its subject only if that came at most this long before it.
 const threadWindow = Duration(days: 30);
@@ -19,6 +20,9 @@ bool hasReplyPrefix(String subject) => _prefixes.hasMatch(subject);
 
 /// A message to thread, with the `In-Reply-To` it answers.
 typedef ThreadInput = ({Message message, String? inReplyTo});
+
+/// A fetched message as [threadMessages] takes it.
+ThreadInput threadInput(ImapParsed p) => (message: p.message, inReplyTo: p.inReplyTo);
 
 /// IMAP has no thread id (#28 «Thread»): each message of [messages] gets the Message-ID of its Conversazione's
 /// root, stable from one sync to the next. In order: the first `References` entry; else, with only `In-Reply-To`,

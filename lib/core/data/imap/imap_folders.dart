@@ -47,6 +47,9 @@ class const ImapFolder(final String path, final FolderRole role) {
       : null;
 }
 
+/// A folder as the LIST gives it, with its `status` when asked for (LIST-STATUS), else without numbers.
+typedef ListedFolder = ({ImapFolder folder, Mailbox status});
+
 /// Names that mean a special folder on servers without SPECIAL-USE (iCloud's among them), lowercase.
 const _knownNames = {
   FolderRole.sent: {'sent', 'sent messages', 'sent items', 'sent mail', 'inviati', 'posta inviata'},

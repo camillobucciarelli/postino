@@ -12,6 +12,7 @@ import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/provider_search_page.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/search_query.dart';
+import 'package:postino/core/domain/sync_limit.dart';
 
 import 'fake_search_match.dart';
 
@@ -178,6 +179,9 @@ class FakeMailProvider() implements MailProvider {
   /// Every [initialSync] and [incrementalSync] that reached the Provider, also those that fail.
   int syncCalls = 0;
 
+  /// The limit of the last incremental sync.
+  SyncLimit? lastLimit;
+
   /// While set, [saveDraft] waits for it before doing anything: a Bozza upload in flight.
   Completer<void>? holdDraft;
 
@@ -329,8 +333,9 @@ class FakeMailProvider() implements MailProvider {
   }
 
   @override
-  Future<Result<SyncBatch>> incrementalSync(String cursor) async {
+  Future<Result<SyncBatch>> incrementalSync(String cursor, {SyncLimit? limit}) async {
     syncCalls++;
+    lastLimit = limit;
     if (_failure == null && int.parse(cursor) < _oldest) {
       await hold?.future;
       return const Err(NotFoundFailure());

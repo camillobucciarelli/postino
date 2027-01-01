@@ -7,6 +7,8 @@ import 'package:postino/core/data/background_sync.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/sync/sync_owner.dart';
 import 'package:postino/core/data/sync_engine.dart';
+import 'package:postino/core/domain/message.dart';
+import 'package:postino/core/domain/settings_repository.dart';
 import 'package:postino/main.dart';
 
 import '../../support/fake_mail_provider.dart';
@@ -45,6 +47,20 @@ void main() {
     expect(await runSyncTask(budget: iosBudget), isTrue);
 
     expect({for (final n in h.notifications.shown) n.subject}, {'Per A', 'Per B'});
+  });
+
+  test('the adapter stops before the budget ends, the Etichette that notify first; without a budget it never does '
+      '(#427)', () async {
+    await getIt<SettingsRepository>().setNotificationLabel('a', 'Lavoro', enabled: true);
+    expect(await runSyncTask(budget: iosBudget), isTrue);
+    final limit = a.lastLimit!;
+    final left = limit.until.difference(h.clock.now());
+    expect(left, lessThanOrEqualTo(iosBudget - SyncEngine.commitReserve));
+    expect(left, greaterThan(const Duration(seconds: 10)));
+    expect(limit.first, {inboxLabelId, 'Lavoro'});
+
+    expect(await runSyncTask(), isTrue);
+    expect(a.lastLimit, isNull);
   });
 
   test('an Account still syncing when the budget ends: the task ends, the one that finished has its cursor', () async {

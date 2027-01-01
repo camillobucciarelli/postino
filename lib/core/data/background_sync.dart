@@ -12,7 +12,8 @@ import 'sync_engine.dart';
 /// [answerWithin] stands for the owner's default in tests.
 ///
 /// [budget] (iOS, #213: [iosBudget]) is the time the system gives: past it no new Account starts and the task ends
-/// without waiting for the ones still syncing; they never write half a sync, so they resume next time.
+/// without waiting for the ones still syncing. An IMAP Account stops a little before, with the folders read so far (#427);
+/// any other never writes half a sync, and resumes next time.
 Future<bool> runSyncTask({Duration? answerWithin, Duration? budget}) => _running = _run(answerWithin, budget);
 
 /// What the task uses of the ~30 s iOS gives a BGAppRefreshTask, leaving the rest to end it before it expires.
@@ -22,13 +23,14 @@ const iosBudget = Duration(seconds: 25);
 const _migrationWithin = Duration(seconds: 5);
 
 Future<bool> _run(Duration? answerWithin, Duration? budget) async {
+  final spent = Stopwatch()..start();
   final claim = answerWithin == null ? SyncOwner() : SyncOwner(answerWithin: answerWithin);
   Future<void> work() async {
     if (!await claim.tryClaim()) return;
     // After an update the app may not have run yet: without its space the momenti of the other devices are not read
     // (ADR 0026). The app itself tries again; here the mail waits no longer than this.
     await GetIt.I<SyncSpaceMigration>().attempt().timeout(_migrationWithin, onTimeout: () => false);
-    await GetIt.I<SyncEngine>().syncInBackground(budget: budget);
+    await GetIt.I<SyncEngine>().syncInBackground(budget: budget == null ? null : budget - spent.elapsed);
   }
 
   try {

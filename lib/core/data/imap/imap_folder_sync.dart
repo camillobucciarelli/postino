@@ -1,6 +1,8 @@
 import 'package:enough_mail/enough_mail.dart' show ImapClient, Mailbox, MessageSequence, MimeMessage;
 
+import '../../domain/result.dart';
 import 'imap_cursor.dart';
+import 'imap_failure.dart';
 import 'imap_folders.dart';
 import 'imap_message_parser.dart';
 import 'imap_session.dart';
@@ -70,22 +72,11 @@ class ImapFolderSync(final ImapSession _session) {
     ImapFolder folder,
     FolderState known,
     DateTime since, {
-    Iterable<({String path, int uidValidity, int uid})> stored = const [],
+    Iterable<ImapId> stored = const [],
   }) async {
     final box = await selectFolder(c, folder.path, condstore: _session.condstore);
     final uidValidity = box.uidValidity ?? 0;
-    final was = FolderState(
-      uidValidity: known.uidValidity,
-      uidNext: known.uidNext,
-      modSeq: known.modSeq,
-      uids: {
-        ...known.uids,
-        for (final s in stored)
-          if (s.uidValidity == known.uidValidity && s.uid < known.uidNext) s.uid,
-      },
-      seen: known.seen,
-      flagged: known.flagged,
-    );
+    final was = known.following(stored);
     if (uidValidity != was.uidValidity) {
       final rebuilt = await _window(c, folder, box, since);
       return (
@@ -96,10 +87,8 @@ class ImapFolderSync(final ImapSession _session) {
     }
     final modSeq = _session.condstore ? box.highestModSequence : null;
     final uidNext = box.uidNext ?? was.uidNext;
-    // Only QRESYNC makes an EXPUNGE raise HIGHESTMODSEQ (RFC 7162 §3.2.10): with CONDSTORE alone a deletion may
-    // leave it as it was.
     final newcomers = was.uids.difference(known.uids);
-    if (_session.qresync && modSeq != null && modSeq == was.modSeq && uidNext == was.uidNext && newcomers.isEmpty) {
+    if (unchanged(known, box, followed: was.uids)) {
       return (messages: const <ImapParsed>[], removed: const <String>[], state: known);
     }
 
@@ -146,6 +135,16 @@ class ImapFolderSync(final ImapSession _session) {
       ),
     );
   }
+
+  /// Whether nothing changed since [known] in the folder whose SELECT or STATUS gave [box], with the UIDs [followed] from
+  /// now on. Only QRESYNC makes an EXPUNGE raise HIGHESTMODSEQ (RFC 7162 §3.2.10): with CONDSTORE alone a deletion may
+  /// leave it as it was.
+  bool unchanged(FolderState known, Mailbox box, {required Set<int> followed}) =>
+      _session.qresync &&
+      box.highestModSequence != null &&
+      box.highestModSequence == known.modSeq &&
+      (box.uidNext ?? known.uidNext) == known.uidNext &&
+      followed.difference(known.uids).isEmpty;
 
   /// The flags (seen, flagged) of the known UIDs that may have changed, and the known UIDs gone from the folder:
   /// expunged, or `\Deleted` and not expunged yet (as another client's Elimina means it). With CONDSTORE asked
@@ -223,6 +222,16 @@ class ImapFolderSync(final ImapSession _session) {
   }) => fetchMessages(c, folder, uidValidity, uids, withBody: bodies && folder.role == FolderRole.inbox);
 
   static int _uid(ImapParsed m) => parseImapMessageId(m.message.id)!.uid;
+}
+
+/// [sync] of one folder; null when the server refuses the folder ([NotFoundFailure]).
+Future<FolderDelta?> unlessGone(Future<FolderDelta> Function() sync) async {
+  try {
+    return await sync();
+  } on ImapFailed catch (e) {
+    if (e.failure is NotFoundFailure) return null;
+    rethrow;
+  }
 }
 
 /// The [uids] of the selected [folder] in that order (the server answers in its own), headers only or, [withBody],

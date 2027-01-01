@@ -8,6 +8,7 @@ import '../../domain/mail_provider.dart';
 import '../../domain/message.dart';
 import '../../domain/platform_services.dart';
 import '../../domain/result.dart';
+import '../../domain/sync_limit.dart';
 import '../../domain/sync_status.dart';
 import '../mail_store.dart';
 import 'account_gate.dart';
@@ -62,7 +63,8 @@ class SyncPhase(
 
   /// The Azioni, the sync, then the Bozze and the outbox; [synced] completes before these last two. Without
   /// [autoLabel] (the background task, #212) the new mail is left to the next sync's Etichettatura automatica.
-  Future<void> run(Account account, Completer<void> synced, {bool autoLabel = true}) async {
+  /// Past [until] (iOS in the background, #427) the download stops, what it has is saved and notified.
+  Future<void> run(Account account, Completer<void> synced, {bool autoLabel = true, DateTime? until}) async {
     final accountId = account.id;
     // Removed while this sync waited in the queue (#174): nothing of it is written again, and its adapter, already
     // dropped, is not created again.
@@ -90,7 +92,13 @@ class SyncPhase(
       final started = _clock.now();
       final failure = paused
           ? null
-          : await _sync(account, provider, autoLabel: autoLabel, onCommit: () => step = 'salvataggio e notifiche');
+          : await _sync(
+              account,
+              provider,
+              autoLabel: autoLabel,
+              until: until,
+              onCommit: () => step = 'salvataggio e notifiche',
+            );
       final took = _clock.now().difference(started);
       if (took >= slowSyncAfter) _log.record('${took.inSeconds} s', context: 'sync ${account.provider.name}, lenta');
       // Before [synced]: a refresh waiting on it reads how it went.
@@ -117,6 +125,7 @@ class SyncPhase(
     Account account,
     MailProvider provider, {
     required bool autoLabel,
+    required DateTime? until,
     required void Function() onCommit,
   }) async {
     final accountId = account.id;
@@ -133,7 +142,8 @@ class SyncPhase(
     }
 
     if (!full) debugPrint('[sync] $accountId: incremental sync start');
-    var result = full ? await initial(resume: resume) : await provider.incrementalSync(cursor);
+    final limit = until == null ? null : SyncLimit(until: until, first: await _newMail.labels(accountId));
+    var result = full ? await initial(resume: resume) : await provider.incrementalSync(cursor, limit: limit);
     // What may have a notification when a sync starts over: its new cursor never reports what changed before it.
     var stale = const <String>{};
     if (result case Err(failure: NotFoundFailure())) {

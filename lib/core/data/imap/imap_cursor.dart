@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:enough_mail/enough_mail.dart' show MessageSequence;
 
+import 'imap_message_parser.dart';
+
 /// What the last sync saw of one folder: UIDVALIDITY, UIDNEXT, HIGHESTMODSEQ (CONDSTORE only) and the UIDs it
 /// knows, with those read (`\Seen`) and with the Stella (`\Flagged`): the fallback without CONDSTORE compares the
 /// flags against them, and every path tells a deletion by a known UID gone.
@@ -12,7 +14,39 @@ class const FolderState({
   final Set<int> uids = const {},
   final Set<int> seen = const {},
   final Set<int> flagged = const {},
-});
+}) {
+  /// With the [stored] messages of the folder (in the app's cache, maybe older than the window) known from now on.
+  FolderState following(Iterable<ImapId> stored) => _with(
+    uids: {
+      ...uids,
+      for (final s in stored)
+        if (s.uidValidity == uidValidity && s.uid < uidNext) s.uid,
+    },
+  );
+
+  /// Without the [forgotten] UIDs: stored but not known, they come again whole at the next sync.
+  FolderState without(Set<int> forgotten) => forgotten.isEmpty ? this : _with(uids: uids.difference(forgotten));
+
+  /// As [old] for the UIDs [gone] since, which are still known, and for the HIGHESTMODSEQ: the next sync hears of them
+  /// again.
+  FolderState stillWith(FolderState old, Set<int> gone) => FolderState(
+    uidValidity: uidValidity,
+    uidNext: uidNext,
+    modSeq: old.modSeq,
+    uids: uids.union(gone),
+    seen: seen.union(old.seen.intersection(gone)),
+    flagged: flagged.union(old.flagged.intersection(gone)),
+  );
+
+  FolderState _with({required Set<int> uids}) => FolderState(
+    uidValidity: uidValidity,
+    uidNext: uidNext,
+    modSeq: modSeq,
+    uids: uids,
+    seen: seen.intersection(uids),
+    flagged: flagged.intersection(uids),
+  );
+}
 
 /// The opaque cursor of an IMAP Account: one [FolderState] per synced folder, by path. JSON, the UID sets as
 /// IMAP sequence sets (`1:40,42`), which keeps a 90-day window small.

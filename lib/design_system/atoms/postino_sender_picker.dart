@@ -12,8 +12,9 @@ import 'postino_icon.dart';
 /// the Provider when two Accounts share it).
 typedef PostinoSenderOption = ({String id, PostinoAccountRef mark, String name});
 
-/// The «Da» row of the composer: the sender's mark and name, a menu with the other Accounts on tap;
-/// not [enabled], it only shows the sender.
+/// The «Da» row of the composer: the sender's mark and name, a menu with the Accounts on tap, the chosen one marked as
+/// in a PostinoChoiceRow (a check, read as the selected one of the group); not [enabled], it only shows the sender,
+/// without the arrow.
 class const PostinoSenderPicker({
   super.key,
 
@@ -29,7 +30,7 @@ class const PostinoSenderPicker({
   /// Nome accessibile della riga (es. «Da»).
   required final String label,
 
-  /// Se il menu si apre; altrimenti mostra solo il mittente.
+  /// Se il menu si apre; altrimenti mostra solo il mittente, senza freccia.
   final bool enabled = true,
 }) extends StatelessWidget {
   /// Crea la riga «Da».
@@ -42,10 +43,18 @@ class const PostinoSenderPicker({
     return MenuAnchor(
       menuChildren: [
         for (final o in options)
-          MenuItemButton(
-            onPressed: () => onSelected(o.id),
-            leadingIcon: PostinoAccountMark(color: o.mark.color, initial: o.mark.initial),
-            child: Text(o.name),
+          MergeSemantics(
+            child: Semantics(
+              button: true,
+              inMutuallyExclusiveGroup: true,
+              checked: o.id == selectedId,
+              child: MenuItemButton(
+                onPressed: () => onSelected(o.id),
+                leadingIcon: PostinoAccountMark(color: o.mark.color, initial: o.mark.initial),
+                trailingIcon: o.id == selectedId ? PostinoIcon(PostinoIcons.check, color: c.brand) : null,
+                child: Text(o.name),
+              ),
+            ),
           ),
       ],
       builder: (context, menu, _) => MergeSemantics(
@@ -73,7 +82,7 @@ class const PostinoSenderPicker({
                         Expanded(
                           child: Text(selected.name, style: PostinoText.body.copyWith(color: c.ink)),
                         ),
-                        PostinoIcon(PostinoIcons.chevronDown, color: c.inkMuted),
+                        if (enabled) PostinoIcon(PostinoIcons.chevronDown, color: c.inkMuted),
                       ],
                     ),
                   ),

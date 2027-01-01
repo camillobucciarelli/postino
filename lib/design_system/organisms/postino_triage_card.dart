@@ -28,7 +28,7 @@ class const PostinoTriageCard({
   /// Mittente.
   required final String sender,
 
-  /// Indirizzo del mittente, se diverso dal nome.
+  /// Indirizzo del mittente, se diverso dal nome; dà la tinta dell'Avatar.
   final String? address,
 
   /// Oggetto, al massimo due righe.
@@ -112,7 +112,7 @@ class const PostinoTriageCard({
                 Row(
                   spacing: PostinoSpacing.s3,
                   children: [
-                    PostinoAvatar(name: sender),
+                    PostinoAvatar(name: sender, address: address ?? sender),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

@@ -49,6 +49,7 @@ PostinoMessageTile conversationTile(
             ...?semanticActions,
           },
     sender: m.fromName ?? m.from,
+    address: m.fromName == null ? null : m.from,
     subject: m.subject,
     preview: m.snippet,
     time: time,

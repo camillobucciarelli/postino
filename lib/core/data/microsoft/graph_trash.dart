@@ -3,6 +3,7 @@ import '../../domain/trash_purge.dart';
 import '../json_objects.dart';
 import '../oauth/oauth_failed.dart';
 import '../oauth/oauth_guard.dart';
+import '../trash_pages.dart';
 import 'graph_batch.dart';
 import 'graph_http.dart';
 
@@ -11,19 +12,14 @@ class GraphTrash(final GraphHttp _graph) {
   late final _batch = GraphBatch(_graph);
 
   /// The whole Posta eliminata. An immutable id stays the same in every folder.
-  Future<Result<TrashedIds>> list() => oauthGuard(
-    () async => Ok({
-      await for (final page in _pages())
-        for (final id in page) id: null,
-    }),
-  );
+  Future<Result<TrashedIds>> list() => oauthGuard(() async => Ok({for (final id in await allIn(_pages())) id: null}));
 
   /// `permanentDelete` of the [ids] still in Posta eliminata: an immutable id works wherever the message is, so the
   /// folder is read right before. What is throttled is tried once more, as any request, but after the same read.
   Future<TrashPurge> purge(Set<String> ids, Future<Set<String>> Function(Set<String> ids) confirm) async {
     final deleted = <String>{};
     Future<Set<String>> ready(Set<String> ids) async {
-      final there = await _still(ids);
+      final there = await stillIn(_pages(), ids);
       return there.isEmpty ? there : there.intersection(await confirm(there));
     }
 
@@ -87,23 +83,18 @@ class GraphTrash(final GraphHttp _graph) {
     return refused;
   }
 
-  /// Those of [ids] in Posta eliminata now: its pages up to the one with the last of them.
-  Future<Set<String>> _still(Set<String> ids) async {
-    final found = <String>{};
-    await for (final page in _pages()) {
-      found.addAll(ids.intersection(page));
-      if (found.length == ids.length) break;
-    }
-    return found;
-  }
-
+  /// Ahead of what a sync has waiting: what comes to the Cestino while the list waits would be taken for confirmed.
   Stream<Set<String>> _pages() async* {
-    var page = await _graph.get('mailFolders/deleteditems/messages', query: {r'$select': 'id', r'$top': '100'});
+    var page = await _graph.get(
+      'mailFolders/deleteditems/messages',
+      query: {r'$select': 'id', r'$top': '100'},
+      first: true,
+    );
     while (true) {
       yield {for (final m in jsonObjects(page['value'])) m['id'] as String};
       final next = page['@odata.nextLink'] as String?;
       if (next == null) return;
-      page = await _graph.follow(next);
+      page = await _graph.follow(next, first: true);
     }
   }
 }

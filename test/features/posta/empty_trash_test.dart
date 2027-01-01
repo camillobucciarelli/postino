@@ -16,6 +16,7 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/impostazioni/presentation/settings_index_view.dart';
 import 'package:postino/features/posta/presentation/conversation_view.dart';
+import 'package:postino/features/posta/presentation/search_screen.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
 import 'package:routefly/routefly.dart';
@@ -186,11 +187,21 @@ void main() {
     await _key(tester, LogicalKeyboardKey.tab);
     await _key(tester, LogicalKeyboardKey.enter);
     expect(find.text(_done), findsOneWidget);
-    // Still in the page, above the list: the shortcuts answer and Tab finds a control.
+    // Still in the page, above the list: Tab finds a control and the shortcuts answer.
     expect(FocusManager.instance.primaryFocus!.debugLabel, 'Cestino');
     await _key(tester, LogicalKeyboardKey.tab);
     expect(FocusManager.instance.primaryFocus!.debugLabel, isNot('Cestino'));
-    await _key(tester, LogicalKeyboardKey.slash);
+  });
+
+  _onMac('after an empty Cestino the shortcuts still answer: `/` opens the Ricerca', (tester) async {
+    await _start(tester);
+    await _tap(tester, _svuota);
+    await _tap(tester, _confirm);
+    expect(FocusManager.instance.primaryFocus!.debugLabel, 'Cestino');
+    expect(find.byType(SearchScreen), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '/');
+    await _settle(tester);
+    expect(find.byType(SearchScreen), findsOneWidget);
   });
 
   _onMac('while it empties: the progress, no second press, also when the view is left and opened again', (

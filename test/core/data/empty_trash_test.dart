@@ -2,6 +2,7 @@
 // nothing outside the Cestino of that Account is ever deleted.
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/postino_database.dart';
@@ -82,6 +83,20 @@ void main() {
       expect(await emptied, isTrue);
       await sync;
       expect(a.has('later'), isTrue);
+    });
+
+    test('behind a sync it would take what came meanwhile: why no adapter may wait', () async {
+      a
+        ..trashBehindSync = true
+        ..hold = Completer();
+      final sync = engine.syncAll();
+      final emptied = engine.emptyTrash('a');
+      await pumpEventQueue();
+      a.deliver(msg('later', labelIds: _trashed), signal: false);
+      a.hold!.complete();
+      await emptied;
+      await sync;
+      expect(a.has('later'), isFalse);
     });
 
     test('a Cestino the Provider does not open is not an empty one', () async {
@@ -220,6 +235,82 @@ void main() {
       expect(a.has('i'), isFalse);
     });
   });
+
+  group('interrupted before an Elimina still to send went, it is an ordinary Elimina again', () {
+    /// [id] shows in the Cestino, and a later sync moves it there and no further.
+    Future<void> onlyInTrash(String id) async {
+      expect(await list(trashLabelId), contains(id));
+      expect((await queued()).single.wanted, 'trash');
+      a.placementFailure = null;
+      await engine.syncAll();
+      expect(a.message(id).labelIds, _trashed);
+      expect(await list(trashLabelId), contains(id));
+      expect(await queued(), isEmpty);
+    }
+
+    setUp(() async {
+      a.goOffline();
+      await engine.act('a', ['i'], const Delete());
+      a
+        ..goOnline()
+        ..placementFailure = const OfflineFailure();
+    });
+
+    test('by the network', () async {
+      expect(await engine.emptyTrash('a'), isFalse);
+      final voce = (await queued()).single;
+      expect((voce.expected, voce.attempted), ('inbox', false));
+      await onlyInTrash('i');
+    });
+
+    test('by an error nobody expected', () async {
+      a.onPurge = (_) async => throw StateError('boom');
+      expect(await engine.emptyTrash('a'), isFalse);
+      await onlyInTrash('i');
+    });
+
+    test('a write that may have arrived is still known', () async {
+      await db.update(db.intents).write(const IntentsCompanion(attempted: Value(true)));
+      expect(await engine.emptyTrash('a'), isFalse);
+      expect((await queued()).single.attempted, isTrue);
+    });
+
+    test('one the user had already eliminato definitivamente stays so', () async {
+      await engine.act('a', ['i'], const DeletePermanently());
+      expect(await engine.emptyTrash('a'), isFalse);
+      expect((await queued()).single.wanted, 'deleted');
+      expect(await list(trashLabelId), isNot(contains('i')));
+    });
+
+    test('one the user eliminates definitivamente meanwhile too', () async {
+      a.onPurge = (n) async {
+        if (n == 1) await engine.act('a', ['i'], const DeletePermanently(), replay: false);
+      };
+      expect(await engine.emptyTrash('a'), isFalse);
+      expect((await queued()).single.wanted, 'deleted');
+    });
+  });
+
+  test(
+    'interrupted, a message that never left the Cestino has nothing to send: restored elsewhere since, it stays so',
+    () async {
+      a.goOffline();
+      await engine.act('a', ['1'], const Restore());
+      await engine.act('a', ['1'], const Delete());
+      a
+        ..goOnline()
+        ..placementFailure = const OfflineFailure();
+      expect(await engine.emptyTrash('a'), isFalse);
+      expect(await list(trashLabelId), ['1']);
+      expect(await queued(), isEmpty);
+      a
+        ..placementFailure = null
+        ..changeElsewhere('1', placementAttribute, Placement.inbox);
+      await engine.syncAll();
+      expect(a.message('1').labelIds, contains(inboxLabelId));
+      expect(await list(inboxLabelId), contains('1'));
+    },
+  );
 
   test('another Account is never touched', () async {
     final b = (await h.addAccount('b'))..deliver(msg('1', labelIds: _trashed));

@@ -41,11 +41,27 @@ class TrashEmptying(
   /// What the user acted on since the confirm: theirs wins, also once it reached the Provider.
   final _acted = <String>{};
 
-  /// The user moved or labelled [messageIds] meanwhile (an Annulla too): they are not deleted any more.
-  void acted(Iterable<String> messageIds) => _acted.addAll(messageIds);
+  /// The Elimine this emptying turned into Elimina definitivamente, without those the user asked that for since.
+  final _converted = <String>{};
+
+  /// The user moved or labelled [messageIds] meanwhile (an Annulla too): they are not deleted any more. [forGood]: with
+  /// Elimina definitivamente, which the user confirmed on its own and stays queued whatever becomes of this.
+  void acted(Iterable<String> messageIds, {required bool forGood}) {
+    _acted.addAll(messageIds);
+    if (forGood) _converted.removeAll(messageIds);
+  }
 
   /// True when everything confirmed is gone from the Cestino.
   Future<bool> run() async {
+    try {
+      return await _empty();
+    } finally {
+      // What was not sent must be confirmed again: no later sync deletes it for good on its own.
+      if (!_gate.removed(_accountId)) await _store.trash.takeBack(_accountId, _converted);
+    }
+  }
+
+  Future<bool> _empty() async {
     _here = await _store.trash.messages(_accountId);
     _unsent = await _store.trash.unsent(_accountId);
     // Not in the queue: a sync running may take minutes, and what comes to the Cestino meanwhile must stay.
@@ -77,7 +93,8 @@ class TrashEmptying(
   /// and follows its rules: a message that may have been restored elsewhere since goes back to the Cestino and stays.
   Future<void> _sendQueue() async {
     final now = _clock.now();
-    await _store.act(_accountId, _unsent.difference(_acted), const DeletePermanently(), at: now);
+    _converted.addAll(_unsent.difference(await _store.trash.askedForGood(_accountId)).difference(_acted));
+    await _store.act(_accountId, {..._converted}, const DeletePermanently(), at: now);
     await _replay.ifActive(_accountId, actionsOnly: true);
   }
 

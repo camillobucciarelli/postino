@@ -37,6 +37,15 @@ class TrashStore(final PostinoDatabase _db) {
     };
   }
 
+  /// The messages the user has already eliminato definitivamente, still to send.
+  Future<Set<String>> askedForGood(String accountId) async => {
+    for (final v in await _voci(accountId))
+      if (v.attribute == placementAttribute && decodeValue(v.attribute, v.wanted) == Placement.deleted) v.messageId,
+  };
+
+  /// Of [ids], those an Elimina definitivamente still waits for go back to an ordinary Elimina.
+  Future<void> takeBack(String accountId, Set<String> ids) => _db.intentsDao.takeBackForGood(accountId, ids);
+
   /// Of [ids], those still in the Cestino here or with a voce that moves them still to send.
   Future<Set<String>> left(String accountId, Set<String> ids) async => {
     ...ids.intersection((await messages(accountId)).keys.toSet()),

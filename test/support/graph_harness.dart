@@ -1,5 +1,6 @@
 // Microsoft Graph as seen over HTTP: the token endpoint and a simulated Outlook.com mailbox (folders, messages,
 // delta queries), shaped like the responses of test/fixtures/graph.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart' show contains, expect, lessThanOrEqualTo;
@@ -342,9 +343,13 @@ class GraphHarness({
   /// Sees every request before it is answered: a change "elsewhere" can land in the middle of a sync.
   void Function(http.Request r)? onRequest;
 
+  /// While set, every request waits for it: the slots are taken.
+  Completer<void>? hold;
+
   Future<http.Response> _handle(http.Request r) async {
     requests.add(r);
     onRequest?.call(r);
+    await hold?.future;
     if ((r.url.queryParameters[r'$filter'] ?? '').startsWith('categories/any')) await categoriesGate;
     if (_offline) throw http.ClientException('Failed host lookup');
     if (r.url.host == tokenHost) return graphFixture(_authBroken ? 'token_invalid_grant' : 'token_refresh');

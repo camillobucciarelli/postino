@@ -29,8 +29,7 @@ class ImapPurge(final ImapSession _session, final MessageIdOf _messageIdOf) {
     if (folder != null && (await _select(c, folder)).uidValidity == was.uidValidity) {
       if (await _has(c, was.uid)) {
         if (folder.role != FolderRole.trash) return ActionConflict(folder.placement);
-        await beforeWrite?.call();
-        return _expunge(c, was.uid);
+        return _expunge(c, was.uid, beforeWrite);
       }
       if (folder.role == FolderRole.trash) return const ActionMessageGone();
     }
@@ -45,8 +44,7 @@ class ImapPurge(final ImapSession _session, final MessageIdOf _messageIdOf) {
     if (found.length != 1) return const ActionMessageGone();
     final (trash, uid) = found.single;
     await _select(c, trash);
-    await beforeWrite?.call();
-    return _expunge(c, uid);
+    return _expunge(c, uid, beforeWrite);
   }
 
   Future<Mailbox> _select(ImapClient c, ImapFolder folder) => selectAsked(c, folder, condstore: _session.condstore);
@@ -62,7 +60,9 @@ class ImapPurge(final ImapSession _session, final MessageIdOf _messageIdOf) {
   });
 
   /// Deletes [uid] of the selected folder. One gone since the read is no longer there to delete.
-  Future<ActionOutcome> _expunge(ImapClient c, int uid) async {
+  Future<ActionOutcome> _expunge(ImapClient c, int uid, Future<void> Function()? beforeWrite) async {
+    if (!_session.uidPlus) await unmarkAll(c);
+    await beforeWrite?.call();
     await expungeMarked(c, MessageSequence.fromId(uid, isUid: true), uidPlus: _session.uidPlus);
     return const ActionApplied();
   }

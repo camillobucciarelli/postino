@@ -18,6 +18,14 @@ class _Trash(final String capabilities) {
   var select = 'OK [READ-WRITE] SELECT completed';
   var search = 'OK SEARCH completed';
   var store = 'OK STORE completed';
+
+  /// What a STORE that takes the mark away answers.
+  var unmark = 'OK STORE completed';
+
+  /// What the n-th LOGIN answers, and the SEARCH of a sync (that by date); null: as usual.
+  String? Function(int n)? login;
+  List<String>? window;
+  var logins = 0;
   var expunge = 'OK EXPUNGE completed';
 
   static Set<int> _set(String s) => {
@@ -30,13 +38,18 @@ class _Trash(final String capabilities) {
 
   List<String> answer(String command) {
     const folders = [('', 'INBOX'), ('', 'Trash'), ('', 'Trash/Vecchi')];
+    if (command.startsWith('LOGIN')) {
+      if (login?.call(++logins) case final refused?) return [refused];
+    }
     if (basics(command, capabilities: capabilities, folders: folders) case final b?) return b;
     final words = command.split(' ');
     if (words.first == 'SELECT') {
       return ['* ${uids.length} EXISTS', '* OK [UIDVALIDITY $validity] UIDs valid', select];
     }
-    if (command == 'UID SEARCH ALL') return ['* SEARCH ${uids.join(' ')}', search];
+    // Never answered with no status.
+    if (command == 'UID SEARCH ALL') return search.isEmpty ? hang : ['* SEARCH ${uids.join(' ')}', search];
     if (command == 'UID SEARCH DELETED') return ['* SEARCH ${marked.join(' ')}'.trim(), search];
+    if (command.startsWith('UID SEARCH') && command.contains('SINCE')) return window ?? ['* SEARCH'];
     if (command.startsWith('UID FETCH')) {
       final header = command.contains('MESSAGE-ID');
       return [
@@ -48,6 +61,7 @@ class _Trash(final String capabilities) {
       ];
     }
     if (command.startsWith('UID STORE')) {
+      if (command.contains('-FLAGS') && !unmark.startsWith('OK')) return [unmark];
       if (store.startsWith('OK')) {
         command.contains('+FLAGS') ? marked.addAll(_set(words[2])) : marked.removeAll(_set(words[2]));
       }
@@ -154,6 +168,87 @@ void main() {
     final done = await p.purgeTrash({'Trash/7/5'}, confirm: all);
     expect(done.failure, isNotNull);
     expect(writes(server), isEmpty);
+  });
+
+  test('without UIDPLUS: one that stays loses a mark it had before, or the plain EXPUNGE takes it', () async {
+    final trash = _Trash('IMAP4rev1')..marked = {5};
+    final (p, _) = await setUpWith(trash);
+    final done = await p.purgeTrash({'Trash/7/5', 'Trash/7/6'}, confirm: (_) async => {'Trash/7/6'});
+    expect(done, const TrashPurge(deleted: {'Trash/7/6'}));
+    expect(trash.uids, [5]);
+    expect(trash.marked, isEmpty);
+  });
+
+  test('an EXPUNGE refused, then the mark not taken away: the refusal told is that of the deletion', () async {
+    final trash = _Trash('IMAP4rev1 UIDPLUS')
+      ..expunge = 'NO [NOPERM] not allowed'
+      ..unmark = 'NO [INUSE] try again later';
+    final (p, server) = await setUpWith(trash);
+    final done = await p.purgeTrash({'Trash/7/5'}, confirm: all);
+    expect(done.failure, isA<RejectedFailure>());
+    expect(done.deleted, isEmpty);
+    expect(writes(server).last, r'UID STORE 5 -FLAGS (\Deleted)');
+  });
+
+  group('the list has a connection of its own', () {
+    /// A sync whose SEARCH the server never answers, in flight.
+    Future<(ImapProvider, RecordedImapServer)> syncing(_Trash trash) async {
+      final (p, server) = await setUpWith(trash..window = hang);
+      p.initialSync().ignore();
+      while (!server.commands.any((c) => c.contains('SINCE'))) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      return (p, server);
+    }
+
+    Future<void> connections(RecordedImapServer server, int n) async {
+      for (var i = 0; i < 200 && server.open != n; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(server.open, n);
+    }
+
+    test('a sync in flight does not hold it, and it is closed', () async {
+      final (p, server) = await syncing(_Trash('IMAP4rev1 UIDPLUS'));
+      expect(okValue(await p.trash().timeout(const Duration(seconds: 5))), hasLength(2));
+      await connections(server, 1);
+    });
+
+    test('closed after a refusal too', () async {
+      final (p, server) = await syncing(_Trash('IMAP4rev1 UIDPLUS')..search = 'NO [NOPERM] not allowed');
+      expect(await p.trash().timeout(const Duration(seconds: 5)), isErr<RejectedFailure>());
+      await connections(server, 1);
+    });
+
+    for (final refusal in [
+      'NO [UNAVAILABLE] Maximum number of connections from user+IP exceeded',
+      'NO [LIMIT] login denied',
+      'NO Too many simultaneous connections',
+    ]) {
+      test('one connection too many ($refusal): a failure at once, and no wrong password', () async {
+        final (p, server) = await syncing(_Trash('IMAP4rev1 UIDPLUS')..login = (n) => n == 2 ? refusal : null);
+        expect(await p.trash().timeout(const Duration(seconds: 5)), isErr<OfflineFailure>());
+        await connections(server, 1);
+      });
+    }
+
+    test('a password refused is', () async {
+      final (p, _) = await syncing(
+        _Trash('IMAP4rev1 UIDPLUS')..login = (n) => n == 2 ? 'NO [AUTHENTICATIONFAILED] wrong password' : null,
+      );
+      expect(await p.trash().timeout(const Duration(seconds: 5)), isErr<AuthFailure>());
+    });
+
+    test('the Account removed meanwhile closes it', () async {
+      final (p, server) = await setUpWith(_Trash('IMAP4rev1 UIDPLUS')..search = '');
+      final listed = p.trash();
+      while (!server.commands.contains('UID SEARCH ALL')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await p.close();
+      expect(await listed.timeout(const Duration(seconds: 20)), isErr<OfflineFailure>());
+      await connections(server, 0);
+    });
   });
 
   test('an id of another folder is never touched', () async {

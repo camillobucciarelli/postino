@@ -355,7 +355,7 @@ class SyncEngine(
   /// What the user moves or labels while the Cestino is being emptied is theirs (#378).
   void _emptyingLeaves(String accountId, Iterable<String> messageIds, MailAction action) {
     if (action.attribute == placementAttribute || labelIdOf(action.attribute) != null) {
-      _emptier.acted(accountId, messageIds);
+      _emptier.acted(accountId, messageIds, forGood: action is DeletePermanently);
     }
   }
 

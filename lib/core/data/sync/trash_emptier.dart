@@ -44,7 +44,9 @@ class TrashEmptier(
   }
 
   /// The user acted on [messageIds] of the Account: a running emptying leaves them alone.
-  void acted(String accountId, Iterable<String> messageIds) => _running[accountId]?.emptying.acted(messageIds);
+  /// With Elimina definitivamente ([forGood]) they go on their own.
+  void acted(String accountId, Iterable<String> messageIds, {required bool forGood}) =>
+      _running[accountId]?.emptying.acted(messageIds, forGood: forGood);
 
   Set<String> get _accounts => _running.keys.toSet();
 

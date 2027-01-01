@@ -89,8 +89,6 @@ class ImapProvider(
     _messageIdOf ?? (_) async => null,
   );
 
-  late final _trash = ImapTrash(_session);
-
   late final _search = ImapFolderSearch(
     _session,
     _clock,
@@ -218,7 +216,10 @@ class ImapProvider(
   }) => imapGuard(() => _session.run((c) => _actions.apply(c, messageId, action, expected, beforeWrite)));
 
   @override
-  Future<Result<TrashedIds>> trash() => imapGuard(() => _session.run((c) async => _trash.list(c, await _list(c))));
+  Future<Result<TrashedIds>> trash() => imapGuard(
+    // Not on the connection of the syncs, which hold it for minutes: what comes to the Cestino meanwhile must stay.
+    () => _session.apart((c, own) async => ImapTrash(own).list(c, await _list(c, own))),
+  );
 
   @override
   int get purgeBatch => ImapTrash.batch;
@@ -230,7 +231,7 @@ class ImapProvider(
   }) async {
     final deleted = <String>{};
     final done = await imapGuard<void>(
-      () => _session.run((c) async => _trash.purge(c, await _list(c), messageIds, confirm, deleted)),
+      () => _session.run((c) async => ImapTrash(_session).purge(c, await _list(c), messageIds, confirm, deleted)),
     );
     return TrashPurge(
       deleted: deleted,
@@ -277,7 +278,9 @@ class ImapProvider(
   DateTime get _since => _clock.now().subtract(syncWindow);
 
   /// The synced folders (all of them), the inbox first: its page is the first the user sees.
-  Future<List<ImapFolder>> _list(ImapClient c) async => [for (final l in _listed(await _boxes(c))) l.folder];
+  Future<List<ImapFolder>> _list(ImapClient c, [ImapSession? own]) async => [
+    for (final l in _listed(await _boxes(c, own: own))) l.folder,
+  ];
 
   static List<ListedFolder> _listed(List<Mailbox> boxes) {
     final byPath = {for (final b in boxes) b.path: b};
@@ -289,10 +292,11 @@ class ImapProvider(
   }
 
   /// Every folder, with `RETURN (SPECIAL-USE)` where announced: a plain LIST may leave the roles out (RFC 6154 §2).
-  /// [status]: with what tells whether it changed, where LIST-STATUS is announced.
-  Future<List<Mailbox>> _boxes(ImapClient c, {bool status = false}) {
+  /// [status]: with what tells whether it changed, where LIST-STATUS is announced. [own]: the session of [c], if not the
+  /// shared one.
+  Future<List<Mailbox>> _boxes(ImapClient c, {bool status = false, ImapSession? own}) {
     final options = [
-      if (_session.specialUse) ReturnOption.specialUse(),
+      if ((own ?? _session).specialUse) ReturnOption.specialUse(),
       if (status) ReturnOption.status(['UIDNEXT', 'UIDVALIDITY', 'HIGHESTMODSEQ']),
     ];
     return c.listMailboxes(recursive: true, returnOptions: options.isEmpty ? null : options);

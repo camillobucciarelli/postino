@@ -12,12 +12,14 @@ class GraphBatch(final GraphHttp _graph) {
   static const max = 20;
 
   /// Sends a [method] with no body to each of [paths] (under `/me/`), at most [max]; the answers by path. A path with no
-  /// answer is not there. A throttled batch is a [RateLimitFailure] at once ([GraphHttp.send]).
+  /// answer is not there. A throttled batch is a [RateLimitFailure] at once, and it goes
+  /// ahead of the requests waiting ([GraphHttp.send]).
   Future<Map<String, http.Response>> send(String method, List<String> paths) async {
     final r = await _graph.send(
       'POST',
       r'/v1.0/$batch',
       retryThrottled: false,
+      first: true,
       body: {
         'requests': [
           for (final (i, path) in paths.indexed)
@@ -31,7 +33,10 @@ class GraphBatch(final GraphHttp _graph) {
         ],
       },
     );
-    return {for (final a in jsonObjects(r['responses'])) paths[int.parse(a['id'] as String)]: _answer(a)};
+    return {
+      for (final a in jsonObjects(r['responses']))
+        ?paths.elementAtOrNull(int.tryParse('${a['id']}') ?? paths.length): _answer(a),
+    };
   }
 
   static http.Response _answer(Map<String, dynamic> a) => http.Response.bytes(

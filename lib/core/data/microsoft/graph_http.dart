@@ -56,9 +56,19 @@ class GraphHttp(
     await _auth.refresh(await _auth.tokens());
   }
 
-  /// GET [path] (under `/v1.0/me/`) with [query]; [prefer] adds preferences to [GraphHttp.prefer].
-  Future<Map<String, dynamic>> get(String path, {Map<String, String> query = const {}, String? prefer}) =>
-      _request('GET', _api.resolve(path).replace(queryParameters: query.isEmpty ? null : query), prefer: prefer);
+  /// GET [path] (under `/v1.0/me/`) with [query]; [prefer] adds preferences to [GraphHttp.prefer]. [first]: it goes ahead
+  /// of the requests waiting for a slot.
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, String> query = const {},
+    String? prefer,
+    bool first = false,
+  }) => _request(
+    'GET',
+    _api.resolve(path).replace(queryParameters: query.isEmpty ? null : query),
+    prefer: prefer,
+    first: first,
+  );
 
   /// GET of the raw bytes at [path] (an attachment's `$value`), read as they arrive: [onProgress] gets the share
   /// read out of `Content-Length`, and completing [cancel] aborts the request (`http.RequestAbortedException`).
@@ -67,10 +77,10 @@ class GraphHttp(
 
   /// GET of a `@odata.nextLink` or `@odata.deltaLink`. Only Graph's own links: the token goes to no other host,
   /// and a link that is not one (a tampered cursor) is [NotFoundFailure].
-  Future<Map<String, dynamic>> follow(String link) {
+  Future<Map<String, dynamic>> follow(String link, {bool first = false}) {
     final url = Uri.tryParse(link);
     if (url == null || url.scheme != 'https' || url.host != host) throw const OAuthFailed(NotFoundFailure());
-    return _request('GET', url);
+    return _request('GET', url, first: first);
   }
 
   /// A write: [method] on [path], [body] as JSON or [text] as `text/plain` (a message as base64 MIME), [headers]
@@ -83,7 +93,16 @@ class GraphHttp(
     String? text,
     Map<String, String> headers = const {},
     bool retryThrottled = true,
-  }) => _request(method, _api.resolve(path), body: body, text: text, headers: headers, retryThrottled: retryThrottled);
+    bool first = false,
+  }) => _request(
+    method,
+    _api.resolve(path),
+    body: body,
+    text: text,
+    headers: headers,
+    retryThrottled: retryThrottled,
+    first: first,
+  );
 
   /// Every item of the collection [path], following `@odata.nextLink`.
   Future<List<Map<String, dynamic>>> list(String path, {Map<String, String> query = const {}}) async {
@@ -102,6 +121,7 @@ class GraphHttp(
     String? prefer,
     Map<String, String> headers = const {},
     bool retryThrottled = true,
+    bool first = false,
   }) async {
     final r = await _response(
       method,
@@ -111,6 +131,7 @@ class GraphHttp(
       prefer: prefer,
       headers: headers,
       retryThrottled: retryThrottled,
+      first: first,
     );
     // A 204 (a DELETE) has no body.
     return r.body.isEmpty ? const {} : jsonDecode(r.body) as Map<String, dynamic>;
@@ -126,11 +147,12 @@ class GraphHttp(
     void Function(double done)? onProgress,
     Future<void>? cancel,
     bool retryThrottled = true,
+    bool first = false,
   }) async {
     final payload = text ?? (body == null ? null : jsonEncode(body));
     final type = text == null ? 'application/json' : 'text/plain';
     Future<http.Response> send(String token) =>
-        _slot(() => _send(method, url, token, payload, type, prefer, headers, onProgress, cancel));
+        _slot(() => _send(method, url, token, payload, type, prefer, headers, onProgress, cancel), first: first);
 
     var r = await _auth.authorized(send);
     if (retryThrottled && graphThrottled(r)) {
@@ -202,12 +224,12 @@ class GraphHttp(
   }
 
   /// Runs [request] once fewer than [maxConcurrent] are running; a finished one hands its slot to the next waiting.
-  Future<T> _slot<T>(Future<T> Function() request) async {
+  Future<T> _slot<T>(Future<T> Function() request, {bool first = false}) async {
     if (_running < maxConcurrent) {
       _running++;
     } else {
       final turn = Completer<void>();
-      _waiting.add(turn);
+      first ? _waiting.addFirst(turn) : _waiting.add(turn);
       await turn.future;
     }
     try {

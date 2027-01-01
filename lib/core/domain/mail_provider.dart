@@ -127,7 +127,8 @@ abstract interface class MailProvider() {
   });
 
   /// Every message in the Cestino now (#378), of any age, those of its subfolders apart. Only a whole answer is [Ok]: a
-  /// Cestino the Provider does not open is a failure, never an empty one.
+  /// Cestino the Provider does not open is a failure, never an empty one. It never waits behind a sync in flight: what
+  /// comes to the Cestino meanwhile would be taken for what the user confirmed.
   Future<Result<TrashedIds>> trash();
 
   /// How many messages [purgeTrash] takes at most: one write of the Provider, so the check before it stays close.

@@ -1,4 +1,6 @@
 // Svuota Cestino on Graph (#378): JSON batches of permanentDelete, each answer on its own.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
@@ -83,6 +85,55 @@ void main() {
       };
     expect(await h.provider.purgeTrash({'a', 'b'}, confirm: all), const TrashPurge(deleted: {'a'}));
     expect((await h.current('b')).labelIds, contains(inboxLabelId));
+  });
+
+  test('the ordinary DELETE of one gone since the read (404): deleted', () async {
+    h
+      ..purgeSupported = false
+      ..batchAnswer = (url) => url.endsWith('/messages/a') ? answer(404) : null;
+    expect(await h.provider.purgeTrash({'a', 'b'}, confirm: all), const TrashPurge(deleted: {'a', 'b'}));
+  });
+
+  test('a request of the batch with no answer: not deleted, and a failure', () async {
+    h.batchAnswer = (url) => url.contains('/b/') ? {...answer(204), 'id': '9'} : null;
+    final done = await h.provider.purgeTrash({'a', 'b'}, confirm: all);
+    expect(done.deleted, {'a'});
+    expect(done.failure, isA<UnexpectedFailure>());
+  });
+
+  for (final (answers, failure) in [
+    ([500, 429, 401], isA<AuthFailure>()),
+    ([401, 429, 500], isA<AuthFailure>()),
+    ([500, 429, 500], isA<RateLimitFailure>()),
+  ]) {
+    test('several failures ($answers): the one to act on is told', () async {
+      h.batchAnswer = (url) => answer(answers['abc'.indexOf(url.split('/')[3])], retryAfter: '5');
+      final done = await h.provider.purgeTrash({'a', 'b', 'c'}, confirm: all);
+      expect(done.failure, failure);
+      expect(done.deleted, isEmpty);
+    });
+  }
+
+  test('every page is read, and the check stops at the one with the last message looked for', () async {
+    h.trashPage = 1;
+    expect(await trash(), {'a', 'b', 'c'});
+    expect(h.requests.where((r) => r.url.path.endsWith('/deleteditems/messages')), hasLength(3));
+    h.requests.clear();
+    expect(await h.provider.purgeTrash({'a', 'b'}, confirm: all), const TrashPurge(deleted: {'a', 'b'}));
+    expect(h.requests.where((r) => r.url.path.endsWith('/deleteditems/messages')), hasLength(2));
+  });
+
+  test('the list goes before the requests a sync has waiting for a slot', () async {
+    h.hold = Completer();
+    final sync = [for (var i = 0; i < 12; i++) h.provider.fetchBody('c')];
+    await pumpEventQueue();
+    final listed = h.provider.trash();
+    await pumpEventQueue();
+    expect(h.requests, hasLength(4));
+    h.hold!.complete();
+    await Future.wait<Object?>([...sync, listed]);
+    final at = h.requests.indexWhere((r) => r.url.path.endsWith('/deleteditems/messages'));
+    expect(at, 4);
   });
 
   test('one gone between the read and the delete is no failure, and is not said to be deleted', () async {

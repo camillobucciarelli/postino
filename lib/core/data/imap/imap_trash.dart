@@ -60,23 +60,13 @@ class ImapTrash(final ImapSession _session) {
           if (present.containsKey(was.uid)) id,
       };
       if (there.isEmpty) continue;
-      // Before the last check: what it does takes time.
-      if (!_session.uidPlus) await _unmarkOthers(c, {for (final id in there) here[id]!.uid});
+      // Before the last check: what it does takes time, and what the check leaves must not keep a mark.
+      if (!_session.uidPlus) await unmarkAll(c);
       final go = there.intersection(await confirm(there));
       if (go.isEmpty) continue;
       await expungeMarked(c, _uids([for (final id in go) here[id]!.uid]), uidPlus: _session.uidPlus);
       deleted.addAll(go);
     }
-  }
-
-  /// Without UIDPLUS the EXPUNGE takes every message marked `\Deleted`: those not in [uids] (they came later, or wait
-  /// for an Azione) lose the mark first and stay in the Cestino.
-  Future<void> _unmarkOthers(ImapClient c, Set<int> uids) async {
-    final others = [
-      for (final uid in await searchAsked(c, 'DELETED'))
-        if (!uids.contains(uid)) uid,
-    ];
-    if (others.isNotEmpty) await imapAsked(c, 'the change of a flag', () => c.uidMarkUndeleted(_uids(others)));
   }
 
   /// The [uids] the selected folder has, each with its Message-ID if [what] asks for it, else empty.

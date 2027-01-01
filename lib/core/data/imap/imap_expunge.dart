@@ -16,6 +16,19 @@ Future<void> expungeMarked(ImapClient c, MessageSequence uids, {required bool ui
       }
     });
 
+/// Takes `\Deleted` away from every message of the selected folder that has it, before a deletion without UIDPLUS: its
+/// EXPUNGE takes them all, also one left marked by another client that waits for an Azione or came later.
+// ponytail: one marked between this and the EXPUNGE, an instant, goes too; only UIDPLUS closes it.
+Future<void> unmarkAll(ImapClient c) async {
+  final marked = await searchAsked(c, 'DELETED');
+  if (marked.isEmpty) return;
+  await imapAsked(
+    c,
+    'the change of a flag',
+    () => c.uidMarkUndeleted(MessageSequence.fromIds(marked..sort(), isUid: true)),
+  );
+}
+
 /// Best effort: the refusal to tell is the one of the deletion.
 Future<void> _unmark(ImapClient c, MessageSequence uids) async {
   try {

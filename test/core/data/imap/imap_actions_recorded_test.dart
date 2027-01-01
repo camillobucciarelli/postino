@@ -32,6 +32,9 @@ class _Mailbox(final String capabilities, {final List<String> Function(int n)? o
 
   /// What a SEARCH by Message-ID finds, when the destination holds no copy.
   var found = <String>[];
+
+  /// What a SEARCH of the messages marked `\Deleted` finds.
+  var marked = <String>[];
   var copies = 0;
 
   /// Whether the destination holds the message already (a COPY was done).
@@ -64,6 +67,7 @@ class _Mailbox(final String capabilities, {final List<String> Function(int n)? o
       return ['OK COPY completed'];
     }
     if (upper.startsWith('UID SEARCH HEADER MESSAGE-ID')) return copied ? ['* SEARCH 9'] : found;
+    if (upper == 'UID SEARCH DELETED') return marked;
     if (upper.startsWith('UID STORE')) {
       // RFC 7162 §3.1.3: the modifier follows the sequence set.
       if (upper.contains('UNCHANGEDSINCE') && !RegExp(r'^UID STORE \d+ \(UNCHANGEDSINCE \d+\) ').hasMatch(upper)) {
@@ -126,6 +130,13 @@ void main() {
       expect(_writes(server), [r'UID STORE 5 +FLAGS (\Deleted)']);
       expect(server.commands, contains('EXPUNGE'));
       expect(server.commands.lastWhere((c) => c.startsWith('SELECT')), contains('Trash'));
+    });
+
+    test('without UIDPLUS: another message marked there is not taken by the plain EXPUNGE', () async {
+      final (p, server) = await _setUp(_Mailbox('IMAP4rev1')..marked = ['* SEARCH 5 8']);
+      expect(okValue(await p.applyAction('Trash/7/5', action, expected: Placement.trash)), isA<ActionApplied>());
+      expect(_writes(server), [r'UID STORE 5,8 -FLAGS (\Deleted)', r'UID STORE 5 +FLAGS (\Deleted)']);
+      expect(server.commands.last, 'EXPUNGE');
     });
 
     test('out of the Cestino: nothing is written', () async {

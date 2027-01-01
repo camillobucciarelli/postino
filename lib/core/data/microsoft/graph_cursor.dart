@@ -5,10 +5,14 @@ typedef FolderLink = ({String label, String link});
 
 /// The sync cursor of a Microsoft Account, opaque to the core: the `@odata.deltaLink` of the folder delta
 /// ([folders]: folders new, renamed or deleted) and, by Graph folder id, the message delta of each synced folder.
-class const GraphCursor(final String folders, final Map<String, FolderLink> messages) {
+/// [relist]: the synced folders are to be listed again, changed or not.
+class const GraphCursor(final String folders, final Map<String, FolderLink> messages, {final bool relist = false}) {
   /// 2: Posta indesiderata is synced (#413). An older cursor starts over with the initial sync, which notifies
   /// nothing: taken in by an incremental one, its old junk would all be new mail.
-  static const _version = 2;
+  /// 3: the Cestino is synced (#318). A cursor of version 2 goes on, with [relist]: the Cestino, which never notifies,
+  /// starts as a new folder, and nothing else is downloaded again.
+  static const _version = 3;
+  static const _withoutTrash = 2;
 
   String encode() => jsonEncode({
     'version': _version,
@@ -22,11 +26,12 @@ class const GraphCursor(final String folders, final Map<String, FolderLink> mess
   static GraphCursor? decode(String cursor) {
     try {
       final j = jsonDecode(cursor) as Map<String, dynamic>;
-      if (j['version'] != _version) return null;
+      final version = j['version'];
+      if (version != _version && version != _withoutTrash) return null;
       return GraphCursor(j['folders'] as String, {
         for (final MapEntry(:key, :value) in (j['messages'] as Map<String, dynamic>).entries)
           key: (label: (value as Map<String, dynamic>)['label'] as String, link: value['link'] as String),
-      });
+      }, relist: version == _withoutTrash);
     } on Object catch (_) {
       return null;
     }

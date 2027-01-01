@@ -62,7 +62,7 @@ class TriageAct(final Account account, final String conversationId, final MailAc
     // Still held: the Provider never hears of them. What is left is what already went, or was about to.
     final held = await _sync.cancelAction(accountId, _ids, action);
     var now = messagesNow(_before, await messagesOf(accountId, conversationId));
-    // Outlook does not sync its Cestino: a message there is no longer here.
+    // Out of the sync window, a message in the Cestino may be no longer here: a sync started over drops it.
     if (action is Delete && now.length < _before.length) {
       final fetched = await _sync.completeConversation(accountId, conversationId);
       if (fetched case Err(:final failure) when failure is! NotFoundFailure) return false;

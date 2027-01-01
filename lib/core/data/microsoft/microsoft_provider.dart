@@ -132,8 +132,9 @@ class MicrosoftProvider(
     }
     await _ruleStars();
     final (changed, folderLink) = await _folders.delta(was.folders);
-    // The folders are listed again only when one came, changed or went; else the Etichette stay as stored.
-    final folders = changed ? await _folders.list() : null;
+    // The folders are listed again only when one came, changed or went, or the cursor lacks some; else the Etichette
+    // stay as stored.
+    final folders = changed || was.relist ? await _folders.list() : null;
     final synced = folders == null
         ? {for (final MapEntry(:key, :value) in was.messages.entries) key: value.label}
         : {for (final f in folders) f.id: f.labelId};
@@ -158,9 +159,11 @@ class MicrosoftProvider(
     // A removal alone may be a move: between two folder rounds (of this sync or the last), or of a message older
     // than the window, which the destination's filtered delta never reports. A message still in a synced folder
     // stays, with that folder's Etichetta.
-    // ponytail: one GET per removed message; fine for the few deletions of a poll.
-    for (final id in removed.toList()) {
-      final now = await _delta.current(id);
+    // ponytail: one GET per removed message, [GraphHttp.maxConcurrent] at a time; fine for the few deletions of a poll,
+    // `$batch` if a Cestino emptied elsewhere (#318) gets slow.
+    final gone = removed.toList();
+    for (final (i, now) in (await Future.wait(gone.map(_delta.current))).indexed) {
+      final id = gone[i];
       if (synced[now?['parentFolderId']] case final label?) {
         removed.remove(id);
         messages[id] = parseGraphMessage(now!, labelId: label);

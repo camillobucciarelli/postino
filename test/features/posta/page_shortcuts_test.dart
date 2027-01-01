@@ -186,4 +186,20 @@ void main() {
       });
     }
   });
+
+  testWidgets('a page left while the report is prepared: it opens in the Posta', (tester) async {
+    await _start(tester);
+    await _search(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP, character: 'p');
+    // The log answers only in _settle: the page goes first.
+    unawaited(Routefly.navigate(routePaths.posta.path));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(SearchScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(ComposerView), findsNothing);
+    await _settle(tester);
+    expect(_to(tester), problemReportAddress);
+    await _end(tester);
+  });
 }

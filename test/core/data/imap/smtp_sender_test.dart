@@ -5,8 +5,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/imap/imap_failure.dart';
+import 'package:postino/core/data/imap/password_credentials.dart';
 import 'package:postino/core/data/imap/smtp_sender.dart';
 import 'package:postino/core/data/mime.dart';
+import 'package:postino/core/domain/mail_servers.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
 
@@ -129,6 +131,56 @@ void main() {
     final plain = server.commands.singleWhere((c) => c.startsWith('AUTH PLAIN ')).substring(11);
     expect(utf8.decode(base64.decode(plain)), endsWith('\u0000$_password'));
     expect(printed.where((l) => l.contains(_password) || l.contains(plain)), isEmpty);
+  });
+
+  test('no password here: AuthFailure, and nothing is asked to the server', () async {
+    await start();
+    final empty = SmtpSender(_id, _user, FakeSecureStore(), connect: plainSmtpConnector);
+    await expectLater(empty.send(_raw), _fails<AuthFailure>());
+    expect(server.lines, isEmpty);
+  });
+
+  test('SIZE: a message as long as the limit goes, and 0 is no limit (RFC 1870)', () async {
+    for (final size in [utf8.encode(withoutBcc(_raw)).length, 0]) {
+      await start(ehlo: ['SIZE $size', 'AUTH PLAIN LOGIN']);
+      await sender.send(_raw);
+      expect(server.commands, contains('DATA'), reason: 'SIZE $size');
+    }
+  });
+
+  group('connectSmtp', () {
+    /// A sender that reaches the recorded server, which only speaks in clear, as its saved [security] says.
+    Future<SmtpSender> saved(ServerSecurity security) async {
+      await start(answer: (c) => c == 'STARTTLS' ? '502 5.5.1 no TLS here' : null);
+      final keychain = FakeSecureStore();
+      await server.remember(keychain, _id, password: _password);
+      final port = (await PasswordCredentials.read(keychain, _id))!.servers.smtp.port;
+      final s = MailServer(host: '127.0.0.1', port: port, security: security);
+      await PasswordCredentials(
+        password: _password,
+        servers: ServerSettings(imap: s, smtp: s),
+      ).write(keychain, _id);
+      return SmtpSender(_id, _user, keychain);
+    }
+
+    test('STARTTLS refused: the password never goes, and it does not read as a wrong password', () async {
+      final sender = await saved(ServerSecurity.starttls);
+      await expectLater(sender.send(_raw), _fails<RejectedFailure>());
+      expect(server.lines, ['EHLO localhost', 'STARTTLS']);
+    });
+
+    test('TLS: nothing goes in clear', () async {
+      final sender = await saved(ServerSecurity.ssl);
+      await expectLater(sender.send(_raw), _fails<OfflineFailure>());
+      expect(server.commands, isEmpty);
+    });
+  });
+
+  test('withoutBcc: lines folded with a tab, no text, no header, a first line folded', () {
+    expect(withoutBcc('Bcc: b@example.com,\r\n\tc@example.com\r\nTo: d'), 'To: d');
+    expect(withoutBcc('To: d,\r\n\te\r\nBcc: b'), 'To: d,\r\n\te');
+    expect(withoutBcc('\r\n\r\nBcc: in the body'), '\r\n\r\nBcc: in the body');
+    expect(withoutBcc(' folded, of no header\r\nTo: d'), ' folded, of no header\r\nTo: d');
   });
 
   test('withoutBcc drops the header and its folded lines only', () {

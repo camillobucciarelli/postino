@@ -160,4 +160,63 @@ void main() {
     expect(app.owns, isFalse);
     expect(await owner().tryClaim(), isTrue);
   });
+
+  test('released while it asks: the claim ends at once, without the pause before the next try', () async {
+    final syncing = Completer<void>();
+    final asked = Completer<void>();
+    await owner().tryClaim(
+      onAsked: () {
+        asked.complete();
+        return syncing.future;
+      },
+    );
+    final app = SyncOwner(
+      name: name,
+      answerWithin: const Duration(seconds: 5),
+      syncWithin: const Duration(seconds: 5),
+      retryEvery: const Duration(days: 1),
+    );
+    final claim = app.claim();
+    await asked.future;
+    app.release();
+    syncing.complete();
+    await claim;
+    expect(app.owns, isFalse);
+  });
+
+  test('released in the pause between two tries: the owner is not asked again', () async {
+    var asked = 0;
+    await owner().tryClaim(onAsked: () async => asked++);
+    // No other wait lasts this long: its timer is the pause.
+    const pause = Duration(days: 1);
+    final app = SyncOwner(
+      name: name,
+      answerWithin: const Duration(seconds: 5),
+      syncWithin: const Duration(seconds: 5),
+      retryEvery: pause,
+    );
+    await runZoned(
+      app.claim,
+      zoneSpecification: ZoneSpecification(
+        createTimer: (self, parent, zone, duration, f) {
+          if (duration != pause) return parent.createTimer(zone, duration, f);
+          app.release();
+          return parent.createTimer(zone, Duration.zero, f);
+        },
+      ),
+    );
+    expect(asked, 1);
+    expect(app.owns, isFalse);
+  });
+
+  test('an engine of the app that answers keeps its name against another one, even while its sync is slow', () async {
+    final app = owner();
+    final syncing = Completer<void>();
+    await app.tryClaim(onAsked: () => syncing.future, takeOver: true);
+    final other = SyncOwner(name: name, answerWithin: const Duration(seconds: 5), syncWithin: quick, retryEvery: quick);
+    expect(await other.tryClaim(takeOver: true), isFalse, reason: 'its sync outlasts the wait');
+    syncing.complete();
+    expect(await other.tryClaim(takeOver: true), isFalse);
+    expect(app.owns, isTrue);
+  });
 }

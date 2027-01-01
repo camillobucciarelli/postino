@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 
 import '../tokens/postino_theme.dart';
@@ -12,7 +13,8 @@ import 'postino_focus_ring.dart';
 ///
 /// Mouse and trackpad: drag ([onChanged] live, [onChangeEnd] when the drag ends), double click ([onReset]).
 /// Keyboard, with the focus on it: left/right by `list-width-step`, Home [min], End [max] (all through
-/// [onChangeEnd]); the arrows stop here and move nothing else. VoiceOver: increase and decrease by the same step.
+/// [onChangeEnd]), Enter [onReset]; the arrows stop here and move nothing else. VoiceOver: increase and decrease by
+/// the same step, and [onReset] as an action named [resetLabel].
 class const PostinoResizeHandle({
   super.key,
 
@@ -31,13 +33,16 @@ class const PostinoResizeHandle({
   /// The accessible value at a width, e.g. "380 pixel".
   required final String Function(double value) valueLabel,
 
+  /// The name of the screen reader's action that calls [onReset], e.g. "Torna alla larghezza iniziale".
+  required final String resetLabel,
+
   /// Larghezza durante il trascinamento.
   required final ValueChanged<double> onChanged,
 
   /// Larghezza finale, a trascinamento o tastiera concluso.
   required final ValueChanged<double> onChangeEnd,
 
-  /// Chiamata al doppio clic: torna alla larghezza di default.
+  /// Chiamata al doppio clic, da Invio o dallo screen reader: torna alla larghezza di default.
   required final VoidCallback onReset,
 
   /// Every drag that started ends here, after [onChangeEnd] if the width changed: the parent drops its live override.
@@ -79,6 +84,9 @@ class _PostinoResizeHandleState() extends State<PostinoResizeHandle> {
       widget.onChangeEnd(widget.min);
     } else if (key == LogicalKeyboardKey.end) {
       widget.onChangeEnd(_clamp(widget.max));
+    } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+      // Held down, it is still one.
+      if (e is KeyDownEvent) widget.onReset();
     } else if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown) {
       // Not ours, but not the list's either: they stop here.
       return KeyEventResult.handled;
@@ -128,6 +136,7 @@ class _PostinoResizeHandleState() extends State<PostinoResizeHandle> {
         decreasedValue: widget.valueLabel(_clamp(widget.value - PostinoSize.listWidthStep)),
         onIncrease: () => _step(PostinoSize.listWidthStep),
         onDecrease: () => _step(-PostinoSize.listWidthStep),
+        customSemanticsActions: {CustomSemanticsAction(label: widget.resetLabel): widget.onReset},
         child: MouseRegion(
           cursor: SystemMouseCursors.resizeLeftRight,
           onEnter: (_) => setState(() => _hover = true),

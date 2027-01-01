@@ -172,6 +172,7 @@ class _PostaLayoutState() extends State<PostaLayout> {
                               },
                               resizeLabel: context.t.listWidth.label,
                               resizeValueLabel: (w) => context.t.listWidth.value(px: w.round()),
+                              resizeResetLabel: context.t.listWidth.reset,
                               list: switch ((accountId, labelId)) {
                                 (final a?, draftLabelId) => postaDraftsView(a, selected: detail, cursor: _cursor),
                                 (final a?, sentLabelId) => postaSentView(a, selected: open, cursor: _cursor),

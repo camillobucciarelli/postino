@@ -22,6 +22,7 @@ Widget _layout(Size size, TargetPlatform platform, VoidCallback onClose) => Mate
           onClose: onClose,
           resizeLabel: 'Larghezza lista',
           resizeValueLabel: (w) => '$w',
+          resizeResetLabel: 'Torna alla larghezza iniziale',
         ),
       ),
     ),

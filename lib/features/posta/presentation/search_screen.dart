@@ -240,6 +240,7 @@ class _SearchScreenState() extends State<SearchScreen> with AccountsSignal, NewD
             onClose: () => setState(() => _open = null),
             resizeLabel: context.t.listWidth.label,
             resizeValueLabel: (w) => context.t.listWidth.value(px: w.round()),
+            resizeResetLabel: context.t.listWidth.reset,
           ),
         ),
       ),

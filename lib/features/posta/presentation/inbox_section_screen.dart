@@ -121,6 +121,7 @@ class _InboxSectionScreenState() extends State<InboxSectionScreen> with Accounts
               onClose: _close,
               resizeLabel: context.t.listWidth.label,
               resizeValueLabel: (w) => context.t.listWidth.value(px: w.round()),
+              resizeResetLabel: context.t.listWidth.reset,
             ),
           ),
         ),

@@ -92,6 +92,7 @@ void main() {
           detailKey: 1,
           resizeLabel: 'Larghezza',
           resizeValueLabel: (w) => '$w',
+          resizeResetLabel: 'Ripristina',
           detail: Scaffold(
             appBar: AppBar(
               leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () {}),

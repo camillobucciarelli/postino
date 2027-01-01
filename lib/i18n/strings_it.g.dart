@@ -129,6 +129,9 @@ class Translations$listWidth$it {
 
 	/// it: '$px pixel'
 	String value({required Object px}) => '${px} pixel';
+
+	/// it: 'Torna alla larghezza iniziale'
+	String get reset => 'Torna alla larghezza iniziale';
 }
 
 // Path: onboarding
@@ -2662,6 +2665,7 @@ extension on Translations {
 			'sidebar.open' => 'Apri la barra laterale',
 			'listWidth.label' => 'Larghezza lista',
 			'listWidth.value' => ({required Object px}) => '${px} pixel',
+			'listWidth.reset' => 'Torna alla larghezza iniziale',
 			'drawerAccount' => ({required Object address}) => 'Account ${address}',
 			'cestino' => 'Cestino',
 			'onboarding.body' => 'Tutte le tue caselle in un posto solo.',
@@ -3164,9 +3168,9 @@ extension on Translations {
 			'azioni.markUnread' => 'Segna come non letto',
 			'azioni.archived' => 'Conversazione archiviata',
 			'azioni.deleted' => 'Conversazione spostata nel Cestino',
-			'azioni.restored' => 'Conversazione ripristinata',
 			_ => null,
 		} ?? switch (path) {
+			'azioni.restored' => 'Conversazione ripristinata',
 			'azioni.labelApplied' => ({required Object name}) => 'Etichetta «${name}» applicata',
 			'azioni.undo' => 'Annulla',
 			'azioni.more' => 'Altre azioni',

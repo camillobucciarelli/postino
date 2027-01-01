@@ -13,7 +13,8 @@
   },
   "listWidth": {
     "label": "List width",
-    "value": "$px pixels"
+    "value": "$px pixels",
+    "reset": "Back to the initial width"
   },
   "drawerAccount": "Account $address",
   "cestino": "Trash",

@@ -3,12 +3,12 @@ import 'package:flutter/widgets.dart';
 import '../../../core/domain/account.dart';
 import '../../../core/domain/message.dart';
 import '../../../core/domain/rules/rule_content.dart';
+import '../../../core/presentation/rules/rule_provider.dart';
+import '../../../core/presentation/rules/rule_traits_text.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'rule_form_errors.dart';
 import 'rule_label_dialog.dart';
-import 'rule_provider.dart';
-import 'rule_traits_text.dart';
 
 /// «Allora»: the Azioni of a Regola. «Elimina» switches the others off.
 class const RuleActionsSection({

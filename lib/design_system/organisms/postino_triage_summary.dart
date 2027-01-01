@@ -11,8 +11,11 @@ import '../tokens/postino_tokens.dart';
 /// How many Conversazioni an Azione took; without `tone`, what is not an Azione (Saltate).
 typedef PostinoTriageCount = ({PostinoIconData icon, PostinoSwipeTone? tone, String label, int count});
 
+/// What was created in the Sessione, a Regola say: what it is about, and what it does.
+typedef PostinoTriageCreated = ({String title, String detail});
+
 /// The end of the Sessione di smistamento (TriageSummary): the check, [title], a line of [body], the counts of what
-/// was used and the way back. Calm: no confetti.
+/// was used, then what was [created] in it, and the way back. Calm: no confetti.
 class const PostinoTriageSummary({
   super.key,
 
@@ -24,6 +27,12 @@ class const PostinoTriageSummary({
 
   /// I conteggi, solo delle Azioni usate.
   required final List<PostinoTriageCount> counts,
+
+  /// Titolo dell'elenco di [created].
+  final String createdTitle = '',
+
+  /// Ciò che è stato creato nella Sessione; vuoto, l'elenco non c'è.
+  final List<PostinoTriageCreated> created = const [],
 
   /// Nome del pulsante che torna alla posta.
   required final String doneLabel,
@@ -72,6 +81,11 @@ class const PostinoTriageSummary({
                       ),
                     const SizedBox(height: PostinoSpacing.s2),
                     for (final n in counts) _Count(n),
+                    if (created.isNotEmpty) ...[
+                      const SizedBox(height: PostinoSpacing.s2),
+                      _CreatedTitle(createdTitle),
+                      for (final r in created) _Created(r),
+                    ],
                   ],
                 ),
               ),
@@ -118,6 +132,45 @@ class const _Count(final PostinoTriageCount count) extends StatelessWidget {
               child: Text(count.label, style: PostinoText.subjectRead.copyWith(color: c.ink)),
             ),
             Text('${count.count}', style: PostinoText.subject.copyWith(color: c.ink)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class const _CreatedTitle(final String title) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Semantics(
+      header: true,
+      label: title,
+      excludeSemantics: true,
+      child: SelectionContainer.disabled(
+        child: Text(title.toUpperCase(), style: PostinoText.overline.copyWith(color: context.pc.inkSubtle)),
+      ),
+    ),
+  );
+}
+
+class const _Created(final PostinoTriageCreated created) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return MergeSemantics(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: PostinoSpacing.s2),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.borderSubtle)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: PostinoSpacing.s0_5,
+          children: [
+            Text(created.title, style: PostinoText.subjectRead.copyWith(color: c.ink)),
+            Text(created.detail, style: PostinoText.preview.copyWith(color: c.inkMuted)),
           ],
         ),
       ),

@@ -167,7 +167,32 @@
       "skipped": "Saltata",
       "snoozed": "Posticipata"
     },
-    "next": "Conversazione uscita dalla posta in arrivo"
+    "next": "Conversazione uscita dalla posta in arrivo",
+    "rule": {
+      "offer": "Crea una Regola per questo mittente?",
+      "offerAction": "Crea Regola",
+      "offerDismiss": "Non ora",
+      "sentence": "Quando arriva un messaggio da $sender: $actions.",
+      "futureDeleted": "Anche i messaggi futuri di $sender vanno nel Cestino.",
+      "cards": {
+        "one": "Vale subito per $n conversazione ancora da smistare, che esce da questa sessione.",
+        "other": "Vale subito per $n conversazioni ancora da smistare, che escono da questa sessione."
+      },
+      "noCards": "Nessuna delle conversazioni ancora da smistare la segue: vale per i messaggi nuovi.",
+      "create": "Crea",
+      "edit": "Modifica",
+      "created": "Regola creata",
+      "createdLate": "Regola creata: vale per i messaggi nuovi, nessuna conversazione è stata spostata.",
+      "failedLate": "Regola non salvata. $reason",
+      "staysTitle": "La Regola resta su $webmail",
+      "staysBody": "Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell'Account.",
+      "dismiss": "Chiudi",
+      "count": {
+        "one": "$progress · $n Regola creata",
+        "other": "$progress · $n Regole create"
+      },
+      "listTitle": "Regole create"
+    }
   },
   "conversazione": {
     "selectTitle": "Seleziona una Conversazione",

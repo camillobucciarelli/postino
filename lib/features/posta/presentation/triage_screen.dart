@@ -16,7 +16,9 @@ import '../../../core/domain/swipe_actions_repository.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/inbox_sections.dart';
+import '../domain/triage_outcome.dart';
 import '../domain/triage_passed.dart';
+import '../domain/triage_rule.dart';
 import '../domain/triage_session.dart';
 import 'conversation_actions.dart';
 import 'posta_shortcuts.dart';
@@ -26,6 +28,8 @@ import 'triage_conversation_card.dart';
 import 'triage_end.dart';
 import 'triage_outcome_view.dart';
 import 'triage_over.dart';
+import 'triage_rule_sheet.dart';
+import 'triage_rules.dart';
 import 'triage_undo.dart';
 
 /// The Sessione di smistamento (#442): what is da leggere of [accountId], or of the Posta unificata (null), one
@@ -42,12 +46,15 @@ class const TriageScreen({
 
   /// Opens the composer of a Bozza over the Sessione; completes when it is closed, true after Invia.
   required final Future<bool> Function(String accountId, String messageId, {String? from}) onOpenDraft,
+
+  /// Opens the whole form of the Regola that the Sessione offers (#447).
+  required final OpenRuleForm onOpenRuleForm,
 }) extends StatefulWidget {
   @override
   State<TriageScreen> createState() => _TriageScreenState();
 }
 
-class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUndo {
+class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUndo, TriageRules {
   final _inbox = GetIt.I<InboxRepository>();
   final _passed = GetIt.I<TriagePassed>();
   final _clock = GetIt.I<Clock>();
@@ -66,6 +73,12 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
   @override
   final cardKey = GlobalKey();
 
+  /// The focus of the page, for its shortcuts when there is no card.
+  final _page = FocusNode(debugLabel: 'smistamento', skipTraversal: true);
+
+  /// Whether the focus waits for the page over this one to go.
+  var _focusLater = false;
+
   TriageSession? _session;
   @override
   TriageSession? get session => _session;
@@ -82,24 +95,48 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     _entries.dispose();
     _swipes.dispose();
     card.dispose();
+    _page.dispose();
     super.dispose();
   }
 
-  /// The view's row of [e]'s Conversazione now; null once it left.
-  InboxEntry? _live(InboxEntry e) => _entries.value.value?.where((l) => keyOf(l) == keyOf(e)).firstOrNull;
+  @override
+  InboxEntry? live(InboxEntry e) => _entries.value.value?.where((l) => keyOf(l) == keyOf(e)).firstOrNull;
 
-  bool _still(InboxEntry e) => _live(e)?.unread ?? false;
+  @override
+  bool still(InboxEntry e) => live(e)?.unread ?? false;
+
+  @override
+  void notePassed(InboxEntry card, {required bool passed}) => passed ? _passed.add(card) : _passed.remove(card);
+
+  @override
+  void focusFront() => _focus(current == null ? _page : card);
+
+  /// Gives [node] the focus; under another page, which keeps its own, only once that is gone.
+  void _focus(FocusNode node) {
+    _focusLater = !(ModalRoute.of(context)?.isCurrent ?? true);
+    if (!_focusLater) node.requestFocus();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!(ModalRoute.isCurrentOf(context) ?? true) || !_focusLater) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focusLater) focusFront();
+    });
+  }
 
   @override
   InboxEntry? get current => switch (_session?.current) {
-    final e? => _live(e) ?? e,
+    final e? => live(e) ?? e,
     null => null,
   };
 
   @override
-  void pass(TriageOutcome outcome, Future<bool> Function() undo) {
+  void pass(TriageOutcome outcome, Future<bool> Function() undo, {Set<String> added = const {}}) {
     final session = _session!;
     final entry = session.current!;
+    final shown = current!;
     if (outcome.staysUnread) _passed.add(entry);
     setState(() {
       _armed = null;
@@ -110,20 +147,22 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
           _passed.remove(entry);
           return true;
         },
-        still: _still,
+        still: still,
+        rules: triageRules(shown, outcome, added: added),
       );
+      propose(shown.account);
     });
-    _arrived(triageOutcomeView(context.t.smistamento, outcome).spoken);
+    arrived(triageOutcomeView(context.t.smistamento, outcome).spoken);
   }
 
   @override
   void stepOver() {
-    setState(() => _session!.stepOver(still: _still));
-    _arrived(context.t.smistamento.next);
+    setState(() => _session!.stepOver(still: still));
+    arrived(context.t.smistamento.next);
   }
 
-  /// Another card is in front, or the end: says so, after [what] was done.
-  void _arrived(String what) {
+  @override
+  void arrived(String what) {
     final t = context.t.smistamento;
     final session = _session!;
     final entry = current;
@@ -131,7 +170,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     final next = entry == null ? t.done : t.card(progress: _progress(session), card: triageCardLabel(context, entry));
     unawaited(SemanticsService.sendAnnouncement(View.of(context), '$what. $next', Directionality.of(context)));
     // A button of the summary may have had it.
-    if (entry != null) card.requestFocus();
+    if (entry != null) _focus(card);
   }
 
   String _progress(TriageSession s) => context.t.smistamento.progress(n: s.number, total: s.cards.length);
@@ -197,8 +236,11 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
 
   @override
   void undone() {
-    setState(() => _elapsed = null);
-    _arrived(context.t.smistamento.undone);
+    setState(() {
+      _elapsed = null;
+      withdraw();
+    });
+    arrived(context.t.smistamento.undone);
   }
 
   Future<void> _loadDetails(InboxEntry entry) async {
@@ -229,6 +271,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
           SingleActivator(key, includeRepeats: false): () => _go(d),
       },
       child: Focus(
+        focusNode: _page,
         autofocus: true,
         child: Scaffold(
           body: SafeArea(child: SignalBuilder(builder: _content)),
@@ -259,7 +302,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PostinoTriageProgress(
-          label: _progress(session),
+          label: withRules(session, _progress(session)),
           value: total == 0 ? 1 : session.done / total,
           progressLabel: t.progressBar,
           exitLabel: t.exit,
@@ -267,9 +310,20 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
           undoLabel: t.undo,
           onUndo: session.canUndo ? undo : null,
         ),
+        if (entry == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: PostinoSpacing.s4),
+            child: ruleBanner(context),
+          ),
         Expanded(
           child: entry == null
-              ? triageEnd(context, session, elapsed: _elapsed ?? Duration.zero, onDone: widget.onExit)
+              ? triageEnd(
+                  context,
+                  session,
+                  elapsed: _elapsed ?? Duration.zero,
+                  created: createdRules(session),
+                  onDone: widget.onExit,
+                )
               : _deck(context, session, entry),
         ),
       ],
@@ -281,6 +335,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     final actions = {for (final d in PostinoTriageDirection.values) d: _view(_choice(d), entry).shown};
     final chosen = {for (final d in PostinoTriageDirection.values) _choice(d)};
     return PostinoTriageLayout(
+      notice: ruleBanner(context),
       card: PostinoTriageDeck(
         key: cardKey,
         cardKey: keyOf(entry),

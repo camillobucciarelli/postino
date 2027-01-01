@@ -13,17 +13,18 @@ import '../../../core/domain/rules/rule_saved.dart';
 import '../../../core/domain/rules/rule_text.dart';
 import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/account_label.dart';
+import '../../../core/presentation/rules/rule_failure_text.dart';
+import '../../../core/presentation/rules/rule_provider.dart';
+import '../../../core/presentation/rules/rule_traits_text.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
 import 'rule_actions_section.dart';
 import 'rule_apply_dialog.dart';
 import 'rule_conditions_section.dart';
-import 'rule_failure_text.dart';
 import 'rule_form_errors.dart';
 import 'rule_form_footer.dart';
-import 'rule_provider.dart';
-import 'rule_traits_text.dart';
+import 'rule_waiting_cards.dart';
 import 'rule_write.dart';
 import 'rule_writes.dart';
 import 'rules_labels.dart';
@@ -38,6 +39,16 @@ class const RuleFormView({
   /// The Regole known, to refuse a second one that says the same.
   required final List<MailRule> others,
   required final void Function([RuleWrite? write]) onClose,
+
+  /// What a new one starts from, as if nothing was changed yet; null: from nothing.
+  final RuleContent? prefilled,
+
+  /// How many cards of the Sessione di smistamento that opened it a Regola takes (#447): said in place of the choice on
+  /// the mail already there, which they stand for.
+  final int Function(RuleContent rule)? waiting,
+
+  /// Hears of each save as it starts.
+  final void Function(RuleContent rule)? onSaving,
 }) extends StatefulWidget {
   @override
   State<RuleFormView> createState() => _RuleFormViewState();
@@ -47,7 +58,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
   final _repository = GetIt.I<RulesRepository>();
   final _writes = GetIt.I<RuleWrites>();
   late final _labels = streamSignal(() => rulesLabels(widget.account.id));
-  late final RuleContent _initial = widget.rule?.content ?? RuleContent();
+  late final RuleContent _initial = widget.rule?.content ?? widget.prefilled ?? RuleContent();
   late final _from = TextEditingController(text: _initial.from);
   late final _to = TextEditingController(text: _initial.to);
   late final _subject = TextEditingController(text: _initial.subject);
@@ -180,15 +191,22 @@ class _RuleFormViewState() extends State<RuleFormView> {
         if (!apply) ids = const [];
       }
     }
+    widget.onSaving?.call(content);
     await _write(
       t.saving,
       t.failedTitle,
       _repository.save(widget.account.id, content, replacing: widget.rule, messageIds: ids),
+      content: content,
     );
   }
 
-  Future<void> _write(String doing, String failedTitle, Future<Result<RuleSaved>> result) async {
-    final write = (result: result, doing: doing, failedTitle: failedTitle);
+  Future<void> _write(
+    String doing,
+    String failedTitle,
+    Future<Result<RuleSaved>> result, {
+    RuleContent? content,
+  }) async {
+    final write = (result: result, content: content, doing: doing, failedTitle: failedTitle);
     _writes.started(widget.account.id, write);
     setState(() {
       _writing = write;
@@ -278,13 +296,16 @@ class _RuleFormViewState() extends State<RuleFormView> {
                 PostinoSettingsSection(
                   title: t.existing,
                   children: [
-                    PostinoSwitchRow(
-                      key: const ValueKey('rule-existing'),
-                      title: t.existingSwitch,
-                      description: t.existingBody,
-                      value: _existing,
-                      onChanged: (v) => setState(() => _existing = v),
-                    ),
+                    if (widget.waiting case final waiting?)
+                      RuleWaitingCards(count: waiting(_content))
+                    else
+                      PostinoSwitchRow(
+                        key: const ValueKey('rule-existing'),
+                        title: t.existingSwitch,
+                        description: t.existingBody,
+                        value: _existing,
+                        onChanged: (v) => setState(() => _existing = v),
+                      ),
                   ],
                 ),
               ])

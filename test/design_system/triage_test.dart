@@ -82,10 +82,91 @@ final Map<String, Widget Function()> _components = {
       onDone: _noop,
     ),
   ),
+  'triage_summary_created': () => const SizedBox(
+    height: 900,
+    child: PostinoTriageSummary(
+      title: 'Fatto per oggi',
+      body: '9 conversazioni smistate in 3 minuti.',
+      counts: [(icon: PostinoIcons.archive, tone: PostinoSwipeTone.archive, label: 'Archiviate', count: 9)],
+      createdTitle: 'Regole create',
+      created: [
+        (title: 'Da: offerte@example.com', detail: 'Archivia'),
+        (title: 'Da: avvisi@example.com', detail: 'Applica Etichetta Viaggi, segna come letto'),
+      ],
+      doneLabel: 'Torna alla posta',
+      onDone: _noop,
+    ),
+  ),
 };
 
 void main() {
   testComponentGoldens(_components);
+
+  testWidgets('what was created is a heading and one node for each', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PostinoTheme.light(),
+        home: const PostinoTriageSummary(
+          title: 'Fatto',
+          counts: [],
+          createdTitle: 'Regole create',
+          created: [(title: 'Da: a@b.it', detail: 'Archivia')],
+          doneLabel: 'Torna',
+          onDone: _noop,
+        ),
+      ),
+    );
+    expect(tester.getSemantics(find.text('REGOLE CREATE')), isSemantics(isHeader: true, label: 'Regole create'));
+    expect(tester.getSemantics(find.text('Archivia')), isSemantics(label: 'Da: a@b.it\nArchivia'));
+    semantics.dispose();
+  });
+
+  group('the layout', () {
+    const notice = ValueKey('notice');
+    const card = ValueKey('card');
+    const commands = ValueKey('commands');
+    Future<void> pump(WidgetTester tester, Size size, {double? high}) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: PostinoTriageLayout(
+            notice: high == null ? null : SizedBox(key: notice, height: high),
+            card: const SizedBox.expand(key: card),
+            commands: const SizedBox(key: commands, height: 120),
+          ),
+        ),
+      );
+    }
+
+    double top(WidgetTester tester, Key key) => tester.getTopLeft(find.byKey(key)).dy;
+
+    testWidgets('a notice goes over the card, which gives it the room', (tester) async {
+      await pump(tester, const Size(400, 800));
+      final alone = tester.getSize(find.byKey(card)).height;
+      await pump(tester, const Size(400, 800), high: 100);
+      expect(top(tester, notice), 0);
+      expect(top(tester, card), greaterThan(100));
+      expect(tester.getSize(find.byKey(card)).height, alone - 100);
+      expect(top(tester, commands), 680);
+    });
+
+    testWidgets('a notice too high scrolls before the card gets small', (tester) async {
+      await pump(tester, const Size(400, 800), high: 700);
+      expect(tester.getSize(find.byKey(card)).height, greaterThan(800 * .3));
+      expect(top(tester, commands), 680);
+    });
+
+    testWidgets('in a window too low it goes over the commands', (tester) async {
+      await pump(tester, const Size(800, 360), high: 60);
+      expect(tester.getTopLeft(find.byKey(notice)).dx, greaterThan(400));
+      expect(top(tester, commands), top(tester, notice) + 60);
+    });
+  });
 
   group('the deck', () {
     late List<PostinoTriageDirection> acted;

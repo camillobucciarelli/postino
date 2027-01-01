@@ -1,6 +1,6 @@
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
-import '../domain/triage_session.dart';
+import '../domain/triage_outcome.dart';
 
 /// How a [TriageOutcome] shows: its icon and tone, its `label` in the summary, and what the screen reader hears once
 /// it is done (`spoken`).

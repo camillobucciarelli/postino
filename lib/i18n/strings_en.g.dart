@@ -298,6 +298,7 @@ class _Translations$smistamento$en extends Translations$smistamento$it {
 	@override late final _Translations$smistamento$outcomes$en outcomes = _Translations$smistamento$outcomes$en._(_root);
 	@override late final _Translations$smistamento$announce$en announce = _Translations$smistamento$announce$en._(_root);
 	@override String get next => 'Conversation left the inbox';
+	@override late final _Translations$smistamento$rule$en rule = _Translations$smistamento$rule$en._(_root);
 }
 
 // Path: conversazione
@@ -1086,6 +1087,38 @@ class _Translations$smistamento$announce$en extends Translations$smistamento$ann
 	@override String get snoozed => 'Snoozed';
 }
 
+// Path: smistamento.rule
+class _Translations$smistamento$rule$en extends Translations$smistamento$rule$it {
+	_Translations$smistamento$rule$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get offer => 'Create a rule for this sender?';
+	@override String get offerAction => 'Create rule';
+	@override String get offerDismiss => 'Not now';
+	@override String sentence({required Object sender, required Object actions}) => 'When a message arrives from ${sender}: ${actions}.';
+	@override String futureDeleted({required Object sender}) => 'Future messages from ${sender} go to the Trash too.';
+	@override String cards({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'It applies now to ${n} conversation still to sort, which leaves this session.',
+		other: 'It applies now to ${n} conversations still to sort, which leave this session.',
+	);
+	@override String get noCards => 'None of the conversations still to sort match it: it works for new messages.';
+	@override String get create => 'Create';
+	@override String get edit => 'Edit';
+	@override String get created => 'Rule created';
+	@override String get createdLate => 'Rule created: it works for new messages, no conversation was moved.';
+	@override String failedLate({required Object reason}) => 'Rule not saved. ${reason}';
+	@override String staysTitle({required Object webmail}) => 'The rule stays on ${webmail}';
+	@override String get staysBody => 'The conversations are back to sort. You find the rule in the account\'s Settings.';
+	@override String get dismiss => 'Close';
+	@override String count({required num n, required Object progress}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${progress} · ${n} rule created',
+		other: '${progress} · ${n} rules created',
+	);
+	@override String get listTitle => 'Rules created';
+}
+
 // Path: etichetteAutomatiche.model
 class _Translations$etichetteAutomatiche$model$en extends Translations$etichetteAutomatiche$model$it {
 	_Translations$etichetteAutomatiche$model$en._(TranslationsEn root) : this._root = root, super.internal(root);
@@ -1301,6 +1334,23 @@ extension on TranslationsEn {
 			'smistamento.announce.skipped' => 'Skipped',
 			'smistamento.announce.snoozed' => 'Snoozed',
 			'smistamento.next' => 'Conversation left the inbox',
+			'smistamento.rule.offer' => 'Create a rule for this sender?',
+			'smistamento.rule.offerAction' => 'Create rule',
+			'smistamento.rule.offerDismiss' => 'Not now',
+			'smistamento.rule.sentence' => ({required Object sender, required Object actions}) => 'When a message arrives from ${sender}: ${actions}.',
+			'smistamento.rule.futureDeleted' => ({required Object sender}) => 'Future messages from ${sender} go to the Trash too.',
+			'smistamento.rule.cards' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'It applies now to ${n} conversation still to sort, which leaves this session.', other: 'It applies now to ${n} conversations still to sort, which leave this session.', ), 
+			'smistamento.rule.noCards' => 'None of the conversations still to sort match it: it works for new messages.',
+			'smistamento.rule.create' => 'Create',
+			'smistamento.rule.edit' => 'Edit',
+			'smistamento.rule.created' => 'Rule created',
+			'smistamento.rule.createdLate' => 'Rule created: it works for new messages, no conversation was moved.',
+			'smistamento.rule.failedLate' => ({required Object reason}) => 'Rule not saved. ${reason}',
+			'smistamento.rule.staysTitle' => ({required Object webmail}) => 'The rule stays on ${webmail}',
+			'smistamento.rule.staysBody' => 'The conversations are back to sort. You find the rule in the account\'s Settings.',
+			'smistamento.rule.dismiss' => 'Close',
+			'smistamento.rule.count' => ({required num n, required Object progress}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${progress} · ${n} rule created', other: '${progress} · ${n} rules created', ), 
+			'smistamento.rule.listTitle' => 'Rules created',
 			'conversazione.selectTitle' => 'Select a conversation',
 			'conversazione.selectBody' => 'Pick a conversation from the list to read it here.',
 			'conversazione.to' => ({required Object recipients}) => 'to ${recipients}',
@@ -1673,6 +1723,8 @@ extension on TranslationsEn {
 			'azioni.archived' => 'Conversation archived',
 			'azioni.deleted' => 'Conversation moved to Trash',
 			'azioni.restored' => 'Conversation restored',
+			_ => null,
+		} ?? switch (path) {
 			'azioni.labelApplied' => ({required Object name}) => 'Label “${name}” applied',
 			'azioni.undo' => 'Undo',
 			'azioni.more' => 'More actions',
@@ -1690,8 +1742,6 @@ extension on TranslationsEn {
 			'scorrimento.markRead' => 'Mark as read/unread',
 			'scorrimento.star' => 'Star',
 			'passwordForm.icloudTitle' => 'Connect iCloud',
-			_ => null,
-		} ?? switch (path) {
 			'passwordForm.imapTitle' => 'Connect an IMAP Account',
 			'passwordForm.reconnectTitle' => 'Reconnect the Account',
 			'passwordForm.address' => 'Email address',

@@ -1,6 +1,6 @@
-import '../../../core/domain/message.dart';
-import '../../../core/domain/rules/rule_trait.dart';
 import '../../../i18n/strings.g.dart';
+import '../../domain/message.dart';
+import '../../domain/rules/rule_trait.dart';
 
 /// [traits] as one line, «Da: @acme.com · ha allegato»: the conditions or the Azioni of a Regola, [separator] between
 /// them. [labels] name the Etichette.

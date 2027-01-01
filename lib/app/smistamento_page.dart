@@ -3,6 +3,7 @@ import 'package:routefly/routefly.dart';
 
 import '../features/posta/presentation/triage_screen.dart';
 import 'impostazioni/impostazioni_page.dart' show goBackOrToPosta;
+import 'impostazioni/rule_over.dart';
 import 'posta/conversation_over.dart';
 import 'posta/draft_over.dart';
 
@@ -29,5 +30,7 @@ class _TriagePageState() extends State<TriagePage> {
     onExit: () => goBackOrToPosta(context),
     onOpenConversation: (accountId, conversationId) => openConversationOver(context, accountId, conversationId),
     onOpenDraft: (accountId, messageId, {from}) => openDraftOver(context, accountId, messageId, from: from),
+    onOpenRuleForm: (accountId, content, {required waiting, required onSaving}) =>
+        openRuleOver(context, accountId, content, waiting: waiting, onSaving: onSaving),
   );
 }

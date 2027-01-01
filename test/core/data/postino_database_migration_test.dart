@@ -84,7 +84,7 @@ void main() {
 
     final rows = {for (final r in await db.select(db.messages).get()) r.id: r.hasAttachments};
     expect(rows, {'m1': null, 'm2': true}, reason: 'null unless a stored body already knew');
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v22 builds the full-text index of the messages and bodies already stored', () async {
@@ -124,7 +124,7 @@ void main() {
     await indexSearchBacklog(db);
     expect(found('preventivo'), 'm1');
     expect(found('Pb'), isNull);
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('a v22 of the #142 branch, with the Account voci but no full-text index, gets the index', () async {
@@ -148,8 +148,32 @@ void main() {
 
     await db.customSelect('SELECT 1').get();
     expect(raw.select("SELECT rowid FROM search_index WHERE search_index MATCH 'fattura'"), hasLength(1));
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
+
+  test(
+    'v26 adds to the queue whether a write may have arrived: of the voci queued before nobody knows, so yes',
+    () async {
+      final raw = sqlite3.openInMemory();
+      final first = PostinoDatabase(NativeDatabase.opened(raw, closeUnderlyingOnClose: false));
+      await first.messagesDao.applySync('a1', SyncBatch(cursor: '1', messages: [msg('m2')]));
+      await first.close();
+      raw
+        ..execute('ALTER TABLE intents DROP COLUMN attempted')
+        ..execute(
+          'INSERT INTO intents (account_id, message_id, attribute, wanted, expected) '
+          "VALUES ('a1', 'm1', 'placement', 'trash', 'inbox')",
+        )
+        ..execute('PRAGMA user_version = 25');
+      final db = PostinoDatabase(NativeDatabase.opened(raw));
+      addTearDown(db.close);
+
+      expect((await db.select(db.intents).getSingle()).attempted, isTrue);
+      await db.intentsDao.queue('a1', ['m2'], const Delete());
+      expect((await db.intentsDao.voce('a1', 'm2', placementAttribute))!.attempted, isFalse, reason: 'a new one');
+      expect(raw.select('PRAGMA user_version').first.values.first, 26);
+    },
+  );
 
   test(
     'v25 adds the Conversazione a message was written from to the outbox, null for the rows queued before',
@@ -169,7 +193,7 @@ void main() {
       addTearDown(db.close);
 
       expect((await db.select(db.outbox).getSingle()).origin, isNull);
-      expect(raw.select('PRAGMA user_version').first.values.first, 25);
+      expect(raw.select('PRAGMA user_version').first.values.first, 26);
     },
   );
 
@@ -189,7 +213,7 @@ void main() {
     addTearDown(db.close);
 
     expect((await db.select(db.outbox).getSingle()).smtpSentAt, isNull);
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v20 adds the Message-ID to the queue of Azioni, null for the voci queued before', () async {
@@ -206,7 +230,7 @@ void main() {
 
     final v = await db.select(db.intents).getSingle();
     expect((v.messageId, v.rfcMessageId), ('m1', null));
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('a v20 of the #142 branch, with the Account voci but no Message-ID in the queue, gets the Message-ID', () async {
@@ -224,7 +248,7 @@ void main() {
 
     // A plain select(intents) passes without the column: read it by name, as IntentsDao does.
     expect(await db.intentsDao.rfcMessageId('a1', 'm1'), isNull);
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v19 adds the expected value and the Conflitto of the Bozze, null for those stored before', () async {
@@ -244,7 +268,7 @@ void main() {
 
     final d = await db.select(db.drafts).getSingle();
     expect((d.messageId, d.pending, d.expected, d.conflict), ('<x>', true, null, null));
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v18 moves the read and Etichette queues into the queue of Azioni, expecting the opposite value', () async {
@@ -275,7 +299,7 @@ void main() {
     );
     expect(await db.select(db.conflicts).get(), isEmpty);
     expect(raw.select("SELECT name FROM sqlite_master WHERE name IN ('label_intents', 'intents_v17')"), isEmpty);
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v3 drops the Gmail system labels cached as Etichette, keeping user ones', () async {
@@ -473,7 +497,7 @@ void main() {
     expect((a.updatedAt, a.deviceId, a.dirty, a.deleted), (0, '', true, false));
     final z = (await db.postinoSettingsDao.readRow('accounts/gmail:z@b.c'))!;
     expect((z.value, z.updatedAt, z.dirty), ('{"x":1}', 9, false));
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v17 adds the embeddings of the messages, keeping what was there', () async {
@@ -496,7 +520,7 @@ void main() {
     );
     expect(await db.select(db.messageEmbeddings).get(), hasLength(1));
     expect((await db.select(db.syncCursors).getSingle()).cursor, '7');
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v16 keeps the Impostazioni di Postino to upload, but older than any copy elsewhere', () async {
@@ -518,7 +542,7 @@ void main() {
     final row = await db.select(db.postinoSettings).getSingle();
     // updatedAt 0: a second device migrating later never overwrites what another device already synced.
     expect((row.dirty, row.deleted, row.updatedAt), (true, false, 0));
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v15 adds the Impostazioni di Postino, keeping what was there', () async {
@@ -538,7 +562,7 @@ void main() {
     await db.postinoSettingsDao.write('k', 'v', at: DateTime.utc(2026));
     expect(await db.postinoSettingsDao.read('k'), 'v');
     expect((await db.select(db.syncCursors).getSingle()).cursor, '7');
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v14 adds the Etichette queue, keeping what was there', () async {
@@ -561,7 +585,7 @@ void main() {
     final row = (await db.intentsDao.pending('a1', now: 0)).single;
     expect((row.messageId, row.attribute, row.wanted, row.expected), ('m1', 'label:Label_12', 'true', 'false'));
     expect((await db.select(db.syncCursors).getSingle()).cursor, '7');
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('v13 adds the outbox, keeping what was there', () async {
@@ -600,7 +624,7 @@ void main() {
     final row = (await db.outboxDao.due('a1', 1)).single;
     expect((row.failed, row.claimedUntil, row.conversationId), (false, null, 't'));
     expect((await db.select(db.syncCursors).getSingle()).cursor, '7');
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test(
@@ -639,7 +663,7 @@ void main() {
       );
       final d = await db.select(db.drafts).getSingle();
       expect((d.inReplyTo, d.references, d.conversationId), ('<m1>', '<m1>', 't'));
-      expect(raw.select('PRAGMA user_version').first.values.first, 25);
+      expect(raw.select('PRAGMA user_version').first.values.first, 26);
     },
   );
 
@@ -667,7 +691,7 @@ void main() {
     final d = await db.select(db.drafts).getSingle();
     expect((d.messageId, d.body, d.updatedAt, d.pending), ('<x>', '<p>Ciao</p>', 7, true));
     expect((d.inReplyTo, d.references, d.conversationId, d.attachments), (null, null, null, null));
-    expect(raw.select('PRAGMA user_version').first.values.first, 25);
+    expect(raw.select('PRAGMA user_version').first.values.first, 26);
   });
 
   test('a new database keeps the cursors it saves', () async {

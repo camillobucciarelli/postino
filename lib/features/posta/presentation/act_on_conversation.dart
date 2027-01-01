@@ -61,13 +61,10 @@ void actOnRow(
   String? view,
 }) {
   if (onOpenAct case final open?) return open(action);
-  if (action is! DeletePermanently) {
-    return unawaited(actOnStoredConversation(context, accountId, conversationId, action, view: view));
-  }
-  unawaited(
-    confirmDeletePermanently(context).then((yes) async {
-      if (yes && context.mounted) await actOnStoredConversation(context, accountId, conversationId, action, view: view);
-    }),
+  whenConfirmed(
+    context,
+    action,
+    () => unawaited(actOnStoredConversation(context, accountId, conversationId, action, view: view)),
   );
 }
 

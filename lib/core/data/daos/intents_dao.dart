@@ -91,6 +91,7 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
                 expected: Value(conflict?.provider ?? local),
                 heldUntil: Value(heldUntil),
                 rfcMessageId: Value(row?.messageId),
+                attempted: const Value(false),
               ),
             );
           } else {
@@ -134,24 +135,32 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
 
   /// The voce reached the Provider as [wanted] (or its message is gone): it leaves, closing the Conflitto it was
   /// queued over. One changed meanwhile stays, now expecting [wanted]: the Provider has it, whatever a sync said
-  /// before. Eliminato definitivamente, the message goes from here too.
-  Future<void> done(String accountId, String messageId, String attribute, String wanted) => transaction(() async {
-    final gone = wanted == _deleted ? await _deletedHere(accountId, messageId) : const <String>[];
-    await (delete(conflicts)..where(_conflictKey(accountId, messageId, attribute))).go();
-    if (await _drop(accountId, messageId, attribute, wanted) == 0) {
-      await (update(intents)..where((t) => _key(accountId, messageId, attribute)(t) & t.expected.isNotNull())).write(
-        IntentsCompanion(expected: Value(wanted), synced: const Value(null)),
-      );
-    } else if (gone.isNotEmpty) {
-      // Its other voci have no message to reach.
-      await (delete(intents)..where((t) => t.accountId.equals(accountId) & t.messageId.isIn(gone))).go();
-      await attachedDatabase.messagesDao.applySync(
-        accountId,
-        SyncBatch(cursor: '', removedMessageIds: gone),
-        saveCursor: false,
-      );
-    }
-  });
+  /// before. Eliminato definitivamente, the message goes from here too; found [gone], only under the id it had:
+  /// one with another id, also in the Cestino, was not deleted.
+  Future<void> done(String accountId, String messageId, String attribute, String wanted, {bool gone = false}) =>
+      transaction(() async {
+        final deleted = wanted != _deleted
+            ? const <String>[]
+            : gone
+            ? [messageId]
+            : await _deletedHere(accountId, messageId);
+        await (delete(conflicts)..where(_conflictKey(accountId, messageId, attribute))).go();
+        if (await _drop(accountId, messageId, attribute, wanted) == 0) {
+          await (update(
+            intents,
+          )..where((t) => _key(accountId, messageId, attribute)(t) & t.expected.isNotNull())).write(
+            IntentsCompanion(expected: Value(wanted), synced: const Value(null), attempted: const Value(false)),
+          );
+        } else if (deleted.isNotEmpty) {
+          // Its other voci have no message to reach.
+          await (delete(intents)..where((t) => t.accountId.equals(accountId) & t.messageId.isIn(deleted))).go();
+          await attachedDatabase.messagesDao.applySync(
+            accountId,
+            SyncBatch(cursor: '', removedMessageIds: deleted),
+            saveCursor: false,
+          );
+        }
+      });
 
   /// The message [messageId] to forget once eliminato definitivamente: under the id a sync gave it since too, as
   /// `notDeletedSql` tells it.
@@ -171,6 +180,12 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
     ).get())
       r.read<String>('id'),
   ];
+
+  /// A write of the placement voce of [messageId] is about to go: see [Intents.attempted].
+  Future<void> attempting(String accountId, String messageId) =>
+      (update(intents)..where((t) => _key(accountId, messageId, placementAttribute)(t) & t.attempted.not())).write(
+        const IntentsCompanion(attempted: Value(true)),
+      );
 
   /// Elimina definitivamente (#378) deleted nothing: on the Provider the message is at [provider], and here too from
   /// now. The voce leaves and there is nothing to decide, also of a Conflitto before it.

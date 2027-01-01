@@ -28,7 +28,7 @@ final class const ActionConflict(
 }
 
 /// Messaggio sparito: it no longer exists on the Provider. To Elimina definitivamente (#378) also that it has another
-/// id now and is not in the Cestino: the sync brings it under that id.
+/// id now and is not in the Cestino, or not for sure: nothing was deleted, and the sync brings it under that id.
 final class const ActionMessageGone() extends ActionOutcome {
   /// Crea l'esito.
   this;

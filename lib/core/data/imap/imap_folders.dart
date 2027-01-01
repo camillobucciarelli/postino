@@ -1,5 +1,6 @@
 import 'package:enough_mail/enough_mail.dart' show Mailbox, MailboxFlag;
 
+import '../../domain/mail_action.dart' show Placement;
 import '../../domain/message.dart';
 
 /// What a folder is for: the special ones (RFC 6154 SPECIAL-USE, or a well-known name) and the user's own.
@@ -39,6 +40,13 @@ class const ImapFolder(final String path, final FolderRole role) {
 
   /// Posticipati (#443), known by its name: an ordinary folder for the server.
   bool get isSnoozed => role == FolderRole.user && isSnoozedName(path);
+
+  /// Where a message in it is, for the Azioni: neither the inbox, the Cestino nor Posticipati is archived, as on Gmail.
+  Placement get placement => switch (role) {
+    FolderRole.inbox => Placement.inbox,
+    FolderRole.trash => Placement.trash,
+    _ => isSnoozed ? Placement.snoozed : Placement.archive,
+  };
 
   /// An Etichetta of the user (Archive too: it has no system id): a [LabelKind.cartella] named by its full path,
   /// so a folder nested deeper than the first level shows where it sits.

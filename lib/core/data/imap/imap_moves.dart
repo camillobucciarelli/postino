@@ -11,7 +11,7 @@ import 'imap_lookup.dart' show messageIdCriteria;
 import 'imap_session.dart';
 
 /// Moves a message between folders and finds the folder a [Placement] means; the folders Archivia and Elimina need
-/// are created when the Account has none. Deletes one for good too.
+/// are created when the Account has none.
 class ImapMoves(final ImapSession _session, final Future<ImapFolder> Function(ImapClient c, String name) _ensure) {
   /// The folder for [placement] among [folders]: the inbox, the Cestino (created as «Trash» if missing) or the
   /// archive (`\Archive`, iCloud's «Archive», else «Archivio» created at the first Archivia); Posticipati by its
@@ -46,41 +46,10 @@ class ImapMoves(final ImapSession _session, final Future<ImapFolder> Function(Im
       // A COPY done by an earlier try that failed before the EXPUNGE must not be repeated.
       if (!await _copied(c, at, target)) await c.uidCopy(uid, targetMailboxPath: target.path);
       await c.uidMarkDeleted(uid);
-      await _expunge(c, uid);
+      await expungeUid(c, uid, uidPlus: _session.uidPlus);
     } on ImapException catch (e) {
-      throw _refusal(c, e, 'the move to ${target.path}');
+      throw imapRefusal(c, e, 'the move to ${target.path}');
     }
-  }
-
-  /// Deletes [at] for good (#378), `\Deleted` and EXPUNGE of that UID in its folder: the caller read that it is the
-  /// Cestino. A UID gone since is no longer there to delete. A refusal of the server is [RejectedFailure].
-  Future<void> purge(ImapClient c, ImapPlace at) async {
-    await selectFolder(c, at.folder.path, condstore: _session.condstore);
-    final uid = MessageSequence.fromId(at.uid, isUid: true);
-    try {
-      await c.uidMarkDeleted(uid);
-      try {
-        await _expunge(c, uid);
-      } on ImapException {
-        // Left marked, the sync would take it for gone and another client's EXPUNGE would delete it.
-        if (c.isConnected) await c.uidMarkUndeleted(uid);
-        rethrow;
-      }
-    } on ImapException catch (e) {
-      throw _refusal(c, e, 'the deletion');
-    }
-  }
-
-  // ponytail: without UIDPLUS a plain EXPUNGE also takes the other messages marked \Deleted; UIDPLUS is
-  // everywhere in practice.
-  Future<void> _expunge(ImapClient c, MessageSequence uid) => _session.uidPlus ? c.uidExpunge(uid) : c.expunge();
-
-  /// What [e], the answer to [what], means: a connection lost is [e] itself; a refusal for now keeps the Azione queued;
-  /// the rest (no such folder, BAD) is final.
-  static Exception _refusal(ImapClient c, ImapException e, String what) {
-    if (!c.isConnected || e.message == 'timeout') return e;
-    if (_temporary.hasMatch(e.message ?? '')) return const ImapFailed(OfflineFailure());
-    return ImapFailed(RejectedFailure('the server refused $what'));
   }
 
   /// Whether [target] already holds the message of [at] (by Message-ID); [at]'s folder is selected again after.
@@ -106,5 +75,8 @@ class ImapMoves(final ImapSession _session, final Future<ImapFolder> Function(Im
   }
 }
 
-/// The response codes that say try again (RFC 5530): the server is unavailable, in trouble, or the mailbox in use.
-final _temporary = RegExp(r'\[(UNAVAILABLE|SERVERBUG|INUSE|LIMIT)\]', caseSensitive: false);
+/// EXPUNGE of [uid], marked `\Deleted` in the selected folder.
+// ponytail: without UIDPLUS a plain EXPUNGE also takes the other messages marked \Deleted; UIDPLUS is
+// everywhere in practice.
+Future<void> expungeUid(ImapClient c, MessageSequence uid, {required bool uidPlus}) =>
+    uidPlus ? c.uidExpunge(uid) : c.expunge();

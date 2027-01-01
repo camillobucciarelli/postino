@@ -225,8 +225,12 @@ class GmailProvider(
   });
 
   @override
-  Future<Result<ActionOutcome>> applyAction(String messageId, MailAction action, {Object? expected}) =>
-      oauthGuard(() async => Ok(await _actions.apply(messageId, action, expected)));
+  Future<Result<ActionOutcome>> applyAction(
+    String messageId,
+    MailAction action, {
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  }) => oauthGuard(() async => Ok(await _actions.apply(messageId, action, expected, beforeWrite)));
 
   /// [attachmentId] is the part id ([gmailAttachments]): the message comes first, then the part's data,
   /// inline or (nearly always) by Gmail's own attachmentId, which changes from one fetch to the next.

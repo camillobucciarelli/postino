@@ -249,9 +249,17 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
     },
   );
 
-  /// The voce reached the Provider, or its message is gone: it leaves the queue unless changed meanwhile.
-  Future<void> actionDone(String accountId, QueuedAction q) =>
-      _db.intentsDao.done(accountId, q.messageId, q.action.attribute, encodeValue(q.action.wanted));
+  /// The voce reached the Provider, or its message is [gone]: it leaves the queue unless changed meanwhile.
+  Future<void> actionDone(String accountId, QueuedAction q, {bool gone = false}) =>
+      _db.intentsDao.done(accountId, q.messageId, q.action.attribute, encodeValue(q.action.wanted), gone: gone);
+
+  /// A write that moves the message of [q] is about to go: from now its voce may have reached the Provider, until an
+  /// answer says so.
+  Future<void> moveAttempted(String accountId, QueuedAction q) => _db.intentsDao.attempting(accountId, q.messageId);
+
+  /// Whether a move of the voce of [q] may have reached the Provider already, with no answer.
+  Future<bool> mayHaveMoved(String accountId, QueuedAction q) async =>
+      (await _db.intentsDao.voce(accountId, q.messageId, placementAttribute))?.attempted ?? true;
 
   /// The Provider has [provider], changed elsewhere: the voce becomes a Conflitto, the local version stays.
   /// [movedTo]: the id the message has now, when the voce was queued under an older one.

@@ -28,9 +28,14 @@ class GraphActions(
 
   /// Applies [action] to [messageId]; [expected] null forces it. A message gone, also by its Message-ID, is
   /// [ActionMessageGone].
-  Future<ActionOutcome> apply(String messageId, MailAction action, Object? expected) async {
+  Future<ActionOutcome> apply(
+    String messageId,
+    MailAction action,
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  ) async {
     for (var i = 0; i < _tries; i++) {
-      final at = await _locate(messageId, inTrash: action is DeletePermanently);
+      final at = await _locate(messageId, byMessageId: action is! DeletePermanently);
       if (at == null) return const ActionMessageGone();
       final current = await _value(at, action);
       // Already as wanted: nothing to write.
@@ -39,6 +44,7 @@ class GraphActions(
       if (action.stoppedBy(current, expected: expected)) {
         return ActionConflict(current, movedTo: at.id == messageId ? null : at.id);
       }
+      await beforeWrite?.call();
       try {
         if (await _write(at, action)) return const ActionApplied();
       } on OAuthFailed catch (e) {
@@ -49,15 +55,12 @@ class GraphActions(
     throw const OAuthFailed(UnexpectedFailure('the message kept changing under the write'));
   }
 
-  /// The message by its id; if that is gone, by the Message-ID the app remembers for it: [inTrash], only in the
-  /// Cestino, as a copy elsewhere is not the one to delete.
-  Future<GraphPlace?> _locate(String id, {required bool inTrash}) async {
+  /// The message by its id; if that is gone, [byMessageId], by the Message-ID the app remembers for it. Not to delete it
+  /// for good (#378): the ids are immutable, so an id gone is a message gone, and what has its Message-ID is a copy.
+  Future<GraphPlace?> _locate(String id, {required bool byMessageId}) async {
     if (await _lookup.read(id) case final at?) return at;
-    final messageId = await _messageIdOf(id);
-    if (messageId == null) return null;
-    if (!inTrash) return _lookup.byInternetMessageId(messageId);
-    final copy = (await _lookup.idsIn(GraphMoves.trash, messageId)).firstOrNull;
-    return copy == null ? null : _lookup.read(copy);
+    final messageId = byMessageId ? await _messageIdOf(id) : null;
+    return messageId == null ? null : _lookup.byInternetMessageId(messageId);
   }
 
   /// The value of the attribute of [action] at [at]: a folder that is neither the inbox, the Cestino nor
@@ -88,6 +91,8 @@ class GraphActions(
       case Delete():
         await _moves.move(at.id, GraphMoves.trash);
       case DeletePermanently():
+        // ponytail: Graph documents no condition (`If-Match`) for `permanentDelete`, and a move keeps the id: restored
+        // elsewhere since the read, an instant ago, it goes all the same.
         await _purge(at.id);
       case ApplyLabel(:final labelId):
         await _moves.move(at.id, GraphMoves.folderOf(labelId));

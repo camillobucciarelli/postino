@@ -40,6 +40,17 @@ void main() {
     a.goOnline();
   }
 
+  /// A replayer with nothing in memory, as after a restart.
+  IntentReplayer newReplayer() => IntentReplayer(
+    GetIt.I<MailStore>(),
+    outbox,
+    h.clock,
+    h.errorLog,
+    pause: (id, until) => pauses.add((id, until)),
+    online: () => online,
+    removed: (_) => removed,
+  );
+
   setUp(() async {
     h = await Harness.create();
     a = (await h.addAccount('a'))
@@ -50,15 +61,7 @@ void main() {
     pauses = [];
     online = true;
     removed = false;
-    replayer = IntentReplayer(
-      GetIt.I<MailStore>(),
-      outbox,
-      h.clock,
-      h.errorLog,
-      pause: (id, until) => pauses.add((id, until)),
-      online: () => online,
-      removed: (_) => removed,
-    );
+    replayer = newReplayer();
   });
 
   group('Azioni', () {
@@ -147,6 +150,17 @@ void main() {
         [for (final e in await GetIt.I<InboxRepository>().watchMessages('a', trashLabelId).first) e.message.id],
         ['1'],
       );
+      expect(await queued(), isEmpty);
+    });
+
+    test('the same, the app killed before the answer', () async {
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      a.changeElsewhere('1', placementAttribute, Placement.inbox);
+      replayer = newReplayer();
+      await actOffline(['1'], const DeletePermanently());
+      await replayer.replayActions('a', a);
+      expect(valueOf(a.message('1'), placementAttribute), Placement.trash);
       expect(await queued(), isEmpty);
     });
 

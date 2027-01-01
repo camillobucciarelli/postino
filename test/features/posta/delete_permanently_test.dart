@@ -171,7 +171,7 @@ void main() {
     expect(button.hasFocus, isTrue);
   });
 
-  _onMac('`#` on the row: Invio right away deletes nothing, Esc cancels, the focus is back on the row', (tester) async {
+  _onMac('`#` on the row: Invio right away and Esc cancel and close, the focus is back on the row', (tester) async {
     await _start(tester);
     await _focusRow(tester, 'm2');
     await _hash(tester);
@@ -181,13 +181,13 @@ void main() {
       findsOneWidget,
       reason: 'the focus starts on «Annulla»',
     );
-    await _key(tester, LogicalKeyboardKey.enter);
-    expect(gmail.actionCalls, isEmpty);
-    expect(_row('m2'), findsOneWidget);
-
-    await _key(tester, LogicalKeyboardKey.escape);
-    _nothingDone();
-    expect(_focusOf(tester, 'm2').hasFocus, isTrue);
+    for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.escape]) {
+      await _key(tester, key);
+      _nothingDone();
+      expect(_row('m2'), findsOneWidget);
+      expect(_focusOf(tester, 'm2').hasFocus, isTrue, reason: '$key');
+      if (key == LogicalKeyboardKey.enter) await _hash(tester);
+    }
   });
 
   _onMac('`#` held or pressed again over the dialog does not confirm it', (tester) async {
@@ -204,8 +204,6 @@ void main() {
     await _start(tester);
     await _focusRow(tester, 'm2');
     await _hash(tester);
-    // «Annulla», then «Elimina».
-    await _key(tester, LogicalKeyboardKey.tab);
     await _key(tester, LogicalKeyboardKey.tab);
     await _key(tester, LogicalKeyboardKey.enter);
     expect(_deleted(), ['m2']);

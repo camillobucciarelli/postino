@@ -205,8 +205,12 @@ class MicrosoftProvider(
       oauthGuard(() async => Ok(await _conversations.fetch(conversationId)));
 
   @override
-  Future<Result<ActionOutcome>> applyAction(String messageId, MailAction action, {Object? expected}) =>
-      oauthGuard(() async => Ok(await _actions.apply(messageId, action, expected)));
+  Future<Result<ActionOutcome>> applyAction(
+    String messageId,
+    MailAction action, {
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  }) => oauthGuard(() async => Ok(await _actions.apply(messageId, action, expected, beforeWrite)));
 
   @override
   Future<Result<AttachmentBytes>> fetchAttachment(

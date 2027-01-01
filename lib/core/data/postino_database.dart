@@ -171,7 +171,7 @@ class PostinoDatabase(super.e) extends _$PostinoDatabase {
   }
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -273,6 +273,10 @@ class PostinoDatabase(super.e) extends _$PostinoDatabase {
       // Up to v21: a v20 of the #142 branch (the Account voci) came before this column, and lacks it.
       if (from >= 18 && from < 22 && !await _hasColumn('intents', 'rfc_message_id')) {
         await m.addColumn(intents, intents.rfcMessageId);
+      }
+      // The voci already queued count as attempted, its default.
+      if (from >= 18 && from < 26 && !await _hasColumn('intents', 'attempted')) {
+        await m.addColumn(intents, intents.attempted);
       }
       // Before v13 the outbox was just created above, with it.
       if (from >= 13 && from < 21 && !await _hasColumn('outbox', 'smtp_sent_at')) {

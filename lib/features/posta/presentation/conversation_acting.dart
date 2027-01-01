@@ -80,10 +80,7 @@ mixin ConversationActing on State<ConversationView> {
   }
 
   /// Applies [action] to the whole Conversazione, then moves on or closes; Elimina definitivamente once confirmed.
-  void applyAction(MailAction action) {
-    if (action is! DeletePermanently) return _apply(action);
-    unawaited(confirmDeletePermanently(context).then((yes) => yes && mounted ? _apply(action) : null));
-  }
+  void applyAction(MailAction action) => whenConfirmed(context, action, () => _apply(action));
 
   void _apply(MailAction action) {
     final messages = shownMessages;

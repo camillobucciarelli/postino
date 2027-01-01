@@ -12,7 +12,12 @@ import 'gmail_message_parser.dart';
 /// only if needed: at most one call for the attribute. Failures are thrown as [OAuthFailed].
 class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
   /// Applies [action] to [messageId]; [expected] null forces it. A message gone is [ActionMessageGone].
-  Future<ActionOutcome> apply(String messageId, MailAction action, Object? expected) async {
+  Future<ActionOutcome> apply(
+    String messageId,
+    MailAction action,
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  ) async {
     final Set<String> labels;
     try {
       labels = await _read(messageId);
@@ -29,6 +34,7 @@ class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
     // Already as wanted: nothing to write.
     if (current == action.wanted) return const ActionApplied(already: true);
     if (action.stoppedBy(current, expected: expected)) return ActionConflict(current);
+    await beforeWrite?.call();
     try {
       await _write(messageId, action, labels, snoozedId);
     } on OAuthFailed catch (e) {

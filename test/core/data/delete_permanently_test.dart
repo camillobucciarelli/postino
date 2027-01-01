@@ -233,6 +233,43 @@ void main() {
       },
     );
 
+    for (final connected in [true, false]) {
+      test('Elimina whose answer was lost (the device ${connected ? 'connected' : 'already offline'}), the message '
+          'restored elsewhere since: only in the Cestino', () async {
+        h.connectivity.online = connected;
+        a.loseAnswer = true;
+        await engine.act('a', ['2'], const Delete());
+        offline();
+        a.changeElsewhere('2', placementAttribute, Placement.inbox);
+        await engine.act('a', ['2'], _forGood);
+        await online();
+        expect(await there('2'), isTrue);
+        expect(await list(trashLabelId), contains('2'));
+        await settled();
+      });
+    }
+
+    test('Ripristina whose answer was lost, then Elimina: it is not in the Cestino, and only goes there', () async {
+      h.connectivity.online = false;
+      a.loseAnswer = true;
+      await engine.act('a', ['1'], const Restore());
+      offline();
+      await engine.act('a', ['1'], const Delete());
+      await engine.act('a', ['1'], _forGood);
+      await online();
+      expect(await there('1'), isTrue);
+      expect(await list(trashLabelId), contains('1'));
+      await settled();
+    });
+
+    test('Elimina whose answer was lost, and nobody touched it: deleted from the Cestino', () async {
+      a.loseAnswer = true;
+      await engine.act('a', ['2'], const Delete());
+      await engine.act('a', ['2'], _forGood);
+      expect(await there('2'), isFalse);
+      await settled();
+    });
+
     test('the Annulla of an earlier Elimina still on screen takes nothing back', () async {
       await engine.act('a', ['2'], const Delete(), hold: _hold);
       await engine.act('a', ['2'], _forGood);
@@ -293,6 +330,19 @@ void main() {
       await db.intentsDao.done('a', '1', placementAttribute, 'deleted');
       expect(await list(trashLabelId), isEmpty);
       expect(await getIt<MailStore>().hasMessage('a', '1b'), isFalse);
+    });
+
+    test('in the Cestino, and the Provider no longer knows the old one: nothing was deleted, and it shows', () async {
+      await sync(
+        removed: ['1'],
+        arrived: msg('1b', messageId: '<1@example.com>', labelIds: const [trashLabelId]),
+      );
+      a
+        ..goOnline()
+        ..removeRemotely('1');
+      await engine.replayActions('a');
+      expect([for (final c in a.actionCalls) c.$1], ['1']);
+      expect(await list(trashLabelId), ['1b']);
     });
 
     test('restored elsewhere: it shows, and stays', () async {

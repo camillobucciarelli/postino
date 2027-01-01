@@ -350,13 +350,10 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
     }
     final action = mailActionFor(shortcut, starred: isStarred(e), view: widget.view);
     if (action == null) return;
-    if (action is! DeletePermanently) return _act(key, action);
-    unawaited(confirmDeletePermanently(context).then((yes) => yes && mounted ? _act(key, action) : null));
-  }
-
-  void _act((String, String) key, MailAction action) {
-    unawaited(actOnStoredConversation(context, key.$1, key.$2, action, view: widget.view));
-    if (leavesList(action, widget.view)) _step(key);
+    whenConfirmed(context, action, () {
+      unawaited(actOnStoredConversation(context, key.$1, key.$2, action, view: widget.view));
+      if (leavesList(action, widget.view)) _step(key);
+    });
   }
 
   /// `b` on the row [key]: the momento picker over it, then on as [_actOnRow].

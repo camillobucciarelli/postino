@@ -193,10 +193,10 @@ class FakeMailProvider() implements MailProvider {
   SyncBatch? lastIncremental;
 
   // --- simulation ---
-  /// The message [id] as the Provider has it now.
   /// Whether the message is on the Provider, in any place.
   bool has(String id) => _messages.containsKey(id);
 
+  /// The message [id] as the Provider has it now.
   Message message(String id) => (_messages[id] ?? _old[id])!;
 
   /// Gives message [messageId] an attachment [name] holding [bytes]; its id is `att-<name>`.
@@ -538,7 +538,12 @@ class FakeMailProvider() implements MailProvider {
   /// [expected] is null, or the Azione is Elimina), a Conflitto otherwise; the old `setRead`/`setLabel` hooks
   /// ([holdRead], [failSetRead], [readCalls], [setLabelFailure], [labelCalls]) still see the read and Etichette ones.
   @override
-  Future<Result<ActionOutcome>> applyAction(String messageId, MailAction action, {Object? expected}) async {
+  Future<Result<ActionOutcome>> applyAction(
+    String messageId,
+    MailAction action, {
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  }) async {
     final labelId = switch (action) {
       ApplyLabel(:final labelId) || RemoveLabel(:final labelId) => labelId,
       _ => null,
@@ -563,6 +568,7 @@ class FakeMailProvider() implements MailProvider {
       return Ok(ActionConflict(current));
     }
     if (action is DeletePermanently && refuseDeletion) return const Err(RejectedFailure('refused'));
+    if (current != action.wanted) await beforeWrite?.call();
     final changed = withValue(m, action.attribute, action.wanted);
     if (action is DeletePermanently) {
       _old.remove(messageId);

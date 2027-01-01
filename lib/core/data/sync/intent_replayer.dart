@@ -36,7 +36,7 @@ class IntentReplayer(
   this;
 
   /// The Azioni sent whose answer was lost, by Account and message: one already applied at the next try is ours, not
-  /// another device's. Of Elimina definitivamente (#378) only its Elimina counts: see [_deletePermanently].
+  /// another device's.
   // ponytail: in memory, so an app killed between the call and its answer forgets it; a column on the voce if it shows.
   final _unanswered = <(String, String, String)>{};
 
@@ -62,8 +62,8 @@ class IntentReplayer(
       final sent = (accountId, q.messageId, q.action.attribute);
       final ours = _unanswered.remove(sent);
       final outcome = q.action is DeletePermanently
-          ? await _deletePermanently(accountId, provider, q, unanswered: ours)
-          : await provider.applyAction(q.messageId, q.action, expected: q.expected);
+          ? await _deletePermanently(accountId, provider, q)
+          : await _send(accountId, provider, q, q.action);
       switch (outcome) {
         // A Posticipa this device brought back (#443), brought back or moved elsewhere meanwhile: the Provider's wins.
         case Ok(value: ActionApplied(already: true)) when !ours && await _store.returnedElsewhere(accountId, q):
@@ -75,7 +75,9 @@ class IntentReplayer(
         case Ok(value: ActionConflict(:final providerValue)) when q.action is DeletePermanently:
           await _store.notDeleted(accountId, q, providerValue);
         // Gone from the Provider: the voce is dropped in silence.
-        case Ok(value: ActionApplied() || ActionMessageGone()) || Err(failure: NotFoundFailure()):
+        case Ok(value: ActionMessageGone()) || Err(failure: NotFoundFailure()):
+          await _store.actionDone(accountId, q, gone: true);
+        case Ok(value: ActionApplied()):
           await _store.actionDone(accountId, q);
         case Ok(value: ActionConflict(:final providerValue, :final movedTo)):
           debugPrint('[sync] $accountId: Conflitto on ${q.messageId} ${q.action.attribute}');
@@ -86,7 +88,7 @@ class IntentReplayer(
           _log.failure('action replay $accountId', f);
           await _store.actionRejected(accountId, q);
         case Err(:final failure):
-          if (ours || _online() && q.action is! DeletePermanently) _unanswered.add(sent);
+          if (ours || _online()) _unanswered.add(sent);
           debugPrint('[sync] $accountId: action replay failed, $failure');
           _log.failure('action replay $accountId', failure);
           // Rate limited: the Account waits for the deadline, as after a sync or a send.
@@ -100,27 +102,32 @@ class IntentReplayer(
     return false;
   }
 
-  /// Elimina definitivamente (#378). The Elimina that put the message in the Cestino may be in the same voce, never
-  /// sent: then the message is still where it was before it, the value the voce expects, and goes to the Cestino first.
-  /// Found anywhere else, it was moved elsewhere: nothing is deleted.
-  /// That Elimina goes alone when the value proves nothing: the voce expects none, or ([unanswered]) an earlier try may
-  /// have arrived and the message been restored since. The message is then in the Cestino, where the user finds it.
-  Future<Result<ActionOutcome>> _deletePermanently(
-    String accountId,
-    MailProvider provider,
-    QueuedAction q, {
-    required bool unanswered,
-  }) async {
-    final outcome = await provider.applyAction(q.messageId, q.action, expected: q.expected);
-    if (outcome case Ok(value: ActionConflict(:final providerValue))
-        when q.expected == null || providerValue == q.expected) {
+  /// Applies [action] for the voce [q]; one that moves the message leaves its mark there just before the write.
+  Future<Result<ActionOutcome>> _send(String accountId, MailProvider provider, QueuedAction q, MailAction action) =>
+      provider.applyAction(
+        q.messageId,
+        action,
+        expected: q.expected,
+        beforeWrite: action.attribute == placementAttribute ? () => _store.moveAttempted(accountId, q) : null,
+      );
+
+  /// Elimina definitivamente (#378). Only what is in the Cestino is deleted; found elsewhere, the message may be where
+  /// the Elimina in the same voce left from, when no write of the voce ever went: then it is still at the value the
+  /// voce expects, and goes to the Cestino first. At any other value it was moved elsewhere, and nothing is done.
+  /// Once a write may have arrived (or the voce expects nothing: forced), the value proves nothing: the message may have
+  /// been restored since. That Elimina then goes alone, and the message is in the Cestino, where the user finds it.
+  Future<Result<ActionOutcome>> _deletePermanently(String accountId, MailProvider provider, QueuedAction q) async {
+    Future<Result<ActionOutcome>> purge(Object? expected) =>
+        provider.applyAction(q.messageId, q.action, expected: expected);
+    final outcome = await purge(q.expected);
+    if (outcome case Ok(value: ActionConflict(:final providerValue))) {
+      final doubt = q.expected == null || await _store.mayHaveMoved(accountId, q);
+      if (!doubt && providerValue != q.expected) return outcome;
       const first = Delete();
-      final moved = await provider.applyAction(q.messageId, first, expected: q.expected);
-      if (moved is Err && _online()) _unanswered.add((accountId, q.messageId, placementAttribute));
+      final moved = await _send(accountId, provider, q, first);
       if (moved is! Ok<ActionOutcome> || moved.value is! ActionApplied) return moved;
       await _store.actionDone(accountId, (messageId: q.messageId, action: first, expected: q.expected));
-      if (unanswered || q.expected == null) return const Ok(ActionConflict(Placement.trash));
-      return provider.applyAction(q.messageId, q.action, expected: first.wanted);
+      return doubt ? const Ok(ActionConflict(Placement.trash)) : await purge(first.wanted);
     }
     return outcome;
   }

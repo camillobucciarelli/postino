@@ -565,6 +565,20 @@ void mailProviderActionContract(String name, CreateHarness create) {
       );
     });
 
+    test('beforeWrite runs once before a write, and not when nothing is written', () async {
+      await h.deliver(msg('a'));
+      var writes = 0;
+      Future<void> beforeWrite() async => writes++;
+
+      final id = h.idOf('a');
+      _ok(await h.provider.applyAction(id, const Archive(), expected: Placement.trash, beforeWrite: beforeWrite));
+      _ok(await h.provider.applyAction(id, const Restore(), expected: Placement.inbox, beforeWrite: beforeWrite));
+      _ok(await h.provider.applyAction(id, const DeletePermanently(), beforeWrite: beforeWrite));
+      expect(writes, 0);
+      _ok(await h.provider.applyAction(id, const Delete(), expected: Placement.inbox, beforeWrite: beforeWrite));
+      expect(writes, 1);
+    });
+
     test('Elimina definitivamente never deletes outside the Cestino, whatever it expected (#378)', () async {
       for (final (key, labels, at) in [
         ('a', const [inboxLabelId], Placement.inbox),

@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
+import '../../../core/domain/rules/rule_content.dart';
 import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
@@ -18,6 +19,12 @@ class const RulePageView({
   required final String accountId,
   required final void Function([RuleWrite? write]) onClose,
   final String? ruleId,
+
+  /// For a new Regola, what the form is filled in with.
+  final RuleContent? prefilled,
+
+  /// From the Sessione di smistamento (#447), how many of its cards a Regola would take.
+  final int Function(RuleContent rule)? waiting,
 }) extends StatefulWidget {
   @override
   State<RulePageView> createState() => _RulePageViewState();
@@ -47,6 +54,8 @@ class _RulePageViewState() extends State<RulePageView> with AccountsSignal {
           account: account,
           rule: rule,
           others: known.value ?? const [],
+          prefilled: widget.prefilled,
+          waiting: widget.waiting,
           onClose: widget.onClose,
         );
       }

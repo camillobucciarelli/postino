@@ -12,7 +12,7 @@ import '../domain/conversation_label_intents.dart';
 import '../domain/inbox_sections.dart';
 import '../domain/reply_draft_use_case.dart';
 import '../domain/reply_kind.dart';
-import '../domain/triage_session.dart';
+import '../domain/triage_outcome.dart';
 import 'conversation_labels.dart';
 import 'snooze_picker.dart';
 import 'triage_act.dart';
@@ -33,8 +33,9 @@ mixin TriageOver on State<TriageScreen> {
   FocusNode get card;
   GlobalKey get cardKey;
 
-  /// The card in front is done with [outcome], which [undo] takes back: on to the next one.
-  void pass(TriageOutcome outcome, Future<bool> Function() undo);
+  /// The card in front is done with [outcome], which [undo] takes back: on to the next one. [added]: the Etichette it
+  /// got.
+  void pass(TriageOutcome outcome, Future<bool> Function() undo, {Set<String> added = const {}});
 
   /// On to the next card, the one in front gone from here with nothing to take back.
   void stepOver();
@@ -51,9 +52,9 @@ mixin TriageOver on State<TriageScreen> {
   }
 
   /// [pass] of what was done over the card: its own «Annulla» goes, the one of the Sessione takes it back.
-  void _passOver(TriageOutcome outcome, Future<bool> Function() undo) {
+  void _passOver(TriageOutcome outcome, Future<bool> Function() undo, {Set<String> added = const {}}) {
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
-    pass(outcome, undo);
+    pass(outcome, undo, added: added);
   }
 
   /// Applica Etichetta: the picker over the card; closed with a change, on to the next one.
@@ -74,8 +75,10 @@ mixin TriageOver on State<TriageScreen> {
         snackbarContext: context,
       );
       final after = await messagesOf(a, c);
-      final changed = labelsChanged(labelledFrom(a, c, before), after, own: await ownLabels(a));
-      if (mounted && changed) _passOver(TriageOutcome.labelled, () => undoLabels(entry.account, c, before));
+      final (from, own) = (labelledFrom(a, c, before), await ownLabels(a));
+      if (!mounted || !labelsChanged(from, after, own: own)) return;
+      final added = labelsAdded(from, after, own: own);
+      _passOver(TriageOutcome.labelled, () => undoLabels(entry.account, c, before), added: added);
     }),
   );
 
@@ -125,8 +128,10 @@ mixin TriageOver on State<TriageScreen> {
       if (after.isEmpty) return stepOver();
       final deleted = messagesNow(before, after).values.any((m) => m.labelIds.contains(trashLabelId));
       // Put in a folder, on a Provider with them.
-      if (!deleted && account.provider.labelsAreFolders && labelsChanged(labelledFrom(a, c, before), after, own: own)) {
-        return _passOver(TriageOutcome.labelled, () => undoLabels(account, c, before));
+      final from = labelledFrom(a, c, before);
+      if (!deleted && account.provider.labelsAreFolders && labelsChanged(from, after, own: own)) {
+        final added = labelsAdded(from, after, own: own);
+        return _passOver(TriageOutcome.labelled, () => undoLabels(account, c, before), added: added);
       }
       final snoozed = after.any((m) => m.labelIds.contains(snoozedLabelId));
       final (action, outcome) = deleted

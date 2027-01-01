@@ -2,7 +2,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
+import 'package:postino/core/domain/rules/rule_content.dart';
+import 'package:postino/features/posta/domain/triage_outcome.dart';
 import 'package:postino/features/posta/domain/triage_passed.dart';
+import 'package:postino/features/posta/domain/triage_rule.dart';
 import 'package:postino/features/posta/domain/triage_session.dart';
 
 import '../../../support/fake_mail_provider.dart';
@@ -76,5 +79,63 @@ void main() {
     expect(undone, ['3', '1']);
     expect(await s.back(), isFalse);
     expect(s.counts, isEmpty);
+  });
+
+  group('the Regole (#447)', () {
+    final archive = TriageRule('a', RuleContent(from: 'x@y.it', archive: true));
+    final star = TriageRule('a', RuleContent(from: 'x@y.it', star: true));
+    void pass(TriageSession s, List<TriageRule> rules, {bool works = true}) =>
+        s.pass(TriageOutcome.archived, undo: () async => works, still: (_) => true, rules: rules);
+
+    test('the second same Azione repeats, not in a row too; another one does not', () {
+      final s = session(['1', '2', '3', '4']);
+      pass(s, [archive]);
+      expect(s.repeated, isEmpty);
+      pass(s, [star]);
+      expect(s.repeated, isEmpty);
+      pass(s, [archive, star]);
+      expect(s.repeated, [archive, star]);
+      pass(s, const []);
+      expect(s.repeated, isEmpty);
+    });
+
+    test('an Azione taken back does not count', () async {
+      final s = session(['1', '2', '3']);
+      pass(s, [archive]);
+      await s.back();
+      pass(s, [archive]);
+      expect(s.repeated, isEmpty);
+      pass(s, [archive]);
+      expect(s.repeated, [archive]);
+    });
+
+    test('a Regola takes its cards wherever they are, and Annulla brings them back in one step', () async {
+      final s = session(['1', '2', '3', '4', '5']);
+      Set<(String, String)> keys(List<String> ids) => {for (final id in ids) ('a', 't-$id')};
+      pass(s, const []);
+      expect(_ids(s.left), ['2', '3', '4', '5']);
+      s
+        ..created.add(archive)
+        // The first was gone through: not taken again.
+        ..sweep(keys(['1', '2', '3', '5']), TriageOutcome.archived, undo: _nothing, still: (_) => true);
+      expect((s.current!.message.id, s.behind, '${_ids(s.left)}'), ('4', 0, '[4]'));
+      expect(s.counts, {TriageOutcome.archived: 4});
+      expect(s.repeated, isEmpty);
+      pass(s, const []);
+      expect(s.current, isNull);
+      await s.back();
+      expect(await s.back(), isTrue);
+      expect((s.current!.message.id, s.behind, '${_ids(s.left)}'), ('2', 3, '[2, 3, 4, 5]'));
+      expect(s.created, {archive}, reason: 'it stays on the Provider');
+      await s.back();
+      expect(s.canUndo, isFalse);
+    });
+
+    test('a Regola that takes only cards behind leaves the one in front', () {
+      final s = session(['1', '2', '3'])..sweep({('a', 't-3')}, TriageOutcome.read, undo: _nothing, still: (_) => true);
+      expect((s.current!.message.id, s.behind, s.canUndo), ('1', 1, true));
+      s.sweep({('b', 't-1')}, TriageOutcome.read, undo: _nothing, still: (_) => true);
+      expect(s.counts, {TriageOutcome.read: 1});
+    });
   });
 }

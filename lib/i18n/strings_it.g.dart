@@ -513,6 +513,8 @@ class Translations$smistamento$it {
 
 	/// it: 'Conversazione uscita dalla posta in arrivo'
 	String get next => 'Conversazione uscita dalla posta in arrivo';
+
+	late final Translations$smistamento$rule$it rule = Translations$smistamento$rule$it.internal(_root);
 }
 
 // Path: conversazione
@@ -2397,6 +2399,66 @@ class Translations$smistamento$announce$it {
 	String get snoozed => 'Posticipata';
 }
 
+// Path: smistamento.rule
+class Translations$smistamento$rule$it {
+	Translations$smistamento$rule$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Crea una Regola per questo mittente?'
+	String get offer => 'Crea una Regola per questo mittente?';
+
+	/// it: 'Crea Regola'
+	String get offerAction => 'Crea Regola';
+
+	/// it: 'Non ora'
+	String get offerDismiss => 'Non ora';
+
+	/// it: 'Quando arriva un messaggio da $sender: $actions.'
+	String sentence({required Object sender, required Object actions}) => 'Quando arriva un messaggio da ${sender}: ${actions}.';
+
+	/// it: 'Anche i messaggi futuri di $sender vanno nel Cestino.'
+	String futureDeleted({required Object sender}) => 'Anche i messaggi futuri di ${sender} vanno nel Cestino.';
+
+	/// it: '(one) {Vale subito per $n conversazione ancora da smistare, che esce da questa sessione.} (other) {Vale subito per $n conversazioni ancora da smistare, che escono da questa sessione.}'
+	String cards({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
+		one: 'Vale subito per ${n} conversazione ancora da smistare, che esce da questa sessione.',
+		other: 'Vale subito per ${n} conversazioni ancora da smistare, che escono da questa sessione.',
+	);
+
+	/// it: 'Nessuna delle conversazioni ancora da smistare la segue: vale per i messaggi nuovi.'
+	String get noCards => 'Nessuna delle conversazioni ancora da smistare la segue: vale per i messaggi nuovi.';
+
+	/// it: 'Crea'
+	String get create => 'Crea';
+
+	/// it: 'Modifica'
+	String get edit => 'Modifica';
+
+	/// it: 'Regola creata'
+	String get created => 'Regola creata';
+
+	/// it: 'La Regola resta su $webmail'
+	String staysTitle({required Object webmail}) => 'La Regola resta su ${webmail}';
+
+	/// it: 'Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell'Account.'
+	String get staysBody => 'Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell\'Account.';
+
+	/// it: 'Chiudi'
+	String get dismiss => 'Chiudi';
+
+	/// it: '(one) {$progress · $n Regola creata} (other) {$progress · $n Regole create}'
+	String count({required num n, required Object progress}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n,
+		one: '${progress} · ${n} Regola creata',
+		other: '${progress} · ${n} Regole create',
+	);
+
+	/// it: 'Regole create'
+	String get listTitle => 'Regole create';
+}
+
 // Path: etichetteAutomatiche.model
 class Translations$etichetteAutomatiche$model$it {
 	Translations$etichetteAutomatiche$model$it.internal(this._root);
@@ -2708,6 +2770,21 @@ extension on Translations {
 			'smistamento.announce.skipped' => 'Saltata',
 			'smistamento.announce.snoozed' => 'Posticipata',
 			'smistamento.next' => 'Conversazione uscita dalla posta in arrivo',
+			'smistamento.rule.offer' => 'Crea una Regola per questo mittente?',
+			'smistamento.rule.offerAction' => 'Crea Regola',
+			'smistamento.rule.offerDismiss' => 'Non ora',
+			'smistamento.rule.sentence' => ({required Object sender, required Object actions}) => 'Quando arriva un messaggio da ${sender}: ${actions}.',
+			'smistamento.rule.futureDeleted' => ({required Object sender}) => 'Anche i messaggi futuri di ${sender} vanno nel Cestino.',
+			'smistamento.rule.cards' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: 'Vale subito per ${n} conversazione ancora da smistare, che esce da questa sessione.', other: 'Vale subito per ${n} conversazioni ancora da smistare, che escono da questa sessione.', ), 
+			'smistamento.rule.noCards' => 'Nessuna delle conversazioni ancora da smistare la segue: vale per i messaggi nuovi.',
+			'smistamento.rule.create' => 'Crea',
+			'smistamento.rule.edit' => 'Modifica',
+			'smistamento.rule.created' => 'Regola creata',
+			'smistamento.rule.staysTitle' => ({required Object webmail}) => 'La Regola resta su ${webmail}',
+			'smistamento.rule.staysBody' => 'Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell\'Account.',
+			'smistamento.rule.dismiss' => 'Chiudi',
+			'smistamento.rule.count' => ({required num n, required Object progress}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${progress} · ${n} Regola creata', other: '${progress} · ${n} Regole create', ), 
+			'smistamento.rule.listTitle' => 'Regole create',
 			'conversazione.selectTitle' => 'Seleziona una Conversazione',
 			'conversazione.selectBody' => 'Scegli una Conversazione dalla lista per leggerla qui.',
 			'conversazione.to' => ({required Object recipients}) => 'a ${recipients}',
@@ -3082,6 +3159,8 @@ extension on Translations {
 			'azioni.restored' => 'Conversazione ripristinata',
 			'azioni.labelApplied' => ({required Object name}) => 'Etichetta «${name}» applicata',
 			'azioni.undo' => 'Annulla',
+			_ => null,
+		} ?? switch (path) {
 			'azioni.more' => 'Altre azioni',
 			'azioni.applyLabel' => 'Applica Etichetta',
 			'azioni.shiftKey' => 'Maiusc',
@@ -3097,8 +3176,6 @@ extension on Translations {
 			'scorrimento.markRead' => 'Segna come letto/non letto',
 			'scorrimento.star' => 'Stella',
 			'passwordForm.icloudTitle' => 'Collega iCloud',
-			_ => null,
-		} ?? switch (path) {
 			'passwordForm.imapTitle' => 'Collega un Account IMAP',
 			'passwordForm.reconnectTitle' => 'Ricollega l\'Account',
 			'passwordForm.address' => 'Indirizzo email',

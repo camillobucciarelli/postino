@@ -167,7 +167,30 @@
       "skipped": "Skipped",
       "snoozed": "Snoozed"
     },
-    "next": "Conversation left the inbox"
+    "next": "Conversation left the inbox",
+    "rule": {
+      "offer": "Create a rule for this sender?",
+      "offerAction": "Create rule",
+      "offerDismiss": "Not now",
+      "sentence": "When a message arrives from $sender: $actions.",
+      "futureDeleted": "Future messages from $sender go to the Trash too.",
+      "cards": {
+        "one": "It applies now to $n conversation still to sort, which leaves this session.",
+        "other": "It applies now to $n conversations still to sort, which leave this session."
+      },
+      "noCards": "None of the conversations still to sort match it: it works for new messages.",
+      "create": "Create",
+      "edit": "Edit",
+      "created": "Rule created",
+      "staysTitle": "The rule stays on $webmail",
+      "staysBody": "The conversations are back to sort. You find the rule in the account's Settings.",
+      "dismiss": "Close",
+      "count": {
+        "one": "$progress · $n rule created",
+        "other": "$progress · $n rules created"
+      },
+      "listTitle": "Rules created"
+    }
   },
   "conversazione": {
     "selectTitle": "Select a conversation",

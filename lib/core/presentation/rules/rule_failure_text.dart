@@ -1,6 +1,6 @@
-import '../../../core/domain/account.dart';
-import '../../../core/domain/result.dart';
 import '../../../i18n/strings.g.dart';
+import '../../domain/account.dart';
+import '../../domain/result.dart';
 import 'rule_provider.dart';
 
 /// Why the Regole of an Account of [provider] could not be read or changed, and what to do.

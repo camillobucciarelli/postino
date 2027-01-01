@@ -1,0 +1,36 @@
+import 'package:flutter/widgets.dart';
+import 'package:get_it/get_it.dart';
+
+import '../../core/domain/result.dart';
+import '../../core/domain/rules/rule_content.dart';
+import '../../features/impostazioni/presentation/rule_page_view.dart';
+import '../../features/impostazioni/presentation/rule_write.dart';
+import '../../features/impostazioni/presentation/rule_writes.dart';
+
+/// Opens the form of a new Regola as a page over the current one (the Sessione di smistamento, #447), filled in with
+/// [content]; [waiting] says how many cards a Regola would take. Completes when the form is closed and its save is over:
+/// what was saved, or why it was not; null when it was closed without a save.
+Future<Result<RuleContent>?> openRuleOver(
+  BuildContext context,
+  String accountId,
+  RuleContent content, {
+  required int Function(RuleContent rule) waiting,
+}) async {
+  final navigator = Navigator.of(context);
+  final write = await navigator.push(
+    PageRouteBuilder<RuleWrite>(
+      pageBuilder: (_, _, _) => HeroMode(
+        enabled: false,
+        child: RulePageView(accountId: accountId, prefilled: content, waiting: waiting, onClose: navigator.pop),
+      ),
+    ),
+  );
+  if (write == null) return null;
+  final result = await write.result;
+  // Gone meanwhile: the list of the Regole says how it went.
+  if (context.mounted) GetIt.I<RuleWrites>().said(accountId);
+  return switch (result) {
+    Ok() => Ok(write.content ?? content),
+    Err(:final failure) => Err(failure),
+  };
+}

@@ -114,7 +114,7 @@ _Avoid_: Evento (è la cosa proposta), meeting
 ### Smistamento
 
 **Sessione di smistamento**:
-Una sessione concentrata in cui l'utente elabora le Conversazioni da leggere della posta in arrivo una alla volta, dalla più vecchia, usando le quattro Azioni configurabili a scorrimento. Mostra ogni Conversazione come una scheda; le schede sono quelle da leggere all'inizio, la posta che arriva dopo non si aggiunge. Dopo la stessa Azione applicata due volte allo stesso mittente propone di crearne una Regola, già compilata.
+Una sessione concentrata in cui l'utente elabora le Conversazioni da leggere della posta in arrivo una alla volta, dalla più vecchia, usando le quattro Azioni configurabili a scorrimento. Mostra ogni Conversazione come una scheda; le schede sono quelle da leggere all'inizio, la posta che arriva dopo non si aggiunge. Dopo la stessa Azione (Archivia, Segna come letto, Stella, Elimina o la stessa Etichetta) applicata due volte allo stesso mittente propone, una volta sola per Sessione, di crearne una Regola già compilata; creata, la Regola si applica subito alle schede ancora da smistare, che escono dalla Sessione. Annulla le riporta in un solo passo, ma la Regola resta sul Provider.
 _Avoid_: Triage, modalità smistamento
 
 **Azione**:

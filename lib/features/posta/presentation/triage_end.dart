@@ -2,14 +2,17 @@ import 'package:flutter/widgets.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import '../domain/triage_outcome.dart';
 import '../domain/triage_session.dart';
 import 'triage_outcome_view.dart';
 
-/// The end of a Sessione di smistamento: the counts of [session], over [elapsed]; or that there was nothing to do.
+/// The end of a Sessione di smistamento: the counts of [session], over [elapsed], and the
+/// Regole [created]; or that there was nothing to do.
 Widget triageEnd(
   BuildContext context,
   TriageSession session, {
   required Duration elapsed,
+  required List<PostinoTriageCreated> created,
   required VoidCallback onDone,
 }) {
   final t = context.t.smistamento;
@@ -34,6 +37,8 @@ Widget triageEnd(
         if (triageOutcomeView(t, o) case (:final icon, :final tone, :final label, spoken: _))
           (icon: icon, tone: tone, label: label, count: n),
     ],
+    createdTitle: t.rule.listTitle,
+    created: created,
     doneLabel: t.back,
     onDone: onDone,
   );

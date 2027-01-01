@@ -13,11 +13,15 @@ import '../../../core/domain/rules/rule_saved.dart';
 import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/account_label.dart';
 import '../../../core/presentation/accounts_signal.dart';
+
+import '../../../core/presentation/rules/rule_provider.dart';
+
+import '../../../core/presentation/rules/rule_traits_text.dart';
+
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
-import 'rule_provider.dart';
-import 'rule_traits_text.dart';
+
 import 'rule_write.dart';
 import 'rule_writes.dart';
 import 'rules_banners.dart';

@@ -1,4 +1,4 @@
-import '../../../core/domain/account.dart';
+import '../../domain/account.dart';
 
 /// How the texts of the Regole name a Provider: its mail, where the Regole are, and who gives the permission.
 typedef RuleProvider = ({String webmail, String company});

@@ -3,10 +3,12 @@ import 'package:flutter/widgets.dart';
 import '../../../core/domain/account.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/rules/rule_saved.dart';
+import '../../../core/presentation/rules/rule_failure_text.dart';
+import '../../../core/presentation/rules/rule_provider.dart';
 import '../../../design_system/design_system.dart';
+
 import '../../../i18n/strings.g.dart';
-import 'rule_failure_text.dart';
-import 'rule_provider.dart';
+
 import 'rule_write.dart';
 
 /// Above the list of the Regole (#444): how its latest reading went ([listed]: whether there is a list to show), and

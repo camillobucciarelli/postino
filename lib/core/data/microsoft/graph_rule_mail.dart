@@ -1,7 +1,7 @@
-import '../../domain/mailbox.dart';
 import '../../domain/message.dart';
 import '../../domain/result.dart';
 import '../../domain/rules/rule_content.dart';
+import '../../domain/rules/rule_match.dart';
 import '../oauth/oauth_failed.dart';
 import 'graph_http.dart';
 import 'graph_message_parser.dart';
@@ -27,22 +27,9 @@ class GraphRuleMail(final GraphHttp _graph, final GraphMoves _moves) {
     );
     return [
       for (final j in messages)
-        if (_matches(content, parseGraphMessage(j, labelId: inboxLabelId))) j['id'] as String,
+        if (ruleMatches(content, parseGraphMessage(j, labelId: inboxLabelId))) j['id'] as String,
     ];
   }
-
-  static bool _matches(RuleContent c, Message m) {
-    final to = [...m.to, ...m.cc].map((r) => parseMailbox(r).address);
-    return (c.from.isEmpty || _says(c.from, m.from)) &&
-        (c.to.isEmpty || to.any((a) => _says(c.to, a))) &&
-        m.subject.toLowerCase().contains(c.subject.toLowerCase()) &&
-        (!c.hasAttachment || m.hasAttachments == true);
-  }
-
-  /// Whether [wanted], an address or a domain with its «@», is that of [address].
-  static bool _says(String wanted, String address) => wanted.startsWith('@')
-      ? address.toLowerCase().endsWith(wanted.toLowerCase())
-      : address.toLowerCase() == wanted.toLowerCase();
 
   /// Applies the Azioni of [content] to those of [ids] that still match. The Stella goes on at once: only a rule needs
   /// the category.

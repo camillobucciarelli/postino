@@ -69,12 +69,16 @@ L'Etichetta di sistema dei messaggi indesiderati: su Gmail l'etichetta `SPAM`, s
 _Avoid_: Junk, posta indesiderata
 
 **Cestino**:
-L'Etichetta di sistema dei messaggi eliminati: su Gmail l'etichetta `TRASH`, sui Provider IMAP la cartella Trash, su Microsoft Posta eliminata. Elimina vi sposta un messaggio; nel Cestino al posto di Archivia ed Elimina c'è Ripristina.
+L'Etichetta di sistema dei messaggi eliminati: su Gmail l'etichetta `TRASH`, sui Provider IMAP la cartella Trash, su Microsoft Posta eliminata. Elimina vi sposta un messaggio; nel Cestino al posto di Archivia c'è Ripristina, al posto di Elimina c'è Elimina definitivamente.
 _Avoid_: Spazzatura, eliminati
 
 **Ripristina**:
 L'Azione che riporta i messaggi di una Conversazione dal Cestino o da Posticipati alla posta in arrivo, sempre lì e non nella cartella d'origine. Si offre solo nel Cestino e in Posticipati, al posto di Archivia, con la stessa scorciatoia `e` e lo stesso Annulla.
 _Avoid_: Recupera, annulla eliminazione
+
+**Elimina definitivamente**:
+L'Azione che cancella dal Provider i messaggi di una Conversazione che sono nel Cestino. Si offre solo nel Cestino, al posto di Elimina, con la stessa scorciatoia `#`. Chiede sempre conferma e non ha Annulla. Non è un'Azione configurabile: non c'è negli scorrimenti, nelle notifiche, nelle Regole e nella Sessione di smistamento. Un messaggio che intanto è uscito dal Cestino non si cancella.
+_Avoid_: Cancella, distruggi, elimina per sempre
 
 **Posticipa**:
 Nascondere una Conversazione fino a un **momento di ritorno** scelto (Stasera, Domani, Lunedì o una data), dopo il quale torna nella posta in arrivo: da leggere, in cima alla lista, con il segno «Posticipata» e una notifica. I suoi messaggi escono dalla posta in arrivo anche sul Provider e attendono nell'Etichetta **Posticipati**, così tutti i dispositivi e la webmail restano d'accordo; nella webmail restano alla loro data. Una risposta arrivata prima la riporta subito. Si può posticipare solo una Conversazione che è nella posta in arrivo, o già posticipata per cambiarne il momento.

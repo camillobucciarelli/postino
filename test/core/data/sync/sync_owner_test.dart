@@ -187,17 +187,26 @@ void main() {
   test('released in the pause between two tries: the owner is not asked again', () async {
     var asked = 0;
     await owner().tryClaim(onAsked: () async => asked++);
-    // The default pause, a second: long enough for a slow machine to release inside it.
-    final app = SyncOwner(name: name, answerWithin: const Duration(seconds: 5), syncWithin: const Duration(seconds: 5));
-    final claim = app.claim();
-    while (asked == 0) {
-      await Future<void>.delayed(Duration.zero);
-    }
-    // The answer has reached the claim: it is in its pause.
-    await pumpEventQueue();
-    app.release();
-    await claim;
+    // No other wait lasts this long: its timer is the pause.
+    const pause = Duration(days: 1);
+    final app = SyncOwner(
+      name: name,
+      answerWithin: const Duration(seconds: 5),
+      syncWithin: const Duration(seconds: 5),
+      retryEvery: pause,
+    );
+    await runZoned(
+      app.claim,
+      zoneSpecification: ZoneSpecification(
+        createTimer: (self, parent, zone, duration, f) {
+          if (duration != pause) return parent.createTimer(zone, duration, f);
+          app.release();
+          return parent.createTimer(zone, Duration.zero, f);
+        },
+      ),
+    );
     expect(asked, 1);
+    expect(app.owns, isFalse);
   });
 
   test('an engine of the app that answers keeps its name against another one, even while its sync is slow', () async {

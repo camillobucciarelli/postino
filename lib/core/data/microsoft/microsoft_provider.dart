@@ -67,7 +67,7 @@ class MicrosoftProvider(
   late final _lookup = GraphLookup(_graph);
   late final _search = GraphSearch(_graph, _folders);
   late final _purge = GraphPurge(_graph);
-  late final _trash = GraphTrash(_graph, _purge);
+  late final _trash = GraphTrash(_graph);
   late final _drafts = GraphDrafts(_graph, _lookup, _purge);
   late final _sender = GraphSender(_graph, _lookup, _drafts, _sleep);
   late final _actions = GraphActions(

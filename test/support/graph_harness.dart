@@ -297,8 +297,9 @@ class GraphHarness({
       expect((one['headers'] as Map<String, dynamic>)['Prefer'], contains('IdType="ImmutableId"'));
       final url = one['url'] as String;
       if (batchAnswer?.call(url) case final given?) return {'id': one['id'], ...given};
-      final id = RegExp(r'^/me/messages/(.+)/permanentDelete$').firstMatch(url)![1]!;
-      final served = _purge(id);
+      final served = one['method'] == 'DELETE'
+          ? _trash(RegExp(r'^/me/messages/([^/]+)$').firstMatch(url)![1]!)
+          : _purge(RegExp(r'^/me/messages/(.+)/permanentDelete$').firstMatch(url)![1]!);
       return {
         'id': one['id'],
         'status': served.statusCode,

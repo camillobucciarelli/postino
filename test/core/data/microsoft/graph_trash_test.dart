@@ -67,13 +67,25 @@ void main() {
     expect(h.batches, hasLength(2));
   });
 
-  test('a mailbox without permanentDelete: the ordinary DELETE', () async {
+  test('a mailbox without permanentDelete: the ordinary DELETE, in a batch too', () async {
     h.purgeSupported = false;
     expect(await h.provider.purgeTrash({'a', 'b'}, confirm: all), const TrashPurge(deleted: {'a', 'b'}));
     expect(await trash(), {'c'});
+    expect(h.batches, hasLength(2));
   });
 
-  test('one gone between the read and the delete counts as gone', () async {
+  test('without permanentDelete the folder is read again before the DELETE: one restored since is spared', () async {
+    h
+      ..purgeSupported = false
+      ..batchAnswer = (url) {
+        if (url.endsWith('/b/permanentDelete')) h.deliver(msg('b'));
+        return null;
+      };
+    expect(await h.provider.purgeTrash({'a', 'b'}, confirm: all), const TrashPurge(deleted: {'a'}));
+    expect((await h.current('b')).labelIds, contains(inboxLabelId));
+  });
+
+  test('one gone between the read and the delete is no failure, and is not said to be deleted', () async {
     final done = await h.provider.purgeTrash(
       {'a', 'b'},
       confirm: (ids) async {
@@ -81,6 +93,6 @@ void main() {
         return ids;
       },
     );
-    expect(done, const TrashPurge(deleted: {'a', 'b'}));
+    expect(done, const TrashPurge(deleted: {'b'}));
   });
 }

@@ -103,6 +103,10 @@ void main() {
 
       gate.removalStarted('b');
       expect(await gate.active('b'), isNull);
+
+      gate.removalFailed('b');
+      await GetIt.I<MailStore>().setStatus('b', AccountStatus.daRicollegare);
+      expect(await gate.active('b'), isNull);
     });
 
     test('a pause holds until its end, excluded, and is then forgotten', () {

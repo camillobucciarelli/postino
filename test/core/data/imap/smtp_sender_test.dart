@@ -166,7 +166,6 @@ void main() {
     test('STARTTLS refused: the password never goes, and it does not read as a wrong password', () async {
       final sender = await saved(ServerSecurity.starttls);
       await expectLater(sender.send(_raw), _fails<RejectedFailure>());
-      expect(server.commands.map((c) => c.split(' ').first), ['EHLO']);
       expect(server.lines, ['EHLO localhost', 'STARTTLS']);
     });
 

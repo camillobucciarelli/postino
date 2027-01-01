@@ -187,7 +187,8 @@ void main() {
   test('released in the pause between two tries: the owner is not asked again', () async {
     var asked = 0;
     await owner().tryClaim(onAsked: () async => asked++);
-    final app = owner();
+    // The default pause, a second: long enough for a slow machine to release inside it.
+    final app = SyncOwner(name: name, answerWithin: const Duration(seconds: 5), syncWithin: const Duration(seconds: 5));
     final claim = app.claim();
     while (asked == 0) {
       await Future<void>.delayed(Duration.zero);

@@ -34,8 +34,19 @@ import '../../support/fake_platform.dart';
 import '../../support/gmail_recorded.dart' show okValue;
 import '../../support/harness.dart';
 
-OutgoingMessage _message(String messageId, {String body = '<p>Ciao</p>'}) =>
-    OutgoingMessage(messageId: messageId, from: 'a@example.com', to: const ['b@example.com'], subject: 's', body: body);
+OutgoingMessage _message(
+  String messageId, {
+  String from = 'a@example.com',
+  String body = '<p>Ciao</p>',
+  List<ForwardedAttachment> attachments = const [],
+}) => OutgoingMessage(
+  messageId: messageId,
+  from: from,
+  to: const ['b@example.com'],
+  subject: 's',
+  body: body,
+  attachments: attachments,
+);
 
 Matcher _okAt(DateTime deadline) => isA<Ok<DateTime>>().having((r) => r.value, 'value', deadline);
 
@@ -444,14 +455,7 @@ void main() {
   test('the files from the device stay when the Bozza is queued again while its send is in flight (#416)', () async {
     final files = GetIt.I<DeviceAttachments>();
     final copy = okValue(await files.add(pickedFile('a.txt', [1])));
-    final m = OutgoingMessage(
-      messageId: id,
-      from: 'a@example.com',
-      to: const ['b@example.com'],
-      subject: 's',
-      body: '<p>Ciao</p>',
-      attachments: [copy],
-    );
+    final m = _message(id, attachments: [copy]);
     await engine.saveDraft('a', m);
     await engine.send('a', m);
     a.holdSend = Completer();
@@ -474,14 +478,7 @@ void main() {
   test('the files from the device go once their message is sent (#416)', () async {
     final files = GetIt.I<DeviceAttachments>();
     final copy = okValue(await files.add(pickedFile('a.txt', [1])));
-    final m = OutgoingMessage(
-      messageId: id,
-      from: 'a@example.com',
-      to: const ['b@example.com'],
-      subject: 's',
-      body: '<p>Ciao</p>',
-      attachments: [copy],
-    );
+    final m = _message(id, attachments: [copy]);
     await engine.saveDraft('a', m);
     await files.release([copy]);
     expect(await files.bytes(copy.attachment.id), isA<Ok<Object>>(), reason: 'the Bozza still names it');
@@ -603,24 +600,19 @@ void main() {
 
   test('a message as long as the limit is queued; one character more is refused', () async {
     await h.addAccount('m', provider: ProviderKind.microsoft);
-    OutgoingMessage long(int body, int user) => OutgoingMessage(
-      messageId: id,
-      from: '${'u' * user}@example.com',
-      to: const ['b@example.com'],
-      subject: 's',
-      body: '<p>${'x' * body}</p>',
-    );
+    OutgoingMessage long(int body, int user) =>
+        _message(id, from: '${'u' * user}@example.com', body: '<p>${'x' * body}</p>');
     int length(int body, int user) => renderMime(long(body, user), h.clock.now()).length;
-    // The body, in the text twice and folded, comes close; the sender's name makes up the rest.
-    var (low, high) = (0, microsoftSendLimitBytes);
-    while (low + 1 < high) {
-      final middle = (low + high) ~/ 2;
-      length(middle, 1) <= microsoftSendLimitBytes ? low = middle : high = middle;
-    }
+    // The body, in the text twice and folded, comes close (a search of the exact one is slow); the sender's name makes
+    // up the rest.
+    const low = 1532000;
     final user = 1 + microsoftSendLimitBytes - length(low, 1);
     expect(length(low, user), microsoftSendLimitBytes);
 
-    expect(await engine.send('m', long(low, user + 1)), isA<Err<DateTime>>());
+    expect(
+      await engine.send('m', long(low, user + 1)),
+      isA<Err<DateTime>>().having((e) => e.failure, 'failure', isA<SizeLimitFailure>()),
+    );
     expect(await engine.send('m', long(low, user)), isA<Ok<DateTime>>());
   });
 
@@ -1022,14 +1014,7 @@ void main() {
 
   test('a second Invia of a message already queued changes nothing; while the first prepares it is refused', () async {
     final att = a.attach('m0', 'Contratto.pdf', [1, 2, 3]);
-    final m = OutgoingMessage(
-      messageId: id,
-      from: 'a@example.com',
-      to: const ['b@example.com'],
-      subject: 's',
-      body: '<p>Ciao</p>',
-      attachments: [ForwardedAttachment('m0', att)],
-    );
+    final m = _message(id, attachments: [ForwardedAttachment('m0', att)]);
     a.holdAttachment = Completer();
     final first = engine.send('a', m);
     await pumpEventQueue();
@@ -1065,6 +1050,11 @@ void main() {
     expect(await sender.cancelSend('a', id, onlyFailed: true), isNull);
     expect(await outbox(), hasLength(1));
     expect(await sender.cancelSend('a', id), id);
+    expect(await outbox(), isEmpty);
+
+    await engine.send('a', _message(id));
+    await GetIt.I<OutboxRepository>().outgoingFailed('a', id);
+    expect(await sender.cancelSend('a', id, onlyFailed: true), id);
     expect(await outbox(), isEmpty);
   });
 }

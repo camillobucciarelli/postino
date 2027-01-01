@@ -7,6 +7,7 @@ import '../tables/accounts_table.dart';
 import '../tables/bodies_table.dart';
 import '../tables/message_labels_table.dart';
 import '../tables/messages_table.dart';
+import 'messages_dao_visibility.dart';
 
 part 'search_dao.g.dart';
 
@@ -40,7 +41,7 @@ class SearchDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabase
     String trashed(String row) =>
         '${inTrash ? '' : 'NOT '}EXISTS (SELECT 1 FROM message_labels tl WHERE tl.account_id = $row.account_id '
         "AND tl.message_id = $row.id AND tl.label_id = '$trashLabelId')";
-    String visible(String row) => '${notSpam(row)} AND ${trashed(row)}';
+    String visible(String row) => '${notSpam(row)} AND ${trashed(row)} AND ${notDeletedSql(row)}';
     // The Conversazioni having a visible message with [where].
     String having(String where) =>
         '(messages.account_id, messages.conversation_id) IN (SELECT h.account_id, h.conversation_id FROM messages h '
@@ -64,7 +65,10 @@ class SearchDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabase
           ].join(' AND '),
         ),
     ];
-    final hits = CustomExpression<bool>(conditions.join(' AND '), watchedTables: [messages, bodies, messageLabels]);
+    final hits = CustomExpression<bool>(
+      conditions.join(' AND '),
+      watchedTables: [messages, bodies, messageLabels, attachedDatabase.intents],
+    );
     final onProvider = [
       for (final MapEntry(key: account, value: ids) in found.entries)
         if (ids.isNotEmpty) m.accountId.equals(account) & m.conversationId.isIn(ids),

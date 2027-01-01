@@ -114,7 +114,9 @@ abstract interface class MailProvider() {
   /// Applies [action] to message [messageId] only if its attribute still has [expected] (the value it had here when
   /// the Azione was queued) or already the wanted one: [ActionApplied]; another value, changed elsewhere, writes
   /// nothing and is [ActionConflict]; a message gone is [ActionMessageGone]. [Delete] never conflicts, and a null
-  /// [expected] forces the write («tieni la mia»). Adapters without a native conditional write read and compare first.
+  /// [expected] forces the write («tieni la mia»). [DeletePermanently] deletes only a message that is in the Cestino
+  /// now, whatever [expected] is; elsewhere it is [ActionConflict]. Adapters without a native conditional write read
+  /// and compare first.
   Future<Result<ActionOutcome>> applyAction(String messageId, MailAction action, {Object? expected});
 
   /// One attachment of [messageId] ([Attachment.id]); [onProgress] gets the share downloaded so far (0–1),

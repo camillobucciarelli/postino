@@ -1,4 +1,5 @@
-// Ripristina nel Cestino (#372): al posto di Archivia ed Elimina nella barra, nel menu della riga, nello swipe e nelle
+// Ripristina nel Cestino (#372; per Elimina definitivamente c'è delete_permanently_test.dart): al posto di Archivia
+// nella barra, nel menu della riga, nello swipe e nelle
 // scorciatoie; riporta la Conversazione nella Posta in arrivo, con Annulla. Fuori dal Cestino nulla cambia.
 import 'dart:async';
 
@@ -74,14 +75,6 @@ Future<void> _expire(WidgetTester tester) async {
   await _settle(tester);
 }
 
-/// `#`, as Maiusc+3 types it.
-Future<void> _hash(WidgetTester tester) async {
-  await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-  await tester.sendKeyEvent(LogicalKeyboardKey.digit3, character: '#');
-  await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-  await _settle(tester);
-}
-
 Finder _row(String latest) => find.byKey(ValueKey('row-a1-$latest'));
 
 Future<List<String>> _labelsOf(WidgetTester tester, String id) async =>
@@ -141,27 +134,18 @@ void main() {
     expect(_sent(), isEmpty);
   });
 
-  _onMac('in the Cestino `e` restores the focused row and `#` does nothing', (tester) async {
+  _onMac('in the Cestino `e` restores the focused row', (tester) async {
     await _start(tester);
     tester.widget<PostinoMessageTile>(_row('m1')).focusNode!.requestFocus();
     await _settle(tester);
-    await _hash(tester);
-    expect(_row('m1'), findsOneWidget);
-    expect(find.text('Conversazione spostata nel Cestino'), findsNothing);
-
     await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
     await _settle(tester);
     await _restored(tester);
   });
 
-  _onMac('in a Conversazione open from the Cestino `e` restores and `#` does nothing', (tester) async {
+  _onMac('in a Conversazione open from the Cestino `e` restores', (tester) async {
     await _start(tester);
     await _tap(tester, _row('m1'));
-    await _hash(tester);
-    expect(find.text('Conversazione spostata nel Cestino'), findsNothing);
-    await _expire(tester);
-    expect(_sent(), isEmpty);
-
     await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
     await _settle(tester);
     await _restored(tester);

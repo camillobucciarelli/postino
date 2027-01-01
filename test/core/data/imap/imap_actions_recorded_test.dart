@@ -23,6 +23,9 @@ class _Mailbox(final String capabilities, {final List<String> Function(int n)? o
   /// What UID MOVE answers.
   var move = 'OK MOVE completed';
 
+  /// What UID EXPUNGE answers.
+  var expunge = 'OK EXPUNGE completed';
+
   /// Folders SELECT refuses.
   final unselectable = <String>{};
 
@@ -53,6 +56,7 @@ class _Mailbox(final String capabilities, {final List<String> Function(int n)? o
       return ['* 1 FETCH (UID 5 BODY[HEADER.FIELDS (MESSAGE-ID)] ${literal('Message-ID: <m5@example.com>\r\n\r\n')})'];
     }
     if (upper.startsWith('UID MOVE')) return [move];
+    if (upper.startsWith('UID EXPUNGE')) return [expunge];
     if (upper.startsWith('UID COPY')) {
       copies++;
       copied = true;
@@ -103,6 +107,66 @@ void main() {
     final (p, server) = await _setUp(_Mailbox('IMAP4rev1 MOVE UIDPLUS'));
     okValue(await p.applyAction('INBOX/7/5', const Delete(), expected: Placement.inbox));
     expect(_writes(server), ['UID MOVE 5 Trash']);
+  });
+
+  group('Elimina definitivamente (#378)', () {
+    const action = DeletePermanently();
+
+    test('in the Cestino, with UIDPLUS: \\Deleted and EXPUNGE of that UID only', () async {
+      final (p, server) = await _setUp(_Mailbox('IMAP4rev1 MOVE UIDPLUS'));
+      expect(okValue(await p.applyAction('Trash/7/5', action, expected: Placement.trash)), isA<ActionApplied>());
+      expect(_writes(server), [r'UID STORE 5 +FLAGS (\Deleted)', 'UID EXPUNGE 5']);
+      expect(server.commands, isNot(contains('EXPUNGE')));
+    });
+
+    test('without UIDPLUS: \\Deleted and a plain EXPUNGE, in the Cestino', () async {
+      final (p, server) = await _setUp(_Mailbox('IMAP4rev1'));
+      expect(okValue(await p.applyAction('Trash/7/5', action, expected: Placement.trash)), isA<ActionApplied>());
+      expect(_writes(server), [r'UID STORE 5 +FLAGS (\Deleted)']);
+      expect(server.commands, contains('EXPUNGE'));
+      expect(server.commands.lastWhere((c) => c.startsWith('SELECT')), contains('Trash'));
+    });
+
+    test('out of the Cestino: nothing is written', () async {
+      final (p, server) = await _setUp(_Mailbox('IMAP4rev1 UIDPLUS'));
+      expect(
+        okValue(await p.applyAction('INBOX/7/5', action, expected: Placement.trash)),
+        isA<ActionConflict>().having((c) => c.providerValue, 'providerValue', Placement.inbox),
+      );
+      expect(_writes(server), isEmpty);
+    });
+
+    test('its UID gone: looked for by Message-ID in the Cestino only', () async {
+      final mailbox = _Mailbox('IMAP4rev1 UIDPLUS')..found = ['* SEARCH 5'];
+      final (p, server) = await _setUp(mailbox, messageIdOf: (_) async => '<m5@example.com>');
+      expect(okValue(await p.applyAction('INBOX/7/9', action, expected: Placement.trash)), isA<ActionApplied>());
+      expect(_writes(server), [r'UID STORE 5 +FLAGS (\Deleted)', 'UID EXPUNGE 5']);
+      final search = server.commands.indexWhere((c) => c.startsWith('UID SEARCH'));
+      expect(server.commands.sublist(0, search).lastWhere((c) => c.startsWith('SELECT')), contains('Trash'));
+
+      mailbox.found = [];
+      final before = server.commands.length;
+      expect(okValue(await p.applyAction('INBOX/7/9', action, expected: Placement.trash)), isA<ActionMessageGone>());
+      expect(server.commands.skip(before).where((c) => c.startsWith('UID SEARCH')), hasLength(1));
+      expect(_writes(server), hasLength(2));
+    });
+
+    test('an EXPUNGE refused is a refusal, and the message is not left marked', () async {
+      final (p, server) = await _setUp(_Mailbox('IMAP4rev1 UIDPLUS')..expunge = 'NO [NOPERM] not allowed');
+      expect(
+        await p.applyAction('Trash/7/5', action, expected: Placement.trash),
+        isA<Err<ActionOutcome>>().having((e) => e.failure, 'failure', isA<RejectedFailure>()),
+      );
+      expect(_writes(server).last, r'UID STORE 5 -FLAGS (\Deleted)');
+    });
+
+    test('an EXPUNGE refused for now keeps it queued', () async {
+      final (p, _) = await _setUp(_Mailbox('IMAP4rev1 UIDPLUS')..expunge = 'NO [INUSE] try again later');
+      expect(
+        await p.applyAction('Trash/7/5', action, expected: Placement.trash),
+        isA<Err<ActionOutcome>>().having((e) => e.failure, 'failure', isA<OfflineFailure>()),
+      );
+    });
   });
 
   test('CONDSTORE: the flag is written UNCHANGEDSINCE the MODSEQ read', () async {

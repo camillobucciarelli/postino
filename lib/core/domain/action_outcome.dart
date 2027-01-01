@@ -13,7 +13,8 @@ final class const ActionApplied({
   this;
 }
 
-/// Conflitto: the attribute was changed elsewhere to [providerValue]; nothing was written.
+/// Conflitto: the attribute was changed elsewhere to [providerValue]; nothing was written. To Elimina definitivamente
+/// (#378) it says that the message is not in the Cestino, and never becomes a Conflitto.
 final class const ActionConflict(
   /// The value the Provider has: a `bool`, or a `Placement`.
   final Object providerValue, {
@@ -26,7 +27,8 @@ final class const ActionConflict(
   this;
 }
 
-/// Messaggio sparito: it no longer exists on the Provider.
+/// Messaggio sparito: it no longer exists on the Provider. To Elimina definitivamente (#378) also that it has another
+/// id now and is not in the Cestino: the sync brings it under that id.
 final class const ActionMessageGone() extends ActionOutcome {
   /// Crea l'esito.
   this;

@@ -186,6 +186,35 @@ void main() {
     expect(_writes(g), [(_modify, '{removeLabelIds: [INBOX, TRASH]}')]);
   });
 
+  group('Elimina definitivamente (#378)', () {
+    const action = DeletePermanently();
+
+    test('in the Cestino: one read, then `messages.delete`', () async {
+      final g = _gmail('trash', 'batch_modify');
+      expect(okValue(await g.provider.applyAction(_id, action, expected: Placement.trash)), isA<ActionApplied>());
+      expect([for (final r in g.requests) r.method], ['GET', 'DELETE']);
+      expect(_writes(g), [('messages/$_id', null)]);
+    });
+
+    test('out of the Cestino: where it is, and nothing is written', () async {
+      for (final (read, at) in [('inbox', Placement.inbox), ('archived', Placement.archive)]) {
+        final g = _gmail(read);
+        expect(
+          okValue(await g.provider.applyAction(_id, action, expected: Placement.trash)),
+          isA<ActionConflict>().having((c) => c.providerValue, 'providerValue', at),
+        );
+        expect(_writes(g), isEmpty);
+      }
+    });
+
+    test('gone, on the read or on the delete: messaggioSparito', () async {
+      for (final read in ['not_found', 'minimal_trash']) {
+        final g = _answering(read, 'not_found');
+        expect(okValue(await g.provider.applyAction(_id, action, expected: Placement.trash)), isA<ActionMessageGone>());
+      }
+    });
+  });
+
   test('Elimina never conflicts', () async {
     final g = _gmail('archived');
     expect(okValue(await g.provider.applyAction(_id, const Delete(), expected: Placement.inbox)), isA<ActionApplied>());

@@ -131,6 +131,48 @@ void main() {
     });
   });
 
+  // The Elimina before it, in the same voce, may have arrived with its answer lost, and the message been restored
+  // since.
+  group('Elimina definitivamente over an Elimina never confirmed (#378)', () {
+    setUp(() => actOffline(['1'], const Delete()));
+
+    test('whose try reached the Provider: restored elsewhere since, it goes to the Cestino and no further', () async {
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      a.changeElsewhere('1', placementAttribute, Placement.inbox);
+      await actOffline(['1'], const DeletePermanently());
+      await replayer.replayActions('a', a);
+      expect(valueOf(a.message('1'), placementAttribute), Placement.trash);
+      expect(
+        [for (final e in await GetIt.I<InboxRepository>().watchMessages('a', trashLabelId).first) e.message.id],
+        ['1'],
+      );
+      expect(await queued(), isEmpty);
+    });
+
+    test('whose try reached nobody: deleted', () async {
+      a.goOffline();
+      online = false;
+      await replayer.replayActions('a', a);
+      a.goOnline();
+      online = true;
+      await actOffline(['1'], const DeletePermanently());
+      await replayer.replayActions('a', a);
+      expect(a.has('1'), isFalse);
+      expect(await queued(), isEmpty);
+    });
+
+    test('a failure between the two steps: the next replay ends it, from the Cestino', () async {
+      await actOffline(['1'], const DeletePermanently());
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      expect(valueOf(a.message('1'), placementAttribute), Placement.trash);
+      await replayer.replayActions('a', a);
+      expect(a.has('1'), isFalse);
+      expect(await queued(), isEmpty);
+    });
+  });
+
   // A Posticipa back in the posta in arrivo is two Azioni: Ripristina and da leggere. One found already done is
   // another device's, and then da leggere must not go; unless it is ours and only its answer was lost.
   group('a Posticipa brought back here (#443), already back on the Provider', () {

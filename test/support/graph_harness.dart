@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart' show expect;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:postino/core/data/message_id_of.dart';
 import 'package:postino/core/data/microsoft/graph_delta.dart';
 import 'package:postino/core/data/microsoft/microsoft_provider.dart';
 import 'package:postino/core/domain/mail_provider.dart';
@@ -25,6 +26,7 @@ class GraphHarness({
   String access = 'EwB.initial',
   final bool hasArchive = true,
   final int filterCap = GraphDelta.filterCap,
+  final MessageIdOf? messageIdOf,
 }) extends ContractHarness {
   this : keychain = graphKeychain(access: access);
 
@@ -115,6 +117,7 @@ class GraphHarness({
     client: graphTestClient,
     sleep: (d) async => sleeps.add(d),
     filterCap: filterCap,
+    messageIdOf: messageIdOf,
   );
 
   @override
@@ -249,10 +252,15 @@ class GraphHarness({
     return graphJson(_item(m, 'f-drafts', '', false), 201);
   }
 
-  /// `DELETE /me/messages/{id}`: into Posta eliminata, the id kept.
+  /// `DELETE /me/messages/{id}`: into Posta eliminata, the id kept; from there, into the recoverable items, out
+  /// of sight.
   http.Response _trash(String id) {
-    final (m, _) = _mailbox[id] ?? (null, '');
+    final (m, from) = _mailbox[id] ?? (null, '');
     if (m == null) return graphFixture('not_found');
+    if (from == 'f-deleted') {
+      removeRemotely(id);
+      return http.Response('', 204);
+    }
     deliver(_changed(m, isRead: m.isRead, starred: m.isStarred, folder: 'f-deleted'));
     return http.Response('', 204);
   }

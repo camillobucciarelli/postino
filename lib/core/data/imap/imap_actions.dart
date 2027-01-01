@@ -14,8 +14,8 @@ import 'imap_session.dart';
 
 /// The Azioni on IMAP (ADR 0008): the message is read once (flags and folder), compared with the expected and the
 /// wanted value, and written only if needed. Letto and Stella are `\Seen` and `\Flagged`, written conditionally
-/// with CONDSTORE where the server has it; Archivia, Elimina, Ripristina, Posticipa and the Etichette (folders) are a move.
-/// Failures are thrown as [ImapFailed].
+/// with CONDSTORE where the server has it; Archivia, Elimina, Ripristina, Posticipa and the Etichette (folders) are a
+/// move; Elimina definitivamente is an EXPUNGE in the Cestino. Failures are thrown as [ImapFailed].
 class ImapActions(
   final ImapSession _session,
   final ImapLookup _lookup,
@@ -31,13 +31,13 @@ class ImapActions(
   Future<ActionOutcome> apply(ImapClient c, String messageId, MailAction action, Object? expected) async {
     final folders = await _folders(c);
     for (var i = 0; i < _tries; i++) {
-      final at = await _locate(c, folders, messageId);
+      final at = await _locate(c, folders, messageId, inTrash: action is DeletePermanently);
       if (at == null) return const ActionMessageGone();
       final current = _value(at, action);
       // Already as wanted: nothing to write.
       if (current == action.wanted) return const ActionApplied(already: true);
-      // Elimina never conflicts. Another folder or flag changed is another attribute: not a Conflitto.
-      if (expected != null && current != expected && action is! Delete) {
+      // Another folder or flag changed is another attribute: not a Conflitto.
+      if (action.stoppedBy(current, expected: expected)) {
         // Found under another id (moved elsewhere): the Conflitto is kept under it.
         final id = imapMessageId(at.folder.path, at.uidValidity, at.uid);
         return ActionConflict(current, movedTo: id == messageId ? null : id);
@@ -48,8 +48,8 @@ class ImapActions(
   }
 
   /// The message where [id] says; if its UID is gone (moved elsewhere, UIDVALIDITY changed), where its Message-ID
-  /// is in the known folders.
-  Future<ImapPlace?> _locate(ImapClient c, List<ImapFolder> folders, String id) async {
+  /// is in the known folders: [inTrash], only in the Cestino, as a copy elsewhere is not the one to delete.
+  Future<ImapPlace?> _locate(ImapClient c, List<ImapFolder> folders, String id, {required bool inTrash}) async {
     final parsed = parseImapMessageId(id);
     if (parsed == null) return null;
     if (_folder(folders, parsed.path) case final f?) {
@@ -58,7 +58,11 @@ class ImapActions(
     }
     final messageId = await _messageIdOf(id);
     if (messageId == null) return null;
-    final found = await _lookup.byMessageId(c, folders, messageId);
+    final found = await _lookup.byMessageId(
+      c,
+      inTrash ? [...folders.where((f) => f.role == FolderRole.trash)] : folders,
+      messageId,
+    );
     final now = found == null ? null : parseImapMessageId(found);
     final folder = now == null ? null : _folder(folders, now.path);
     if (now == null || folder == null) return null;
@@ -72,7 +76,7 @@ class ImapActions(
   static Object _value(ImapPlace at, MailAction action) => switch (action) {
     MarkRead() || MarkUnread() => at.seen,
     Star() || Unstar() => at.flagged,
-    Archive() || Delete() || Restore() || Snooze() => switch (at.folder.role) {
+    Archive() || Delete() || DeletePermanently() || Restore() || Snooze() => switch (at.folder.role) {
       FolderRole.inbox => Placement.inbox,
       FolderRole.trash => Placement.trash,
       _ => at.folder.isSnoozed ? Placement.snoozed : Placement.archive,
@@ -89,6 +93,8 @@ class ImapActions(
         return storeFlag(c, at, flaggedFlag, add: action.wanted == true);
       case Archive() || Delete() || Restore() || Snooze():
         await _moves.move(c, at, await _moves.folderFor(c, folders, action.wanted as Placement));
+      case DeletePermanently():
+        await _moves.purge(c, at);
       case ApplyLabel(:final labelId):
         // A folder deleted elsewhere: the Provider refuses, and the replay drops the voce.
         final target = folders.where((f) => f.labelId == labelId).firstOrNull;

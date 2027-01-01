@@ -43,7 +43,12 @@ class SnoozeStore(final PostinoDatabase _db) {
         value = null;
       }
       // Its older messages, reached later: the voce before the Azione stays the one to give back.
-      if (old == value) continue;
+      if (old == value) {
+        // Nothing takes back Elimina definitivamente (#378), nor the Azione before it: its Annulla has no voce to give
+        // back.
+        if (action is DeletePermanently) _before.remove(key);
+        continue;
+      }
       if (heldUntil == null) {
         _before.remove(key);
       } else {

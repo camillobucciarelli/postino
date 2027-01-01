@@ -202,6 +202,11 @@ class GmailHarness({String access = 'ya29.initial', Duration validFor = const Du
         'addLabelIds': ['TRASH'],
         'removeLabelIds': ['INBOX'],
       }),
+      // Gone for good, no Cestino.
+      ['messages', final id] when r.method == 'DELETE' && _mailbox.containsKey(id) => () {
+        removeRemotely(id);
+        return http.Response('', 204);
+      }(),
       ['messages'] => _paged('messages', [
         for (final m in _mailbox.values)
           if ((q['labelIds'] == null || _labels(m).contains(q['labelIds'])) &&

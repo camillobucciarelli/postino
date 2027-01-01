@@ -1726,6 +1726,24 @@ class Translations$azioni$it {
 
 	/// it: 'Posticipa a domani'
 	String get snoozeTomorrow => 'Posticipa a domani';
+
+	/// it: 'Annulla'
+	String get cancel => 'Annulla';
+
+	/// it: 'Chiudi'
+	String get dismiss => 'Chiudi';
+
+	/// it: 'Elimina definitivamente'
+	String get deletePermanently => 'Elimina definitivamente';
+
+	/// it: 'Conversazione eliminata definitivamente'
+	String get deletedPermanently => 'Conversazione eliminata definitivamente';
+
+	/// it: 'Eliminare definitivamente questa Conversazione?'
+	String get deletePermanentlyTitle => 'Eliminare definitivamente questa Conversazione?';
+
+	/// it: 'I suoi messaggi nel Cestino spariscono anche dal Provider. Non si può annullare.'
+	String get deletePermanentlyBody => 'I suoi messaggi nel Cestino spariscono anche dal Provider. Non si può annullare.';
 }
 
 // Path: scorrimento
@@ -3179,6 +3197,12 @@ extension on Translations {
 			'azioni.snooze' => 'Posticipa',
 			'azioni.snoozeChange' => 'Cambia momento',
 			'azioni.snoozeTomorrow' => 'Posticipa a domani',
+			'azioni.cancel' => 'Annulla',
+			'azioni.dismiss' => 'Chiudi',
+			'azioni.deletePermanently' => 'Elimina definitivamente',
+			'azioni.deletedPermanently' => 'Conversazione eliminata definitivamente',
+			'azioni.deletePermanentlyTitle' => 'Eliminare definitivamente questa Conversazione?',
+			'azioni.deletePermanentlyBody' => 'I suoi messaggi nel Cestino spariscono anche dal Provider. Non si può annullare.',
 			'scorrimento.title' => 'Azioni per scorrimento',
 			'scorrimento.intro' => 'Scorrendo una riga della lista, o una scheda dello smistamento, si esegue un\'Azione. La scelta vale per tutti gli Account.',
 			'scorrimento.left' => 'Scorrimento a sinistra',

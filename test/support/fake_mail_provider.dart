@@ -194,6 +194,9 @@ class FakeMailProvider() implements MailProvider {
 
   // --- simulation ---
   /// The message [id] as the Provider has it now.
+  /// Whether the message is on the Provider, in any place.
+  bool has(String id) => _messages.containsKey(id);
+
   Message message(String id) => (_messages[id] ?? _old[id])!;
 
   /// Gives message [messageId] an attachment [name] holding [bytes]; its id is `att-<name>`.
@@ -525,6 +528,9 @@ class FakeMailProvider() implements MailProvider {
     return created;
   });
 
+  /// The Provider refuses to delete for good a message of the Cestino.
+  bool refuseDeletion = false;
+
   /// The next Azione is applied, but its answer is lost.
   bool loseAnswer = false;
 
@@ -553,11 +559,15 @@ class FakeMailProvider() implements MailProvider {
     final m = _messages[messageId] ?? old;
     if (m == null) return const Ok(ActionMessageGone());
     final current = valueOf(m, action.attribute);
-    if (expected != null && action is! Delete && current != expected && current != action.wanted) {
+    if (current != action.wanted && action.stoppedBy(current, expected: expected)) {
       return Ok(ActionConflict(current));
     }
+    if (action is DeletePermanently && refuseDeletion) return const Err(RejectedFailure('refused'));
     final changed = withValue(m, action.attribute, action.wanted);
-    if (old != null) {
+    if (action is DeletePermanently) {
+      _old.remove(messageId);
+      removeRemotely(messageId);
+    } else if (old != null) {
       _old[messageId] = changed;
     } else {
       deliver(changed);

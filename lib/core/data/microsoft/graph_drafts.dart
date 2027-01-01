@@ -10,11 +10,12 @@ import 'graph_bodies.dart';
 import 'graph_http.dart';
 import 'graph_lookup.dart';
 import 'graph_message_parser.dart';
+import 'graph_purge.dart';
 
 /// Bozze on Graph (#183): a message made from MIME cannot be edited, so every save creates the new version
 /// (`POST /me/messages`, MIME as base64) and removes the previous one, found by its Message-ID, which stays while
 /// Graph's id changes. Same scheme as IMAP (#166). Failures are thrown as [OAuthFailed].
-class GraphDrafts(final GraphHttp _graph, final GraphLookup _lookup) {
+class GraphDrafts(final GraphHttp _graph, final GraphLookup _lookup, final GraphPurge _purge) {
   static const _folder = 'drafts';
 
   /// Uploads [raw], the MIME of [draft]. [isNew] creates it (a copy already there, a save whose answer was lost,
@@ -72,19 +73,6 @@ class GraphDrafts(final GraphHttp _graph, final GraphLookup _lookup) {
         // Already gone, deleted elsewhere in the meantime: what was wanted.
         if (e.failure is! NotFoundFailure) rethrow;
       }
-    }
-  }
-
-  /// `permanentDelete`; where Graph does not offer it (404, 405, 501) the ordinary DELETE, which keeps the copy in
-  /// Posta eliminata: recoverable rather than lost.
-  Future<void> _purge(String id) async {
-    try {
-      await _graph.send('POST', 'messages/$id/permanentDelete');
-    } on OAuthFailed catch (e) {
-      final f = e.failure;
-      final missing = f is NotFoundFailure || (f is UnexpectedFailure && RegExp('HTTP (405|501)').hasMatch('$f'));
-      if (!missing) rethrow;
-      await _trash(id);
     }
   }
 

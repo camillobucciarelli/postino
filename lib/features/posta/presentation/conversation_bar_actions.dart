@@ -12,8 +12,8 @@ typedef ConversationBarActions = ({
   /// Archivia, or Ripristina in the Cestino and in Posticipati.
   PostinoBarAction archive,
 
-  /// Elimina; none in the Cestino.
-  PostinoBarAction? delete,
+  /// Elimina, or Elimina definitivamente in the Cestino.
+  PostinoBarAction delete,
 
   /// Posticipa; none on what is not in the posta in arrivo.
   PostinoBarAction? snooze,
@@ -58,11 +58,10 @@ ConversationBarActions conversationBarActions(
         overflow: overflow,
         selected: selected,
       );
-  final actions = conversationActions(context, starred: starred, read: read, view: view);
-  final [archive, ..., star, toggleRead] = actions;
+  final [archive, delete, star, toggleRead] = conversationActions(context, starred: starred, read: read, view: view);
   return (
     archive: mail(archive, PostaAction.archive),
-    delete: isTrash(view) ? null : mail(actions[1], PostaAction.delete),
+    delete: mail(delete, PostaAction.delete),
     snooze: onSnooze == null
         ? null
         : PostinoBarAction(

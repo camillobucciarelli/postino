@@ -330,6 +330,16 @@ void main() {
     expect([for (final n in h.notifications.shown) n.messageId], contains('ritorno:t-old'));
   });
 
+  test('a reply brings it back also when neither has a Message-ID', () async {
+    a.deliver(msg('bare', messageId: '', isRead: true));
+    await engine.syncAll();
+    await engine.act('a', ['bare'], Snooze(until));
+    a.deliver(msg('reply', conversationId: 't-bare', messageId: '', date: DateTime.utc(2026, 3)));
+    await engine.syncAll();
+    expect(await ids(snoozedLabelId), isEmpty);
+    expect(await momenti(), isEmpty);
+  });
+
   for (final (own, what) in [
     (null, 'there'),
     ('waiting', 'nowhere, it has one'),

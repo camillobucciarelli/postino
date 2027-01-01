@@ -129,7 +129,8 @@ class SnoozeReturn(
     final answered = {
       for (final m in arrived)
         if (m.labelIds.contains(inboxLabelId))
-          if (waits[m.conversationId] case final headers? when !headers.contains(m.messageId)) m.conversationId,
+          if (waits[m.conversationId] case final headers? when m.messageId.isEmpty || !headers.contains(m.messageId))
+            m.conversationId,
     };
     for (final conversationId in answered) {
       await _restore(accountId, conversationId);

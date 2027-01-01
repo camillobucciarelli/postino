@@ -209,6 +209,21 @@ void main() {
       expect(conversation('INBOX/7/2'), '<radice@example.com>');
     });
 
+    test('a parent that came meanwhile wins over the cache', () async {
+      final first = apply(okValue(await p.initialSync()));
+      folders['INBOX']!.deliver('figlio', headers: ['In-Reply-To: <padre@example.com>']);
+      final cut = apply(okValue(await p.incrementalSync(first.cursor, limit: limit(Duration.zero))));
+      expect(conversation('INBOX/7/2'), '<padre@example.com>');
+      folders['INBOX']!
+        ..deliver('padre', headers: ['References: <radice@example.com>'])
+        ..deliver('nipote', headers: ['In-Reply-To: <figlio@example.com>'])
+        ..deliver('altro', headers: ['In-Reply-To: <ignoto@example.com>']);
+      apply(okValue(await p.incrementalSync(cut.cursor, limit: limit(Duration.zero))));
+      expect([
+        for (final n in [2, 3, 4]) conversation('INBOX/7/$n'),
+      ], everyElement('<radice@example.com>'));
+    });
+
     test('one moved by another device stays in the Conversazione of its copy', () async {
       folders['Viaggi']!.deliver('padre', headers: ['References: <radice@example.com>']);
       folders['Altro']!.deliver('figlio', headers: ['In-Reply-To: <padre@example.com>']);

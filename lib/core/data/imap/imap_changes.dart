@@ -122,11 +122,23 @@ class ImapChanges(
     return (
       messages: messages,
       removed: removed,
-      related: related?.value ?? [for (final m in cached) settledInput(m)],
+      related: related?.value ?? _known(inputs, again, cached),
       settled: _settled(inputs, again, cached),
       cursor: ImapCursor(states),
       whole: !cut && again.isEmpty,
     );
+  }
+
+  /// The [cached] messages to thread with: not the copies of those of the batch that it can place by itself.
+  static List<ThreadInput> _known(List<ThreadInput> inputs, Set<String> again, List<Message> cached) {
+    final placed = {
+      for (final i in inputs)
+        if (!again.contains(i.message.id)) i.message.messageId,
+    };
+    return [
+      for (final m in cached)
+        if (!placed.contains(m.messageId)) settledInput(m),
+    ];
   }
 
   /// By id, the Conversazione the [cached] copy of each of [again] is in: by its Message-ID too, as its id changes when it

@@ -155,6 +155,9 @@ class FakeMailProvider() implements MailProvider {
   /// While set, [fetchAttachment] reports half done and answers once it completes, or the download is cancelled.
   Completer<void>? holdAttachment;
 
+  /// Every [fetchBody] that reached the Provider, by message id.
+  final bodyCalls = <String>[];
+
   /// While set, [fetchBody] answers only once it completes: a body download in flight.
   Completer<void>? holdBody;
 
@@ -375,6 +378,7 @@ class FakeMailProvider() implements MailProvider {
 
   @override
   Future<Result<MessageBody>> fetchBody(String messageId) async {
+    bodyCalls.add(messageId);
     await holdBody?.future;
     final f = _failure;
     if (f != null) return Err(f);

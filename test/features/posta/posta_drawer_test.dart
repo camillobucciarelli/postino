@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/app/posta/posta_routes.dart';
 import 'package:postino/app/route_paths.dart';
 import 'package:postino/core/data/postino_database.dart';
+import 'package:postino/core/data/sync_engine.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/message.dart';
@@ -16,19 +17,21 @@ import 'package:postino/features/posta/presentation/posta_drawer.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
 
+import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
 
 const _folder = 'cartella:Lavoro/Progetti';
 
-/// Two Accounts: a1 (IMAP) with a folder, a system folder stored by a creation and a label, a2 with a label.
-Future<void> _setUp(WidgetTester tester) async {
+/// Two Accounts: a1 (IMAP) with a folder, a system folder stored by a creation and a label, a2 with a label. Gives back
+/// the Provider of a2.
+Future<FakeMailProvider> _setUp(WidgetTester tester) async {
   tester.view
     ..physicalSize = const Size(400, 1600)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final h = await Harness.create();
   await h.addAccount('a1', provider: ProviderKind.imap);
-  await h.addAccount('a2');
+  final a2 = await h.addAccount('a2');
   await h.addAccount('a3', provider: ProviderKind.microsoft);
   final labels = getIt<PostinoDatabase>().labelsDao;
   await labels.upsert('a1', const Label(id: _folder, name: 'Lavoro/Progetti', kind: LabelKind.cartella));
@@ -36,6 +39,7 @@ Future<void> _setUp(WidgetTester tester) async {
   await labels.upsert('a1', const Label(id: 'Label_1', name: 'Fatture', kind: LabelKind.etichetta));
   await labels.upsert('a2', const Label(id: 'Label_2', name: 'Bonifici', kind: LabelKind.etichetta));
   LocaleSettings.setLocaleSync(AppLocale.it);
+  return a2;
 }
 
 Future<void> _pump(
@@ -70,6 +74,14 @@ Set<String> _active(WidgetTester tester) => {
     for (final item in section.items)
       for (final i in [item, ...?item.children])
         if (i.active) (i.key! as ValueKey<String>).value,
+};
+
+/// The keys of the items marked unread, children included.
+Set<String> _unread(WidgetTester tester) => {
+  for (final section in tester.widget<PostinoNavigationDrawer>(find.byType(PostinoNavigationDrawer)).sections)
+    for (final item in section.items)
+      for (final i in [item, ...?item.children])
+        if (i.unreadLabel != null) (i.key! as ValueKey<String>).value,
 };
 
 Finder _account(String id) => find.byKey(ValueKey('account-$id'));
@@ -118,6 +130,37 @@ void main() {
     expect(find.byKey(const ValueKey('label-a1-TRASH')), findsOneWidget);
     expect(find.byKey(const ValueKey('label-a3-TRASH')), findsOneWidget);
     expect(find.byKey(const ValueKey('label-a3-SENT')), findsOneWidget);
+  });
+
+  testWidgets('an unread message marks its Posta in arrivo, with Posta unificata, or its Etichetta', (tester) async {
+    final a2 = await _setUp(tester);
+    a2.labels.add(const Label(id: 'Label_2', name: 'Bonifici', kind: LabelKind.etichetta));
+    a2.deliver(msg('m1', labelIds: const ['Label_2']));
+    await getIt<SyncEngine>().syncAll();
+    await _pump(tester);
+    expect(_unread(tester), {'label-a2-Label_2'}, reason: 'out of the posta in arrivo');
+
+    a2.deliver(msg('m2'));
+    await getIt<SyncEngine>().syncAll();
+    await tester.pumpAndSettle();
+    expect(_unread(tester), {'drawer-posta-unificata', 'inbox-a2', 'label-a2-Label_2'});
+  });
+
+  testWidgets('Bozze, Inviati, Posticipati and Cestino are never marked unread', (tester) async {
+    final a2 = await _setUp(tester);
+    for (final id in [draftLabelId, sentLabelId, snoozedLabelId, trashLabelId]) {
+      a2.deliver(msg('m-$id', labelIds: [id]));
+    }
+    await getIt<SyncEngine>().syncAll();
+    await _pump(tester);
+    final stored = await tester.runAsync(() => getIt<InboxRepository>().watchUnreadFolders().first);
+    expect(
+      stored,
+      containsAll([
+        for (final id in [draftLabelId, sentLabelId, snoozedLabelId, trashLabelId]) ('a2', id),
+      ]),
+    );
+    expect(_unread(tester), isEmpty);
   });
 
   testWidgets('a folder opens with its Account, its id one segment of the path', (tester) async {

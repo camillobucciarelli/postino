@@ -66,6 +66,18 @@ void main() {
       ]);
     });
 
+    test('text beside a <div>, as Gmail writes the first line, stays on a line of its own', () {
+      expect(_normal(htmlToDelta('Ciao<div>Seconda</div>Terza')), [
+        {'insert': 'Ciao\nSeconda\nTerza\n'},
+      ]);
+    });
+
+    test('a paragraph with only a <br> is one empty line', () {
+      expect(htmlToDelta('<p><br></p>'), [
+        {'insert': '\n'},
+      ]);
+    });
+
     test('only the bullet and ordered lists stay lists, whatever else a delta says', () {
       String html(Map<String, dynamic> attributes) => deltaToHtml([
         {'insert': 'voce'},

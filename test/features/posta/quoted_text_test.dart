@@ -56,6 +56,21 @@ void main() {
       expect(_text(p.quote), contains('<ada@example.com>'));
     });
 
+    test('Outlook: the header in the marker is quoted, with all that follows it even outside its parent', () {
+      final p = splitHtml(
+        '<p>Ciao</p><div><p>Ricevuto.</p><div id="divRplyFwdMsg">Da: Ada</div><p>Prezzi</p></div><p>Ada Okafor</p>',
+      );
+      expect(_text(p.quote), 'Da: Ada Prezzi Ada Okafor');
+      expect(_text(p.body), 'Ciao Ricevuto.');
+    });
+
+    test('a forward named far before the quote does not make it a forward', () {
+      final far = 'Ho letto il tuo «Begin forwarded message». ${'Grazie. ' * 40}';
+      final p = splitHtml('<p>$far</p><div class="gmail_quote">Citato</div>');
+      expect(_text(p.quote), 'Citato');
+      expect(_text(p.body), far.trim());
+    });
+
     test('<title> in no part, whatever the cleaning did (#63)', () {
       const raw =
           '<html><head><title>Oggetto segreto</title><style>p{color:red}</style></head>'
@@ -95,6 +110,23 @@ void main() {
       expect(p.quote, '> Ciao\n> Come va?');
       expect(p.body, isEmpty);
       expect(splitText('> Ciao').quote, '> Ciao', reason: 'one line, the very first');
+    });
+
+    test('plain text: a blank line does not end the > block, a line of text does', () {
+      final blank = splitText('Ok\n\n> Ciao\n\n> Come va?');
+      expect((blank.body, blank.quote), ('Ok', '> Ciao\n\n> Come va?'));
+      final inline = splitText('> Ciao\nCiao a te\n> Come va?');
+      expect((inline.body, inline.quote), ('> Ciao\nCiao a te', '> Come va?'));
+    });
+
+    test('plain text: a header on the very first line belongs to the quote, wrapped or not', () {
+      for (final text in [
+        'On Tue, Oct 27, 2026 Bruno wrote:\n> Ciao',
+        'On Tue, Oct 27, 2026 Bruno\n<bruno@example.com> wrote:\n\n> Ciao',
+      ]) {
+        final p = splitText(text);
+        expect((p.body, p.quote), ('', text));
+      }
     });
 
     for (final name in ['gmail_forward.html', 'apple_forward.html', 'outlook_forward.html']) {
@@ -194,6 +226,11 @@ void main() {
       final p = splitText(_fixture('plain_reply.txt'));
       expect(p.signature, '-- \nAda Okafor\nOkafor Legal');
       expect(p.signatureKey, 'ada okafor okafor legal');
+    });
+
+    test('plain text: a message that is only its signature has no body', () {
+      final p = splitText('-- \nAda Okafor');
+      expect((p.body, p.signature, p.bodyVisible), ('', '-- \nAda Okafor', false));
     });
 
     test('the same signature in HTML and text normalizes the same', () {

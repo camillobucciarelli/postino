@@ -845,6 +845,20 @@ void main() {
       expect(await _labelsOf(tester, '5'), [inboxLabelId]);
     });
 
+    testWidgets('the Sessione gone while its form saves: the message says how it went', (tester) async {
+      await edit(tester);
+      final gate = Completer<void>();
+      _rules.writeGate = gate.future;
+      await _tap(tester, _by('rule-save'));
+      unawaited(Routefly.navigate(routePaths.posta.path));
+      await _settle(tester);
+      expect(find.byType(TriageScreen), findsNothing);
+      gate.complete();
+      await _settle(tester);
+      expect(_rules.log, hasLength(1));
+      expect(find.textContaining('nessuna conversazione è stata spostata'), findsOneWidget);
+    });
+
     for (final (provider, text, count) in const [
       (ProviderKind.gmail, 'Ogg', 'Nessuna'),
       (ProviderKind.gmail, 'oggetto 3', 'Vale subito per 1 '),

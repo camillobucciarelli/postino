@@ -17,6 +17,8 @@ Future<Result<RuleContent>?> openRuleOver(
   required int Function(RuleContent rule) waiting,
 }) async {
   final navigator = Navigator.of(context);
+  final writes = GetIt.I<RuleWrites>();
+  final earlier = writes.of(accountId);
   late final Route<RuleWrite> route;
   route = PageRouteBuilder<RuleWrite>(
     pageBuilder: (_, _, _) => HeroMode(
@@ -36,11 +38,13 @@ Future<Result<RuleContent>?> openRuleOver(
       ),
     ),
   );
-  final write = await navigator.push(route);
+  var write = await navigator.push(route);
+  // Taken away with the pages under it, as by a notification: a save it had started goes on.
+  if (writes.of(accountId) case final started? when write == null && !identical(started, earlier)) write = started;
   if (write == null) return null;
   final result = await write.result;
   // Gone meanwhile: the list of the Regole says how it went.
-  if (context.mounted) GetIt.I<RuleWrites>().said(accountId);
+  if (context.mounted) writes.said(accountId);
   return switch (result) {
     Ok() => Ok(write.content ?? content),
     Err(:final failure) => Err(failure),

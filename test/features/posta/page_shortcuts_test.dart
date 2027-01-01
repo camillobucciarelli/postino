@@ -230,6 +230,28 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('r and Invio wait for the report being prepared in the Sessione: one composer, then the card', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _triage(tester);
+    final card = primaryFocus;
+    // The log answers only in _settle: the other keys come first.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP, character: 'p');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR, character: 'r');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.byType(ConversationView, skipOffstage: false), findsNothing);
+    expect(find.byType(ComposerView, skipOffstage: false), findsOneWidget);
+    expect(_to(tester), problemReportAddress);
+    await _close(tester);
+    expect(primaryFocus, card);
+    // The Sessione answers again.
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.byType(ConversationView), findsOneWidget);
+    await _end(tester);
+  });
+
   testWidgets('a page left while the report is prepared: it opens in the Posta', (tester) async {
     await _start(tester);
     await _search(tester);

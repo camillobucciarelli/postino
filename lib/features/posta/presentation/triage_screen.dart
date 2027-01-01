@@ -50,8 +50,8 @@ class const TriageScreen({
   /// Opens the whole form of the Regola that the Sessione offers (#447).
   required final OpenRuleForm onOpenRuleForm,
 
-  /// Segnala un problema (`p`), over the Sessione.
-  required final VoidCallback onReportProblem,
+  /// Segnala un problema (`p`), over the Sessione; completes when its composer is gone.
+  required final Future<void> Function() onReportProblem,
 }) extends StatefulWidget {
   @override
   State<TriageScreen> createState() => _TriageScreenState();
@@ -71,7 +71,7 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     ..reply = reply
     ..labels = openLabels
     ..undo = undo
-    ..reportProblem = _report;
+    ..reportProblem = report;
   @override
   final card = FocusNode(debugLabel: 'scheda');
   @override
@@ -232,11 +232,6 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     if (letter == PostaAction.snooze) return openSnooze();
     final action = mailActionFor(letter, starred: isStarred(entry), view: inboxLabelId);
     if (action != null && action is! MarkUnread) _run(action);
-  }
-
-  /// `p`: not over what is opening or open (a reply being prepared), as the Azioni.
-  void _report() {
-    if (!busy) widget.onReportProblem();
   }
 
   void _skip() {

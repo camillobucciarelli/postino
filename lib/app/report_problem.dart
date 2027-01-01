@@ -12,19 +12,22 @@ bool _running = false;
 /// Segnala un problema (#117): the Bozza to the author opens in the composer, or, without an Account, the system
 /// share sheet opens on the log. Nothing is sent by itself. A report already starting ignores the call (a held key
 /// repeats). A failure (log unreadable, share refused) is dropped. [open] opens the Bozza, by default in the Posta.
+/// Completes with it: over a page, once the composer is gone.
 // ponytail: a failure shows nothing; a Snackbar if reports ever fail in practice.
-void reportProblem({void Function(String accountId, String messageId) open = openDraft}) {
+Future<void> reportProblem({FutureOr<void> Function(String accountId, String messageId) open = openDraft}) async {
   if (_running) return;
   _running = true;
-  unawaited(_report(open).whenComplete(() => _running = false));
+  final draft = await _prepare();
+  _running = false;
+  if (draft != null) await open(draft.$1, draft.$2);
 }
 
-Future<void> _report(void Function(String accountId, String messageId) open) async {
+Future<(String, String)?> _prepare() async {
   final s = t.segnalazione;
   try {
-    final draft = await GetIt.I<ReportProblemUseCase>().start(subject: s.subject, intro: s.intro);
-    if (draft != null) open(draft.$1, draft.$2);
+    return await GetIt.I<ReportProblemUseCase>().start(subject: s.subject, intro: s.intro);
   } on Object catch (e) {
     debugPrint('[segnalazione] $e');
+    return null;
   }
 }

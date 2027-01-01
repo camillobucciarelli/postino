@@ -21,7 +21,7 @@ import 'triage_messages.dart';
 import 'triage_screen.dart';
 
 /// What the Sessione di smistamento opens over the card in front, one at a time: the pickers of the Etichette
-/// and of Posticipa, the composer and the whole Conversazione. Closed, the card is still there, or the next one when it is done with.
+/// and of Posticipa, the composer, Segnala un problema and the whole Conversazione. Closed, the card is still there, or the next one when it is done with.
 mixin TriageOver on State<TriageScreen> {
   /// Whether something is opening or open over the card: no Azione meanwhile.
   bool busy = false;
@@ -42,10 +42,14 @@ mixin TriageOver on State<TriageScreen> {
 
   Future<void> _over(Future<void> Function(InboxEntry entry) open) async {
     final entry = current;
-    if (entry == null || busy) return;
+    if (entry != null) await _alone(() => open(entry));
+  }
+
+  Future<void> _alone(Future<void> Function() open) async {
+    if (busy) return;
     setState(() => busy = true);
     try {
-      await open(entry);
+      await open();
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -56,6 +60,9 @@ mixin TriageOver on State<TriageScreen> {
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     pass(outcome, undo, added: added);
   }
+
+  /// Segnala un problema, from the log being read to its composer gone.
+  void report() => unawaited(_alone(widget.onReportProblem));
 
   /// Applica Etichetta: the picker over the card; closed with a change, on to the next one.
   void openLabels() => unawaited(

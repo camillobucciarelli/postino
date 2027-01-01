@@ -81,8 +81,10 @@ void main() {
   group('attachment download, on recorded responses', () {
     test('a server that reports no size: the chunks go on until a short one, nothing is cut', () async {
       final (p, fetches) = await _recorded(_chunk + 10, declared: 0);
-      expect(okValue(await p.fetchAttachment('INBOX/7/5', '2')), hasLength(_chunk + 10));
+      final progress = <double>[];
+      expect(okValue(await p.fetchAttachment('INBOX/7/5', '2', onProgress: progress.add)), hasLength(_chunk + 10));
       expect(fetches, hasLength(2));
+      expect(progress, [1], reason: 'of an unknown size there is no part to show');
     });
 
     test('exactly the size reported, a whole chunk: one FETCH, and the progress goes straight to 1', () async {
@@ -117,6 +119,20 @@ void main() {
       final body = ok(await h.provider.fetchBody(id));
       expect((body.kind, body.content.trim()), (BodyKind.testo, 'Solo testo'));
       expect(body.attachments, isEmpty);
+    });
+
+    test('a message that is only a file: empty text, and the file is an attachment', () async {
+      final id = await delivered(
+        _raw(
+          'f',
+          'Content-Type: application/pdf; name="Fattura.pdf"\r\nContent-Transfer-Encoding: base64\r\n'
+              'Content-Disposition: attachment; filename="Fattura.pdf"\r\n',
+          _b64(utf8.encode('%PDF-1.4')),
+        ),
+      );
+      final body = ok(await h.provider.fetchBody(id));
+      expect((body.kind, body.content), (BodyKind.testo, ''));
+      expect(body.attachments!.map((a) => a.name), ['Fattura.pdf']);
     });
 
     test('multipart/alternative: the HTML wins, the plain text is not fetched in its place', () async {

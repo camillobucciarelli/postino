@@ -1,44 +1,329 @@
+// The replay of the offline queue (ADR 0008), on its own: what leaves the queue, what stays, when it stops.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:postino/core/data/daos/outbox_dao.dart';
 import 'package:postino/core/data/mail_store.dart';
 import 'package:postino/core/data/sync/intent_replayer.dart';
 import 'package:postino/core/data/sync_engine.dart';
+import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/mail_action.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/outbox_repository.dart';
+import 'package:postino/core/domain/result.dart';
 
 import '../../../support/fake_mail_provider.dart';
 import '../../../support/harness.dart';
 
+OutgoingMessage _draft(String id, {String body = '<p>Ciao</p>'}) =>
+    OutgoingMessage(messageId: id, from: 'a@example.com', to: const ['b@example.com'], subject: 's', body: body);
+
 void main() {
   late Harness h;
   late FakeMailProvider a;
+  late OutboxRepository outbox;
+  late IntentReplayer replayer;
+  late List<(String, DateTime)> pauses;
+  late bool online;
+  late bool removed;
 
-  IntentReplayer replayer({required bool removed}) => IntentReplayer(
-    GetIt.I<MailStore>(),
-    GetIt.I<OutboxRepository>(),
-    h.clock,
-    h.errorLog,
-    pause: (_, _) {},
-    online: () => true,
-    removed: (_) => removed,
-  );
+  /// The Azioni still waiting to go, by message.
+  Future<List<(String, MailAction)>> queued() async => [
+    for (final q in await GetIt.I<MailStore>().pendingActions('a', h.clock.now())) (q.messageId, q.action),
+  ];
+
+  /// What the user does while the Provider is out of reach: it stays in the queue.
+  Future<void> actOffline(List<String> ids, MailAction action) async {
+    a.goOffline();
+    await GetIt.I<SyncEngine>().act('a', ids, action);
+    a.goOnline();
+  }
 
   setUp(() async {
     h = await Harness.create();
-    a = (await h.addAccount('a'))..deliver(msg('1'));
+    a = (await h.addAccount('a'))
+      ..deliver(msg('1'))
+      ..deliver(msg('2'));
     await GetIt.I<SyncEngine>().syncAll();
-    a.goOffline();
-    await GetIt.I<SyncEngine>().act('a', ['1'], const Star());
-    a.goOnline();
+    outbox = GetIt.I<OutboxRepository>();
+    pauses = [];
+    online = true;
+    removed = false;
+    replayer = IntentReplayer(
+      GetIt.I<MailStore>(),
+      outbox,
+      h.clock,
+      h.errorLog,
+      pause: (id, until) => pauses.add((id, until)),
+      online: () => online,
+      removed: (_) => removed,
+    );
   });
 
-  test('an Account being removed sends nothing, and does not read as paused', () async {
-    expect(await replayer(removed: true).replayActions('a', a), isFalse);
-    expect(a.actionCalls, isEmpty);
+  group('Azioni', () {
+    test('an Account being removed sends nothing, and does not read as paused', () async {
+      await actOffline(['1'], const Star());
+      removed = true;
+      expect(await replayer.replayActions('a', a), isFalse);
+      expect(a.actionCalls, isEmpty);
+    });
+
+    test('the same queue goes out when the Account is not being removed, and is then empty', () async {
+      await actOffline(['1'], const Star());
+      expect(await replayer.replayActions('a', a), isFalse);
+      expect([for (final c in a.actionCalls) c.$2], [const Star()]);
+      expect(await queued(), isEmpty);
+    });
+
+    test('one the Provider had already leaves the queue too', () async {
+      await actOffline(['1'], const Star());
+      a.changeElsewhere('1', const Star().attribute, true);
+      await replayer.replayActions('a', a);
+      expect(await queued(), isEmpty);
+    });
+
+    test('one for a message gone leaves the queue, with no Conflitto', () async {
+      await actOffline(['1'], const Star());
+      a.removeRemotely('1');
+      await replayer.replayActions('a', a);
+      expect(await queued(), isEmpty);
+      expect(await GetIt.I<InboxRepository>().watchConflicts().first, isEmpty);
+    });
+
+    test('a passing failure stops at once: the rest is not tried and all stays queued', () async {
+      const label = ApplyLabel('Label_12');
+      await actOffline(['1', '2'], label);
+      a.setLabelFailure = const OfflineFailure();
+      expect(await replayer.replayActions('a', a), isFalse);
+      expect(a.labelCalls, hasLength(1));
+      expect(await queued(), unorderedEquals([('1', label), ('2', label)]));
+      expect(pauses, isEmpty);
+    });
+
+    test('a refusal is logged and dropped, and the next one still goes', () async {
+      await actOffline(['1', '2'], const ApplyLabel('Label_12'));
+      a.setLabelFailure = const RejectedFailure('Etichetta sparita');
+      expect(await replayer.replayActions('a', a), isFalse);
+      expect(a.labelCalls, hasLength(2));
+      expect(await queued(), isEmpty);
+      expect(await h.errorLog.read(), contains('[action replay a] RejectedFailure(Etichetta sparita)'));
+    });
+
+    test('a rate limit with an end pauses the Account until then, and the Bozze wait too', () async {
+      await actOffline(['1'], const ApplyLabel('Label_12'));
+      await outbox.saveDraft('a', _draft('<d@example.com>'), updatedAt: 0);
+      final until = h.clock.now().add(const Duration(minutes: 5));
+      a.setLabelFailure = RateLimitFailure(retryAfter: until);
+      await replayer.replay('a', a, flush: true);
+      expect(pauses, [('a', until)]);
+      expect(a.draftCalls, isEmpty);
+      expect(await queued(), hasLength(1));
+    });
+
+    test('a rate limit with no end pauses nothing: the Bozze go', () async {
+      await actOffline(['1'], const ApplyLabel('Label_12'));
+      await outbox.saveDraft('a', _draft('<d@example.com>'), updatedAt: 0);
+      a.setLabelFailure = const RateLimitFailure();
+      await replayer.replay('a', a);
+      expect(pauses, isEmpty);
+      expect(a.draftCalls, [('<d@example.com>', true)]);
+    });
   });
 
-  test('the same queue goes out when the Account is not being removed', () async {
-    expect(await replayer(removed: false).replayActions('a', a), isFalse);
-    expect([for (final c in a.actionCalls) c.$2], [const Star()]);
+  // A Posticipa back in the posta in arrivo is two Azioni: Ripristina and da leggere. One found already done is
+  // another device's, and then da leggere must not go; unless it is ours and only its answer was lost.
+  group('a Posticipa brought back here (#443), already back on the Provider', () {
+    setUp(() async {
+      a.deliver(msg('1', isRead: true));
+      final engine = GetIt.I<SyncEngine>();
+      await engine.syncAll();
+      await engine.act('a', ['1'], Snooze(h.clock.now().add(const Duration(hours: 1))));
+      a.goOffline();
+      h.clock.advance(const Duration(hours: 1));
+      await engine.syncAll();
+      a.goOnline();
+      expect(await queued(), hasLength(2), reason: 'Ripristina and da leggere wait for the network');
+    });
+
+    /// Another device brings it back first, where the user has read it.
+    void backElsewhere() => a.changeElsewhere('1', placementAttribute, Placement.inbox);
+
+    test('by another device: it stays read', () async {
+      backElsewhere();
+      await replayer.replayActions('a', a);
+      expect(a.message('1').isRead, isTrue);
+      expect(await queued(), isEmpty);
+    });
+
+    test('by a call of ours whose answer was lost: it is da leggere', () async {
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      expect(valueOf(a.message('1'), placementAttribute), Placement.inbox, reason: 'the lost answer was a yes');
+      await replayer.replayActions('a', a);
+      expect(a.message('1').isRead, isFalse);
+      expect(await queued(), isEmpty);
+    });
+
+    test('by ours, with a try while the network was down in between: still ours', () async {
+      a.loseAnswer = true;
+      await replayer.replayActions('a', a);
+      a.goOffline();
+      online = false;
+      await replayer.replayActions('a', a);
+      a.goOnline();
+      online = true;
+      await replayer.replayActions('a', a);
+      expect(a.message('1').isRead, isFalse);
+    });
+
+    test('by another device, after a try of ours with the network down, which reached nobody: it stays read', () async {
+      a.goOffline();
+      online = false;
+      await replayer.replayActions('a', a);
+      a.goOnline();
+      online = true;
+      backElsewhere();
+      await replayer.replayActions('a', a);
+      expect(a.message('1').isRead, isTrue);
+    });
+  });
+
+  group('Bozze', () {
+    const id = '<d@example.com>';
+    Future<void> save({String body = '<p>Ciao</p>'}) =>
+        outbox.saveDraft('a', _draft(id, body: body), updatedAt: h.clock.now().millisecondsSinceEpoch);
+    Future<void> queueSend() =>
+        outbox.enqueueOutgoing('a', _draft(id), version: 1, raw: '', sendAfter: OutboxDao.preparing);
+    Future<List<bool>> pendingAsNew() async => [for (final d in await outbox.pendingDrafts('a')) d.isNew];
+
+    /// Replays with the upload of the Bozza held until [meanwhile] is done.
+    Future<void> uploadWhile(Future<void> Function() meanwhile) async {
+      a
+        ..draftHeld = null
+        ..holdDraft = Completer();
+      final replay = replayer.replayDrafts('a', a, flush: true);
+      await pumpEventQueue();
+      expect(a.draftHeld, id, reason: 'the upload is in flight');
+      await meanwhile();
+      a.holdDraft!.complete();
+      await replay;
+    }
+
+    test('one just edited waits for the pause in the edits, then goes', () async {
+      await save();
+      h.clock.advance(draftDebounce - const Duration(milliseconds: 1));
+      await replayer.replay('a', a);
+      await replayer.replayDrafts('a', a);
+      expect(a.draftCalls, isEmpty);
+
+      h.clock.advance(const Duration(milliseconds: 1));
+      await replayer.replayDrafts('a', a);
+      expect(a.draftCalls, [(id, true)]);
+      expect(await pendingAsNew(), isEmpty);
+    });
+
+    test('with flush it goes at once', () async {
+      await save();
+      await replayer.replay('a', a, flush: true);
+      expect(a.draftCalls, [(id, true)]);
+    });
+
+    test('of an Account being removed: not sent', () async {
+      await save();
+      removed = true;
+      await replayer.replayDrafts('a', a, flush: true);
+      expect(a.draftCalls, isEmpty);
+    });
+
+    test('its Account removed during the upload: the Bozza stays on the Provider', () async {
+      await save();
+      await uploadWhile(() async {
+        await outbox.removeDraft('a', id);
+        removed = true;
+      });
+      expect(a.drafts, contains(id));
+    });
+
+    test('deleted here during the upload: the late one on the Provider goes', () async {
+      await save();
+      await uploadWhile(() => outbox.removeDraft('a', id));
+      expect(a.drafts, isEmpty);
+    });
+
+    test(
+      'queued to send during the upload: the late one on the Provider goes, and the one here is new again',
+      () async {
+        await save();
+        await uploadWhile(queueSend);
+        expect(a.drafts, isEmpty);
+        await outbox.cancelOutgoing('a', id, h.clock.now().millisecondsSinceEpoch);
+        expect(await pendingAsNew(), [true]);
+      },
+    );
+
+    test('queued to send while another Bozza uploads: it does not go', () async {
+      const other = '<e@example.com>';
+      await outbox.saveDraft('a', _draft(id), updatedAt: 1);
+      await outbox.saveDraft('a', _draft(other), updatedAt: 2);
+      final order = [for (final d in await outbox.pendingDrafts('a')) d.draft.messageId];
+      a.holdDraft = Completer();
+      final replay = replayer.replayDrafts('a', a);
+      await pumpEventQueue();
+      await outbox.enqueueOutgoing('a', _draft(order.last), version: 1, raw: '', sendAfter: OutboxDao.preparing);
+      a.holdDraft!.complete();
+      await replay;
+      expect(a.draftCalls, [(order.first, true)]);
+    });
+
+    group('edited elsewhere too (#149)', () {
+      setUp(() async {
+        await save();
+        await replayer.replayDrafts('a', a, flush: true);
+        await save(body: '<p>Qui</p>');
+        a.deliverDraft(_draft(id, body: '<p>Altrove</p>'));
+      });
+      Future<int> conflicts() async => (await GetIt.I<InboxRepository>().watchDraftConflicts().first).length;
+
+      test('it waits for the choice of the user, and nothing is overwritten', () async {
+        await replayer.replayDrafts('a', a, flush: true);
+        expect(await conflicts(), 1);
+        expect(a.drafts[id]!.body, '<p>Altrove</p>');
+      });
+
+      test('but queued to send meanwhile: nothing to choose', () async {
+        await uploadWhile(queueSend);
+        expect(await conflicts(), 0);
+      });
+    });
+
+    group('no longer on the Provider', () {
+      setUp(() async {
+        await save();
+        await replayer.replayDrafts('a', a, flush: true);
+        await save(body: '<p>Qui</p>');
+        a.removeDraftRemotely(id);
+      });
+
+      test('sent or deleted elsewhere: the one here goes too', () async {
+        await replayer.replayDrafts('a', a, flush: true);
+        expect(await outbox.localDraft('a', id), isNull);
+      });
+
+      test('but queued to send meanwhile: it stays, as new, for Annulla', () async {
+        await uploadWhile(queueSend);
+        expect((await outbox.localDraft('a', id))!.draft.body, '<p>Qui</p>');
+        await outbox.cancelOutgoing('a', id, h.clock.now().millisecondsSinceEpoch);
+        expect(await pendingAsNew(), [true]);
+      });
+    });
+
+    test('a failure is logged and the Bozza stays for the next replay', () async {
+      await save();
+      a.saveDraftFailure = const UnexpectedFailure('boom');
+      await replayer.replayDrafts('a', a, flush: true);
+      expect(await h.errorLog.read(), contains('[draft replay a] UnexpectedFailure(boom)'));
+      expect(await pendingAsNew(), [true]);
+    });
   });
 }

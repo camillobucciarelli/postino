@@ -16,7 +16,8 @@
     <literal text=" * " id="mul"><mutation text=" + "/></literal>
     <regex pattern="\btrue\b" id="true"><mutation text="false"/></regex>
     <regex pattern="\bfalse\b" id="false"><mutation text="true"/></regex>
-    <regex pattern="([\s(])!([a-zA-Z_(])" id="not"><mutation text="$1$2"/></regex>
+    <!-- Un solo gruppo: `mutation_test` non sostituisce il secondo di due attaccati (`$1$2`) e il mutante non compila. -->
+    <regex pattern="([\s(])!(?=[a-zA-Z_(])" id="not"><mutation text="$1"/></regex>
     <regex pattern="(\sif \()((?:(?! case ).)*?)(\) \{|\) return)" id="if"><mutation text="$1!($2)$3"/></regex>
     <regex pattern="(\s)return;" id="return"><mutation text="$1;"/></regex>
   </rules>

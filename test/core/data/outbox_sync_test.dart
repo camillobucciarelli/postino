@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:postino/core/data/background_send.dart';
 import 'package:postino/core/data/daos/outbox_dao.dart';
 import 'package:postino/core/data/mail_store.dart';
+import 'package:postino/core/data/mime.dart';
 import 'package:postino/core/data/outbox_store.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/data/sync/auto_labeler.dart';
@@ -16,6 +17,7 @@ import 'package:postino/core/data/sync/new_mail_notifier.dart';
 import 'package:postino/core/data/sync/notification_cleanup.dart';
 import 'package:postino/core/data/sync/outbox_sender.dart';
 import 'package:postino/core/data/sync_engine.dart';
+import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/attachment_repository.dart';
 import 'package:postino/core/domain/device_attachments.dart';
 import 'package:postino/core/domain/error_log.dart';
@@ -469,6 +471,27 @@ void main() {
     expect(await files.bytes(copy.attachment.id), isA<Ok<Object>>());
   });
 
+  test('the files from the device go once their message is sent (#416)', () async {
+    final files = GetIt.I<DeviceAttachments>();
+    final copy = okValue(await files.add(pickedFile('a.txt', [1])));
+    final m = OutgoingMessage(
+      messageId: id,
+      from: 'a@example.com',
+      to: const ['b@example.com'],
+      subject: 's',
+      body: '<p>Ciao</p>',
+      attachments: [copy],
+    );
+    await engine.saveDraft('a', m);
+    await files.release([copy]);
+    expect(await files.bytes(copy.attachment.id), isA<Ok<Object>>(), reason: 'the Bozza still names it');
+    await engine.send('a', m);
+    h.clock.advance(sendWindow);
+    await pumpEventQueue();
+    expect(a.sent.map((e) => e.$1), [id]);
+    expect(await files.bytes(copy.attachment.id), isA<Err<Object>>());
+  });
+
   test('a queued Bozza the Provider no longer lists survives the sync, and Annulla reopens it', () async {
     await engine.saveDraft('a', _message(id));
     await engine.flushDrafts('a');
@@ -576,6 +599,29 @@ void main() {
     final rows = await outbox();
     expect(rows.single.failed, isFalse);
     expect(rows.single.raw, isNotEmpty);
+  });
+
+  test('a message as long as the limit is queued; one character more is refused', () async {
+    await h.addAccount('m', provider: ProviderKind.microsoft);
+    OutgoingMessage long(int body, int user) => OutgoingMessage(
+      messageId: id,
+      from: '${'u' * user}@example.com',
+      to: const ['b@example.com'],
+      subject: 's',
+      body: '<p>${'x' * body}</p>',
+    );
+    int length(int body, int user) => renderMime(long(body, user), h.clock.now()).length;
+    // The body, in the text twice and folded, comes close; the sender's name makes up the rest.
+    var (low, high) = (0, microsoftSendLimitBytes);
+    while (low + 1 < high) {
+      final middle = (low + high) ~/ 2;
+      length(middle, 1) <= microsoftSendLimitBytes ? low = middle : high = middle;
+    }
+    final user = 1 + microsoftSendLimitBytes - length(low, 1);
+    expect(length(low, user), microsoftSendLimitBytes);
+
+    expect(await engine.send('m', long(low, user + 1)), isA<Err<DateTime>>());
+    expect(await engine.send('m', long(low, user)), isA<Ok<DateTime>>());
   });
 
   test(
@@ -974,10 +1020,51 @@ void main() {
     expect(a.sent.map((e) => e.$1), [id, fresh]);
   });
 
+  test('a second Invia of a message already queued changes nothing; while the first prepares it is refused', () async {
+    final att = a.attach('m0', 'Contratto.pdf', [1, 2, 3]);
+    final m = OutgoingMessage(
+      messageId: id,
+      from: 'a@example.com',
+      to: const ['b@example.com'],
+      subject: 's',
+      body: '<p>Ciao</p>',
+      attachments: [ForwardedAttachment('m0', att)],
+    );
+    a.holdAttachment = Completer();
+    final first = engine.send('a', m);
+    await pumpEventQueue();
+    expect(await engine.send('a', m), isA<Err<DateTime>>());
+
+    a.holdAttachment!.complete();
+    final deadline = h.clock.now().add(sendWindow);
+    expect(await first, _okAt(deadline));
+    h.clock.advance(const Duration(seconds: 1));
+    final again = await engine.send('a', m);
+    expect(okValue(again).isAtSameMomentAs(deadline), isTrue, reason: 'the window of the first one');
+    expect(await outbox(), hasLength(1));
+  });
+
   test('Annulla of a row never attempted keeps the Message-ID', () async {
     await engine.saveDraft('a', _message(id));
     await engine.send('a', _message(id));
     expect(await engine.cancelSend('a', id), id);
     expect(await draftRow(), isNotNull);
+  });
+
+  test('the sender on its own cancels a queued row, refused or not, unless told only the refused ones', () async {
+    final sender = OutboxSender(
+      GetIt.I<OutboxRepository>(),
+      h.clock,
+      h.background,
+      h.errorLog,
+      account: (_) async => null,
+      flushOutbox: (_) async {},
+      pause: (_, _) {},
+    );
+    await engine.send('a', _message(id));
+    expect(await sender.cancelSend('a', id, onlyFailed: true), isNull);
+    expect(await outbox(), hasLength(1));
+    expect(await sender.cancelSend('a', id), id);
+    expect(await outbox(), isEmpty);
   });
 }

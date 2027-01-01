@@ -6,8 +6,10 @@ import '../../domain/auto_label_classifier.dart';
 import '../../domain/auto_labels_repository.dart';
 import '../../domain/embedding_text.dart';
 import '../../domain/error_log.dart';
+import '../../domain/mail_action.dart';
 import '../../domain/message.dart';
 import '../../domain/text_embedder.dart';
+import '../action_codec.dart';
 import '../postino_database.dart';
 import '../row_mappers.dart';
 
@@ -38,14 +40,17 @@ class AutoLabeler(
       // Computed once per run: the mail labelled now does not shift the prototypes of the next.
       final prototypes = <String, List<double>?>{};
       for (final (i, m) in mail.indexed) {
-        // Never labelled (`queueAutoLabel`): spares the model a whole Cestino synced for the first time.
-        if (m.labelIds.contains(trashLabelId)) continue;
         final candidates = [
           for (final MapEntry(:key, :value) in active.entries)
             if (m.date.millisecondsSinceEpoch >= value.at) key,
         ];
         if (candidates.isEmpty) continue;
         try {
+          // Never labelled (`queueAutoLabel`): spares the model a whole Cestino synced for the first time. As stored
+          // now: a deferred mail may be there since.
+          if (await _db.attributesDao.read(accountId, m.id, placementAttribute) == encodeValue(Placement.trash)) {
+            continue;
+          }
           final vector = await _embedder.embed(emailEmbeddingText(m, allBodies[m.id]));
           // The model is not ready: the next sync's mail will be classified once it is; the deferred mail not reached
           // waits for it again.
@@ -83,12 +88,17 @@ class AutoLabeler(
   }
 
   /// The background task's sync (#212) classifies nothing: [fresh] is left to the next sync in the app, if the
-  /// Account has an Etichetta automatica on. Never throws.
+  /// Account has an Etichetta automatica on; not the Cestino, which would push the rest past [maxDeferred]. Never
+  /// throws.
   Future<void> defer(String accountId, List<Message> fresh) async {
-    if (fresh.isEmpty) return;
+    final mail = [
+      for (final m in fresh)
+        if (!m.labelIds.contains(trashLabelId)) m,
+    ];
+    if (mail.isEmpty) return;
     try {
       if ((await _active(accountId)).isEmpty) return;
-      await _addDeferred(accountId, fresh);
+      await _addDeferred(accountId, mail);
     } on Object catch (e, s) {
       _log.record(e, stack: s, context: 'etichettatura $accountId');
     }

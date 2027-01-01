@@ -71,6 +71,21 @@ void main() {
     expect(h.embedder.texts, isEmpty);
   });
 
+  test('the Cestino is not deferred: it takes no place from the mail to classify', () async {
+    final m = await stored(msg('1', subject: 'Lisbona', date: after, labelIds: const [trashLabelId]));
+    await labeler.defer('a', [m]);
+    expect(await labeler.hasDeferred('a'), isFalse);
+  });
+
+  test('deferred, then deleted before it is classified: not read by the model', () async {
+    final m = await stored(msg('1', subject: 'Lisbona', date: after));
+    await labeler.defer('a', [m]);
+    expect(await labeler.hasDeferred('a'), isTrue);
+    await stored(msg('1', subject: 'Lisbona', date: after, labelIds: const [trashLabelId]));
+    expect(await labeler.queueAutoLabels('a', const [], const {}), isFalse);
+    expect(h.embedder.texts, isEmpty);
+  });
+
   test('with three examples the centroid wins over the name', () async {
     for (final id in ['e1', 'e2', 'e3']) {
       await stored(msg(id, labelIds: const [inboxLabelId, _viaggi]));

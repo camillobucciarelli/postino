@@ -221,10 +221,16 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
         return await snoozes.cancelled(accountId, messageIds, action, now: now) || held;
       });
 
-  /// The Account's voci to replay at [now], decoded; the «trattenute» ones wait for their deadline.
-  Future<List<QueuedAction>> pendingActions(String accountId, DateTime now) async => [
-    for (final r in await _db.intentsDao.pending(accountId, now: now.millisecondsSinceEpoch)) _queuedOf(r),
-  ];
+  /// The Account's voci to replay at [now], decoded; the «trattenute» ones wait for their deadline. Elimina
+  /// definitivamente goes first: an Etichetta put on the message before may be a folder, and take it out of the
+  /// Cestino.
+  Future<List<QueuedAction>> pendingActions(String accountId, DateTime now) async {
+    final all = [
+      for (final r in await _db.intentsDao.pending(accountId, now: now.millisecondsSinceEpoch)) _queuedOf(r),
+    ];
+    bool forGood(QueuedAction q) => q.action is DeletePermanently;
+    return [...all.where(forGood), ...all.where((q) => !forGood(q))];
+  }
 
   /// The voce of [q] as it is now, about to be sent: null when it left the queue meanwhile (a Conflitto resolved,
   /// an Annulla) or is held again.
@@ -243,9 +249,17 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
     },
   );
 
-  /// The voce reached the Provider, or its message is gone: it leaves the queue unless changed meanwhile.
-  Future<void> actionDone(String accountId, QueuedAction q) =>
-      _db.intentsDao.done(accountId, q.messageId, q.action.attribute, encodeValue(q.action.wanted));
+  /// The voce reached the Provider, or its message is [gone]: it leaves the queue unless changed meanwhile.
+  Future<void> actionDone(String accountId, QueuedAction q, {bool gone = false}) =>
+      _db.intentsDao.done(accountId, q.messageId, q.action.attribute, encodeValue(q.action.wanted), gone: gone);
+
+  /// A write that moves the message of [q] is about to go: from now its voce may have reached the Provider, until an
+  /// answer says so.
+  Future<void> moveAttempted(String accountId, QueuedAction q) => _db.intentsDao.attempting(accountId, q.messageId);
+
+  /// Whether a move of the voce of [q] may have reached the Provider already, with no answer.
+  Future<bool> mayHaveMoved(String accountId, QueuedAction q) async =>
+      (await _db.intentsDao.voce(accountId, q.messageId, placementAttribute))?.attempted ?? true;
 
   /// The Provider has [provider], changed elsewhere: the voce becomes a Conflitto, the local version stays.
   /// [movedTo]: the id the message has now, when the voce was queued under an older one.
@@ -258,6 +272,15 @@ class MailStore(final PostinoDatabase _db) implements InboxRepository {
         encodeValue(provider),
         movedTo: movedTo,
       );
+
+  /// Elimina definitivamente [q] may find a message restored elsewhere, now at [provider] (#378): from now its voce is
+  /// an ordinary Elimina. False when it no longer waits.
+  Future<bool> onlyDelete(String accountId, QueuedAction q, Object provider) =>
+      _db.intentsDao.onlyDelete(accountId, q.messageId, encodeValue(provider));
+
+  /// Elimina definitivamente [q] deleted nothing (#378): the message is at [provider] there, and here again.
+  Future<void> notDeleted(String accountId, QueuedAction q, Object provider) =>
+      _db.intentsDao.notDeleted(accountId, q.messageId, encodeValue(provider));
 
   /// Whether [q] was the return of a Conversazione posticipata (#443), not an Azione of the user. Then nothing of it
   /// goes on: the message is where the Provider has it ([providerValue], when not in the posta in arrivo), and it is

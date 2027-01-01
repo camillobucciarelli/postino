@@ -21,6 +21,7 @@ MailAction actionOf(String attribute, String wanted) {
       Placement.archive => const Archive(),
       Placement.inbox => const Restore(),
       Placement.snoozed => const Snooze(),
+      Placement.deleted => const DeletePermanently(),
       _ => throw StateError('no placement $want'),
     },
     _ => switch (labelIdOf(attribute)) {

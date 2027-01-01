@@ -30,6 +30,7 @@ import 'imap_idle.dart';
 import 'imap_lookup.dart';
 import 'imap_message_parser.dart';
 import 'imap_moves.dart';
+import 'imap_purge.dart';
 import 'imap_search.dart';
 import 'imap_sent.dart';
 import 'imap_session.dart';
@@ -81,6 +82,7 @@ class ImapProvider(
     _session,
     _lookup,
     ImapMoves(_session, (c, name) => ensureFolder(c, name, () => _boxes(c))),
+    ImapPurge(_session, _messageIdOf ?? (_) async => null),
     _list,
     _messageIdOf ?? (_) async => null,
   );
@@ -204,8 +206,12 @@ class ImapProvider(
 
   /// Conditional (ADR 0008): the message is read once, compared and written only if needed.
   @override
-  Future<Result<ActionOutcome>> applyAction(String messageId, MailAction action, {Object? expected}) =>
-      imapGuard(() => _session.run((c) => _actions.apply(c, messageId, action, expected)));
+  Future<Result<ActionOutcome>> applyAction(
+    String messageId,
+    MailAction action, {
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  }) => imapGuard(() => _session.run((c) => _actions.apply(c, messageId, action, expected, beforeWrite)));
 
   @override
   Future<Result<AttachmentBytes>> fetchAttachment(

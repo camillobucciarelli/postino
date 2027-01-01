@@ -13,6 +13,10 @@ enum Placement() {
 
   /// Nell'Etichetta Posticipati, in attesa del suo momento di ritorno (#443).
   snoozed,
+
+  /// Eliminato definitivamente (#378): non è più sul Provider. Nessun messaggio ha questo valore: lo vuole solo
+  /// [DeletePermanently].
+  deleted,
 }
 
 /// An Azione v1 on a Messaggio (ADR 0008): the attribute it changes and the value the user wants for it.
@@ -27,6 +31,10 @@ sealed class const MailAction() extends Equatable {
   /// The value it wants: a [bool], or a [Placement] for [placementAttribute].
   Object get wanted;
 
+  /// Whether the Provider's [current] value stops the Azione, queued when it was [expected] (null: forced): nothing is
+  /// written then. The one rule of the adapters, asked once [current] is not already [wanted].
+  bool stoppedBy(Object current, {required Object? expected}) => expected != null && current != expected;
+
   @override
   List<Object?> get props => [attribute, wanted];
 }
@@ -37,7 +45,7 @@ const readAttribute = 'read';
 /// The attribute of [Star] and [Unstar].
 const starredAttribute = 'starred';
 
-/// The attribute of [Archive], [Delete], [Restore] and [Snooze].
+/// The attribute of [Archive], [Delete], [DeletePermanently], [Restore] and [Snooze].
 const placementAttribute = 'placement';
 
 /// The attribute of [ApplyLabel] and [RemoveLabel] for the Etichetta [labelId].
@@ -119,6 +127,26 @@ final class const Delete() extends MailAction {
 
   @override
   Placement get wanted => Placement.trash;
+
+  @override
+  bool stoppedBy(Object current, {required Object? expected}) => false;
+}
+
+/// Elimina definitivamente (#378): the message, which must be in the Cestino, is gone for good. It has no Annulla and
+/// is no Azione configurabile: the user confirms it each time. Out of the Cestino on the Provider, nothing is deleted
+/// whatever was expected, and it is no Conflitto (ADR 0008).
+final class const DeletePermanently() extends MailAction {
+  /// Crea l'Azione.
+  this;
+
+  @override
+  String get attribute => placementAttribute;
+
+  @override
+  Placement get wanted => Placement.deleted;
+
+  @override
+  bool stoppedBy(Object current, {required Object? expected}) => current != Placement.trash;
 }
 
 /// Posticipa (#443): out of the posta in arrivo into Posticipati until its moment. Only messages in the posta in arrivo

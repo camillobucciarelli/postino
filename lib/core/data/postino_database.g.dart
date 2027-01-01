@@ -2257,6 +2257,17 @@ class $IntentsTable extends Intents with TableInfo<$IntentsTable, IntentRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _attemptedMeta = const VerificationMeta('attempted');
+  @override
+  late final GeneratedColumn<bool> attempted = GeneratedColumn<bool>(
+    'attempted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("attempted" IN (0, 1))'),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     accountId,
@@ -2268,6 +2279,7 @@ class $IntentsTable extends Intents with TableInfo<$IntentsTable, IntentRow> {
     previous,
     synced,
     rfcMessageId,
+    attempted,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2313,6 +2325,9 @@ class $IntentsTable extends Intents with TableInfo<$IntentsTable, IntentRow> {
     if (data.containsKey('rfc_message_id')) {
       context.handle(_rfcMessageIdMeta, rfcMessageId.isAcceptableOrUnknown(data['rfc_message_id']!, _rfcMessageIdMeta));
     }
+    if (data.containsKey('attempted')) {
+      context.handle(_attemptedMeta, attempted.isAcceptableOrUnknown(data['attempted']!, _attemptedMeta));
+    }
     return context;
   }
 
@@ -2331,6 +2346,7 @@ class $IntentsTable extends Intents with TableInfo<$IntentsTable, IntentRow> {
       previous: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}previous']),
       synced: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}synced']),
       rfcMessageId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}rfc_message_id']),
+      attempted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}attempted'])!,
     );
   }
 
@@ -2368,6 +2384,12 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
   /// when a message moves (IMAP) finds it again by it, though a sync has removed the old id from here. Null for the
   /// voci queued before, and for a message the Account no longer had.
   final String? rfcMessageId;
+
+  /// Whether a write of this voce may have reached the Provider, v26: set just before each one that changes the
+  /// placement, so an answer lost or the app killed leaves it set, and kept while Azioni merge into the voce. Cleared
+  /// once the Provider answered. [expected] then no longer tells where the message is: Elimina definitivamente (#378)
+  /// needs that to delete. True when nobody knows, as for the voci queued before v26.
+  final bool attempted;
   const IntentRow({
     required this.accountId,
     required this.messageId,
@@ -2378,6 +2400,7 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
     this.previous,
     this.synced,
     this.rfcMessageId,
+    required this.attempted,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2401,6 +2424,7 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
     if (!nullToAbsent || rfcMessageId != null) {
       map['rfc_message_id'] = Variable<String>(rfcMessageId);
     }
+    map['attempted'] = Variable<bool>(attempted);
     return map;
   }
 
@@ -2415,6 +2439,7 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
       previous: previous == null && nullToAbsent ? const Value.absent() : Value(previous),
       synced: synced == null && nullToAbsent ? const Value.absent() : Value(synced),
       rfcMessageId: rfcMessageId == null && nullToAbsent ? const Value.absent() : Value(rfcMessageId),
+      attempted: Value(attempted),
     );
   }
 
@@ -2430,6 +2455,7 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
       previous: serializer.fromJson<String?>(json['previous']),
       synced: serializer.fromJson<String?>(json['synced']),
       rfcMessageId: serializer.fromJson<String?>(json['rfcMessageId']),
+      attempted: serializer.fromJson<bool>(json['attempted']),
     );
   }
   @override
@@ -2445,6 +2471,7 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
       'previous': serializer.toJson<String?>(previous),
       'synced': serializer.toJson<String?>(synced),
       'rfcMessageId': serializer.toJson<String?>(rfcMessageId),
+      'attempted': serializer.toJson<bool>(attempted),
     };
   }
 
@@ -2458,6 +2485,7 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
     Value<String?> previous = const Value.absent(),
     Value<String?> synced = const Value.absent(),
     Value<String?> rfcMessageId = const Value.absent(),
+    bool? attempted,
   }) => IntentRow(
     accountId: accountId ?? this.accountId,
     messageId: messageId ?? this.messageId,
@@ -2468,6 +2496,7 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
     previous: previous.present ? previous.value : this.previous,
     synced: synced.present ? synced.value : this.synced,
     rfcMessageId: rfcMessageId.present ? rfcMessageId.value : this.rfcMessageId,
+    attempted: attempted ?? this.attempted,
   );
   IntentRow copyWithCompanion(IntentsCompanion data) {
     return IntentRow(
@@ -2480,6 +2509,7 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
       previous: data.previous.present ? data.previous.value : this.previous,
       synced: data.synced.present ? data.synced.value : this.synced,
       rfcMessageId: data.rfcMessageId.present ? data.rfcMessageId.value : this.rfcMessageId,
+      attempted: data.attempted.present ? data.attempted.value : this.attempted,
     );
   }
 
@@ -2494,14 +2524,25 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
           ..write('heldUntil: $heldUntil, ')
           ..write('previous: $previous, ')
           ..write('synced: $synced, ')
-          ..write('rfcMessageId: $rfcMessageId')
+          ..write('rfcMessageId: $rfcMessageId, ')
+          ..write('attempted: $attempted')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(accountId, messageId, attribute, wanted, expected, heldUntil, previous, synced, rfcMessageId);
+  int get hashCode => Object.hash(
+    accountId,
+    messageId,
+    attribute,
+    wanted,
+    expected,
+    heldUntil,
+    previous,
+    synced,
+    rfcMessageId,
+    attempted,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2514,7 +2555,8 @@ class IntentRow extends DataClass implements Insertable<IntentRow> {
           other.heldUntil == this.heldUntil &&
           other.previous == this.previous &&
           other.synced == this.synced &&
-          other.rfcMessageId == this.rfcMessageId);
+          other.rfcMessageId == this.rfcMessageId &&
+          other.attempted == this.attempted);
 }
 
 class IntentsCompanion extends UpdateCompanion<IntentRow> {
@@ -2527,6 +2569,7 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
   final Value<String?> previous;
   final Value<String?> synced;
   final Value<String?> rfcMessageId;
+  final Value<bool> attempted;
   final Value<int> rowid;
   const IntentsCompanion({
     this.accountId = const Value.absent(),
@@ -2538,6 +2581,7 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
     this.previous = const Value.absent(),
     this.synced = const Value.absent(),
     this.rfcMessageId = const Value.absent(),
+    this.attempted = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   IntentsCompanion.insert({
@@ -2550,6 +2594,7 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
     this.previous = const Value.absent(),
     this.synced = const Value.absent(),
     this.rfcMessageId = const Value.absent(),
+    this.attempted = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : accountId = Value(accountId),
        messageId = Value(messageId),
@@ -2565,6 +2610,7 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
     Expression<String>? previous,
     Expression<String>? synced,
     Expression<String>? rfcMessageId,
+    Expression<bool>? attempted,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2577,6 +2623,7 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
       if (previous != null) 'previous': previous,
       if (synced != null) 'synced': synced,
       if (rfcMessageId != null) 'rfc_message_id': rfcMessageId,
+      if (attempted != null) 'attempted': attempted,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2591,6 +2638,7 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
     Value<String?>? previous,
     Value<String?>? synced,
     Value<String?>? rfcMessageId,
+    Value<bool>? attempted,
     Value<int>? rowid,
   }) {
     return IntentsCompanion(
@@ -2603,6 +2651,7 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
       previous: previous ?? this.previous,
       synced: synced ?? this.synced,
       rfcMessageId: rfcMessageId ?? this.rfcMessageId,
+      attempted: attempted ?? this.attempted,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2637,6 +2686,9 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
     if (rfcMessageId.present) {
       map['rfc_message_id'] = Variable<String>(rfcMessageId.value);
     }
+    if (attempted.present) {
+      map['attempted'] = Variable<bool>(attempted.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2655,6 +2707,7 @@ class IntentsCompanion extends UpdateCompanion<IntentRow> {
           ..write('previous: $previous, ')
           ..write('synced: $synced, ')
           ..write('rfcMessageId: $rfcMessageId, ')
+          ..write('attempted: $attempted, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6649,6 +6702,7 @@ typedef $$IntentsTableCreateCompanionBuilder = IntentsCompanion Function({
   Value<String?> previous,
   Value<String?> synced,
   Value<String?> rfcMessageId,
+  Value<bool> attempted,
   Value<int> rowid,
 });
 typedef $$IntentsTableUpdateCompanionBuilder = IntentsCompanion Function({
@@ -6661,6 +6715,7 @@ typedef $$IntentsTableUpdateCompanionBuilder = IntentsCompanion Function({
   Value<String?> previous,
   Value<String?> synced,
   Value<String?> rfcMessageId,
+  Value<bool> attempted,
   Value<int> rowid,
 });
 
@@ -6698,6 +6753,9 @@ class $$IntentsTableFilterComposer extends Composer<_$PostinoDatabase, $IntentsT
 
   ColumnFilters<String> get rfcMessageId =>
       $composableBuilder(column: $table.rfcMessageId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get attempted =>
+      $composableBuilder(column: $table.attempted, builder: (column) => ColumnFilters(column));
 }
 
 class $$IntentsTableOrderingComposer extends Composer<_$PostinoDatabase, $IntentsTable> {
@@ -6734,6 +6792,9 @@ class $$IntentsTableOrderingComposer extends Composer<_$PostinoDatabase, $Intent
 
   ColumnOrderings<String> get rfcMessageId =>
       $composableBuilder(column: $table.rfcMessageId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get attempted =>
+      $composableBuilder(column: $table.attempted, builder: (column) => ColumnOrderings(column));
 }
 
 class $$IntentsTableAnnotationComposer extends Composer<_$PostinoDatabase, $IntentsTable> {
@@ -6762,6 +6823,8 @@ class $$IntentsTableAnnotationComposer extends Composer<_$PostinoDatabase, $Inte
 
   GeneratedColumn<String> get rfcMessageId =>
       $composableBuilder(column: $table.rfcMessageId, builder: (column) => column);
+
+  GeneratedColumn<bool> get attempted => $composableBuilder(column: $table.attempted, builder: (column) => column);
 }
 
 class $$IntentsTableTableManager
@@ -6798,6 +6861,7 @@ class $$IntentsTableTableManager
                 Value<String?> previous = const Value.absent(),
                 Value<String?> synced = const Value.absent(),
                 Value<String?> rfcMessageId = const Value.absent(),
+                Value<bool> attempted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => IntentsCompanion(
                 accountId: accountId,
@@ -6809,6 +6873,7 @@ class $$IntentsTableTableManager
                 previous: previous,
                 synced: synced,
                 rfcMessageId: rfcMessageId,
+                attempted: attempted,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6822,6 +6887,7 @@ class $$IntentsTableTableManager
                 Value<String?> previous = const Value.absent(),
                 Value<String?> synced = const Value.absent(),
                 Value<String?> rfcMessageId = const Value.absent(),
+                Value<bool> attempted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => IntentsCompanion.insert(
                 accountId: accountId,
@@ -6833,6 +6899,7 @@ class $$IntentsTableTableManager
                 previous: previous,
                 synced: synced,
                 rfcMessageId: rfcMessageId,
+                attempted: attempted,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

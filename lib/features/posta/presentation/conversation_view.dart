@@ -314,7 +314,7 @@ class _ConversationViewState()
                 alignEnd: !wide,
                 groups: wide
                     ? [
-                        [b.archive, ?b.delete, ?b.snooze],
+                        [b.archive, b.delete, ?b.snooze],
                         [b.star, b.read, b.labels],
                         [b.forward, b.replyAll, b.reply],
                       ]
@@ -376,7 +376,7 @@ class _ConversationViewState()
                       moreLabel: context.t.azioni.more,
                       placement: PostinoActionBarPlacement.bottom,
                       groups: [
-                        [b.archive, ?b.delete],
+                        [b.archive, b.delete],
                         [b.forward, b.replyAll, b.reply],
                       ],
                     ),

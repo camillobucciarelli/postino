@@ -16,6 +16,7 @@ import '../../../i18n/strings.g.dart';
 import '../domain/inbox_sections.dart';
 import 'access_code_rows.dart';
 import 'act_on_conversation.dart';
+import 'confirm_delete_permanently.dart';
 import 'conversation_actions.dart';
 import 'conversation_row.dart';
 import 'conversation_tile.dart';
@@ -334,8 +335,8 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
     return next;
   }
 
-  /// A shortcut's Azione on the focused row; Archivia and Elimina move the focus on. The open Conversazione's row
-  /// goes through it, which moves the selection on or closes it.
+  /// A shortcut's Azione on the focused row; Archivia and Elimina move the focus on, Elimina definitivamente once
+  /// confirmed. The open Conversazione's row goes through it, which moves the selection on or closes it.
   void _actOnRow(PostaAction shortcut) {
     final key = _cursor;
     final e = _list?.where((e) => keyOf(e) == key).firstOrNull;
@@ -349,8 +350,10 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
     }
     final action = mailActionFor(shortcut, starred: isStarred(e), view: widget.view);
     if (action == null) return;
-    unawaited(actOnStoredConversation(context, key.$1, key.$2, action, view: widget.view));
-    if (leavesList(action, widget.view)) _step(key);
+    whenConfirmed(context, action, () {
+      unawaited(actOnStoredConversation(context, key.$1, key.$2, action, view: widget.view));
+      if (leavesList(action, widget.view)) _step(key);
+    });
   }
 
   /// `b` on the row [key]: the momento picker over it, then on as [_actOnRow].

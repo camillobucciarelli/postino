@@ -103,7 +103,11 @@ class TriageAct(final Account account, final String conversationId, final MailAc
     // A reply in Inviati, or an archived message, leaves the Cestino without coming to the posta in arrivo; then, on
     // a Provider with folders, back to its own ([backToFolders]).
     Delete() => was.labelIds.contains(inboxLabelId) ? const Restore(archivedToo: true) : const Archive(),
-    MarkUnread() || Restore() || ApplyLabel() || RemoveLabel() => throw UnsupportedError('$action in a Sessione'),
+    MarkUnread() ||
+    Restore() ||
+    DeletePermanently() ||
+    ApplyLabel() ||
+    RemoveLabel() => throw UnsupportedError('$action in a Sessione'),
   };
 
   Future<List<Message>> _shown() => messagesOf(accountId, conversationId, view: inboxLabelId);

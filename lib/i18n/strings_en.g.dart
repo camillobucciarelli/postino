@@ -811,6 +811,12 @@ class _Translations$azioni$en extends Translations$azioni$it {
 	@override String get snooze => 'Snooze';
 	@override String get snoozeChange => 'Change time';
 	@override String get snoozeTomorrow => 'Snooze until tomorrow';
+	@override String get cancel => 'Cancel';
+	@override String get dismiss => 'Close';
+	@override String get deletePermanently => 'Delete permanently';
+	@override String get deletedPermanently => 'Conversation deleted permanently';
+	@override String get deletePermanentlyTitle => 'Delete this conversation permanently?';
+	@override String get deletePermanentlyBody => 'Its messages in the Trash also disappear from the Provider. This can\'t be undone.';
 }
 
 // Path: scorrimento
@@ -1735,6 +1741,12 @@ extension on TranslationsEn {
 			'azioni.snooze' => 'Snooze',
 			'azioni.snoozeChange' => 'Change time',
 			'azioni.snoozeTomorrow' => 'Snooze until tomorrow',
+			'azioni.cancel' => 'Cancel',
+			'azioni.dismiss' => 'Close',
+			'azioni.deletePermanently' => 'Delete permanently',
+			'azioni.deletedPermanently' => 'Conversation deleted permanently',
+			'azioni.deletePermanentlyTitle' => 'Delete this conversation permanently?',
+			'azioni.deletePermanentlyBody' => 'Its messages in the Trash also disappear from the Provider. This can\'t be undone.',
 			'scorrimento.title' => 'Swipe actions',
 			'scorrimento.intro' => 'Swiping a row of the list, or a card while sorting, runs an Action. The choice applies to all Accounts.',
 			'scorrimento.left' => 'Swipe left',

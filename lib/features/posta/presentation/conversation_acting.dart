@@ -8,6 +8,7 @@ import '../../../core/domain/inbox_repository.dart' show ConversationMessage;
 import '../../../core/domain/mail_action.dart';
 import '../../../core/domain/mail_sync.dart';
 import 'act_on_conversation.dart';
+import 'confirm_delete_permanently.dart';
 import 'conversation_actions.dart';
 import 'conversation_view.dart';
 import 'posta_shortcuts.dart';
@@ -78,8 +79,10 @@ mixin ConversationActing on State<ConversationView> {
     if (mailActionFor(shortcut, starred: _starred, view: widget.view) case final action?) applyAction(action);
   }
 
-  /// Applies [action] to the whole Conversazione, then moves on or closes.
-  void applyAction(MailAction action) {
+  /// Applies [action] to the whole Conversazione, then moves on or closes; Elimina definitivamente once confirmed.
+  void applyAction(MailAction action) => whenConfirmed(context, action, () => _apply(action));
+
+  void _apply(MailAction action) {
     final messages = shownMessages;
     if (messages == null || messages.isEmpty) return;
     final ids = [for (final m in messages) m.message.id];

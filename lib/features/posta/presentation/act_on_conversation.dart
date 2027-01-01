@@ -11,6 +11,7 @@ import '../../../core/domain/result.dart';
 import '../../../core/domain/still_snoozed.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'confirm_delete_permanently.dart';
 import 'snooze_words.dart';
 
 /// An «Annulla» on screen: when it ends, and whether the user took it.
@@ -20,12 +21,14 @@ class UndoOffer(final DateTime until) {
 
 /// Applies [action] to [messageIds] (a whole Conversazione) here at once. Archivia, Elimina, Ripristina and Posticipa are held for
 /// `undoWindow` behind «Annulla» under [context]'s messenger: within it nothing leaves the device. Annulla takes back
-/// the ids [messageIds] holds then, so a caller may add the ones it acts on later.
+/// the ids [messageIds] holds then, so a caller may add the ones it acts on later. Elimina definitivamente goes at
+/// once, with no Annulla: the caller had it confirmed.
 UndoOffer? actOnConversation(BuildContext context, String accountId, List<String> messageIds, MailAction action) {
   final t = context.t.azioni;
   final message = switch (action) {
     Archive() => t.archived,
     Delete() => t.deleted,
+    DeletePermanently() => t.deletedPermanently,
     Restore() => t.restored,
     Snooze(:final until?) => context.t.posticipa.done(
       when: snoozeMoment(context.t, until, GetIt.I<Clock>().now(), Localizations.localeOf(context).languageCode),
@@ -37,12 +40,18 @@ UndoOffer? actOnConversation(BuildContext context, String accountId, List<String
     unawaited(sync.act(accountId, messageIds, action));
     return null;
   }
+  if (action is DeletePermanently) {
+    unawaited(sync.act(accountId, messageIds, action));
+    PostinoSnackbar.show(context, message: message, actionLabel: t.dismiss, onAction: () {});
+    return null;
+  }
   final queued = sync.act(accountId, messageIds, action, hold: PostinoMotion.undoWindow);
   return offerUndo(context, accountId, messageIds, action, message: message, queued: queued);
 }
 
 /// [action] on the row's Conversazione from the list (menu, swipe): through [onOpenAct] when the Conversazione is open
-/// beside the list, which moves the selection on or closes it; else [actOnStoredConversation] on what [view] shows.
+/// beside the list, which moves the selection on or closes it; else [actOnStoredConversation] on what [view] shows, once
+/// Elimina definitivamente is confirmed.
 void actOnRow(
   BuildContext context,
   String accountId,
@@ -52,7 +61,11 @@ void actOnRow(
   String? view,
 }) {
   if (onOpenAct case final open?) return open(action);
-  unawaited(actOnStoredConversation(context, accountId, conversationId, action, view: view));
+  whenConfirmed(
+    context,
+    action,
+    () => unawaited(actOnStoredConversation(context, accountId, conversationId, action, view: view)),
+  );
 }
 
 /// The latest letto/non letto chosen per Conversazione (accountId, conversationId), by token: a non letto waiting

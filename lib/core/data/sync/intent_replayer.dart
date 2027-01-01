@@ -4,6 +4,7 @@ import '../../domain/action_outcome.dart';
 import '../../domain/draft_content.dart';
 import '../../domain/draft_outcome.dart';
 import '../../domain/error_log.dart';
+import '../../domain/mail_action.dart';
 import '../../domain/mail_provider.dart';
 import '../../domain/outbox_repository.dart';
 import '../../domain/platform_services.dart';
@@ -56,19 +57,27 @@ class IntentReplayer(
       // another Azione) wins over the list taken at the start.
       // ponytail: a change during this very call still races it; a per-voce lock if that ever shows.
       if (_removed(accountId)) return false;
-      final q = await _store.currentAction(accountId, captured);
-      if (q == null) continue;
-      final sent = (accountId, q.messageId, q.action.attribute);
+      final current = await _store.currentAction(accountId, captured);
+      if (current == null) continue;
+      final sent = (accountId, current.messageId, current.action.attribute);
       final ours = _unanswered.remove(sent);
-      switch (await provider.applyAction(q.messageId, q.action, expected: q.expected)) {
+      final (q, outcome) = current.action is DeletePermanently
+          ? await _deletePermanently(accountId, provider, current)
+          : (current, await _send(accountId, provider, current, current.action));
+      switch (outcome) {
         // A Posticipa this device brought back (#443), brought back or moved elsewhere meanwhile: the Provider's wins.
         case Ok(value: ActionApplied(already: true)) when !ours && await _store.returnedElsewhere(accountId, q):
           continue;
         case Ok(value: ActionConflict(:final providerValue))
             when await _store.returnedElsewhere(accountId, q, providerValue: providerValue):
           continue;
+        // Not in the Cestino any more (#378): nothing was deleted, and there is nothing to decide.
+        case Ok(value: ActionConflict(:final providerValue)) when q.action is DeletePermanently:
+          await _store.notDeleted(accountId, q, providerValue);
         // Gone from the Provider: the voce is dropped in silence.
-        case Ok(value: ActionApplied() || ActionMessageGone()) || Err(failure: NotFoundFailure()):
+        case Ok(value: ActionMessageGone()) || Err(failure: NotFoundFailure()):
+          await _store.actionDone(accountId, q, gone: true);
+        case Ok(value: ActionApplied()):
           await _store.actionDone(accountId, q);
         case Ok(value: ActionConflict(:final providerValue, :final movedTo)):
           debugPrint('[sync] $accountId: Conflitto on ${q.messageId} ${q.action.attribute}');
@@ -91,6 +100,45 @@ class IntentReplayer(
       }
     }
     return false;
+  }
+
+  /// Applies [action] for the voce [q]; one that moves the message leaves its mark there just before the write.
+  Future<Result<ActionOutcome>> _send(String accountId, MailProvider provider, QueuedAction q, MailAction action) =>
+      provider.applyAction(
+        q.messageId,
+        action,
+        expected: q.expected,
+        beforeWrite: action.attribute == placementAttribute ? () => _store.moveAttempted(accountId, q) : null,
+      );
+
+  /// Elimina definitivamente (#378). Only what is in the Cestino is deleted; found elsewhere, the message may be where
+  /// the Elimina in the same voce left from, when no write of the voce ever went: then it is still at the value the
+  /// voce expects, and goes to the Cestino first. At any other value it was moved elsewhere, and nothing is done.
+  /// Once a write may have arrived (or the voce expects nothing: forced), the value proves nothing: the message may have
+  /// been restored since. The voce then becomes an ordinary Elimina before anything goes, so that no retry finds in the
+  /// Cestino what this put there and deletes it: the message stays there, where the user can confirm again.
+  /// The voce the outcome is about comes with it.
+  Future<(QueuedAction, Result<ActionOutcome>)> _deletePermanently(
+    String accountId,
+    MailProvider provider,
+    QueuedAction q,
+  ) async {
+    Future<Result<ActionOutcome>> purge(Object? expected) =>
+        provider.applyAction(q.messageId, q.action, expected: expected);
+    final outcome = await purge(q.expected);
+    if (outcome case Ok(value: ActionConflict(:final providerValue))) {
+      final first = (messageId: q.messageId, action: const Delete(), expected: q.expected);
+      if (q.expected == null || await _store.mayHaveMoved(accountId, q)) {
+        if (!await _store.onlyDelete(accountId, q, providerValue)) return (q, outcome);
+        return (first, await _send(accountId, provider, first, first.action));
+      }
+      if (providerValue != q.expected) return (q, outcome);
+      final moved = await _send(accountId, provider, first, first.action);
+      if (moved is! Ok<ActionOutcome> || moved.value is! ActionApplied) return (q, moved);
+      await _store.actionDone(accountId, first);
+      return (q, await purge(first.action.wanted));
+    }
+    return (q, outcome);
   }
 
   /// The Bozze not on the Provider yet; one edited within [draftDebounce] waits for its timer, unless [flush].

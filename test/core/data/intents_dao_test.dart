@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/postino_database.dart';
+import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/message.dart';
 
@@ -70,5 +71,60 @@ void main() {
       expect(await db.intentsDao.queueAutoLabel('a1', 'plain', _viaggi.id, activatedAt: _at), isFalse, reason: json);
     }
     expect(await db.intentsDao.pending('a1', now: 0), isEmpty);
+  });
+
+  group('a write that may have arrived', () {
+    Future<bool> attempted() async => (await db.intentsDao.voce('a1', 'plain', placementAttribute))!.attempted;
+
+    test(
+      'stays on the voce through the Azioni that merge into it and their Annulla, until the Provider answers',
+      () async {
+        await db.intentsDao.queue('a1', ['plain'], const Delete());
+        expect(await attempted(), isFalse);
+        await db.intentsDao.attempting('a1', 'plain');
+        expect(await attempted(), isTrue);
+
+        await db.intentsDao.queue('a1', ['plain'], const Archive(), heldUntil: 10);
+        expect(await attempted(), isTrue);
+        await db.intentsDao.cancelHeld('a1', ['plain'], const Archive(), now: 5);
+        expect(await attempted(), isTrue);
+        await db.intentsDao.queue('a1', ['plain'], const DeletePermanently());
+        expect(await attempted(), isTrue);
+
+        await db.intentsDao.done('a1', 'plain', placementAttribute, 'trash');
+        expect(await attempted(), isFalse, reason: 'the Provider has it in the Cestino');
+      },
+    );
+  });
+
+  group('done() for a value the user changed while it was on its way', () {
+    setUp(() => db.intentsDao.queue('a1', ['plain'], const Archive()));
+
+    test('closes the Conflitto it was queued over: the Provider has what the user chose', () async {
+      await db.intentsDao.conflict('a1', 'plain', placementAttribute, 'archive', 'snoozed');
+      await db.intentsDao.queue('a1', ['plain'], const Delete());
+      await db.intentsDao.queue('a1', ['plain'], const Restore());
+      await db.intentsDao.done('a1', 'plain', placementAttribute, 'trash');
+      expect(await db.conflictsDao.watch().first, isEmpty);
+      final voce = (await db.intentsDao.pending('a1', now: 0)).single;
+      expect((voce.wanted, voce.expected), ('inbox', 'trash'));
+    });
+
+    test('a refusal of the new one then shows what the Provider just took, not what a sync said before', () async {
+      await db.messagesDao.applySync(
+        'a1',
+        SyncBatch(
+          cursor: '2',
+          messages: [
+            msg('plain', labelIds: const [snoozedLabelId]),
+          ],
+        ),
+      );
+      expect((await db.intentsDao.pending('a1', now: 0)).single.synced, 'snoozed');
+      await db.intentsDao.queue('a1', ['plain'], const Delete());
+      await db.intentsDao.done('a1', 'plain', placementAttribute, 'archive');
+      await db.intentsDao.rejected('a1', 'plain', placementAttribute, 'trash');
+      expect(await db.attributesDao.read('a1', 'plain', placementAttribute), 'archive');
+    });
   });
 }

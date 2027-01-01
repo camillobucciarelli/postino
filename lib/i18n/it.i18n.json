@@ -635,7 +635,13 @@
     "shiftKey": "Maiusc",
     "snooze": "Posticipa",
     "snoozeChange": "Cambia momento",
-    "snoozeTomorrow": "Posticipa a domani"
+    "snoozeTomorrow": "Posticipa a domani",
+    "cancel": "Annulla",
+    "dismiss": "Chiudi",
+    "deletePermanently": "Elimina definitivamente",
+    "deletedPermanently": "Conversazione eliminata definitivamente",
+    "deletePermanentlyTitle": "Eliminare definitivamente questa Conversazione?",
+    "deletePermanentlyBody": "I suoi messaggi nel Cestino spariscono anche dal Provider. Non si può annullare."
   },
   "scorrimento": {
     "title": "Azioni per scorrimento",

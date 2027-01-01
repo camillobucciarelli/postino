@@ -34,6 +34,12 @@ class Intents() extends Table {
   /// voci queued before, and for a message the Account no longer had.
   TextColumn get rfcMessageId => text().nullable()();
 
+  /// Whether a write of this voce may have reached the Provider, v26: set just before each one that changes the
+  /// placement, so an answer lost or the app killed leaves it set, and kept while Azioni merge into the voce. Cleared
+  /// once the Provider answered. [expected] then no longer tells where the message is: Elimina definitivamente (#378)
+  /// needs that to delete. True when nobody knows, as for the voci queued before v26.
+  BoolColumn get attempted => boolean().withDefault(const Constant(true))();
+
   @override
   Set<Column> get primaryKey => {accountId, messageId, attribute};
 }

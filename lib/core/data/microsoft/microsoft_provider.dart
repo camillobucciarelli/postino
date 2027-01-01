@@ -30,6 +30,7 @@ import 'graph_http.dart';
 import 'graph_lookup.dart';
 import 'graph_message_parser.dart';
 import 'graph_moves.dart';
+import 'graph_purge.dart';
 import 'graph_rule_stars.dart';
 import 'graph_search.dart';
 import 'graph_sender.dart';
@@ -62,13 +63,15 @@ class MicrosoftProvider(
   late final _stars = GraphRuleStars(_graph);
   late final _lookup = GraphLookup(_graph);
   late final _search = GraphSearch(_graph, _folders);
-  late final _drafts = GraphDrafts(_graph, _lookup);
+  late final _purge = GraphPurge(_graph);
+  late final _drafts = GraphDrafts(_graph, _lookup, _purge);
   late final _sender = GraphSender(_graph, _lookup, _drafts, _sleep);
   late final _actions = GraphActions(
     _folders,
     _lookup,
     GraphFlags(_graph),
     GraphMoves(_graph, _folders, _lookup),
+    _purge,
     _messageIdOf ?? (_) async => null,
   );
 
@@ -202,8 +205,12 @@ class MicrosoftProvider(
       oauthGuard(() async => Ok(await _conversations.fetch(conversationId)));
 
   @override
-  Future<Result<ActionOutcome>> applyAction(String messageId, MailAction action, {Object? expected}) =>
-      oauthGuard(() async => Ok(await _actions.apply(messageId, action, expected)));
+  Future<Result<ActionOutcome>> applyAction(
+    String messageId,
+    MailAction action, {
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  }) => oauthGuard(() async => Ok(await _actions.apply(messageId, action, expected, beforeWrite)));
 
   @override
   Future<Result<AttachmentBytes>> fetchAttachment(

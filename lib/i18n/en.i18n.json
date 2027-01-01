@@ -635,7 +635,13 @@
     "shiftKey": "Shift",
     "snooze": "Snooze",
     "snoozeChange": "Change time",
-    "snoozeTomorrow": "Snooze until tomorrow"
+    "snoozeTomorrow": "Snooze until tomorrow",
+    "cancel": "Cancel",
+    "dismiss": "Close",
+    "deletePermanently": "Delete permanently",
+    "deletedPermanently": "Conversation deleted permanently",
+    "deletePermanentlyTitle": "Delete this conversation permanently?",
+    "deletePermanentlyBody": "Its messages in the Trash also disappear from the Provider. This can't be undone."
   },
   "scorrimento": {
     "title": "Swipe actions",

@@ -193,6 +193,9 @@ class FakeMailProvider() implements MailProvider {
   SyncBatch? lastIncremental;
 
   // --- simulation ---
+  /// Whether the message is on the Provider, in any place.
+  bool has(String id) => _messages.containsKey(id);
+
   /// The message [id] as the Provider has it now.
   Message message(String id) => (_messages[id] ?? _old[id])!;
 
@@ -525,6 +528,15 @@ class FakeMailProvider() implements MailProvider {
     return created;
   });
 
+  /// What the deletion for good of a message of the Cestino answers, without deleting it.
+  Failure? purgeFailure;
+
+  /// What each Elimina answers, without moving the message; the other Azioni go.
+  Failure? deleteFailure;
+
+  /// The app is killed right after the next Azione is applied: what follows the call never runs.
+  bool killed = false;
+
   /// The next Azione is applied, but its answer is lost.
   bool loseAnswer = false;
 
@@ -532,7 +544,12 @@ class FakeMailProvider() implements MailProvider {
   /// [expected] is null, or the Azione is Elimina), a Conflitto otherwise; the old `setRead`/`setLabel` hooks
   /// ([holdRead], [failSetRead], [readCalls], [setLabelFailure], [labelCalls]) still see the read and Etichette ones.
   @override
-  Future<Result<ActionOutcome>> applyAction(String messageId, MailAction action, {Object? expected}) async {
+  Future<Result<ActionOutcome>> applyAction(
+    String messageId,
+    MailAction action, {
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  }) async {
     final labelId = switch (action) {
       ApplyLabel(:final labelId) || RemoveLabel(:final labelId) => labelId,
       _ => null,
@@ -553,14 +570,24 @@ class FakeMailProvider() implements MailProvider {
     final m = _messages[messageId] ?? old;
     if (m == null) return const Ok(ActionMessageGone());
     final current = valueOf(m, action.attribute);
-    if (expected != null && action is! Delete && current != expected && current != action.wanted) {
+    if (current != action.wanted && action.stoppedBy(current, expected: expected)) {
       return Ok(ActionConflict(current));
     }
+    if (purgeFailure case final f? when action is DeletePermanently) return Err(f);
+    if (current != action.wanted) await beforeWrite?.call();
+    if (deleteFailure case final f? when action is Delete) return Err(f);
     final changed = withValue(m, action.attribute, action.wanted);
-    if (old != null) {
+    if (action is DeletePermanently) {
+      _old.remove(messageId);
+      removeRemotely(messageId);
+    } else if (old != null) {
       _old[messageId] = changed;
     } else {
       deliver(changed);
+    }
+    if (killed) {
+      killed = false;
+      throw StateError('killed');
     }
     if (loseAnswer) {
       loseAnswer = false;

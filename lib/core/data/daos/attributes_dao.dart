@@ -57,7 +57,9 @@ class AttributesDao(super.attachedDatabase) extends DatabaseAccessor<PostinoData
         await _label(accountId, messageId, starredLabelId, on: v == true);
       case placementAttribute:
         await _label(accountId, messageId, inboxLabelId, on: v == Placement.inbox);
-        await _label(accountId, messageId, trashLabelId, on: v == Placement.trash);
+        // Eliminato definitivamente, it stays in the Cestino and its voce hides it (`MessagesDao.inView`): without the
+        // voce it is there again.
+        await _label(accountId, messageId, trashLabelId, on: v == Placement.trash || v == Placement.deleted);
         await _label(accountId, messageId, snoozedLabelId, on: v == Placement.snoozed);
       default:
         await _label(accountId, messageId, labelIdOf(attribute)!, on: v == true);

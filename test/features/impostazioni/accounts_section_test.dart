@@ -166,7 +166,6 @@ void main() {
       reason: 'the focus starts on «Annulla»',
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text("Rimuovere l'Account a1@example.com?"), findsNothing);
     expect(find.byKey(const ValueKey('settings-account-a1')), findsOneWidget);

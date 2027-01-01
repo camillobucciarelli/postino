@@ -36,3 +36,14 @@ Failure imapFailure(Object error, {required bool atLogin, required bool connecte
   ImapException() || SmtpException() when atLogin => const AuthFailure(reason: 'login refused'),
   _ => UnexpectedFailure(error),
 };
+
+/// What [e], the answer to [what], means: a connection lost is [e] itself; a refusal for now is [OfflineFailure], which
+/// keeps an Azione queued; the rest (no such folder, BAD) is final, [RejectedFailure].
+Exception imapRefusal(ImapClient c, ImapException e, String what) {
+  if (!c.isConnected || e.message == 'timeout') return e;
+  if (_temporary.hasMatch(e.message ?? '')) return const ImapFailed(OfflineFailure());
+  return ImapFailed(RejectedFailure('the server refused $what'));
+}
+
+/// The response codes that say try again (RFC 5530): the server is unavailable, in trouble, or the mailbox in use.
+final _temporary = RegExp(r'\[(UNAVAILABLE|SERVERBUG|INUSE|LIMIT)\]', caseSensitive: false);

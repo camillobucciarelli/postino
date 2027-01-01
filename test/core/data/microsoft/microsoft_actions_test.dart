@@ -66,6 +66,50 @@ void main() {
     expect(moves, hasLength(2));
   });
 
+  group('Elimina definitivamente (#378)', () {
+    const action = DeletePermanently();
+    Message trashed(String id, {String? messageId}) => msg(id, messageId: messageId, labelIds: const [trashLabelId]);
+
+    test('in the Cestino: one `permanentDelete`', () async {
+      final h = GraphHarness()..deliver(trashed('a'));
+      expect(okValue(await h.provider.applyAction('a', action, expected: Placement.trash)), isA<ActionApplied>());
+      expect(_writes(h), ['POST']);
+      expect(h.requests.last.url.path, endsWith('/messages/a/permanentDelete'));
+      expect(h.inFolder('deleteditems'), isEmpty);
+    });
+
+    test('where `permanentDelete` does not exist: the ordinary DELETE, out of the Cestino', () async {
+      final h = GraphHarness()
+        ..purgeSupported = false
+        ..deliver(trashed('a'));
+      expect(okValue(await h.provider.applyAction('a', action, expected: Placement.trash)), isA<ActionApplied>());
+      expect(_writes(h), ['POST', 'DELETE']);
+      expect(h.inFolder('deleteditems'), isEmpty);
+    });
+
+    test(
+      'its id gone: gone, whatever copies have its Message-ID, as Graph keeps the id of a message that moves',
+      () async {
+        final h = GraphHarness(messageIdOf: (_) async => '<a@example.com>')
+          ..deliver(msg('copy', messageId: '<a@example.com>'))
+          ..deliver(trashed('other', messageId: '<a@example.com>'));
+        expect(okValue(await h.provider.applyAction('a', action, expected: Placement.trash)), isA<ActionMessageGone>());
+        expect(_writes(h), isEmpty);
+        expect(h.inFolder('deleteditems'), hasLength(1));
+      },
+    );
+
+    // The limit of ADR 0008: Graph documents no condition (`If-Match`) for `permanentDelete`.
+    test('restored between the read and the deletion, it is deleted all the same', () async {
+      final h = GraphHarness()..deliver(trashed('a'));
+      h.onRequest = (r) {
+        if (r.url.path.endsWith('/permanentDelete')) h.deliver(msg('a'));
+      };
+      expect(okValue(await h.provider.applyAction('a', action, expected: Placement.trash)), isA<ActionApplied>());
+      expect(h.inFolder('inbox'), isEmpty);
+    });
+  });
+
   test('already as wanted: one read of the message and no write', () async {
     final h = GraphHarness()..deliver(msg('a', isRead: true));
     expect(okValue(await h.provider.applyAction('a', const MarkRead(), expected: false)), isA<ActionApplied>());

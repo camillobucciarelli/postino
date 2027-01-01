@@ -544,6 +544,69 @@ void mailProviderActionContract(String name, CreateHarness create) {
       expect((await now('a')).labelIds, allOf(contains(trashLabelId), isNot(contains(inboxLabelId))));
     });
 
+    /// Whether the Provider still has `msg(key)`, in any folder the sync reads.
+    Future<bool> exists(String key) async =>
+        _ok(await h.provider.initialSync()).messages.any((m) => m.messageId == '<$key@example.com>');
+
+    test('Elimina definitivamente: a message in the Cestino is gone for good, the others stay (#378)', () async {
+      await h.deliver(msg('a', labelIds: const [trashLabelId]));
+      await h.deliver(msg('b', labelIds: const [trashLabelId]));
+      final id = h.idOf('a');
+      expect(
+        _ok(await h.provider.applyAction(id, const DeletePermanently(), expected: Placement.trash)),
+        isA<ActionApplied>(),
+      );
+      expect(await exists('a'), isFalse);
+      expect(await exists('b'), isTrue);
+      // Again, as after a lost answer: nothing left to delete.
+      expect(
+        _ok(await h.provider.applyAction(id, const DeletePermanently(), expected: Placement.trash)),
+        isA<ActionMessageGone>(),
+      );
+    });
+
+    test('beforeWrite runs once before a write, and not when nothing is written', () async {
+      await h.deliver(msg('a'));
+      var writes = 0;
+      Future<void> beforeWrite() async => writes++;
+
+      final id = h.idOf('a');
+      _ok(await h.provider.applyAction(id, const Archive(), expected: Placement.trash, beforeWrite: beforeWrite));
+      _ok(await h.provider.applyAction(id, const Restore(), expected: Placement.inbox, beforeWrite: beforeWrite));
+      _ok(await h.provider.applyAction(id, const DeletePermanently(), beforeWrite: beforeWrite));
+      expect(writes, 0);
+      _ok(await h.provider.applyAction(id, const Delete(), expected: Placement.inbox, beforeWrite: beforeWrite));
+      expect(writes, 1);
+    });
+
+    test('Elimina definitivamente never deletes outside the Cestino, whatever it expected (#378)', () async {
+      for (final (key, labels, at) in [
+        ('a', const [inboxLabelId], Placement.inbox),
+        ('b', [h.viaggiId], Placement.archive),
+      ]) {
+        await h.deliver(msg(key, labelIds: labels));
+        for (final expected in [Placement.trash, at, null]) {
+          expect(
+            _ok(await h.provider.applyAction(h.idOf(key), const DeletePermanently(), expected: expected)),
+            isA<ActionConflict>().having((c) => c.providerValue, 'providerValue', at),
+          );
+        }
+        expect(await exists(key), isTrue);
+      }
+    });
+
+    test('Elimina definitivamente of a message restored elsewhere deletes nothing (#378)', () async {
+      await h.deliver(msg('a', labelIds: const [trashLabelId]));
+      final queued = h.idOf('a');
+      await h.deliver(msg('a'));
+      // Where the ids change as a message moves, the one it had is gone.
+      expect(
+        _ok(await h.provider.applyAction(queued, const DeletePermanently(), expected: Placement.trash)),
+        anyOf(isA<ActionConflict>(), isA<ActionMessageGone>()),
+      );
+      expect((await now('a')).labelIds, contains(inboxLabelId));
+    });
+
     test('Ripristina brings a message from the Cestino back into the inbox', () async {
       await h.deliver(msg('a', labelIds: const [trashLabelId]));
       expect(

@@ -12,7 +12,12 @@ import 'gmail_message_parser.dart';
 /// only if needed: at most one call for the attribute. Failures are thrown as [OAuthFailed].
 class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
   /// Applies [action] to [messageId]; [expected] null forces it. A message gone is [ActionMessageGone].
-  Future<ActionOutcome> apply(String messageId, MailAction action, Object? expected) async {
+  Future<ActionOutcome> apply(
+    String messageId,
+    MailAction action,
+    Object? expected,
+    Future<void> Function()? beforeWrite,
+  ) async {
     final Set<String> labels;
     try {
       labels = await _read(messageId);
@@ -28,8 +33,8 @@ class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
     final current = _value(labels, action, snoozedId);
     // Already as wanted: nothing to write.
     if (current == action.wanted) return const ActionApplied(already: true);
-    // Elimina never conflicts.
-    if (expected != null && current != expected && action is! Delete) return ActionConflict(current);
+    if (action.stoppedBy(current, expected: expected)) return ActionConflict(current);
+    await beforeWrite?.call();
     try {
       await _write(messageId, action, labels, snoozedId);
     } on OAuthFailed catch (e) {
@@ -49,7 +54,7 @@ class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
   static Object _value(Set<String> labels, MailAction action, String? snoozedId) => switch (action) {
     MarkRead() || MarkUnread() => !labels.contains('UNREAD'),
     Star() || Unstar() => labels.contains(starredLabelId),
-    Archive() || Delete() || Restore() || Snooze() =>
+    Archive() || Delete() || DeletePermanently() || Restore() || Snooze() =>
       labels.contains(trashLabelId)
           ? Placement.trash
           : labels.contains(inboxLabelId)
@@ -60,7 +65,7 @@ class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
     ApplyLabel(:final labelId) || RemoveLabel(:final labelId) => labels.contains(labelId),
   };
 
-  /// One write (5 quota units): a `messages.modify`, or `trash`.
+  /// One write (5 quota units, 10 the delete): a `messages.modify`, `trash` or `delete`.
   Future<void> _write(String messageId, MailAction action, Set<String> labels, String? snoozedId) async =>
       switch (action) {
         MarkRead() || MarkUnread() => _labels.set(messageId, 'UNREAD', add: action.wanted == false),
@@ -68,6 +73,9 @@ class GmailActions(final GmailHttp _gmail, final GmailLabels _labels) {
         ApplyLabel(:final labelId) => _labels.set(messageId, labelId, add: true),
         RemoveLabel(:final labelId) => _labels.set(messageId, labelId, add: false),
         Delete() => _gmail.send('POST', 'messages/$messageId/trash'),
+        // ponytail: Gmail has no conditional delete: restored elsewhere since the read, an instant ago, it goes all
+        // the same.
+        DeletePermanently() => _gmail.send('DELETE', 'messages/$messageId'),
         // Not `untrash`: it gives back the labels the message had, the inbox only if it had it.
         Restore() => _gmail.send(
           'POST',

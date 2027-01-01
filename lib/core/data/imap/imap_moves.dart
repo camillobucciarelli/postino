@@ -19,13 +19,14 @@ class ImapMoves(final ImapSession _session, final Future<ImapFolder> Function(Im
   Future<ImapFolder> folderFor(ImapClient c, List<ImapFolder> folders, Placement placement) async {
     bool isTheOne(ImapFolder f) => switch (placement) {
       Placement.inbox => f.role == FolderRole.inbox,
-      Placement.trash => f.role == FolderRole.trash,
+      // What is deleted for good is in the Cestino.
+      Placement.trash || Placement.deleted => f.role == FolderRole.trash,
       Placement.archive => f.role == FolderRole.archive,
       Placement.snoozed => f.isSnoozed,
     };
     final name = switch (placement) {
       Placement.inbox => 'INBOX',
-      Placement.trash => 'Trash',
+      Placement.trash || Placement.deleted => 'Trash',
       Placement.archive => 'Archivio',
       Placement.snoozed => snoozedLabelName,
     };
@@ -45,14 +46,9 @@ class ImapMoves(final ImapSession _session, final Future<ImapFolder> Function(Im
       // A COPY done by an earlier try that failed before the EXPUNGE must not be repeated.
       if (!await _copied(c, at, target)) await c.uidCopy(uid, targetMailboxPath: target.path);
       await c.uidMarkDeleted(uid);
-      // ponytail: without UIDPLUS a plain EXPUNGE also takes the other messages marked \Deleted; UIDPLUS is
-      // everywhere in practice.
-      await (_session.uidPlus ? c.uidExpunge(uid) : c.expunge());
+      await expungeUid(c, uid, uidPlus: _session.uidPlus);
     } on ImapException catch (e) {
-      if (!c.isConnected || e.message == 'timeout') rethrow;
-      // A refusal for now keeps the Azione queued; the rest (no such folder, BAD) is final.
-      if (_temporary.hasMatch(e.message ?? '')) throw const ImapFailed(OfflineFailure());
-      throw ImapFailed(RejectedFailure('the server refused the move to ${target.path}'));
+      throw imapRefusal(c, e, 'the move to ${target.path}');
     }
   }
 
@@ -79,5 +75,8 @@ class ImapMoves(final ImapSession _session, final Future<ImapFolder> Function(Im
   }
 }
 
-/// The response codes that say try again (RFC 5530): the server is unavailable, in trouble, or the mailbox in use.
-final _temporary = RegExp(r'\[(UNAVAILABLE|SERVERBUG|INUSE|LIMIT)\]', caseSensitive: false);
+/// EXPUNGE of [uid], marked `\Deleted` in the selected folder.
+// ponytail: without UIDPLUS a plain EXPUNGE also takes the other messages marked \Deleted; UIDPLUS is
+// everywhere in practice.
+Future<void> expungeUid(ImapClient c, MessageSequence uid, {required bool uidPlus}) =>
+    uidPlus ? c.uidExpunge(uid) : c.expunge();

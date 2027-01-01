@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../atoms/postino_button.dart';
 import '../tokens/postino_text.dart';
@@ -7,7 +8,8 @@ import '../tokens/postino_theme.dart';
 
 /// A Dialog asking the user to confirm a risky step: [title] says what is going on (a title, not selectable),
 /// [message] and [note] explain it (selectable, so a domain can be copied). Esc and [cancelLabel] answer false,
-/// [confirmLabel] true; the focus starts on [cancelLabel], so Enter never confirms by accident.
+/// [confirmLabel] true; the focus starts on [cancelLabel], so Enter cancels and never confirms by accident.
+/// The key that opened it, still held, answers nothing.
 Future<bool> showPostinoConfirmDialog(
   BuildContext context, {
   required String title,
@@ -20,33 +22,40 @@ Future<bool> showPostinoConfirmDialog(
       context: context,
       builder: (context) {
         final c = context.pc;
-        return AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SelectableText(message, style: PostinoText.body.copyWith(color: c.ink)),
-              if (note != null) ...[
-                const SizedBox(height: 12),
-                SelectableText(note, style: PostinoText.bodyQuote.copyWith(color: c.inkMuted)),
+        return Focus(
+          canRequestFocus: false,
+          includeSemantics: false,
+          onKeyEvent: _ignoreHeld,
+          child: AlertDialog(
+            title: Text(title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SelectableText(message, style: PostinoText.body.copyWith(color: c.ink)),
+                if (note != null) ...[
+                  const SizedBox(height: 12),
+                  SelectableText(note, style: PostinoText.bodyQuote.copyWith(color: c.inkMuted)),
+                ],
               ],
-            ],
-          ),
-          actions: [
-            Focus(
-              autofocus: true,
-              skipTraversal: true,
-              descendantsAreTraversable: true,
-              child: PostinoButton(
+            ),
+            actions: [
+              PostinoButton(
                 label: cancelLabel,
                 variant: PostinoButtonVariant.ghost,
+                autofocus: true,
                 onPressed: () => Navigator.pop(context, false),
               ),
-            ),
-            PostinoButton(label: confirmLabel, onPressed: () => Navigator.pop(context, true)),
-          ],
+              PostinoButton(label: confirmLabel, onPressed: () => Navigator.pop(context, true)),
+            ],
+          ),
         );
       },
     ) ??
     false;
+
+/// A key held since before the dialog repeats on the button that took the focus: it is no press of it.
+KeyEventResult _ignoreHeld(FocusNode _, KeyEvent event) =>
+    event is KeyRepeatEvent && _pressing.contains(event.logicalKey) ? KeyEventResult.handled : KeyEventResult.ignored;
+
+final _pressing = {LogicalKeyboardKey.enter, LogicalKeyboardKey.numpadEnter, LogicalKeyboardKey.space};

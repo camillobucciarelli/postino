@@ -84,7 +84,8 @@ class ListCursor() {
   /// Puts the focus on the cursor row of the list, from a field above it (Freccia giù in the search): the list plugs it in.
   VoidCallback? focusRow;
 
-  /// Starts a new Bozza (`c`): the «Scrivi» button plugs itself in.
+  /// Starts a new Bozza (`c`): the «Scrivi» button plugs itself in, or the page without one (the search, a Sezione, a
+  /// Conversazione on its own). Idle in the Sessione di smistamento.
   VoidCallback? write;
 
   /// Rispondi and Rispondi a tutti (`r`, `a`) the last message received, Inoltra (`f`) the last one of the open
@@ -97,7 +98,7 @@ class ListCursor() {
   /// Opens the picker of the Etichette of the open Conversazione (`l`, #107): the Conversazione plugs itself in.
   VoidCallback? labels;
 
-  /// Starts the Segnalazione di un problema (`p`, #117): the Posta layout plugs it in.
+  /// Starts the Segnalazione di un problema (`p`, #117): the Posta layout and each page over it plug it in.
   VoidCallback? reportProblem;
 
   /// Opens the search (`/`, #205) from a Posta view, or puts the focus in its field when it is open: the Posta layout

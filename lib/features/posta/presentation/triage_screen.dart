@@ -49,6 +49,9 @@ class const TriageScreen({
 
   /// Opens the whole form of the Regola that the Sessione offers (#447).
   required final OpenRuleForm onOpenRuleForm,
+
+  /// Segnala un problema (`p`), over the Sessione.
+  required final VoidCallback onReportProblem,
 }) extends StatefulWidget {
   @override
   State<TriageScreen> createState() => _TriageScreenState();
@@ -67,7 +70,8 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
     ..act = _onLetter
     ..reply = reply
     ..labels = openLabels
-    ..undo = undo;
+    ..undo = undo
+    ..reportProblem = widget.onReportProblem;
   @override
   final card = FocusNode(debugLabel: 'scheda');
   @override

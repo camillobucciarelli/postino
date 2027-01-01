@@ -1,16 +1,30 @@
-// The open Conversazione (the twin of conversation_view.dart for the mutation test): which tap on a message reads
-// the Conversazione. The rest of its behaviour is in conversation_test.dart.
+// The open Conversazione (the twin of conversation_view.dart for the mutation test): what reads it, which messages show
+// expanded, when a body is downloaded, the replies it starts and its bars by width. The rest is in conversation_test.dart.
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/outbox_store.dart';
+import 'package:postino/core/data/postino_database.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/design_system/design_system.dart';
+import 'package:postino/features/posta/presentation/conversation_view.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
 import 'package:routefly/routefly.dart';
 
 import '../../../support/fake_mail_provider.dart';
 import '../../../support/harness.dart';
+import '../../../support/ui.dart';
+
+const _desktop = Size(1600, 900);
+const _phone = Size(390, 844);
+
+late Harness h;
+late FakeMailProvider gmail;
 
 DateTime _day(int d) => DateTime.utc(2026, 10, d, 9);
 
@@ -18,7 +32,328 @@ Finder _message(String id) => find.byKey(ValueKey('message-$id'));
 
 bool _expanded(WidgetTester tester, String id) => tester.widget<PostinoThreadMessage>(_message(id)).expanded;
 
+/// Starts the app at [size] with Account a1 and what [mailbox] delivers to its Provider.
+Future<void> _start(WidgetTester tester, Size size, void Function(FakeMailProvider p) mailbox) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  h = await Harness.create();
+  gmail = await h.addAccount('a1');
+  mailbox(gmail);
+  LocaleSettings.setLocaleSync(AppLocale.it);
+  await tester.pumpWidget(TranslationProvider(child: const PostinoApp()));
+  // Routefly keeps the last navigation in statics.
+  unawaited(Routefly.navigate(routePaths.posta.path));
+  await tester.pumpAndSettle();
+}
+
+/// Conversazione t (m1, m2, m3 the latest) and o (o1), all read.
+void _two(FakeMailProvider p) => p
+  ..deliver(msg('m1', conversationId: 't', snippet: 'Venerdì?', date: _day(1), isRead: true))
+  ..deliver(msg('m2', conversationId: 't', snippet: 'Sì!', date: _day(2), isRead: true))
+  ..deliver(msg('m3', conversationId: 't', subject: 'Cena', date: _day(3), isRead: true))
+  ..deliver(msg('o1', conversationId: 'o', subject: 'Altro', date: _day(4), isRead: true));
+
+/// Conversazione t: m1 (read) in the inbox, its body synced; e2, the latest, only in an Etichetta: no body yet.
+void _noBody(FakeMailProvider p) => p
+  ..deliver(msg('m1', conversationId: 't', snippet: 'Venerdì?', date: _day(1), isRead: true))
+  ..deliver(msg('e2', conversationId: 't', date: _day(2), isRead: true, labelIds: const ['Label_12']));
+
+/// Frames plus the event queue: the database answers between frames.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.runAsync(pumpEventQueue);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder f) async {
+  await tester.tap(f);
+  await _settle(tester);
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await _settle(tester);
+}
+
+Finder _row(String latest) => find.byKey(ValueKey('row-a1-$latest'));
+Finder _avatar(String id) => find.descendant(of: _message(id), matching: find.byType(PostinoAvatar));
+
+/// The ids of the messages set read on the Provider.
+Set<String> get _readIds => {
+  for (final (ids, read) in gmail.readCalls)
+    if (read) ...ids,
+};
+
+/// The Message-IDs of the Bozze kept here.
+Future<List<OutgoingMessage>> _drafts() async => [
+  for (final d in await getIt<OutboxStore>().pendingDrafts('a1')) d.draft,
+];
+
+/// flutter_quill reads the platform once: macOS, as the app in QA. A composer left open is closed: its Bozza is
+/// flushed before the tree and the database go.
+void _onMac(String name, Future<void> Function(WidgetTester) body) => testWidgets(name, (tester) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+  try {
+    await body(tester);
+    if (find.byType(PostinoComposerLayout).evaluate().isNotEmpty) await _key(tester, LogicalKeyboardKey.escape);
+  } finally {
+    debugDefaultTargetPlatformOverride = null;
+  }
+});
+
 void main() {
+  group('expanded and read', () {
+    testWidgets('the unread ones and the latest show expanded, the other read ones not', (tester) async {
+      await _start(tester, _phone, (p) {
+        p
+          ..deliver(msg('m1', conversationId: 't', date: _day(1)))
+          ..deliver(msg('m2', conversationId: 't', date: _day(2), isRead: true))
+          ..deliver(msg('m3', conversationId: 't', date: _day(3), isRead: true));
+      });
+      await _tap(tester, _row('m3'));
+      expect(
+        [
+          for (final id in ['m1', 'm2', 'm3']) _expanded(tester, id),
+        ],
+        [true, false, true],
+      );
+    });
+
+    testWidgets('a reply that arrives while it is on screen is read', (tester) async {
+      await _start(tester, _phone, _two);
+      await _tap(tester, _row('m3'));
+      gmail.deliver(msg('m4', conversationId: 't', date: _day(7)));
+      await _settle(tester);
+      expect(_expanded(tester, 'm4'), isTrue);
+      expect(_readIds, {'m4'});
+    });
+
+    testWidgets('back on screen, the reply shown expanded is read, one collapsed meanwhile is not', (tester) async {
+      await _start(tester, _phone, _two);
+      await _tap(tester, _row('m3'));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      gmail.deliver(msg('m4', conversationId: 't', date: _day(7)));
+      await _settle(tester);
+      await _tap(tester, _avatar('m4'));
+      expect(_expanded(tester, 'm4'), isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _settle(tester);
+      expect(_readIds, isEmpty, reason: 'its text is not shown');
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      gmail.deliver(msg('m5', conversationId: 't', date: _day(8)));
+      await _settle(tester);
+      expect(_readIds, isEmpty, reason: 'off screen');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _settle(tester);
+      expect(_readIds, contains('m5'));
+    });
+
+    testWidgets('a reply that arrives under another page is read when that page closes', (tester) async {
+      await _start(tester, _phone, _two);
+      await _tap(tester, _row('m3'));
+      unawaited(Routefly.push<void>(routePaths.impostazioni.path));
+      await _settle(tester);
+      gmail.deliver(msg('m4', conversationId: 't', date: _day(7)));
+      await _settle(tester);
+      expect(_readIds, isEmpty);
+      Navigator.of(tester.element(find.text('Impostazioni').first)).pop();
+      await _settle(tester);
+      expect(_readIds, {'m4'});
+    });
+
+    testWidgets('off screen, the network coming back does not read a reply that arrived: the opening had worked', (
+      tester,
+    ) async {
+      await _start(tester, _phone, _two);
+      await _tap(tester, _row('m3'));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+      gmail.deliver(msg('m4', conversationId: 't', date: _day(7)));
+      await _settle(tester);
+      h.connectivity.online = true;
+      await _settle(tester);
+      expect(_readIds, isEmpty);
+    });
+
+    testWidgets('opened offline, the older messages come when the network is back, not when it goes', (tester) async {
+      await _start(tester, _phone, (p) {
+        _two(p);
+        p.deliverOutsideWindow(msg('s0', conversationId: 't', date: DateTime.utc(2026, 6), isRead: true));
+      });
+      gmail.goOffline();
+      await _tap(tester, _row('m3'));
+      expect(_message('s0'), findsNothing);
+      gmail.goOnline();
+      h.connectivity.online = false;
+      await _settle(tester);
+      expect(_message('s0'), findsNothing);
+      h.connectivity.online = true;
+      await _settle(tester);
+      expect(_message('s0'), findsOneWidget);
+    });
+  });
+
+  group('the body of a message', () {
+    testWidgets('missing, it is downloaded when its message shows expanded', (tester) async {
+      await _start(tester, _phone, _noBody);
+      await _tap(tester, _row('e2'));
+      expect(find.text('Corpo di e2'), findsOneWidget);
+    });
+
+    testWidgets('not downloaded offline says so; a tap that collapses it does not ask again, one that expands does', (
+      tester,
+    ) async {
+      await _start(tester, _phone, _noBody);
+      gmail.goOffline();
+      await _tap(tester, _row('e2'));
+      final note = find.text('Corpo non disponibile offline');
+      expect(note, findsOneWidget);
+
+      gmail.goOnline();
+      await _tap(tester, _avatar('e2'));
+      expect(_expanded(tester, 'e2'), isFalse);
+      final db = getIt<PostinoDatabase>();
+      final stored = await tester.runAsync(() => db.select(db.bodies).get());
+      expect(stored!.map((b) => b.messageId), isNot(contains('e2')));
+
+      await _tap(tester, _avatar('e2'));
+      expect(note, findsNothing);
+      expect(find.text('Corpo di e2'), findsOneWidget);
+    });
+
+    testWidgets('already here, it is not downloaded again when its message is expanded', (tester) async {
+      await _start(tester, _phone, _two);
+      await _tap(tester, _row('m3'));
+      gmail.bodies['m1'] = const MessageBody('Un altro testo', BodyKind.testo);
+      await _tap(tester, find.text('Venerdì?'));
+      expect(_expanded(tester, 'm1'), isTrue);
+      expect(find.text('Corpo di m1'), findsOneWidget);
+    });
+
+    testWidgets('still coming when the Conversazione closes: nothing breaks', (tester) async {
+      await _start(tester, _phone, _noBody);
+      gmail.holdBody = Completer<void>();
+      await _tap(tester, _row('e2'));
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(ConversationView), findsNothing);
+      gmail.holdBody!.complete();
+      await _settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Rispondi and Inoltra', () {
+    for (final (key, subject) in [
+      (LogicalKeyboardKey.keyR, 'Re: Altro'),
+      (LogicalKeyboardKey.keyA, 'Re: Altro'),
+      (LogicalKeyboardKey.keyF, 'Fwd: Altro'),
+    ]) {
+      _onMac('${key.keyLabel} after passing from one Conversazione to another acts on the one open now, once', (
+        tester,
+      ) async {
+        await _start(tester, _desktop, _two);
+        await _tap(tester, _row('m3'));
+        await _tap(tester, _row('o1'));
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyEvent(key);
+        await _settle(tester);
+        expect(find.byType(PostinoComposerLayout), findsOneWidget);
+        expect((await _drafts()).map((d) => d.subject), [subject]);
+      });
+    }
+
+    testWidgets('l after passing from one Conversazione to another opens the Etichette; closed, its button has the '
+        'focus', (tester) async {
+      await _start(tester, _desktop, _two);
+      await _tap(tester, _row('m3'));
+      await _tap(tester, _row('o1'));
+      await _key(tester, LogicalKeyboardKey.keyL);
+      expect(find.byType(PostinoCheckboxTile), findsWidgets);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(PostinoCheckboxTile), findsNothing);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Etichette');
+    });
+
+    _onMac('Inoltra of a message that cannot be downloaded says so and makes no Bozza; once it can, it works', (
+      tester,
+    ) async {
+      await _start(tester, _desktop, _noBody);
+      gmail.goOffline();
+      await _tap(tester, _row('e2'));
+      final banner = find.byKey(const ValueKey('forward-unavailable'));
+      expect(banner, findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('forward')));
+      expect(banner, findsOneWidget);
+      expect(await _drafts(), isEmpty);
+
+      gmail.goOnline();
+      await _tap(tester, find.byKey(const ValueKey('forward')));
+      expect(find.byType(PostinoComposerLayout), findsOneWidget);
+      expect(await _drafts(), hasLength(1));
+    });
+
+    _onMac('the Conversazione closed while the message downloads: no Bozza', (tester) async {
+      await _start(tester, _desktop, _noBody);
+      gmail.goOffline();
+      await _tap(tester, _row('e2'));
+      gmail
+        ..goOnline()
+        ..holdBody = Completer<void>();
+      await _tap(tester, find.byKey(const ValueKey('reply')));
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(ConversationView), findsNothing);
+      gmail.holdBody!.complete();
+      await _settle(tester);
+      expect(await _drafts(), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('the bars', () {
+    final bottom = find.byWidgetPredicate(
+      (w) => w is PostinoActionBar && w.placement == PostinoActionBarPlacement.bottom,
+    );
+
+    testWidgets('below 900 px: Indietro, and Rispondi in the bar at the bottom', (tester) async {
+      await _start(tester, const Size(PostinoSize.breakpointListDetail - 1, 900), _two);
+      await _tap(tester, _row('m3'));
+      expect(icon(PostinoIcons.arrowLeft), findsOneWidget);
+      expect(bottom, findsOneWidget);
+      expect(find.descendant(of: bottom, matching: find.byKey(const ValueKey('reply'))), findsOneWidget);
+    });
+
+    testWidgets('from 900 px on, beside the list: no Indietro, and one bar at the top', (tester) async {
+      await _start(tester, const Size(PostinoSize.breakpointListDetail, 900), _two);
+      await _tap(tester, _row('m3'));
+      expect(_row('m3'), findsOneWidget);
+      expect(icon(PostinoIcons.arrowLeft), findsNothing);
+      expect(bottom, findsNothing);
+    });
+
+    testWidgets('alone in a wide window it keeps Indietro', (tester) async {
+      await _start(tester, _desktop, _two);
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: PostinoTheme.light(),
+            home: ConversationView(
+              accountId: 'a1',
+              conversationId: 't',
+              alone: true,
+              onBack: () {},
+              onOpenDraft: (_) {},
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+      expect(icon(PostinoIcons.arrowLeft), findsOneWidget);
+    });
+  });
+
   testWidgets(
     'off screen, expanding a read message does not read the unread one that arrived; expanding that one does',
     (tester) async {

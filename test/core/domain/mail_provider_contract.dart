@@ -34,6 +34,10 @@ abstract class ContractHarness() {
   /// A Bozza is written in the Bozze folder "elsewhere" (another client).
   FutureOr<void> deliverDraft(OutgoingMessage d);
 
+  /// Whether a save that does not say what it replaces (no `expected`) leaves the replaced Bozza in the Cestino, where
+  /// the sync reads it.
+  bool get trashesUnknownDraft => false;
+
   /// Gives message [messageId] an attachment [name] holding [bytes].
   FutureOr<void> attach(String messageId, String name, List<int> bytes);
 
@@ -45,8 +49,7 @@ abstract class ContractHarness() {
   String conversationOf(String key) => 't-$key';
 
   /// The message delivered as `msg(key)` as the Provider has it now, found by its Message-ID (Archivia and Elimina
-  /// may move it, and its id changes). By default the one the sync hands out; an adapter that does not sync the
-  /// folder a message ends in (Cestino) reads it another way.
+  /// may move it, and its id changes): the one the sync hands out.
   Future<Message> current(String key) async => switch (await provider.initialSync()) {
     Ok(:final value) => value.messages.singleWhere((m) => m.messageId == '<$key@example.com>'),
     Err(:final failure) => fail('expected Ok, got $failure'),
@@ -312,7 +315,9 @@ void mailProviderDraftContract(String name, CreateHarness create, {Pending pendi
       final d = _draft('<x@example.com>');
       _ok(await h.provider.saveDraft(d, isNew: true));
       _ok(await h.provider.saveDraft(_draft('<x@example.com>', body: '<p>Seconda</p>'), isNew: false));
-      final m = _ok(await h.provider.initialSync()).messages.single;
+      final all = _ok(await h.provider.initialSync()).messages;
+      final m = all.singleWhere((m) => !m.labelIds.contains(trashLabelId));
+      expect(all, hasLength(h.trashesUnknownDraft ? 2 : 1));
       expect(m.messageId, '<x@example.com>');
       if (!pending.containsKey('body')) {
         expect(_ok(await h.provider.fetchBody(m.id)).content.trim(), '<p>Seconda</p>');

@@ -205,19 +205,20 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
       null;
 
   /// The Etichettatura automatica (#109) puts [labelId] on the message as [queue] does, unless the message has an
-  /// Etichetta dell'utente, is in Spam (where the Provider moves it, that would take it out) or is gone, or the
-  /// Etichetta is no longer automatica with the activation [activatedAt] the classification used: checked in the same
-  /// transaction, so what the user did after the classification wins. False when skipped.
+  /// Etichetta dell'utente, is in Spam or in the Cestino (where the Provider moves it, that would take it out) or is
+  /// gone, or the Etichetta is no longer automatica with the activation [activatedAt] the classification used: checked
+  /// in the same transaction, so what the user did after the classification wins. False when skipped.
   Future<bool> queueAutoLabel(String accountId, String messageId, String labelId, {required int activatedAt}) =>
       transaction(() async {
         final config = autoLabelsOf(await attachedDatabase.postinoSettingsDao.readRow(autoLabelsKey(accountId)));
         final label = config[labelId];
         if (label == null || !label.automatic || label.activatedAt != activatedAt) return false;
-        // Null when the message is gone.
-        final spam = await attachedDatabase.attributesDao.read(accountId, messageId, labelAttribute(spamLabelId));
-        if (spam != encodeValue(false) || await hasUserLabel(accountId, messageId)) {
-          return false;
+        for (final id in const [spamLabelId, trashLabelId]) {
+          // Null when the message is gone.
+          final there = await attachedDatabase.attributesDao.read(accountId, messageId, labelAttribute(id));
+          if (there != encodeValue(false)) return false;
         }
+        if (await hasUserLabel(accountId, messageId)) return false;
         await queue(accountId, [messageId], ApplyLabel(labelId));
         return true;
       });

@@ -138,15 +138,18 @@ void main() {
     expect(okValue(await h.provider.initialSync()).messages, isEmpty);
   });
 
-  test('Cestino and Posta in uscita are not synced; Spam is, with its Etichetta (#413)', () async {
+  test('Posta in uscita is not synced; Spam (#413) and the Cestino (#318) are, each with its Etichetta', () async {
     final h = GraphHarness();
     for (final (key, label) in [('t', trashLabelId), ('j', spamLabelId), ('i', inboxLabelId)]) {
       h.deliver(msg(key, labelIds: [label]));
     }
     final messages = okValue(await h.provider.initialSync()).messages;
-    expect({for (final m in messages) m.id: m.labelIds.first}, {'i': inboxLabelId, 'j': spamLabelId});
+    expect(
+      {for (final m in messages) m.id: m.labelIds.first},
+      {'i': inboxLabelId, 'j': spamLabelId, 't': trashLabelId},
+    );
     final deltas = h.requests.map((r) => r.url.path).where((p) => p.endsWith('/messages/delta'));
-    expect(deltas.where((p) => p.contains('f-deleted') || p.contains('f-outbox')), isEmpty);
+    expect(deltas.where((p) => p.contains('f-outbox')), isEmpty);
   });
 
   test('a cursor saved before Spam was synced starts over, so its old junk is not new mail (#413)', () async {

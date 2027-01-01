@@ -447,7 +447,7 @@ void main() {
   testWidgets('a late Annulla of Elimina fetches what the sync took away; offline it says so, and can be retried', (
     tester,
   ) async {
-    // As on Outlook, whose Cestino is not synced.
+    // As when a sync started over drops a message older than the window.
     final p = await _start(tester, accountId: 'a1', provider: ProviderKind.microsoft);
     await _tap(tester, 'down');
     await _windowOver(tester);

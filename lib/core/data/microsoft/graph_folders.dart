@@ -20,9 +20,13 @@ class GraphFolders(final GraphHttp _graph) {
     'outbox': _outbox,
   };
 
-  /// Not synced, nor what is inside them: the Cestino, and Posta in uscita being a transit folder. Spam is, as on
-  /// IMAP: its new mail can notify (#413).
-  static const _unsynced = {trashLabelId, _outbox};
+  /// Not synced, nor what is inside it: Posta in uscita, a transit folder. Spam is, as on IMAP: its new mail can
+  /// notify (#413).
+  static const _unsynced = {_outbox};
+
+  /// Synced without its subfolders: the Cestino (#318). Those are the folders deleted elsewhere, which would show as
+  /// Etichette of the user; they stay out with their messages.
+  static const _flat = {trashLabelId};
 
   /// The id of the folder Posticipati (#443), once looked up; null inside when there is none.
   ({String? id})? _snoozed;
@@ -49,7 +53,7 @@ class GraphFolders(final GraphHttp _graph) {
         final name = f['displayName'] as String? ?? '';
         final folderPath = parentId == null ? name : '$parentPath/$name';
         out.add(GraphFolder(id, folderPath, labelId));
-        if ((f['childFolderCount'] as int? ?? 0) > 0) await walk(id, folderPath);
+        if (!_flat.contains(labelId) && (f['childFolderCount'] as int? ?? 0) > 0) await walk(id, folderPath);
       }
     }
 

@@ -96,12 +96,12 @@ void main() {
   });
 
   testWidgets(
-    'every Account, in Posta unificata too, lists its folders and labels and (not on Microsoft, #318) its Cestino, never a system folder',
+    'every Account, in Posta unificata too, lists its folders and labels and its Cestino, never a system folder',
     (tester) async {
       await _setUp(tester);
       await _pump(tester);
       expect(find.text('a1@example.com'), findsOneWidget);
-      expect(find.text('Cestino'), findsNWidgets(2));
+      expect(find.text('Cestino'), findsNWidgets(3));
       expect(find.text('Lavoro/Progetti'), findsOneWidget);
       expect(find.text('Fatture'), findsOneWidget);
       expect(find.text('Bonifici'), findsOneWidget);
@@ -112,11 +112,11 @@ void main() {
     },
   );
 
-  testWidgets('a Microsoft Account has no Cestino: it is not synced (#318)', (tester) async {
+  testWidgets('a Microsoft Account has its Cestino as the others (#318)', (tester) async {
     await _setUp(tester);
     await _pump(tester);
     expect(find.byKey(const ValueKey('label-a1-TRASH')), findsOneWidget);
-    expect(find.byKey(const ValueKey('label-a3-TRASH')), findsNothing);
+    expect(find.byKey(const ValueKey('label-a3-TRASH')), findsOneWidget);
     expect(find.byKey(const ValueKey('label-a3-SENT')), findsOneWidget);
   });
 

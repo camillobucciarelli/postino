@@ -10,7 +10,22 @@ void main() {
     final back = GraphCursor.decode(cursor.encode())!;
     expect(back.folders, cursor.folders);
     expect(back.messages, cursor.messages);
+    expect(back.relist, isFalse);
   });
+
+  test(
+    'one of the version before the Cestino (#318) goes on, its folders to be listed again; an older one does not',
+    () {
+      String of(int version) =>
+          '{"version": $version, "folders": "F", "messages": {"i": {"label": "INBOX", "link": "L"}}}';
+      final back = GraphCursor.decode(of(2))!;
+      expect(back.folders, 'F');
+      expect(back.messages, {'i': (label: 'INBOX', link: 'L')});
+      expect(back.relist, isTrue);
+      expect(GraphCursor.decode(back.encode())!.relist, isFalse);
+      expect(GraphCursor.decode(of(1)), isNull);
+    },
+  );
 
   test('another Provider\'s cursor, or a corrupted one, is not one', () {
     for (final s in [

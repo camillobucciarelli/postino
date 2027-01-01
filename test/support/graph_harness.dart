@@ -10,7 +10,6 @@ import 'package:postino/core/data/microsoft/microsoft_provider.dart';
 import 'package:postino/core/domain/mail_provider.dart';
 import 'package:postino/core/domain/mailbox.dart';
 import 'package:postino/core/domain/message.dart';
-import 'package:postino/core/domain/result.dart';
 
 import '../core/domain/mail_provider_contract.dart';
 import 'fake_platform.dart';
@@ -127,6 +126,9 @@ class GraphHarness({
   @override
   bool get labelsAreFolders => true;
 
+  @override
+  bool get trashesUnknownDraft => true;
+
   /// The folder [m] goes to: the first of its `labelIds` with one, else the inbox.
   String _folderOf(Message m) =>
       m.labelIds.map((l) => _system[l] ?? (_folders.containsKey(l) ? l : null)).nonNulls.firstOrNull ?? 'f-inbox';
@@ -142,13 +144,6 @@ class GraphHarness({
     if (was != null && was != folder) _log.add((_seq, was, m.id));
     _log.add((_seq, folder, m.id));
   }
-
-  /// The message as it is in Posta eliminata too, which the sync does not read: its Conversazione does.
-  @override
-  Future<Message> current(String key) async => switch (await provider.fetchConversation('t-$key')) {
-    Ok(:final value) => value.singleWhere((m) => m.messageId == '<$key@example.com>'),
-    Err(:final failure) => throw StateError('$failure'),
-  };
 
   @override
   void removeRemotely(String id) {

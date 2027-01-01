@@ -60,6 +60,7 @@ void main() {
       'inbox',
       'drafts',
       'sentitems',
+      'deleteditems',
       'junkemail',
       'archive',
       'lavoro',
@@ -70,7 +71,7 @@ void main() {
     expect(
       g.requests.map(graphPath).where((p) => p.contains('deleteditems/childFolders')),
       isEmpty,
-      reason: 'nothing inside Cestino is synced',
+      reason: 'no subfolder of the Cestino is synced (#318)',
     );
 
     final deltas = g.urls.where((u) => u.path.endsWith('/messages/delta')).toList();

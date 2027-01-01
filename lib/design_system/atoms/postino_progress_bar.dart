@@ -6,7 +6,8 @@ import '../tokens/postino_tokens.dart';
 
 /// A determinate bar ([value] 0–1) or an indeterminate one (null): `brand` on [track], `radius-full`.
 /// Read as [label] with its value in steps of 25% («50%»), so a live region around it (a Banner)
-/// speaks at the steps, not at every tick. A determinate bar glides to a new [value] (#283), at once with reduced motion.
+/// speaks at the steps, not at every tick. A determinate bar glides to a new [value] (#283), at once with reduced motion;
+/// an indeterminate one is then a still piece in the middle of the track, which reads as no percentage (#492).
 class const PostinoProgressBar({
   super.key,
 
@@ -21,6 +22,9 @@ class const PostinoProgressBar({
 }) extends StatelessWidget {
   /// Crea la barra di avanzamento.
   this;
+
+  /// The share of the track the still piece takes.
+  static const _stillPiece = 1 / 3;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,7 @@ class const PostinoProgressBar({
         child: ClipRRect(
           borderRadius: const BorderRadius.all(Radius.circular(PostinoRadius.full)),
           child: v == null
-              ? bar(null)
+              ? (MediaQuery.disableAnimationsOf(context) ? _still(c) : bar(null))
               : TweenAnimationBuilder<double>(
                   tween: Tween(end: v),
                   // Linear (PostinoMotion.linear), the default curve.
@@ -50,4 +54,16 @@ class const PostinoProgressBar({
       ),
     );
   }
+
+  Widget _still(PostinoColors c) => ColoredBox(
+    color: track ?? c.borderSubtle,
+    child: SizedBox(
+      width: double.infinity,
+      height: PostinoSpacing.s1,
+      child: FractionallySizedBox(
+        widthFactor: _stillPiece,
+        child: ColoredBox(color: c.brand),
+      ),
+    ),
+  );
 }

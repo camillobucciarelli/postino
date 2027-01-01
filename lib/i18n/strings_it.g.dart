@@ -93,6 +93,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$cerca$it cerca = Translations$cerca$it.internal(_root);
 	late final Translations$conflitti$it conflitti = Translations$conflitti$it.internal(_root);
 	late final Translations$azioni$it azioni = Translations$azioni$it.internal(_root);
+	late final Translations$svuotaCestino$it svuotaCestino = Translations$svuotaCestino$it.internal(_root);
 	late final Translations$scorrimento$it scorrimento = Translations$scorrimento$it.internal(_root);
 	late final Translations$passwordForm$it passwordForm = Translations$passwordForm$it.internal(_root);
 	late final Translations$accounts$it accounts = Translations$accounts$it.internal(_root);
@@ -1746,6 +1747,39 @@ class Translations$azioni$it {
 	String get deletePermanentlyBody => 'I suoi messaggi nel Cestino spariscono anche dal Provider. Non si può annullare.';
 }
 
+// Path: svuotaCestino
+class Translations$svuotaCestino$it {
+	Translations$svuotaCestino$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Svuota Cestino'
+	String get action => 'Svuota Cestino';
+
+	/// it: 'Svuotare il Cestino di $account?'
+	String title({required Object account}) => 'Svuotare il Cestino di ${account}?';
+
+	/// it: 'Tutti i messaggi nel Cestino vengono eliminati per sempre, anche quelli più vecchi che Postino non mostra. Non si può annullare.'
+	String get body => 'Tutti i messaggi nel Cestino vengono eliminati per sempre, anche quelli più vecchi che Postino non mostra. Non si può annullare.';
+
+	/// it: 'Svuota'
+	String get confirm => 'Svuota';
+
+	/// it: 'Svuotamento del Cestino in corso…'
+	String get running => 'Svuotamento del Cestino in corso…';
+
+	/// it: 'Cestino svuotato'
+	String get done => 'Cestino svuotato';
+
+	/// it: 'Il Cestino non è del tutto vuoto. Riprova.'
+	String get interrupted => 'Il Cestino non è del tutto vuoto. Riprova.';
+
+	/// it: 'Serve la connessione per svuotare il Cestino.'
+	String get offline => 'Serve la connessione per svuotare il Cestino.';
+}
+
 // Path: scorrimento
 class Translations$scorrimento$it {
 	Translations$scorrimento$it.internal(this._root);
@@ -3203,6 +3237,14 @@ extension on Translations {
 			'azioni.deletedPermanently' => 'Conversazione eliminata definitivamente',
 			'azioni.deletePermanentlyTitle' => 'Eliminare definitivamente questa Conversazione?',
 			'azioni.deletePermanentlyBody' => 'I suoi messaggi nel Cestino spariscono anche dal Provider. Non si può annullare.',
+			'svuotaCestino.action' => 'Svuota Cestino',
+			'svuotaCestino.title' => ({required Object account}) => 'Svuotare il Cestino di ${account}?',
+			'svuotaCestino.body' => 'Tutti i messaggi nel Cestino vengono eliminati per sempre, anche quelli più vecchi che Postino non mostra. Non si può annullare.',
+			'svuotaCestino.confirm' => 'Svuota',
+			'svuotaCestino.running' => 'Svuotamento del Cestino in corso…',
+			'svuotaCestino.done' => 'Cestino svuotato',
+			'svuotaCestino.interrupted' => 'Il Cestino non è del tutto vuoto. Riprova.',
+			'svuotaCestino.offline' => 'Serve la connessione per svuotare il Cestino.',
 			'scorrimento.title' => 'Azioni per scorrimento',
 			'scorrimento.intro' => 'Scorrendo una riga della lista, o una scheda dello smistamento, si esegue un\'Azione. La scelta vale per tutti gli Account.',
 			'scorrimento.left' => 'Scorrimento a sinistra',

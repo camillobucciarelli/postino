@@ -27,7 +27,8 @@ mixin ConversationActing on State<ConversationView> {
   /// The opening running (or done): it reads what it fetches, so non letto waits for it.
   Future<void> get opening;
 
-  /// Set once the Conversazione closes on non letto: the messages turning unread must not read it again.
+  /// Set once the Conversazione closes (on non letto: the messages turning unread must not read it again) or gives way
+  /// to the next one: it closes nothing more.
   bool closing = false;
 
   bool get _starred => shownMessages?.any((m) => m.message.isStarred) ?? false;
@@ -105,15 +106,17 @@ mixin ConversationActing on State<ConversationView> {
       unawaited(opening.then((_) => reachOlder(accountId, conversationId, ids, action, offer, view: widget.view)));
     }
     if (leavesList(action, widget.view)) return leaveConversation();
-    if (action is MarkUnread) _close();
+    if (action is MarkUnread) closeConversation();
   }
 
   /// The Conversazione left the list: the next one opens, or this one closes.
   void leaveConversation() {
-    if (!(widget.cursor?.leave?.call((widget.accountId, widget.conversationId)) ?? false)) _close();
+    closing = true;
+    if (!(widget.cursor?.leave?.call((widget.accountId, widget.conversationId)) ?? false)) closeConversation();
   }
 
-  void _close() {
+  /// Closes the Conversazione: the list takes its place, or the empty pane beside it.
+  void closeConversation() {
     closing = true;
     widget.onBack();
   }

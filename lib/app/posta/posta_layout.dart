@@ -114,6 +114,11 @@ class _PostaLayoutState() extends State<PostaLayout> {
     _accountId = accountId;
     _labelId = labelId;
     void back() => Routefly.navigate(list);
+    // A Conversazione fading out may close late (#378): not the one opened since.
+    void backFrom((String, String) conversation) {
+      if (PostaRoute.parse(Routefly.currentUri, isLayout: false).open == conversation) back();
+    }
+
     // Invia: the composer closes and the Snackbar of Annulla invio shows under this layout's messenger (the
     // app's: PostaLayout outlives the composer in both layouts), so it survives the detail going away.
     void queued(String accountId, String messageId, DateTime until) {
@@ -187,7 +192,7 @@ class _PostaLayoutState() extends State<PostaLayout> {
                                   : postaConversationView(
                                       open.$1,
                                       open.$2,
-                                      onBack: back,
+                                      onBack: () => backFrom(open),
                                       cursor: _cursor,
                                       onOpenDraft: (id) => openDraft(open.$1, id, from: open.$2),
                                       view: labelId,

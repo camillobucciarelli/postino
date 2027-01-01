@@ -643,6 +643,16 @@
     "deletePermanentlyTitle": "Eliminare definitivamente questa Conversazione?",
     "deletePermanentlyBody": "I suoi messaggi nel Cestino spariscono anche dal Provider. Non si può annullare."
   },
+  "svuotaCestino": {
+    "action": "Svuota Cestino",
+    "title": "Svuotare il Cestino di $account?",
+    "body": "Tutti i messaggi nel Cestino vengono eliminati per sempre, anche quelli più vecchi che Postino non mostra. Non si può annullare.",
+    "confirm": "Svuota",
+    "running": "Svuotamento del Cestino in corso…",
+    "done": "Cestino svuotato",
+    "interrupted": "Il Cestino non è del tutto vuoto. Riprova.",
+    "offline": "Serve la connessione per svuotare il Cestino."
+  },
   "scorrimento": {
     "title": "Azioni per scorrimento",
     "intro": "Scorrendo una riga della lista, o una scheda dello smistamento, si esegue un'Azione. La scelta vale per tutti gli Account.",

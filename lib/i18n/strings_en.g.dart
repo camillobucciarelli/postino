@@ -75,6 +75,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$cerca$en cerca = _Translations$cerca$en._(_root);
 	@override late final _Translations$conflitti$en conflitti = _Translations$conflitti$en._(_root);
 	@override late final _Translations$azioni$en azioni = _Translations$azioni$en._(_root);
+	@override late final _Translations$svuotaCestino$en svuotaCestino = _Translations$svuotaCestino$en._(_root);
 	@override late final _Translations$scorrimento$en scorrimento = _Translations$scorrimento$en._(_root);
 	@override late final _Translations$passwordForm$en passwordForm = _Translations$passwordForm$en._(_root);
 	@override late final _Translations$accounts$en accounts = _Translations$accounts$en._(_root);
@@ -817,6 +818,23 @@ class _Translations$azioni$en extends Translations$azioni$it {
 	@override String get deletedPermanently => 'Conversation deleted permanently';
 	@override String get deletePermanentlyTitle => 'Delete this conversation permanently?';
 	@override String get deletePermanentlyBody => 'Its messages in the Trash also disappear from the Provider. This can\'t be undone.';
+}
+
+// Path: svuotaCestino
+class _Translations$svuotaCestino$en extends Translations$svuotaCestino$it {
+	_Translations$svuotaCestino$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get action => 'Empty Trash';
+	@override String title({required Object account}) => 'Empty the Trash of ${account}?';
+	@override String get body => 'All messages in the Trash are deleted forever, even the older ones Postino doesn\'t show. This can\'t be undone.';
+	@override String get confirm => 'Empty';
+	@override String get running => 'Emptying the Trash…';
+	@override String get done => 'Trash emptied';
+	@override String get interrupted => 'The Trash is not completely empty. Try again.';
+	@override String get offline => 'Emptying the Trash needs a connection.';
 }
 
 // Path: scorrimento
@@ -1747,6 +1765,14 @@ extension on TranslationsEn {
 			'azioni.deletedPermanently' => 'Conversation deleted permanently',
 			'azioni.deletePermanentlyTitle' => 'Delete this conversation permanently?',
 			'azioni.deletePermanentlyBody' => 'Its messages in the Trash also disappear from the Provider. This can\'t be undone.',
+			'svuotaCestino.action' => 'Empty Trash',
+			'svuotaCestino.title' => ({required Object account}) => 'Empty the Trash of ${account}?',
+			'svuotaCestino.body' => 'All messages in the Trash are deleted forever, even the older ones Postino doesn\'t show. This can\'t be undone.',
+			'svuotaCestino.confirm' => 'Empty',
+			'svuotaCestino.running' => 'Emptying the Trash…',
+			'svuotaCestino.done' => 'Trash emptied',
+			'svuotaCestino.interrupted' => 'The Trash is not completely empty. Try again.',
+			'svuotaCestino.offline' => 'Emptying the Trash needs a connection.',
 			'scorrimento.title' => 'Swipe actions',
 			'scorrimento.intro' => 'Swiping a row of the list, or a card while sorting, runs an Action. The choice applies to all Accounts.',
 			'scorrimento.left' => 'Swipe left',

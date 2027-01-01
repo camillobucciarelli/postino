@@ -542,6 +542,39 @@ void main() {
       expect(_open(tester), 2);
     });
 
+    testWidgets('e on the last row of an Etichetta, in a low window: the one before, cut at the top, shows whole', (
+      tester,
+    ) async {
+      final p = await _start(tester, count: 0, width: 800);
+      for (var i = 1; i <= 3; i++) {
+        p.deliver(
+          msg(
+            'm$i',
+            conversationId: 't$i',
+            date: DateTime.utc(2026, 10, 1, 9, i),
+            isRead: true,
+            labelIds: const [inboxLabelId, 'Label_12'],
+          ),
+        );
+      }
+      await getIt<SyncEngine>().syncAll();
+      unawaited(Routefly.navigate(labelPath('a1', 'Label_12')));
+      tester.view.physicalSize = const Size(800, 230);
+      await tester.pumpAndSettle();
+      final row = find.byKey(const ValueKey('row-a1-m2'));
+      final list = tester.getRect(find.byType(MessageList));
+      expect(list.height, lessThan(tester.getSize(find.byKey(const ValueKey('row-a1-m3'))).height * 2));
+      await tester.drag(find.byType(MessageList), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      await _focus(tester, 1);
+      expect(tester.getRect(row).top, lessThan(list.top));
+      // Archivia leaves it in the Etichetta: the list stays as long as it was.
+      await _act(tester, LogicalKeyboardKey.keyE);
+      expect(_focusedRow(), 2);
+      expect(tester.getRect(row).top, greaterThanOrEqualTo(list.top));
+      expect(tester.getRect(row).bottom, lessThanOrEqualTo(list.bottom));
+    });
+
     testWidgets('b asks when: closed, the focus is back on the row; chosen, it goes to the next row', (tester) async {
       await _start(tester, width: 800);
       await _focus(tester, 3);
@@ -567,6 +600,7 @@ void main() {
       await _focus(tester, 9);
       await _act(tester, LogicalKeyboardKey.keyB);
       expect(find.byType(PostinoSnoozePicker), findsNothing);
+      expect(find.byType(PostinoSnackbar), findsNothing);
     });
 
     testWidgets('a Codice di accesso is copied with y from its row, and by its button; y on another row does nothing', (
@@ -1266,6 +1300,65 @@ void main() {
       expect(_headings(tester), ['Da leggere 2', 'Letti 1']);
       await _press(tester, LogicalKeyboardKey.tab);
       expect(_headings(tester), ['Da leggere 1', 'Letti 2']);
+    });
+
+    /// «u1» has the focus and is read on another device: held in Da leggere.
+    Future<void> holdRow(WidgetTester tester) async {
+      final p = await _startSections(tester, unread: 2, read: 1, width: 800);
+      final row = find.descendant(of: _rowOf('u1'), matching: find.byType(PostinoFocusRing));
+      Focus.of(tester.element(row)).requestFocus();
+      await tester.pumpAndSettle();
+      p.changeElsewhere('u1', readAttribute, true);
+      await getIt<SyncEngine>().syncAll();
+      await tester.pumpAndSettle();
+      expect(_headings(tester), ['Da leggere 2', 'Letti 1']);
+    }
+
+    testWidgets('a row held by the keyboard focus keeps its section while another page is over the list', (
+      tester,
+    ) async {
+      await holdRow(tester);
+      unawaited(Routefly.push<void>(routePaths.impostazioni.path));
+      await tester.pumpAndSettle();
+      expect(_focusedId(), isNull);
+      Navigator.of(tester.element(find.text('Impostazioni').first)).pop();
+      await tester.pumpAndSettle();
+      expect(_focusedId(), 'u1');
+      expect(_headings(tester), ['Da leggere 2', 'Letti 1']);
+    });
+
+    testWidgets('a row held by the keyboard focus keeps its section while the window is not the active one', (
+      tester,
+    ) async {
+      await holdRow(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pumpAndSettle();
+      expect(_focusedId(), isNull);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(_focusedId(), 'u1');
+      expect(_headings(tester), ['Da leggere 2', 'Letti 1']);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('a row never on screen that takes the place of the first one is not held in its section', (
+      tester,
+    ) async {
+      final p = await _startSections(tester, unread: 2, read: 60, width: 800);
+      await tester.drag(find.byType(MessageList), const Offset(0, -4000));
+      await tester.pumpAndSettle();
+      // One sync: «u1», the first, goes and a newer one comes.
+      p
+        ..removeRemotely('u1')
+        ..deliver(msg('u0', conversationId: 't-u0', subject: 'Oggetto u0', date: DateTime.utc(2026, 10, 1, 10)));
+      await getIt<SyncEngine>().syncAll();
+      await tester.pumpAndSettle();
+      expect(_rowOf('u0'), findsNothing, reason: 'above the screen, not built');
+      p.changeElsewhere('u0', readAttribute, true);
+      await getIt<SyncEngine>().syncAll();
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(MessageList), const Offset(0, 9000));
+      await tester.pumpAndSettle();
+      expect(_headings(tester), ['Da leggere 1', 'Letti 61']);
     });
 
     testWidgets('a row held by the keyboard focus stays while its menu is open, whatever the sync says', (

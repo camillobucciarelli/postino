@@ -7,10 +7,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/app/posta/posta_routes.dart' show openSection;
 import 'package:postino/core/data/outbox_store.dart';
 import 'package:postino/core/data/postino_database.dart';
+import 'package:postino/core/domain/account.dart';
+import 'package:postino/core/domain/accounts_repository.dart';
+import 'package:postino/core/domain/conflict.dart';
+import 'package:postino/core/domain/draft_conflict.dart';
+import 'package:postino/core/domain/inbox_repository.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/design_system/design_system.dart';
+import 'package:postino/features/posta/domain/inbox_sections.dart';
 import 'package:postino/features/posta/presentation/conversation_view.dart';
 import 'package:postino/i18n/strings.g.dart';
 import 'package:postino/main.dart';
@@ -86,7 +93,7 @@ Set<String> get _readIds => {
     if (read) ...ids,
 };
 
-/// The Message-IDs of the Bozze kept here.
+/// The Bozze kept here.
 Future<List<OutgoingMessage>> _drafts() async => [
   for (final d in await getIt<OutboxStore>().pendingDrafts('a1')) d.draft,
 ];
@@ -164,6 +171,34 @@ void main() {
       expect(_readIds, {'m4'});
     });
 
+    testWidgets('back on screen, or online, before its messages are there: nothing is read until they show', (
+      tester,
+    ) async {
+      await _start(tester, _phone, (p) {
+        p
+          ..deliver(msg('m1', conversationId: 't', date: _day(1)))
+          ..deliver(msg('m2', conversationId: 't', date: _day(2), isRead: true));
+      });
+      final held = _HeldConversations(getIt<InboxRepository>());
+      await getIt.unregister<InboxRepository>();
+      getIt.registerSingleton<InboxRepository>(held);
+      await _tap(tester, _row('m2'));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await _settle(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _settle(tester);
+      expect(_message('m1'), findsNothing);
+      expect(_readIds, isEmpty);
+      h.connectivity.online = true;
+      await _settle(tester);
+      expect(_readIds, isEmpty);
+
+      held.hold.complete();
+      await _settle(tester);
+      expect(_expanded(tester, 'm1'), isTrue);
+      expect(_readIds, {'m1'});
+    });
+
     testWidgets('off screen, the network coming back does not read a reply that arrived: the opening had worked', (
       tester,
     ) async {
@@ -227,10 +262,23 @@ void main() {
     testWidgets('already here, it is not downloaded again when its message is expanded', (tester) async {
       await _start(tester, _phone, _two);
       await _tap(tester, _row('m3'));
-      gmail.bodies['m1'] = const MessageBody('Un altro testo', BodyKind.testo);
       await _tap(tester, find.text('Venerdì?'));
       expect(_expanded(tester, 'm1'), isTrue);
       expect(find.text('Corpo di m1'), findsOneWidget);
+      expect(gmail.bodyCalls, isEmpty);
+    });
+
+    testWidgets('on its way, it is not asked again when a reply arrives', (tester) async {
+      await _start(tester, _phone, _noBody);
+      gmail.holdBody = Completer<void>();
+      await _tap(tester, _row('e2'));
+      gmail.deliver(msg('m9', conversationId: 't', date: _day(7), isRead: true));
+      await _settle(tester);
+      expect(_message('m9'), findsOneWidget);
+      expect(gmail.bodyCalls.where((id) => id == 'e2'), hasLength(1));
+      gmail.holdBody!.complete();
+      await _settle(tester);
+      expect(find.text('Corpo di e2'), findsOneWidget);
     });
 
     testWidgets('still coming when the Conversazione closes: nothing breaks', (tester) async {
@@ -277,6 +325,18 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'Etichette');
     });
 
+    testWidgets('an Etichetta applied before the Account is known is sent at once, with no Annulla', (tester) async {
+      await _start(tester, _desktop, _two);
+      await getIt.unregister<AccountsRepository>();
+      getIt.registerSingleton<AccountsRepository>(_NoAnswerAccounts());
+      await _tap(tester, _row('m3'));
+      expect(find.byKey(const ValueKey('reply')), findsNothing, reason: 'the bar waits for the Account');
+      await _key(tester, LogicalKeyboardKey.keyL);
+      await _tap(tester, find.widgetWithText(PostinoCheckboxTile, 'Viaggi'));
+      expect(gmail.labelCalls, contains(('m3', 'Label_12', true)));
+      expect(find.byType(PostinoSnackbar), findsNothing);
+    });
+
     _onMac('Inoltra of a message that cannot be downloaded says so and makes no Bozza; once it can, it works', (
       tester,
     ) async {
@@ -317,12 +377,19 @@ void main() {
       (w) => w is PostinoActionBar && w.placement == PostinoActionBarPlacement.bottom,
     );
 
+    /// Whether the actions of the bar at the top are at its end.
+    bool topAtEnd(WidgetTester tester) => tester
+        .widgetList<PostinoActionBar>(find.byType(PostinoActionBar))
+        .singleWhere((b) => b.placement != PostinoActionBarPlacement.bottom)
+        .alignEnd;
+
     testWidgets('below 900 px: Indietro, and Rispondi in the bar at the bottom', (tester) async {
       await _start(tester, const Size(PostinoSize.breakpointListDetail - 1, 900), _two);
       await _tap(tester, _row('m3'));
       expect(icon(PostinoIcons.arrowLeft), findsOneWidget);
       expect(bottom, findsOneWidget);
       expect(find.descendant(of: bottom, matching: find.byKey(const ValueKey('reply'))), findsOneWidget);
+      expect(topAtEnd(tester), isTrue);
     });
 
     testWidgets('from 900 px on, beside the list: no Indietro, and one bar at the top', (tester) async {
@@ -331,6 +398,29 @@ void main() {
       expect(_row('m3'), findsOneWidget);
       expect(icon(PostinoIcons.arrowLeft), findsNothing);
       expect(bottom, findsNothing);
+      expect(topAtEnd(tester), isFalse);
+    });
+
+    final back = find.descendant(of: find.byType(ConversationView), matching: icon(PostinoIcons.arrowLeft));
+
+    testWidgets('beside the results of the search: no Indietro', (tester) async {
+      await _start(tester, _desktop, _two);
+      await _tap(tester, find.byTooltip('Cerca'));
+      await tester.enterText(find.byType(TextField), 'Cena');
+      await tester.pump(const Duration(milliseconds: 300));
+      await _settle(tester);
+      await _tap(tester, _row('m3').hitTestable());
+      expect(find.byType(ConversationView), findsOneWidget);
+      expect(back, findsNothing);
+    });
+
+    testWidgets('beside the list of a section: no Indietro', (tester) async {
+      await _start(tester, _desktop, _two);
+      openSection(InboxSection.read);
+      await _settle(tester);
+      await _tap(tester, _row('m3').hitTestable());
+      expect(find.byType(ConversationView), findsOneWidget);
+      expect(back, findsNothing);
     });
 
     testWidgets('alone in a wide window it keeps Indietro', (tester) async {
@@ -413,6 +503,33 @@ void main() {
     expect(seen, isNotEmpty);
     expect(seen, everyElement(1));
   });
+}
+
+/// The mail of [real], whose Conversazioni answer only once [hold] completes: a slow database.
+class _HeldConversations(final InboxRepository real) extends Fake implements InboxRepository {
+  final hold = Completer<void>();
+
+  @override
+  Stream<List<ConversationMessage>> watchConversation(String accountId, String conversationId, {String? view}) async* {
+    await hold.future;
+    yield* real.watchConversation(accountId, conversationId, view: view);
+  }
+
+  @override
+  Stream<List<Label>> watchLabels(String accountId) => real.watchLabels(accountId);
+
+  @override
+  Stream<List<Conflict>> watchConflicts({String? accountId}) => real.watchConflicts(accountId: accountId);
+
+  @override
+  Stream<List<DraftConflict>> watchDraftConflicts({String? accountId}) =>
+      real.watchDraftConflicts(accountId: accountId);
+}
+
+/// The Accounts not read from the database yet.
+class _NoAnswerAccounts() extends Fake implements AccountsRepository {
+  @override
+  Stream<List<Account>> watchAccounts() => StreamController<List<Account>>().stream;
 }
 
 /// The opacity of the thread's fade-in (#283) at this frame; null while the thread is not there.

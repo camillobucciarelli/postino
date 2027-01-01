@@ -146,7 +146,7 @@ void main() {
     expect(_unread(tester), {'drawer-posta-unificata', 'inbox-a2', 'label-a2-Label_2'});
   });
 
-  testWidgets('Bozze, Inviata, Posticipati and Cestino are never marked unread', (tester) async {
+  testWidgets('Bozze, Inviati, Posticipati and Cestino are never marked unread', (tester) async {
     final a2 = await _setUp(tester);
     for (final id in [draftLabelId, sentLabelId, snoozedLabelId, trashLabelId]) {
       a2.deliver(msg('m-$id', labelIds: [id]));

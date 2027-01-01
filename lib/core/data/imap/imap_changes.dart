@@ -142,7 +142,8 @@ class ImapChanges(
   }
 
   /// By id, the Conversazione the [cached] copy of each of [again] is in: by its Message-ID too, as its id changes when it
-  /// moves. A copy that is a Conversazione of its own (in Spam) says nothing of another.
+  /// moves. A copy that is a Conversazione of its own (in Spam) says nothing of another, and one now
+  /// in Spam leaves the one it had (#185).
   static Map<String, String> _settled(List<ThreadInput> inputs, Set<String> again, List<Message> cached) {
     final byId = {for (final m in cached) m.id: m.conversationId};
     final byHeader = {
@@ -151,7 +152,8 @@ class ImapChanges(
     };
     return {
       for (final i in inputs)
-        if (again.contains(i.message.id)) i.message.id: ?byId[i.message.id] ?? byHeader[i.message.messageId],
+        if (again.contains(i.message.id) && !i.message.labelIds.contains(spamLabelId))
+          i.message.id: ?byId[i.message.id] ?? byHeader[i.message.messageId],
     };
   }
 

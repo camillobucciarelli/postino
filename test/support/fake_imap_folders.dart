@@ -6,7 +6,7 @@ import 'recorded_imap_server.dart';
 typedef FakeMail = ({String subject, List<String> headers});
 
 /// One folder: [deliver] and [expunge] move its UIDNEXT and its HIGHESTMODSEQ as a server does.
-class FakeFolder() {
+class FakeFolder({final String flags = ''}) {
   var modSeq = 1;
   var uidNext = 1;
   var uidValidity = 7;
@@ -48,7 +48,7 @@ class FakeImapFolders(final Map<String, FakeFolder> folders, {final bool listSta
     if (command.startsWith('LIST')) {
       return [
         for (final MapEntry(key: path, value: f) in folders.entries) ...[
-          '* LIST () "/" "$path"',
+          '* LIST (${f.flags}) "/" "$path"',
           if (command.contains('STATUS'))
             '* STATUS "$path" (UIDNEXT ${f.uidNext} UIDVALIDITY ${f.uidValidity} HIGHESTMODSEQ ${f.modSeq})',
         ],

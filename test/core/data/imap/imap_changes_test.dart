@@ -236,6 +236,23 @@ void main() {
       expect(conversation('INBOX/7/2'), '<radice@example.com>');
     });
 
+    test('one moved to Spam leaves the Conversazione of its copy', () async {
+      folders['Indesiderata'] = FakeFolder(flags: r'\Junk');
+      folders['INBOX']!
+        ..deliver('padre', headers: ['References: <radice@example.com>'])
+        ..deliver('figlio', headers: ['In-Reply-To: <padre@example.com>']);
+      final first = apply(okValue(await p.initialSync()));
+      expect(conversation('INBOX/7/3'), '<radice@example.com>');
+      folders['INBOX']!.expunge(3);
+      folders['Indesiderata']!.deliver('figlio', headers: ['In-Reply-To: <padre@example.com>']);
+      account.hangingSearch = 'HEADER Message-ID';
+      final cut = apply(
+        okValue(await p.incrementalSync(first.cursor, limit: limit(const Duration(milliseconds: 400)))),
+      );
+      expect(cut.isComplete, isFalse);
+      expect(conversation('Indesiderata/7/1'), 'Indesiderata/7/1');
+    });
+
     test('the time over during that lookup: every folder was read, so what is gone goes', () async {
       folders['Viaggi']!.deliver('padre', headers: ['References: <radice@example.com>']);
       final first = apply(okValue(await p.initialSync()));

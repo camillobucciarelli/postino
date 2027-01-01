@@ -13,6 +13,16 @@ void main() {
     expect(parseMailbox('<ada@example.com>'), (name: null, address: 'ada@example.com'));
   });
 
+  test('empty quotes are no name', () {
+    expect(parseMailbox('"" <ada@example.com>'), (name: null, address: 'ada@example.com'));
+  });
+
+  test('a name folded on two lines still has its address', () {
+    final m = parseMailbox('Ada\r\n Okafor <ada@example.com>');
+    expect(m.address, 'ada@example.com');
+    expect(m.name?.split(RegExp(r'\s+')), ['Ada', 'Okafor']);
+  });
+
   test('a quoted name loses its quotes and escapes', () {
     expect(parseMailbox(r'"Okafor, Ada \"Lex\"" <ada@example.com>').name, 'Okafor, Ada "Lex"');
   });
@@ -22,6 +32,12 @@ void main() {
     expect(parseMailbox('=?ISO-8859-1?Q?Nicol=F2_Neri?= <n@x.it>').name, 'Nicolò Neri');
     expect(parseMailbox('"=?utf-8?q?Caf=C3=A9?= =?utf-8?q?_Bar?=" <c@x.it>').name, 'Café Bar');
     expect(decodeWords('=?UTF-8?B?not base64!?='), '=?UTF-8?B?not base64!?=');
+  });
+
+  test('an encoded word with broken bytes or a cut escape shows what it can', () {
+    expect(decodeWords('=?UTF-8?Q?Caf=E9?='), 'Caf\uFFFD', reason: 'Latin-1 declared as UTF-8');
+    expect(decodeWords('=?UTF-8?Q?Ada=?='), 'Ada=');
+    expect(decodeWords('=?UTF-8?Q?Ada=4?='), 'Ada=4');
   });
 
   test('a list splits on commas outside quotes and angle brackets', () {
@@ -36,6 +52,21 @@ void main() {
     expect(parseMailboxes(r'"Ada \"Ace\" Okafor" <a@x.it>, "Rossi, Carla" <c@x.it>, b@x.it'), [
       (name: 'Ada "Ace" Okafor', address: 'a@x.it'),
       (name: 'Rossi, Carla', address: 'c@x.it'),
+      (name: null, address: 'b@x.it'),
+    ]);
+  });
+
+  test('a list splits from its first comma, and not on one after an escaped quote', () {
+    expect(parseMailboxes('a@x.it, b@x.it').map((m) => m.address), ['a@x.it', 'b@x.it']);
+    expect(parseMailboxes(r'"Schermo 15\", Carla" <c@x.it>, b@x.it'), [
+      (name: 'Schermo 15", Carla', address: 'c@x.it'),
+      (name: null, address: 'b@x.it'),
+    ]);
+  });
+
+  test('the commas of a route inside the angle brackets do not split the list (RFC 5322, 4.4)', () {
+    expect(parseMailboxes('Ada <@a.example,@b.example:ada@x.it>, b@x.it'), [
+      (name: 'Ada', address: '@a.example,@b.example:ada@x.it'),
       (name: null, address: 'b@x.it'),
     ]);
   });

@@ -97,6 +97,42 @@ void main() {
     expect(await l.read(), contains('[troncato]'));
   });
 
+  test('an entry of 8192 characters is kept whole, one character more is cut there', () async {
+    final time = '${clock.now().toIso8601String()} ';
+    final whole = 'y' * (8192 - time.length);
+    log().record(whole);
+    expect(await log().read(), '$time$whole');
+
+    await log().clear();
+    log().record('${whole}z');
+    expect(await log().read(), '$time$whole\n[troncato]');
+  });
+
+  test('a file exactly as long as the cap does not rotate, one byte more does', () async {
+    log().record('voce 1');
+    final length = dir.childFile('postino.log').lengthSync();
+    for (final (cap, files) in [(length * 2, 1), (length * 2 - 1, 2)]) {
+      await log().clear();
+      final l = log(cap: cap)
+        ..record('voce 1')
+        ..record('voce 2');
+      expect(dir.listSync(), hasLength(files), reason: 'cap $cap');
+      expect(await l.read(), allOf(contains('voce 1'), contains('voce 2')));
+    }
+  });
+
+  test('with the cap of the app, a hundred errors are all there', () async {
+    final l = EncryptedErrorLog(dir, keys, clock);
+    for (var i = 0; i < 100; i++) {
+      l.record('voce $i.');
+    }
+    final text = await l.read();
+    expect([
+      for (var i = 0; i < 100; i++)
+        if (!text.contains('voce $i.')) i,
+    ], isEmpty);
+  });
+
   test('clearing removes every entry and the crash mark', () async {
     final l = log()
       ..record('vecchia', crash: true)

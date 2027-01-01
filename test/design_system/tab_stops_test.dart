@@ -92,6 +92,7 @@ void main() {
           detailKey: 1,
           resizeLabel: 'Larghezza',
           resizeValueLabel: (w) => '$w',
+          resizeResetLabel: 'Ripristina',
           detail: Scaffold(
             appBar: AppBar(
               leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () {}),
@@ -125,7 +126,7 @@ void main() {
     );
   });
 
-  testWidgets('Tab walks the composer: sender, fields, editor, formats', (t) async {
+  testWidgets('Tab walks the composer: sender, fields, editor, formats, attachments', (t) async {
     final editor = FocusNode(debugLabel: 'editor');
     addTearDown(editor.dispose);
     await t.pumpWidget(
@@ -143,6 +144,12 @@ void main() {
             PostinoComposerField(label: 'A', controller: TextEditingController()),
             PostinoComposerField(label: 'Oggetto', controller: TextEditingController()),
           ],
+          attachments: PostinoAttachmentChip(
+            name: 'Contratto.pdf',
+            size: '88 KB',
+            removeLabel: 'Rimuovi',
+            onRemove: () {},
+          ),
           editor: PostinoRichEditor(
             controller: QuillController.basic(),
             focusNode: editor,
@@ -194,5 +201,25 @@ void main() {
         findsOneWidget,
       );
     }
+    // The attachments last, though they sit above the editor (#492).
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.pump();
+    final remove = find.byKey(const ValueKey('attachment-remove'));
+    expect(
+      Focus.of(t.element(find.descendant(of: remove, matching: find.byType(PostinoIcon)))).hasPrimaryFocus,
+      isTrue,
+    );
+    // Shift+Tab is the same way back.
+    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await t.pump();
+    expect(
+      find.ancestor(
+        of: find.byElementPredicate((e) => e == FocusManager.instance.primaryFocus!.context),
+        matching: find.byType(PostinoFormatButton),
+      ),
+      findsOneWidget,
+    );
   });
 }

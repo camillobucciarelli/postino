@@ -103,6 +103,7 @@ class _Translations$listWidth$en extends Translations$listWidth$it {
 	// Translations
 	@override String get label => 'List width';
 	@override String value({required Object px}) => '${px} pixels';
+	@override String get reset => 'Back to the initial width';
 }
 
 // Path: onboarding
@@ -1220,6 +1221,7 @@ extension on TranslationsEn {
 			'sidebar.open' => 'Open the sidebar',
 			'listWidth.label' => 'List width',
 			'listWidth.value' => ({required Object px}) => '${px} pixels',
+			'listWidth.reset' => 'Back to the initial width',
 			'drawerAccount' => ({required Object address}) => 'Account ${address}',
 			'cestino' => 'Trash',
 			'onboarding.body' => 'All your mailboxes in one place.',
@@ -1722,9 +1724,9 @@ extension on TranslationsEn {
 			'azioni.markUnread' => 'Mark as unread',
 			'azioni.archived' => 'Conversation archived',
 			'azioni.deleted' => 'Conversation moved to Trash',
-			'azioni.restored' => 'Conversation restored',
 			_ => null,
 		} ?? switch (path) {
+			'azioni.restored' => 'Conversation restored',
 			'azioni.labelApplied' => ({required Object name}) => 'Label “${name}” applied',
 			'azioni.undo' => 'Undo',
 			'azioni.more' => 'More actions',

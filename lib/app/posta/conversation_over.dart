@@ -2,10 +2,13 @@ import 'package:flutter/material.dart' show Scaffold; // ignore: deprecated_memb
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/presentation/accounts_signal.dart';
 import '../../design_system/design_system.dart';
+import '../../features/posta/presentation/new_draft.dart';
 import '../../features/posta/presentation/posta_shortcuts.dart';
 import 'draft_over.dart';
 import 'posta_views.dart';
+import 'report_problem_over.dart';
 
 /// Opens a Conversazione as a page over the current one (the Sessione di smistamento, #442); completes when it is
 /// closed. Its shortcuts work as in the Posta, and Esc clears a selection first, then closes it (ADR 0014).
@@ -28,8 +31,10 @@ class const _ConversationPage(
   State<_ConversationPage> createState() => _ConversationPageState();
 }
 
-class _ConversationPageState() extends State<_ConversationPage> {
-  final _cursor = ListCursor();
+class _ConversationPageState() extends State<_ConversationPage> with AccountsSignal, NewDraft {
+  late final _cursor = ListCursor()
+    ..write = (() => writeNew(widget.accountId, (a, id) => openDraftOver(context, a, id)))
+    ..reportProblem = () => reportProblemOver(context);
 
   void _escape() {
     if (!clearPostinoSelection()) widget.onClose();

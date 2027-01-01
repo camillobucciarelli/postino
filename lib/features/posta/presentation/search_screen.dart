@@ -16,6 +16,7 @@ import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'conversation_view.dart';
 import 'message_list.dart';
+import 'new_draft.dart';
 import 'posta_shortcuts.dart';
 import 'provider_search.dart';
 import 'provider_search_status.dart';
@@ -27,11 +28,13 @@ import 'provider_search_status.dart';
 /// local index is searched (the Providers never search the Cestino).
 /// A result opens beside the list, or over it on a narrow window, and back returns to the results.
 /// `/` puts the focus in the field, Esc clears it and then leaves ([onBack]), Freccia giù goes to the results.
-/// Routing is the caller's: [onBack], and [onOpenDraft] for the composer of a Bozza a Rispondi just saved.
+/// `c` writes from the Account searched, `p` reports a problem ([onReportProblem]), as in the Posta.
+/// Routing is the caller's: [onBack], and [onOpenDraft] for the composer of a Bozza (a new one, or a Rispondi just saved).
 class const SearchScreen({
   super.key,
   required final VoidCallback onBack,
   required final void Function(String accountId, String messageId, {String? from}) onOpenDraft,
+  required final VoidCallback onReportProblem,
   final String? accountId,
   final String? labelId,
 }) extends StatefulWidget {
@@ -39,7 +42,7 @@ class const SearchScreen({
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState() extends State<SearchScreen> with AccountsSignal {
+class _SearchScreenState() extends State<SearchScreen> with AccountsSignal, NewDraft {
   final _text = TextEditingController();
   final _field = FocusNode(debugLabel: 'Cerca nella posta');
   final _cursor = ListCursor();
@@ -63,7 +66,10 @@ class _SearchScreenState() extends State<SearchScreen> with AccountsSignal {
   @override
   void initState() {
     super.initState();
-    _cursor.search = _focusField;
+    _cursor
+      ..search = _focusField
+      ..write = (() => writeNew(widget.accountId, widget.onOpenDraft))
+      ..reportProblem = widget.onReportProblem;
   }
 
   /// `/`: the focus goes to the field. On a narrow window an open Conversazione covers it (the list is kept under
@@ -234,6 +240,7 @@ class _SearchScreenState() extends State<SearchScreen> with AccountsSignal {
             onClose: () => setState(() => _open = null),
             resizeLabel: context.t.listWidth.label,
             resizeValueLabel: (w) => context.t.listWidth.value(px: w.round()),
+            resizeResetLabel: context.t.listWidth.reset,
           ),
         ),
       ),

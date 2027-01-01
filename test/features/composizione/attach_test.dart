@@ -183,6 +183,29 @@ void main() {
     expect(h.picker.picks, 2);
   });
 
+  _onMac('Tab goes from Oggetto to the editor, over the attachments; the screen reader reads them in between', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _write(tester);
+    await _attach(tester, [
+      pickedFile('Contratto.pdf', [1, 2, 3]),
+    ]);
+    await tester.tap(_field('Oggetto'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(primaryFocus?.debugLabel, 'Editor');
+
+    final spoken = [for (final n in tester.semantics.simulatedAccessibilityTraversal()) '${n.label} ${n.tooltip}'];
+    final order = [
+      for (final l in ['Oggetto', 'Contratto.pdf', 'Rimuovi', 'Corpo del messaggio'])
+        spoken.indexWhere((s) => s.contains(l)),
+    ];
+    expect(order, isNot(contains(-1)), reason: '$spoken');
+    expect(order, [...order]..sort());
+  });
+
   _onMac('Rimuovi takes the chip out of the Bozza and deletes its copy', (tester) async {
     await _start(tester);
     await _write(tester);

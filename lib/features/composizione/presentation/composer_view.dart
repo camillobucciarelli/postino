@@ -299,42 +299,9 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
                           controller: _subject,
                           onChanged: (_) => unawaited(save()),
                         ),
-                        // A forward's attachments (#37) and the files added (#416), each with Rimuovi.
-                        if (attachments case final atts when atts.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: PostinoSpacing.s3),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: PostinoSpacing.s3,
-                              children: [
-                                Text(
-                                  t.forwardedAttachments,
-                                  style: PostinoText.label.copyWith(color: context.pc.inkMuted),
-                                ),
-                                Expanded(
-                                  child: Wrap(
-                                    spacing: PostinoSpacing.s2,
-                                    runSpacing: PostinoSpacing.s2,
-                                    children: [
-                                      for (final a in atts)
-                                        PostinoAttachmentChip(
-                                          key: ValueKey('draft-attachment-${a.attachment.id}'),
-                                          // safeFileName: un override bidi non deve falsare l'estensione mostrata.
-                                          name: safeFileName(a.attachment.name),
-                                          size: fileSize(
-                                            a.attachment.size,
-                                            Localizations.localeOf(context).languageCode,
-                                          ),
-                                          removeLabel: t.removeAttachment,
-                                          onRemove: () => unawaited(removeAttachment(a)),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                       ],
+                      // A forward's attachments (#37) and the files added (#416), each with Rimuovi.
+                      attachments: attachments.isEmpty ? null : _attachments(context),
                       editor: PostinoRichEditor(
                         controller: controller,
                         focusNode: _editorFocus,
@@ -357,6 +324,37 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
                   ),
                 ),
               ),
+      ),
+    );
+  }
+
+  Widget _attachments(BuildContext context) {
+    final t = context.t.composizione;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: PostinoSpacing.s3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: PostinoSpacing.s3,
+        children: [
+          Text(t.forwardedAttachments, style: PostinoText.label.copyWith(color: context.pc.inkMuted)),
+          Expanded(
+            child: Wrap(
+              spacing: PostinoSpacing.s2,
+              runSpacing: PostinoSpacing.s2,
+              children: [
+                for (final a in attachments)
+                  PostinoAttachmentChip(
+                    key: ValueKey('draft-attachment-${a.attachment.id}'),
+                    // safeFileName: un override bidi non deve falsare l'estensione mostrata.
+                    name: safeFileName(a.attachment.name),
+                    size: fileSize(a.attachment.size, Localizations.localeOf(context).languageCode),
+                    removeLabel: t.removeAttachment,
+                    onRemove: () => unawaited(removeAttachment(a)),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

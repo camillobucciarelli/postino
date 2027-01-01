@@ -13,7 +13,8 @@
   },
   "listWidth": {
     "label": "Larghezza lista",
-    "value": "$px pixel"
+    "value": "$px pixel",
+    "reset": "Torna alla larghezza iniziale"
   },
   "drawerAccount": "Account $address",
   "cestino": "Cestino",

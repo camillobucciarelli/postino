@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
-import '../../../core/domain/account.dart';
-import '../../../core/domain/message.dart' show inboxLabelId, newMessageId;
+import '../../../core/domain/message.dart' show inboxLabelId;
 import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
@@ -14,6 +13,7 @@ import '../domain/inbox_sections.dart';
 import 'conversation_view.dart';
 import 'list_items.dart';
 import 'message_list.dart';
+import 'new_draft.dart';
 import 'posta_shortcuts.dart';
 import 'refresh_mail.dart';
 
@@ -21,36 +21,33 @@ import 'refresh_mail.dart';
 /// Posta unificata (null), with the same focus rule and row actions as the list it is opened from.
 /// A Conversazione opens beside the list, or over it on a narrow window, and back returns to the list.
 /// Esc, with nothing open, and Indietro leave ([onBack]); [onOpenDraft] opens the composer of a Bozza, a new one for
-/// `c`. The page shortcuts work as on the Posta: `/` ([onSearch], in the scope of the screen) and Cmd/Ctrl+R.
+/// `c`. The page shortcuts work as on the Posta: `/` ([onSearch], in the scope of the screen), Cmd/Ctrl+R and
+/// `p` ([onReportProblem]).
 class const InboxSectionScreen({
   super.key,
   required final InboxSection section,
   required final VoidCallback onBack,
   required final void Function(String accountId, String messageId, {String? from}) onOpenDraft,
   required final VoidCallback onSearch,
+  required final VoidCallback onReportProblem,
   final String? accountId,
 }) extends StatefulWidget {
   @override
   State<InboxSectionScreen> createState() => _InboxSectionScreenState();
 }
 
-class _InboxSectionScreenState() extends State<InboxSectionScreen> with AccountsSignal {
+class _InboxSectionScreenState() extends State<InboxSectionScreen> with AccountsSignal, NewDraft {
   final _cursor = ListCursor();
 
   @override
   void initState() {
     super.initState();
     _cursor
-      ..write = _write
+      // From the Account of the screen.
+      ..write = (() => writeNew(widget.accountId, widget.onOpenDraft))
       ..search = widget.onSearch
+      ..reportProblem = widget.onReportProblem
       ..refresh = () => unawaited(refreshMail(context));
-  }
-
-  /// `c`: a new Bozza from the Account of the screen, else (Posta unificata) the first by position, as «Scrivi».
-  void _write() {
-    final all = accounts.value.value ?? const <Account>[];
-    final a = all.where((a) => a.id == widget.accountId).firstOrNull ?? all.firstOrNull;
-    if (a != null) widget.onOpenDraft(a.id, newMessageId(a.address));
   }
 
   /// (account, conversation) open beside the list.
@@ -124,6 +121,7 @@ class _InboxSectionScreenState() extends State<InboxSectionScreen> with Accounts
               onClose: _close,
               resizeLabel: context.t.listWidth.label,
               resizeValueLabel: (w) => context.t.listWidth.value(px: w.round()),
+              resizeResetLabel: context.t.listWidth.reset,
             ),
           ),
         ),

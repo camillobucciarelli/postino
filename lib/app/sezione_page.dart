@@ -6,6 +6,7 @@ import '../features/posta/presentation/inbox_section_screen.dart';
 import 'impostazioni/impostazioni_page.dart' show goBackOrToPosta;
 import 'posta/draft_over.dart';
 import 'posta/posta_routes.dart' show openSearch;
+import 'posta/report_problem_over.dart';
 
 /// `/sezione`: «Mostra tutti» of a section of the posta in arrivo (#366), pushed over the view it was opened from;
 /// back pops to it. Its argument is the (section, Account); null Account: the Posta unificata.
@@ -31,6 +32,7 @@ class _SectionPageState() extends State<SectionPage> {
     accountId: _scope.$2,
     onBack: () => goBackOrToPosta(context),
     onOpenDraft: (accountId, messageId, {from}) => openDraftOver(context, accountId, messageId, from: from),
+    onReportProblem: () => reportProblemOver(context),
     onSearch: () => openSearch(accountId: _scope.$2),
   );
 }

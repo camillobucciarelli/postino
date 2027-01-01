@@ -59,7 +59,7 @@ class const PostinoThreadMessage({
   /// «Non letto»: read by screen readers before the header of an [unread] message.
   final String? unreadLabel,
 
-  /// Beside the sender when expanded, in `ink-muted`; null when [sender] is already the address.
+  /// Beside the sender when expanded, in `ink-muted`, and the Avatar's tint; null when [sender] is already the address.
   final String? address,
 
   /// Under the body, in `body-quote` `ink-muted` (`PostinoMessageBody.quiet`, `PostinoHtmlCard.quiet`).
@@ -119,7 +119,7 @@ class _PostinoThreadMessageState() extends State<PostinoThreadMessage> {
               crossAxisAlignment: expanded ? CrossAxisAlignment.start : CrossAxisAlignment.center,
               spacing: PostinoSpacing.s3,
               children: [
-                PostinoAvatar(name: w.sender, size: avatar),
+                PostinoAvatar(name: w.sender, address: w.address ?? w.sender, size: avatar),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

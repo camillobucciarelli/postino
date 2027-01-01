@@ -39,7 +39,7 @@ Future<bool> openDraftOver(BuildContext context, String accountId, String messag
                   // The preparation may outlast the composer (Chiudi meanwhile): only this very page goes.
                   if (route.isCurrent) {
                     navigator.pop(true);
-                    _focusConversation(context);
+                    if (from != null) _focusConversation(context);
                   } else if (route.isActive) {
                     navigator.removeRoute(route, true);
                   }
@@ -69,7 +69,7 @@ Future<bool> openDraftOver(BuildContext context, String accountId, String messag
 }
 
 /// After Invia the focus goes back into the Conversazione of [page] the reply started from (ADR 0014), not to what
-/// the page had before (its search field, a row).
+/// the page had before (its search field, a row). A new message goes back to just that.
 void _focusConversation(BuildContext page) => WidgetsBinding.instance.addPostFrameCallback((_) {
   if (!page.mounted) return;
   final nodes = FocusScope.of(page).traversalDescendants;

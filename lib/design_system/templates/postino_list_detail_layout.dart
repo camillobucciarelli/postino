@@ -58,7 +58,7 @@ class const PostinoListDetailLayout({
   /// The preferred list width saved by an earlier run; null: the default.
   final double? listWidth,
 
-  /// The user chose a new preferred width (end of a drag, key, double click): save it.
+  /// The user chose a new preferred width (end of a drag, key, double click, the screen reader): save it.
   final ValueChanged<double>? onListWidthChanged,
 
   /// Accessible name and value of the divider ("Larghezza lista", "380 pixel").
@@ -66,6 +66,9 @@ class const PostinoListDetailLayout({
 
   /// Costruisce il testo letto per la larghezza attuale della lista.
   required final String Function(double width) resizeValueLabel,
+
+  /// The name of the divider's action that goes back to the default width ("Torna alla larghezza iniziale").
+  required final String resizeResetLabel,
 }) extends StatefulWidget {
   /// Crea il layout lista e dettaglio.
   this;
@@ -266,6 +269,7 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
             max: max,
             label: widget.resizeLabel,
             valueLabel: widget.resizeValueLabel,
+            resetLabel: widget.resizeResetLabel,
             onChanged: (w) => setState(() => _dragging = w),
             onChangeEnd: _choose,
             onDragEnd: () => setState(() => _dragging = null),

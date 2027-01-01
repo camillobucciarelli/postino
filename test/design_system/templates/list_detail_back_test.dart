@@ -23,6 +23,7 @@ void main() {
             onClose: () => closed++,
             resizeLabel: 'Larghezza lista',
             resizeValueLabel: (w) => '$w',
+            resizeResetLabel: 'Torna alla larghezza iniziale',
           ),
         ),
       ),

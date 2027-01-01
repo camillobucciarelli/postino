@@ -1,6 +1,8 @@
 // Segnala un problema (#117): from the drawer and the `p` key, without an Account (the system share sheet), and the
 // Dialog offered after a crash.
 
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,8 +39,8 @@ void main() {
 
   testWidgets('a key held down starts one report, not one per repeat', (tester) async {
     await start(tester, account: false);
-    reportProblem();
-    reportProblem();
+    unawaited(reportProblem());
+    unawaited(reportProblem());
     await tester.runAsync(pumpEventQueue);
     expect(h.sharer.shared, hasLength(1));
   });
@@ -67,14 +69,14 @@ void main() {
   testWidgets('after a failed report the next one is tried', (tester) async {
     await start(tester, account: false);
     h.sharer.failure = Exception('no sheet');
-    reportProblem();
+    unawaited(reportProblem());
     await tester.pumpAndSettle();
     await tester.runAsync(pumpEventQueue);
     await tester.pumpAndSettle();
     expect(h.sharer.shared, isEmpty);
 
     h.sharer.failure = null;
-    reportProblem();
+    unawaited(reportProblem());
     await tester.pumpAndSettle();
     await tester.runAsync(pumpEventQueue);
     await tester.pumpAndSettle();

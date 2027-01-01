@@ -128,9 +128,10 @@ final _components = <String, Widget Function()>{
   'avatar': () => const Row(
     spacing: 16,
     children: [
-      PostinoAvatar(name: 'Ada Okafor'),
+      PostinoAvatar(name: 'Ada Okafor', address: 'ada@okafor-legal.it'),
       PostinoAvatar(
         name: 'Marco Lenti',
+        address: 'marco.lenti@example.com',
         badge: PostinoAccountMark(color: PostinoAccountColor.rose, initial: 'P', size: 16),
       ),
     ],

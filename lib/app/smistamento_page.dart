@@ -6,6 +6,7 @@ import 'impostazioni/impostazioni_page.dart' show goBackOrToPosta;
 import 'impostazioni/rule_over.dart';
 import 'posta/conversation_over.dart';
 import 'posta/draft_over.dart';
+import 'posta/report_problem_over.dart';
 
 /// `/smistamento`: the Sessione di smistamento (#442), pushed over the view it was started from; back pops to it. Its
 /// argument is the Account; null: the Posta unificata.
@@ -32,5 +33,6 @@ class _TriagePageState() extends State<TriagePage> {
     onOpenDraft: (accountId, messageId, {from}) => openDraftOver(context, accountId, messageId, from: from),
     onOpenRuleForm: (accountId, content, {required waiting, required onSaving}) =>
         openRuleOver(context, accountId, content, waiting: waiting, onSaving: onSaving),
+    onReportProblem: () => reportProblemOver(context),
   );
 }

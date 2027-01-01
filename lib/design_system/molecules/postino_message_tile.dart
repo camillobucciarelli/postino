@@ -21,6 +21,9 @@ class const PostinoMessageTile({
   /// Mittente dell'ultimo messaggio.
   required final String sender,
 
+  /// Indirizzo del mittente, da cui la tinta dell'Avatar; nullo se [sender] è già l'indirizzo.
+  final String? address,
+
   /// Oggetto della Conversazione.
   required final String subject,
 
@@ -131,6 +134,7 @@ class const PostinoMessageTile({
                       children: [
                         PostinoAvatar(
                           name: sender,
+                          address: address ?? sender,
                           size: d.avatar,
                           badge: a == null
                               ? null

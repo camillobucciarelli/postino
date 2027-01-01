@@ -3,13 +3,16 @@ import 'package:flutter/widgets.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
-/// The sender: initials on a muted `label-*` tint derived from [name]; [badge] (an AccountMark) bottom right.
-/// Always decorative: the sender is written next to it.
+/// The sender: the initials of [name] on a muted `label-*` tint derived from [address] (ADR 0009); [badge] (an
+/// AccountMark) bottom right. Always decorative: the sender is written next to it.
 class const PostinoAvatar({
   super.key,
 
-  /// Nome del mittente: da qui iniziali e tinta.
+  /// Nome del mittente: da qui le iniziali.
   required final String name,
+
+  /// Indirizzo della stessa persona, da cui deriva la tinta: maiuscole e spazi attorno non contano.
+  required final String address,
 
   /// Diametro del cerchio.
   final double size = PostinoSize.avatarMd,
@@ -23,7 +26,7 @@ class const PostinoAvatar({
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final (bg, fg) = postinoTint(c, name);
+    final (bg, fg) = postinoTint(c, address.trim().toLowerCase());
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
@@ -63,8 +66,8 @@ class const PostinoAvatar({
   }
 }
 
-/// The `label-*` tint a [name] gets, shared by the Avatar and the LabelChip.
-(Color, Color) postinoTint(PostinoColors c, String name) {
+/// The `label-*` tint of [seed]: the address for the Avatar, the name for the LabelChip.
+(Color, Color) postinoTint(PostinoColors c, String seed) {
   final tints = [
     (c.labelStoneBg, c.labelStoneFg),
     (c.labelSandBg, c.labelSandFg),
@@ -73,10 +76,10 @@ class const PostinoAvatar({
     (c.labelLilacBg, c.labelLilacFg),
     (c.labelBlushBg, c.labelBlushFg),
   ];
-  return tints[_hash(name) % tints.length];
+  return tints[_hash(seed) % tints.length];
 }
 
-/// Same hash as the design system's preview, so a name gets the same tint.
+/// Same hash as the design system's preview, so a name or an address gets the same tint.
 int _hash(String s) {
   var n = 0;
   for (final u in s.codeUnits) {

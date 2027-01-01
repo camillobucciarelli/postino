@@ -332,6 +332,18 @@ void main() {
       expect(s.saved, 600);
     });
 
+    testWidgets('Enter goes back to the initial width, once however long it is held', (tester) async {
+      final s = await _start(tester, 1200, stored: 500);
+      await _focusHandle(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), PostinoSize.listWidth);
+      expect(s.writes, [PostinoSize.listWidth]);
+      expect(_handleFocused(), isTrue);
+    });
+
     testWidgets('the arrows leave the open Conversazione alone', (tester) async {
       await _start(tester, 1200);
       await tester.tap(find.text('Da uno'));
@@ -378,6 +390,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(node().value, '364 pixel');
       expect(s.saved, 364);
+      handle.dispose();
+    });
+
+    testWidgets('an action by name goes back to the initial width', (tester) async {
+      final handle = tester.ensureSemantics();
+      final s = await _start(tester, 1200, stored: 500);
+      tester.semantics.customAction(
+        find.semantics.byAction(SemanticsAction.increase),
+        const CustomSemanticsAction(label: 'Torna alla larghezza iniziale'),
+      );
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), PostinoSize.listWidth);
+      expect(s.saved, PostinoSize.listWidth);
       handle.dispose();
     });
 

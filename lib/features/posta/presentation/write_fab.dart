@@ -2,10 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
-import '../../../core/domain/message.dart' show newMessageId;
 import '../../../core/presentation/accounts_signal.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'new_draft.dart';
 import 'posta_shortcuts.dart';
 
 /// The «Scrivi» button over a list, and the `c` shortcut through [cursor]: a new Bozza from [accountId]
@@ -21,7 +21,7 @@ class const WriteFab({
   State<WriteFab> createState() => _WriteFabState();
 }
 
-class _WriteFabState() extends State<WriteFab> with AccountsSignal {
+class _WriteFabState() extends State<WriteFab> with AccountsSignal, NewDraft {
   List<Account> get _accounts => accounts.value.value ?? const [];
 
   @override
@@ -36,10 +36,7 @@ class _WriteFabState() extends State<WriteFab> with AccountsSignal {
     super.dispose();
   }
 
-  void _write() {
-    final a = _accounts.where((a) => a.id == widget.accountId).firstOrNull ?? _accounts.firstOrNull;
-    if (a != null) widget.onWrite(a.id, newMessageId(a.address));
-  }
+  void _write() => writeNew(widget.accountId, widget.onWrite);
 
   @override
   Widget build(BuildContext context) => SignalBuilder(

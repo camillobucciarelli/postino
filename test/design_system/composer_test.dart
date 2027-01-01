@@ -184,5 +184,58 @@ void main() {
       expect(chosen, 'a2');
       semantics.dispose();
     });
+
+    testWidgets('the menu marks the chosen Account, in view and for the screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(PostinoSenderPicker(options: options, selectedId: 'a2', onSelected: (_) {}, label: 'Da')),
+      );
+      await tester.tap(find.byType(PostinoSenderPicker));
+      await tester.pumpAndSettle();
+      for (final (name, chosen) in [('lavoro@example.com', false), ('personale@example.com', true)]) {
+        final item = find.widgetWithText(MenuItemButton, name);
+        expect(
+          find.descendant(
+            of: item,
+            matching: find.byWidgetPredicate((w) => w is PostinoIcon && w.icon == PostinoIcons.check),
+          ),
+          chosen ? findsOneWidget : findsNothing,
+          reason: name,
+        );
+        expect(
+          tester.getSemantics(item),
+          isSemantics(
+            isButton: true,
+            isInMutuallyExclusiveGroup: true,
+            hasCheckedState: true,
+            isChecked: chosen,
+            hasTapAction: true,
+          ),
+          reason: name,
+        );
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('a row that cannot change shows no arrow and opens nothing', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final arrow = find.byWidgetPredicate((w) => w is PostinoIcon && w.icon == PostinoIcons.chevronDown);
+      Widget row({required bool enabled}) => _app(
+        PostinoSenderPicker(options: options, selectedId: 'a1', onSelected: (_) {}, label: 'Da', enabled: enabled),
+      );
+      await tester.pumpWidget(row(enabled: true));
+      expect(arrow, findsOneWidget);
+      await tester.pumpWidget(row(enabled: false));
+      expect(arrow, findsNothing);
+      expect(find.text('lavoro@example.com'), findsOneWidget);
+      expect(
+        find.semantics.byLabel('Da: lavoro@example.com'),
+        isSemantics(hasEnabledState: true, isEnabled: false, hasTapAction: false),
+      );
+      await tester.tap(find.byType(PostinoSenderPicker));
+      await tester.pumpAndSettle();
+      expect(find.text('personale@example.com'), findsNothing);
+      semantics.dispose();
+    });
   });
 }

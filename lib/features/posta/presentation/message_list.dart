@@ -171,7 +171,8 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
     if (open != null) _cursor = open;
     // The Conversazione closed: the focus returns to the row just closed.
     if (open == null && old.selected != null) {
-      _returning = old.selected;
+      // Two panes: the row may have the focus already, and nothing would say that it came back.
+      if (!(_nodes[old.selected]?.hasPrimaryFocus ?? false)) _returning = old.selected;
       _focusSoon();
     }
   }

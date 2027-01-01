@@ -813,6 +813,23 @@ void main() {
       ], reason: 'the focus left it: still unread, so still in Da leggere (the Stella does not win)');
     });
 
+    testWidgets('closed beside the list, with its row already focused, a read Conversazione goes once the focus does', (
+      tester,
+    ) async {
+      await _startSections(tester, unread: 2, read: 1);
+      await tester.tap(_rowOf('u1'));
+      await tester.pumpAndSettle();
+      expect(_focusedId(), 'u1', reason: 'two panes: the row keeps the focus');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_focusedId(), 'u1');
+      expect(_headings(tester), ['Da leggere 2', 'Letti 1']);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(_focusedId(), isNull);
+      expect(_headings(tester), ['Da leggere 1', 'Letti 2']);
+    });
+
     testWidgets('a row held by the keyboard focus stays while its menu is open, whatever the sync says', (
       tester,
     ) async {

@@ -14,11 +14,13 @@ import '../../domain/result.dart';
 import '../../domain/search_query.dart';
 import '../../domain/send_limit.dart';
 import '../../domain/sync_limit.dart';
+import '../../domain/trash_purge.dart';
 import '../message_id_of.dart';
 import '../mime.dart';
 import '../oauth/oauth_failed.dart';
 import '../oauth/oauth_guard.dart';
 import 'graph_actions.dart';
+import 'graph_batch.dart';
 import 'graph_bodies.dart';
 import 'graph_conversations.dart';
 import 'graph_cursor.dart';
@@ -34,6 +36,7 @@ import 'graph_purge.dart';
 import 'graph_rule_stars.dart';
 import 'graph_search.dart';
 import 'graph_sender.dart';
+import 'graph_trash.dart';
 import 'microsoft_client.dart';
 
 /// Microsoft Graph adapter (ADR 0002) for an Outlook.com or Microsoft 365 Account: folders are Etichette
@@ -64,6 +67,7 @@ class MicrosoftProvider(
   late final _lookup = GraphLookup(_graph);
   late final _search = GraphSearch(_graph, _folders);
   late final _purge = GraphPurge(_graph);
+  late final _trash = GraphTrash(_graph, _purge);
   late final _drafts = GraphDrafts(_graph, _lookup, _purge);
   late final _sender = GraphSender(_graph, _lookup, _drafts, _sleep);
   late final _actions = GraphActions(
@@ -211,6 +215,18 @@ class MicrosoftProvider(
     Object? expected,
     Future<void> Function()? beforeWrite,
   }) => oauthGuard(() async => Ok(await _actions.apply(messageId, action, expected, beforeWrite)));
+
+  @override
+  Future<Result<TrashedIds>> trash() => _trash.list();
+
+  @override
+  int get purgeBatch => GraphBatch.max;
+
+  @override
+  Future<TrashPurge> purgeTrash(
+    Set<String> messageIds, {
+    required Future<Set<String>> Function(Set<String> messageIds) confirm,
+  }) => _trash.purge(messageIds, confirm);
 
   @override
   Future<Result<AttachmentBytes>> fetchAttachment(

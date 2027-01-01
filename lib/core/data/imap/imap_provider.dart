@@ -13,6 +13,7 @@ import '../../domain/provider_search_page.dart';
 import '../../domain/result.dart';
 import '../../domain/search_query.dart';
 import '../../domain/sync_limit.dart';
+import '../../domain/trash_purge.dart';
 import '../message_id_of.dart';
 import '../mime.dart';
 import 'imap_actions.dart';
@@ -35,6 +36,7 @@ import 'imap_search.dart';
 import 'imap_sent.dart';
 import 'imap_session.dart';
 import 'imap_threads.dart';
+import 'imap_trash.dart';
 import 'password_credentials.dart';
 import 'smtp_sender.dart';
 
@@ -86,6 +88,8 @@ class ImapProvider(
     _list,
     _messageIdOf ?? (_) async => null,
   );
+
+  late final _trash = ImapTrash(_session);
 
   late final _search = ImapFolderSearch(
     _session,
@@ -212,6 +216,30 @@ class ImapProvider(
     Object? expected,
     Future<void> Function()? beforeWrite,
   }) => imapGuard(() => _session.run((c) => _actions.apply(c, messageId, action, expected, beforeWrite)));
+
+  @override
+  Future<Result<TrashedIds>> trash() => imapGuard(() => _session.run((c) async => _trash.list(c, await _list(c))));
+
+  @override
+  int get purgeBatch => ImapTrash.batch;
+
+  @override
+  Future<TrashPurge> purgeTrash(
+    Set<String> messageIds, {
+    required Future<Set<String>> Function(Set<String> messageIds) confirm,
+  }) async {
+    final deleted = <String>{};
+    final done = await imapGuard<void>(
+      () => _session.run((c) async => _trash.purge(c, await _list(c), messageIds, confirm, deleted)),
+    );
+    return TrashPurge(
+      deleted: deleted,
+      failure: switch (done) {
+        Ok() => null,
+        Err(:final failure) => failure,
+      },
+    );
+  }
 
   @override
   Future<Result<AttachmentBytes>> fetchAttachment(

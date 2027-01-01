@@ -1,0 +1,155 @@
+import '../../domain/account.dart';
+import '../../domain/error_log.dart';
+import '../../domain/mail_action.dart';
+import '../../domain/mail_provider.dart';
+import '../../domain/platform_services.dart';
+import '../../domain/result.dart';
+import '../../domain/trash_purge.dart';
+import '../mail_store.dart';
+import 'account_gate.dart';
+import 'account_queue.dart';
+import 'notification_cleanup.dart';
+import 'provider_factory.dart';
+import 'queue_replay.dart';
+
+/// One Svuota Cestino of an Account (#378, ADR 0008), from the confirm to its end. In doubt a message stays.
+///
+/// What may go is what the Provider has in the Cestino at the confirm. Then the offline queue goes first, and the
+/// messages are deleted a batch at a time, each in a turn of its own of the Account's queue: a sync runs between two
+/// batches, never across one, so it never brings back what a batch deleted.
+class TrashEmptying(
+  final String _accountId,
+  final MailStore _store,
+  final AccountGate _gate,
+  final AccountQueue _queue,
+  final QueueReplay _replay,
+  final NotificationCleanup _cleanup,
+  final Clock _clock,
+  final ErrorLog _log,
+) {
+  /// The Provider's Cestino at the confirm: nothing else is deleted.
+  TrashedIds _snapshot = const {};
+
+  /// The Cestino here at the confirm, Message-IDs by id.
+  Map<String, String> _here = const {};
+
+  /// The messages of the Cestino here whose Elimina was still to send at the confirm.
+  Set<String> _unsent = const {};
+
+  final _deleted = <String>{};
+
+  /// What the user acted on since the confirm: theirs wins, also once it reached the Provider.
+  final _acted = <String>{};
+
+  /// The user moved or labelled [messageIds] meanwhile (an Annulla too): they are not deleted any more.
+  void acted(Iterable<String> messageIds) => _acted.addAll(messageIds);
+
+  /// True when everything confirmed is gone from the Cestino.
+  Future<bool> run() async {
+    _here = await _store.trash.messages(_accountId);
+    _unsent = await _store.trash.unsent(_accountId);
+    // Not in the queue: a sync running may take minutes, and what comes to the Cestino meanwhile must stay.
+    if (!await _asked((provider) async => _take(await provider.trash()))) return false;
+    await _sendQueue();
+    // Those go through the queue alone: what an Elimina of ours puts in the Cestino now is not for this deletion.
+    final todo = _snapshot.keys.where((id) => !_unsent.contains(id)).toList();
+    for (var from = 0; from < todo.length;) {
+      final done = await _queue.run(
+        _accountId,
+        () => _asked((provider) async {
+          final batch = todo.skip(from).take(provider.purgeBatch).toSet();
+          from += batch.length;
+          return _purge(provider, batch);
+        }),
+      );
+      if (!done) return false;
+    }
+    return _queue.run(_accountId, _nothingLeft);
+  }
+
+  Failure? _take(Result<TrashedIds> trash) {
+    if (trash case Err(:final failure)) return failure;
+    _snapshot = (trash as Ok<TrashedIds>).value;
+    return null;
+  }
+
+  /// The Azioni still to send go first. An Elimina not sent yet becomes an Elimina definitivamente, its Annulla over,
+  /// and follows its rules: a message that may have been restored elsewhere since goes back to the Cestino and stays.
+  Future<void> _sendQueue() async {
+    final now = _clock.now();
+    await _store.act(_accountId, _unsent.difference(_acted), const DeletePermanently(), at: now);
+    await _replay.ifActive(_accountId, actionsOnly: true);
+  }
+
+  Future<Failure?> _purge(MailProvider provider, Set<String> batch) async {
+    final purge = await provider.purgeTrash(batch, confirm: _stillToGo);
+    // Also of a batch that stopped halfway. Removed meanwhile (#174): nothing of the Account is written.
+    if (purge.deleted.isNotEmpty && !_gate.removed(_accountId)) await _forget(purge.deleted);
+    return purge.failure;
+  }
+
+  /// Of [ids], about to be deleted, those with nothing of the user's to send.
+  Future<Set<String>> _stillToGo(Set<String> ids) async {
+    if (await _gate.active(_accountId) == null) return const {};
+    final waiting = await _store.trash.waiting(_accountId);
+    // By Message-ID too: the message may have another id here (IMAP).
+    final theirs = {...waiting.messageIds, for (final id in _acted) ?_here[id]}..remove('');
+    bool free(String id) => !_acted.contains(id) && !waiting.ids.contains(id) && !theirs.contains(_snapshot[id]);
+
+    return ids.where(free).toSet();
+  }
+
+  /// Takes [deleted] away from here, also under the id it had before an Elimina whose new one no sync brought (IMAP).
+  Future<void> _forget(Set<String> deleted) async {
+    _deleted.addAll(deleted);
+    final messageIds = {for (final id in deleted) ?_snapshot[id]}..remove('');
+    final older = {
+      for (final MapEntry(key: id, value: messageId) in _here.entries)
+        if (messageIds.contains(messageId) && !_snapshot.containsKey(id) && !_unsent.contains(id)) id,
+    };
+    final gone = {...deleted, ...older};
+    final conversations = await _cleanup.conversationsOf(_accountId, gone);
+    await _store.trash.forget(_accountId, deleted, older: older);
+    await _cleanup.clean(_accountId, gone, conversationIds: conversations);
+  }
+
+  /// Asked of the Provider again: a page that shifted while it was read may have hidden a message.
+  Future<bool> _nothingLeft() async {
+    Set<String>? there;
+    final read = await _asked((provider) async {
+      switch (await provider.trash()) {
+        case Ok(:final value):
+          there = value.keys.toSet();
+          return null;
+        case Err(:final failure):
+          return failure;
+      }
+    });
+    if (!read) return false;
+    // A list may still show for a while what was just deleted.
+    final left = there!.intersection(_snapshot.keys.toSet()).difference(_deleted);
+    return left.isEmpty && (await _store.trash.left(_accountId, _unsent)).isEmpty;
+  }
+
+  /// Runs [call] if the Account may go to the Provider now; false when it may not, or [call] failed. A rate limit
+  /// pauses the Account and a refused sign-in leaves it Da ricollegare, as for a sync.
+  Future<bool> _asked(Future<Failure?> Function(MailProvider provider) call) async {
+    final account = await _gate.active(_accountId);
+    if (account == null) return false;
+    final failure = await call(providerFor(account));
+    if (failure == null) return true;
+    if (_gate.removed(_accountId)) return false;
+    final context = 'svuota Cestino ${account.provider.name}';
+    switch (failure) {
+      case AuthFailure():
+        _log.record(failure, context: '$context, da ricollegare');
+        await _store.setStatus(_accountId, AccountStatus.daRicollegare);
+      case RateLimitFailure(:final retryAfter):
+        _gate.rateLimited(_accountId, retryAfter);
+        _log.failure(context, failure);
+      case _:
+        _log.failure(context, failure);
+    }
+    return false;
+  }
+}

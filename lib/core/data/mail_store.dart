@@ -18,6 +18,7 @@ import 'row_mappers.dart';
 import 'rules/rules_cache.dart';
 import 'search_index.dart';
 import 'snooze_store.dart';
+import 'trash_store.dart';
 
 /// A voce of the offline queue, decoded: `expected` null forces the write.
 typedef QueuedAction = ({String messageId, MailAction action, Object? expected});
@@ -26,6 +27,9 @@ typedef QueuedAction = ({String messageId, MailAction action, Object? expected})
 class MailStore(final PostinoDatabase _db) implements InboxRepository {
   /// The momenti di ritorno of the Conversazioni posticipate (#443).
   late final snoozes = SnoozeStore(_db);
+
+  /// What Svuota Cestino reads and writes here (#378).
+  late final trash = TrashStore(_db);
 
   Future<void> addAccount(Account a) => _db.accountsDao.upsert(a);
 

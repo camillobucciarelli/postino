@@ -36,6 +36,8 @@ import 'sync/sync_owner.dart';
 import 'sync/sync_phase.dart';
 import 'sync/sync_status_board.dart';
 import 'sync/sync_triggers.dart';
+import 'sync/trash_emptier.dart';
+import 'sync/trash_emptying.dart';
 
 export 'sync/sync_triggers.dart' show pollEvery;
 
@@ -111,6 +113,13 @@ class SyncEngine(
     poll: _poll,
     sync: (account) => _sync(account)?.done,
     removalRunning: _gate.removalRunning,
+  );
+
+  /// Svuota Cestino (#378).
+  late final _emptier = TrashEmptier(
+    _log,
+    emptying: (id) => TrashEmptying(id, _store, _gate, _queue, _replay, _cleanup, _clock, _log),
+    onEnd: (id) => unawaited(_gate.active(id).then((a) => a == null ? null : _sync(a)?.done)),
   );
 
   /// Per Account, the latest Etichettatura automatica and its replay, which the sync does not wait for.
@@ -308,6 +317,12 @@ class SyncEngine(
   }
 
   @override
+  Future<bool> emptyTrash(String accountId) => _emptier.empty(accountId);
+
+  @override
+  Stream<Set<String>> watchEmptyingTrash() => _emptier.watch();
+
+  @override
   Future<void> act(
     String accountId,
     Iterable<String> messageIds,
@@ -317,6 +332,7 @@ class SyncEngine(
   }) async {
     // Applied here at once: a message no longer unread in the inbox loses its notification (#238).
     final touched = messageIds.toSet();
+    _emptyingLeaves(accountId, touched, action);
     if (hold == null) {
       await _store.act(accountId, messageIds, action, at: _clock.now());
       _cleanInQueue(accountId, touched);
@@ -336,6 +352,13 @@ class SyncEngine(
     _holdTimers.add(timer);
   }
 
+  /// What the user moves or labels while the Cestino is being emptied is theirs (#378).
+  void _emptyingLeaves(String accountId, Iterable<String> messageIds, MailAction action) {
+    if (action.attribute == placementAttribute || labelIdOf(action.attribute) != null) {
+      _emptier.acted(accountId, messageIds);
+    }
+  }
+
   /// In the Account's queue, after any sync running: its notifications and this cleanup never interleave.
   void _cleanInQueue(String accountId, Set<String> messageIds) =>
       unawaited(_queue.run(accountId, () => _cleanup.clean(accountId, messageIds)));
@@ -344,8 +367,10 @@ class SyncEngine(
   Future<void> replayActions(String accountId) => _replay.ifActive(accountId, actionsOnly: true);
 
   @override
-  Future<bool> cancelAction(String accountId, Iterable<String> messageIds, MailAction action) =>
-      _store.cancelHeld(accountId, messageIds, action, _clock.now());
+  Future<bool> cancelAction(String accountId, Iterable<String> messageIds, MailAction action) {
+    _emptyingLeaves(accountId, messageIds, action);
+    return _store.cancelHeld(accountId, messageIds, action, _clock.now());
+  }
 
   @override
   Future<void> resolveConflict(Conflict conflict, {required bool keepMine}) async {

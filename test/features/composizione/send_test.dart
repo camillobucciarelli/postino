@@ -580,6 +580,10 @@ class _TooBig(
   @override
   Future<void> replayActions(String a) => real.replayActions(a);
   @override
+  Future<bool> emptyTrash(String a) => real.emptyTrash(a);
+  @override
+  Stream<Set<String>> watchEmptyingTrash() => real.watchEmptyingTrash();
+  @override
   Future<bool> cancelAction(String a, Iterable<String> m, MailAction action) => real.cancelAction(a, m, action);
   @override
   Future<void> resolveConflict(Conflict c, {required bool keepMine}) => real.resolveConflict(c, keepMine: keepMine);

@@ -13,6 +13,7 @@ import 'package:postino/core/domain/provider_search_page.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/search_query.dart';
 import 'package:postino/core/domain/sync_limit.dart';
+import 'package:postino/core/domain/trash_purge.dart';
 
 import 'fake_search_match.dart';
 
@@ -194,7 +195,7 @@ class FakeMailProvider() implements MailProvider {
 
   // --- simulation ---
   /// Whether the message is on the Provider, in any place.
-  bool has(String id) => _messages.containsKey(id);
+  bool has(String id) => _messages.containsKey(id) || _old.containsKey(id);
 
   /// The message [id] as the Provider has it now.
   Message message(String id) => (_messages[id] ?? _old[id])!;
@@ -594,6 +595,63 @@ class FakeMailProvider() implements MailProvider {
       return const Err(OfflineFailure());
     }
     return Ok(ActionApplied(already: current == action.wanted));
+  }
+
+  // --- Svuota Cestino (#378) ---
+  /// Whether a moved message gets another id, as on IMAP: [trash] then gives the Message-IDs.
+  bool idsChange = false;
+
+  /// Every [trash] that reached the Provider, and what it answers while set.
+  int trashCalls = 0;
+  Failure? trashFailure;
+
+  /// Every [purgeTrash]: the ids asked for.
+  final purgeCalls = <Set<String>>[];
+
+  /// Runs at the start of the n-th [purgeTrash] (from 1), before it looks at the Cestino; and right before it deletes.
+  Future<void> Function(int n)? onPurge;
+  Future<void> Function(int n)? onConfirm;
+
+  /// What the n-th [purgeTrash] (from 1) fails with, after deleting [purgedBeforeFailure] messages.
+  Failure? Function(int n)? purgeBatchFailure;
+  int purgedBeforeFailure = 0;
+
+  @override
+  int purgeBatch = 2;
+
+  @override
+  Future<Result<TrashedIds>> trash() async {
+    if (_failure case final f?) return Err(f);
+    trashCalls++;
+    if (trashFailure case final f?) return Err(f);
+    return Ok({
+      for (final m in [..._messages.values, ..._old.values])
+        if (m.labelIds.contains(trashLabelId)) m.id: idsChange ? m.messageId : null,
+    });
+  }
+
+  @override
+  Future<TrashPurge> purgeTrash(
+    Set<String> messageIds, {
+    required Future<Set<String>> Function(Set<String> messageIds) confirm,
+  }) async {
+    if (messageIds.length > purgeBatch) throw StateError('more than $purgeBatch at a time');
+    purgeCalls.add(messageIds);
+    final n = purgeCalls.length;
+    await onPurge?.call(n);
+    if (_failure case final f?) return TrashPurge(failure: f);
+    final there = {
+      for (final id in messageIds)
+        if ((_messages[id] ?? _old[id])?.labelIds.contains(trashLabelId) ?? false) id,
+    };
+    await onConfirm?.call(n);
+    final go = await confirm(there);
+    final failure = purgeBatchFailure?.call(n);
+    final deleted = (failure == null ? go : go.take(purgedBeforeFailure)).toSet();
+    for (final id in deleted) {
+      if (_old.remove(id) == null) removeRemotely(id, signal: false);
+    }
+    return TrashPurge(deleted: deleted, failure: failure);
   }
 
   /// Results per page of [search]: small, so the pages show.

@@ -70,6 +70,16 @@ abstract interface class MailSync() {
     Future<void>? cancel,
   });
 
+  /// Svuota Cestino (#378): deletes for good every message in the Account's Cestino on the Provider at this moment, of
+  /// any age, and the ones that show there here with their Elimina still to send. What was deleted goes from here as it
+  /// goes; what is no longer in the Cestino, or has an Azione still to send, is left alone. True only when all of it is
+  /// gone; false when it stopped (offline, a rate limit, a refusal, Da ricollegare) or something is left: it can be
+  /// asked again. Already running for the Account, it is joined.
+  Future<bool> emptyTrash(String accountId);
+
+  /// The Accounts whose Cestino is being emptied: now, then at every change. In memory only.
+  Stream<Set<String>> watchEmptyingTrash();
+
   /// Creates the Etichetta on the Provider and lists it here; not queued: [Err] offline or Da ricollegare.
   /// Idempotent on the name: an existing Etichetta is returned.
   Future<Result<Label>> createLabel(String accountId, String name);

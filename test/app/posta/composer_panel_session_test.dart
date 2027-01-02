@@ -11,6 +11,8 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/composizione/presentation/composer_view.dart';
 import 'package:postino/features/posta/presentation/triage_screen.dart';
+import 'package:postino/main.dart' show routePaths;
+import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/panel_steps.dart';
@@ -59,6 +61,14 @@ Future<void> _openInPanel(WidgetTester tester, String id) async {
 }
 
 BuildContext _page(WidgetTester tester) => tester.element(find.byType(TriageScreen, skipOffstage: false));
+
+/// Leaves the Sessione for the Posta, whatever is over it.
+Future<void> _leave(WidgetTester tester) async {
+  unawaited(Routefly.navigate(routePaths.posta.path));
+  await settle(tester);
+  await settle(tester);
+  expect(find.byType(TriageScreen, skipOffstage: false), findsNothing);
+}
 
 void main() {
   onMac('it is a page, not the panel: no field takes the focus, Indietro in a narrow window, no command of the panel', (
@@ -214,5 +224,96 @@ void main() {
     expect(notice('Invio non riuscito'), findsOneWidget);
     await tapOn(tester, snackbarAction('Riapri'));
     expect((_composers, panel.draft?.messageId), (1, id));
+  });
+
+  for (final (how, gone) in [
+    ('closed', (WidgetTester tester) => press(tester, LogicalKeyboardKey.escape)),
+    ('gone with the Sessione', _leave),
+  ]) {
+    onMac('$how, its Bozza opens again in the panel', (tester) async {
+      await _session(tester);
+      await _reply(tester);
+      final id = _open;
+      await gone(tester);
+      expect(_composers, 0);
+      await _openInPanel(tester, id);
+      expect(panel.draft?.messageId, id);
+    });
+  }
+
+  onMac('asked for just before leaving the Sessione, it opens in the panel', (tester) async {
+    final sync = await _session(tester);
+    await _openInPanel(tester, _other);
+    sync.save = Completer<void>();
+    await tester.enterText(field('Oggetto'), 'Lenta');
+    await settle(tester);
+    unawaited(openComposer(_page(tester), 'a1', '<tardi@example.com>', inSession: true));
+    await settle(tester);
+    expect(panel.draft?.messageId, _other, reason: 'its save is not over');
+    await _leave(tester);
+    sync.save!.complete();
+    sync.save = null;
+    await settle(tester);
+    expect((_composers, panel.draft?.messageId), (1, '<tardi@example.com>'));
+  });
+
+  onMac('closed by hand while another waits for its save: the other opens, with no notice', (tester) async {
+    final sync = await _session(tester);
+    await _reply(tester);
+    sync.save = Completer<void>();
+    await tester.enterText(field('Oggetto'), 'Lenta');
+    await settle(tester);
+    await _openInPanel(tester, _other);
+    expect(panel.draft, isNull, reason: 'the save is not over');
+    await tapOn(tester, find.byTooltip('Chiudi').hitTestable());
+    expect(_composers, 0);
+    sync.save!.complete();
+    sync.save = null;
+    await settle(tester);
+    expect((_composers, panel.draft?.messageId), (1, _other));
+    expect(notice(_saved), findsNothing);
+  });
+
+  onMac('Annulla of a send, with a second reply that cannot be saved: the second stays and says so', (tester) async {
+    final sync = await _session(tester);
+    await _reply(tester);
+    await tapOn(tester, find.byTooltip('Invia'));
+    await _reply(tester);
+    final second = _open;
+    sync.refused = true;
+    await tester.enterText(field('Oggetto'), 'Seconda');
+    await settle(tester);
+    expect(tester.takeException(), isStateError);
+    await tapOn(tester, snackbarAction('Annulla'));
+    await settle(tester);
+    expect((_composers, _open), (1, second));
+    expect(find.text(_unsaved).hitTestable(), findsOneWidget);
+
+    // Saved at last: nothing is left behind.
+    sync.refused = false;
+    await tester.enterText(field('Oggetto'), 'Salvata');
+    await settle(tester);
+    expect(await draftSubjects(tester), contains('Salvata'));
+  });
+
+  onMac('does not open over a Bozza of the panel that cannot be saved, which comes out of its bar', (tester) async {
+    final sync = await _session(tester);
+    await _openInPanel(tester, _other);
+    sync.refused = true;
+    await tester.enterText(field('Oggetto'), 'Testo prezioso');
+    await settle(tester);
+    expect(tester.takeException(), isStateError);
+    panel.reduce();
+    await settle(tester);
+    unawaited(openComposer(_page(tester), 'a1', '<r@example.com>', inSession: true));
+    await settle(tester);
+    expect((_composers, panel.draft?.messageId, panel.size), (1, _other, PostinoPanelSize.normal));
+    expect(find.text(_unsaved).hitTestable(), findsOneWidget);
+
+    // Saved at last: nothing is left behind.
+    sync.refused = false;
+    await tester.enterText(field('Oggetto'), 'Salvata');
+    await settle(tester);
+    expect(await draftSubjects(tester), contains('Salvata'));
   });
 }

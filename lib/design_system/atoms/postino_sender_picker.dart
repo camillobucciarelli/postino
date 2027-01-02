@@ -43,7 +43,7 @@ class const PostinoSenderPicker({
 class _PostinoSenderPickerState() extends State<PostinoSenderPicker> {
   final _row = FocusNode(debugLabel: 'Da');
 
-  /// The chosen Account: focused when the menu opens, so the arrows and Esc are the menu's.
+  /// The chosen Account: on desktop it is focused when the menu opens, so the arrows and Esc are the menu's.
   final _chosen = FocusNode(debugLabel: 'Account');
 
   @override
@@ -53,9 +53,16 @@ class _PostinoSenderPickerState() extends State<PostinoSenderPicker> {
     super.dispose();
   }
 
+  /// On the phone the field being written keeps the focus: taking it would close the keyboard.
+  bool get _takesFocus => switch (Theme.of(context).platform) {
+    TargetPlatform.macOS || TargetPlatform.windows || TargetPlatform.linux => true,
+    TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia => false,
+  };
+
   void _toggle(MenuController menu) {
     if (menu.isOpen) return menu.close();
     menu.open();
+    if (!_takesFocus) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (menu.isOpen) _chosen.requestFocus();
     });
@@ -63,7 +70,9 @@ class _PostinoSenderPickerState() extends State<PostinoSenderPicker> {
 
   /// Back from the menu, unless the focus is already elsewhere (a click outside it).
   void _closed() {
-    if (primaryFocus?.context?.findAncestorWidgetOfExactType<MenuItemButton>() != null) _row.requestFocus();
+    if (_takesFocus && primaryFocus?.context?.findAncestorWidgetOfExactType<MenuItemButton>() != null) {
+      _row.requestFocus();
+    }
   }
 
   @override

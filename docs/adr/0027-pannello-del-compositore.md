@@ -25,12 +25,15 @@ Navigator esterno (radice) ── dialoghi, foglio delle Regole, menu: coprono t
 - **Un solo punto decide.** `openComposer` sceglie tra pannello e pagina; tutti gli ingressi passano da lì. La Sessione di smistamento tiene il compositore a tutta pagina, perché ne aspetta l'esito. L'indirizzo di una Bozza su desktop apre il pannello e torna alla lista.
 - **Non modale.** Nessuna barriera: le pagine restano in uso. Solo ingrandito, o sotto i 900 px dove riempie la finestra, toglie le pagine dal focus e dallo screen reader.
 - **Una Bozza alla volta.** Un altro messaggio prima aspetta l'ultimo salvataggio del primo. Se riesce, l'avviso «Bozza salvata» offre «Riapri»; se non riesce il primo resta aperto e lo dice, e il secondo non si apre.
-- **Misure.** 560×600, a 16 dal bordo. Si stringe fino a 400 per lasciare libera la lista e si abbassa per lasciare libere le azioni della Conversazione e lo spazio di un avviso: a 900×600 resta tutto raggiungibile.
+- **Un solo compositore.** La Sessione di smistamento, che apre il suo sopra la pagina, chiude prima la Bozza del pannello: l'avviso è «Bozza salvata» senza «Riapri», che ne aprirebbe un secondo. Al contrario, una Bozza che si apre nel pannello (l'avviso di un invio non riuscito) chiude il compositore della Sessione, come farebbe Chiudi. Annulla invio passa da `openComposer` come ogni ingresso.
+- **Fa posto.** La Sessione di smistamento, quando si apre, riduce il pannello alla barra. Una notifica toccata lo riduce solo se nasconde le pagine. In entrambi i casi il focus va alla pagina.
+- **Una pagina nascosta non è sullo schermo.** Ingrandito, o sotto i 900 px, il pannello copre la Conversazione: un messaggio che arriva resta non letto e viene notificato, finché la Conversazione non si rivede.
+- **Misure.** 560×600, a 16 dal bordo. Si stringe fino a 400 per lasciare libera la lista, larga come l'utente la vede ora, accanto alla barra laterale, aperta o chiusa (`PostinoPanelSide`); se non basta, «Scrivi» sale sopra il pannello. Si abbassa per lasciare libere le azioni della Conversazione e lo spazio di un avviso: a 900×600 resta tutto raggiungibile.
 
 ## Conseguenze
 
 - Su desktop `Navigator.of(context, rootNavigator: true)` e l'overlay radice sono quelli sopra il pannello. Un dialogo, un menu o un selettore del design system li usa da solo (`PostinoPanelScope`); una route aperta dall'app sopra una pagina resta sotto il pannello.
-- `ModalRoute.isCurrent` di una pagina non vede un dialogo aperto nel Navigator esterno: chi lo chiede usa `PostinoPanelScope.inFront`.
+- `ModalRoute.isCurrent` di una pagina non vede un dialogo aperto nel Navigator esterno: chi lo chiede usa `PostinoPanelScope.inFront`. Chi deve sapere se è sullo schermo usa anche `PostinoPanelScope.hiddenOf`: un dialogo lascia leggere la pagina, il pannello che la nasconde no.
 - Un dialogo nel Navigator esterno non se ne va da solo con la pagina che l'ha aperto, come faceva nello stesso Navigator: lo lega `PostinoPageBound`. La route esterna non si chiude mai, nemmeno se un dialogo chiude due volte.
 - Il Navigator delle pagine tiene Tab al suo interno: il passaggio tra pagine e pannello è in `PostinoPanelTraversal` (ADR 0014).
 - Con la finestra vera, `openComposer` avrà un terzo esito e il pannello potrà restare come scelta o sparire.

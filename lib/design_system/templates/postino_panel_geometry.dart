@@ -40,11 +40,18 @@ class const PostinoPanelGeometry({
   /// A snackbar needs this width beside the panel; with less it goes over it.
   static const _snackbarMin = 360.0;
 
-  /// The window is too narrow for a panel beside something else.
-  bool get fills => window.width < PostinoSize.breakpointListDetail;
+  /// Whether [window] is too narrow for a panel beside something else: open, it fills it.
+  static bool fillsWindow(Size window) => window.width < PostinoSize.breakpointListDetail;
 
-  /// The panel hides the pages: they are out of reach under it.
-  bool get covers => size != PostinoPanelSize.reduced && (fills || size == PostinoPanelSize.enlarged);
+  /// Whether a panel of [size] hides the pages of [window]: they are out of reach under it.
+  static bool hidesPages(Size window, PostinoPanelSize size) =>
+      size != PostinoPanelSize.reduced && (fillsWindow(window) || size == PostinoPanelSize.enlarged);
+
+  /// [fillsWindow], of this window.
+  bool get fills => fillsWindow(window);
+
+  /// [hidesPages], of this panel.
+  bool get covers => hidesPages(window, size);
 
   /// The open panel. Beside the list at its usual width it narrows, so «Scrivi» at the end of the list stays free.
   Rect get panel {

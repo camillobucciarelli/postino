@@ -108,6 +108,7 @@ class _PostinoPanelLayoutState() extends State<PostinoPanelLayout> {
             child: PostinoPanelScope(
               bottom: g?.bottom ?? 0,
               covered: !(ModalRoute.isCurrentOf(context) ?? true),
+              hidden: covers,
               child: Focus(focusNode: widget.pagesFocusNode, child: widget.child),
             ),
           ),

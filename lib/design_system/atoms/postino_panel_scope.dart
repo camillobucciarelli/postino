@@ -10,6 +10,9 @@ class const PostinoPanelScope({
 
   /// A dialog or a popover is open over the pages and the panel, in the outer Navigator.
   required final bool covered,
+
+  /// The panel hides the pages: enlarged, or in a window it fills.
+  required final bool hidden,
   required super.child,
 }) extends InheritedWidget {
   /// Descrive il pannello a `child`.
@@ -29,6 +32,11 @@ class const PostinoPanelScope({
     return (ModalRoute.isCurrentOf(context) ?? true) && !covered;
   }
 
+  /// Whether the panel hides the pages: what is in [context] is not on screen.
+  static bool hiddenOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PostinoPanelScope>()?.hidden ?? false;
+
   @override
-  bool updateShouldNotify(PostinoPanelScope old) => old.bottom != bottom || old.covered != covered;
+  bool updateShouldNotify(PostinoPanelScope old) =>
+      old.bottom != bottom || old.covered != covered || old.hidden != hidden;
 }

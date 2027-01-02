@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/domain/mail_servers.dart';
+import '../../../core/domain/server_address.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 
@@ -14,9 +15,9 @@ class ServerDraft(int defaultPort, var ServerSecurity security) {
   /// The server, or null after setting [hostError] / [portError] to [invalidHost] / [invalidPort].
   MailServer? validate({required String invalidHost, required String invalidPort}) {
     final host = this.host.text.trim();
-    final port = int.tryParse(this.port.text.trim());
-    hostError = host.isEmpty || host.contains(' ') ? invalidHost : null;
-    portError = port == null || port < 1 || port > 65535 ? invalidPort : null;
+    final port = serverPortOf(this.port.text);
+    hostError = isServerHost(host) ? null : invalidHost;
+    portError = port == null ? invalidPort : null;
     if (hostError != null || portError != null) return null;
     return MailServer(host: host, port: port!, security: security);
   }

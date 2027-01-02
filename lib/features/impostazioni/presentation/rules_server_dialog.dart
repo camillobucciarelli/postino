@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/domain/rules/rules_server.dart';
+import '../../../core/domain/server_address.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 
@@ -37,10 +38,10 @@ class _RulesServerFormState() extends State<_RulesServerForm> {
   void _save() {
     final t = context.t.passwordForm;
     final host = _host.text.trim();
-    final port = int.tryParse(_port.text.trim());
+    final port = serverPortOf(_port.text);
     setState(() {
-      _hostError = host.isEmpty || host.contains(RegExp(r'[\s/]')) ? t.invalidHost : null;
-      _portError = port == null || port < 1 || port > 65535 ? t.invalidPort : null;
+      _hostError = isServerHost(host) ? null : t.invalidHost;
+      _portError = port == null ? t.invalidPort : null;
     });
     if (_hostError != null || _portError != null) return;
     Navigator.of(context).pop<RulesServerChoice>((server: RulesServer(host: host, port: port!)));

@@ -1086,8 +1086,11 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String get offAction => 'Turn back on';
 	@override String get activating => 'Turning the rules back on';
 	@override String get activateFailedTitle => 'Rules not turned back on';
+	@override String get activateChanged => 'Meanwhile the active script on the server changed: choose “Turn back on” again.';
 	@override String get blockedTitle => 'You can\'t create rules in this account';
-	@override String get blockedBody => 'The server runs a script that is not Postino\'s and that cannot call its rules. To use them, turn that script off in the program that wrote it, such as the webmail.';
+	@override String get blockedIdle => 'New messages do not follow your rules, and you can\'t create more.';
+	@override String get blockedNoInclude => 'The server runs one script at a time, and the active one is not Postino\'s. To use Postino\'s rules, turn that script off in the program that wrote it, such as the webmail.';
+	@override String get blockedUnreadable => 'The server runs a script that is not Postino\'s and that Postino cannot read, so it does not add the call to its own rules. To use them, fix or turn off that script in the program that wrote it, such as the webmail.';
 	@override String get unreadableTitle => 'Postino\'s script was changed elsewhere';
 	@override String get unreadableBody => 'Postino can no longer read it and does not overwrite it: you can\'t create or edit rules from here. To start over, delete the script “postino” in the program that changed it, such as the webmail.';
 	@override String get serverFailedTitle => 'Rules not available';
@@ -2052,8 +2055,11 @@ extension on TranslationsEn {
 			'regole.offAction' => 'Turn back on',
 			'regole.activating' => 'Turning the rules back on',
 			'regole.activateFailedTitle' => 'Rules not turned back on',
+			'regole.activateChanged' => 'Meanwhile the active script on the server changed: choose “Turn back on” again.',
 			'regole.blockedTitle' => 'You can\'t create rules in this account',
-			'regole.blockedBody' => 'The server runs a script that is not Postino\'s and that cannot call its rules. To use them, turn that script off in the program that wrote it, such as the webmail.',
+			'regole.blockedIdle' => 'New messages do not follow your rules, and you can\'t create more.',
+			'regole.blockedNoInclude' => 'The server runs one script at a time, and the active one is not Postino\'s. To use Postino\'s rules, turn that script off in the program that wrote it, such as the webmail.',
+			'regole.blockedUnreadable' => 'The server runs a script that is not Postino\'s and that Postino cannot read, so it does not add the call to its own rules. To use them, fix or turn off that script in the program that wrote it, such as the webmail.',
 			'regole.unreadableTitle' => 'Postino\'s script was changed elsewhere',
 			'regole.unreadableBody' => 'Postino can no longer read it and does not overwrite it: you can\'t create or edit rules from here. To start over, delete the script “postino” in the program that changed it, such as the webmail.',
 			'regole.serverFailedTitle' => 'Rules not available',

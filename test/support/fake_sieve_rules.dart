@@ -12,6 +12,9 @@ class FakeSieveRules([super.rules]) extends FakeOutlookRules implements RulesByS
   RulesStatus status = const RulesStatus(link: RulesLink.on);
   Failure? activateFailure;
 
+  /// A Regola is written, but the server refuses to run the script.
+  bool refuseToRun = false;
+
   /// How many times the server was asked.
   int reads = 0;
 
@@ -28,18 +31,32 @@ class FakeSieveRules([super.rules]) extends FakeOutlookRules implements RulesByS
   }
 
   @override
-  Future<Result<MailRule>> create(RuleContent content) async => switch (status.link) {
-    RulesLink.on => await super.create(content),
-    RulesLink.confirm || RulesLink.off => Err(RulesConfirmFailure(foreign: status.foreign)),
-    RulesLink.blocked || RulesLink.unreadable => const Err(RejectedFailure('no')),
-  };
+  Future<Result<MailRule>> create(RuleContent content) async {
+    await writeGate;
+    return switch (status.link) {
+      RulesLink.on when refuseToRun => await _createOff(content),
+      RulesLink.on => switch (rules.where((r) => r.content == content).firstOrNull) {
+        // A double, as after a try that stopped halfway.
+        final same? => Ok(same),
+        null => await super.create(content),
+      },
+      RulesLink.confirm || RulesLink.off => Err(RulesConfirmFailure(foreign: status.foreign)),
+      RulesLink.blocked || RulesLink.unreadable => const Err(RejectedFailure('no')),
+    };
+  }
+
+  Future<Result<MailRule>> _createOff(RuleContent content) async {
+    await super.create(content);
+    status = RulesStatus(link: RulesLink.off, unsupported: status.unsupported);
+    return const Err(RejectedFailure('no'));
+  }
 
   @override
   Future<Result<void>> activate({required bool foreign}) async {
     if (activateFailure case final f?) return Err(f);
     if (status.foreign && !foreign) return const Err(RulesConfirmFailure(foreign: true));
     log.add('activate foreign: $foreign');
-    status = RulesStatus(link: RulesLink.on, foreign: status.foreign, unsupported: status.unsupported);
+    status = status.running;
     return const Ok(null);
   }
 }

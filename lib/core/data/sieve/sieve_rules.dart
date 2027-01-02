@@ -40,6 +40,7 @@ class SieveRules(final SieveConnection _connection) implements RulesByScript {
       rules: _listOf(now),
       status: RulesStatus(
         link: _linkOf(now, extensions),
+        obstacle: _linkOf(now, extensions) == RulesLink.blocked ? _obstacleOf(now, extensions) : null,
         foreign: now.foreign != null,
         unsupported: {
           for (final MapEntry(key: trait, value: needed) in SieveRuleCodec.extensionsByTrait.entries)
@@ -140,12 +141,17 @@ class SieveRules(final SieveConnection _connection) implements RulesByScript {
     final _Scripts(:rules, :active, :foreign) = now;
     if (rules == null) return RulesLink.unreadable;
     if (active == SieveInclude.script || foreign != null && SieveInclude.isIn(foreign)) return RulesLink.on;
-    if (foreign != null && (!extensions.contains('include') || SieveInclude.addTo(foreign) == null)) {
-      return RulesLink.blocked;
-    }
+    if (_obstacleOf(now, extensions) != null) return RulesLink.blocked;
     if (rules.isNotEmpty) return RulesLink.off;
     return foreign == null ? RulesLink.on : RulesLink.confirm;
   }
+
+  /// What keeps the script of someone else, if one is active, from getting the call.
+  static RulesObstacle? _obstacleOf(_Scripts now, Set<String> extensions) => switch (now.foreign) {
+    null => null,
+    _ when !extensions.contains('include') => RulesObstacle.noInclude,
+    final theirs => SieveInclude.addTo(theirs) == null ? RulesObstacle.unreadableScript : null,
+  };
 
   /// The Regole there, when the server runs them or will do at the first one; else why a new one cannot be added now.
   static List<SieveRule> _checkLinked(ManageSieveClient c, _Scripts now) =>

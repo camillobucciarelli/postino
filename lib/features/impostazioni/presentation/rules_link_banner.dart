@@ -13,6 +13,9 @@ import '../../../i18n/strings.g.dart';
 class const RulesLinkBanner({
   super.key,
   required final RulesStatus status,
+
+  /// Whether there are Regole of Postino on the server.
+  required final bool hasRules,
   required final ProviderKind provider,
   required final bool activating,
   required final Failure? failure,
@@ -27,7 +30,8 @@ class const RulesLinkBanner({
           key: const ValueKey('rules-activate-failed'),
           tone: PostinoBannerTone.danger,
           title: t.activateFailedTitle,
-          message: ruleFailureText(context.t, provider, f),
+          // A yes that the script of now did not get: here there is no Regola to save again.
+          message: f is RulesConfirmFailure ? t.activateChanged : ruleFailureText(context.t, provider, f),
           spaced: false,
         ),
       ?switch (status.link) {
@@ -46,8 +50,14 @@ class const RulesLinkBanner({
         RulesLink.blocked => PostinoBanner(
           key: const ValueKey('rules-blocked'),
           tone: PostinoBannerTone.warning,
-          title: t.blockedTitle,
-          message: t.blockedBody,
+          title: hasRules ? t.offTitle : t.blockedTitle,
+          message: [
+            if (hasRules) t.blockedIdle,
+            switch (status.obstacle) {
+              RulesObstacle.noInclude => t.blockedNoInclude,
+              RulesObstacle.unreadableScript || null => t.blockedUnreadable,
+            },
+          ].join(' '),
           spaced: false,
         ),
         RulesLink.unreadable => PostinoBanner(

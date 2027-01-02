@@ -1,5 +1,7 @@
 // The Regole of an IMAP Account in the app (#446): what its server cannot do, the script of someone else, the service
 // that is missing or elsewhere.
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,6 +150,27 @@ void main() {
       expect(ruleKey('rule-save'), findsOneWidget);
     });
 
+    testWidgets('a form left while it saves asks nothing; the list says that it was not saved', (tester) async {
+      final t = await _open(tester, status: _confirm);
+      final gate = Completer<void>();
+      await _fill(tester);
+      t.backend.writeGate = gate.future;
+      await tester.ensureVisible(ruleKey('rule-save'));
+      await tester.pump();
+      await tester.tap(ruleKey('rule-save'));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 60));
+      // Still on screen, on its way out.
+      expect(ruleKey('rule-save'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(_button('Aggiungi e salva'), findsNothing);
+      expect(t.backend.log, isEmpty);
+      expect(ruleKey('rule-save'), findsNothing);
+      expect(find.textContaining('solo dopo la tua conferma'), findsOneWidget);
+    });
+
     testWidgets('a refusal after the yes stays in the form with its reason', (tester) async {
       final t = await _open(tester, status: _confirm);
       t.backend.activateFailure = const RejectedFailure('QUOTA');
@@ -209,6 +232,22 @@ void main() {
       expect(ruleKey('rules-off'), findsNothing);
     });
 
+    testWidgets('«Riattiva» over a script that came meanwhile asks for «Riattiva», not for a save', (tester) async {
+      final t = await _open(tester, status: const RulesStatus(link: RulesLink.off));
+      t.backend.status = _off;
+      await tapRule(tester, _button('Riattiva'));
+      expect(t.backend.log, isEmpty);
+      final said = find.descendant(
+        of: ruleKey('rules-activate-failed'),
+        matching: find.textContaining('scegli di nuovo «Riattiva»'),
+      );
+      expect(said, findsOneWidget);
+      expect(find.textContaining('Salva di nuovo'), findsNothing);
+      await tapRule(tester, _button('Riattiva'));
+      await tapRule(tester, _button('Aggiungi il richiamo'));
+      expect(t.backend.log, ['activate foreign: true']);
+    });
+
     testWidgets('a new Regola turns them back on after the confirmation, and the banner goes', (tester) async {
       final t = await _open(tester, status: const RulesStatus(link: RulesLink.off));
       await _fill(tester);
@@ -226,6 +265,33 @@ void main() {
         expect(_button('Riattiva'), findsNothing);
       });
     }
+
+    for (final (obstacle, text) in [
+      (RulesObstacle.noInclude, 'un solo script alla volta'),
+      (RulesObstacle.unreadableScript, 'non sa leggere'),
+    ]) {
+      testWidgets('blocked says its own reason: ${obstacle.name}', (tester) async {
+        await _open(
+          tester,
+          status: RulesStatus(link: RulesLink.blocked, foreign: true, obstacle: obstacle),
+        );
+        expect(find.textContaining(text), findsOneWidget);
+      });
+    }
+
+    testWidgets('blocked with Regole there: they are not active; with none, only that none can be created', (
+      tester,
+    ) async {
+      final t = await _open(tester, status: const RulesStatus(link: RulesLink.blocked, foreign: true));
+      expect(find.text('Le Regole di Postino non sono attive'), findsOneWidget);
+      expect(find.textContaining('non seguono le tue Regole'), findsOneWidget);
+      await tapRule(tester, ruleKey('rule-f1'));
+      await tapRule(tester, ruleKey('rule-delete'));
+      await tapRule(tester, _button('Elimina'));
+      expect(t.backend.log, ['delete f1']);
+      expect(find.text('Non puoi creare Regole in questo Account'), findsOneWidget);
+      expect(find.textContaining('non seguono le tue Regole'), findsNothing);
+    });
   });
 
   group('what the server cannot do', () {
@@ -293,6 +359,28 @@ void main() {
         expect(find.textContaining('comunque'), findsNothing);
       });
     }
+
+    testWidgets('a port or a host that cannot be is refused, and nothing is saved', (tester) async {
+      await _open(tester);
+      await _openServer(tester);
+      await writeRule(tester, 'rules-server-host', 'sieve.example.org');
+      for (final port in ['0', '70000', '65536', '-1', 'x', '']) {
+        await writeRule(tester, 'rules-server-port', port);
+        await tapRule(tester, ruleKey('rules-server-save'));
+        await _settleServer(tester);
+        expect(ruleKey('rules-server-host'), findsOneWidget, reason: port);
+        expect(await _server(tester), isNull, reason: port);
+      }
+      await writeRule(tester, 'rules-server-port', '65535');
+      await writeRule(tester, 'rules-server-host', 'https://sieve.example.org');
+      await tapRule(tester, ruleKey('rules-server-save'));
+      await _settleServer(tester);
+      expect(await _server(tester), isNull);
+      await writeRule(tester, 'rules-server-host', 'sieve.example.org');
+      await tapRule(tester, ruleKey('rules-server-save'));
+      await _settleServer(tester);
+      expect(await _server(tester), const RulesServer(host: 'sieve.example.org', port: 65535));
+    });
 
     testWidgets('its server is given by hand, kept, changed and given back to the mail', (tester) async {
       final t = await _open(tester, failure: const RulesServerFailure(RulesServerProblem.missing));

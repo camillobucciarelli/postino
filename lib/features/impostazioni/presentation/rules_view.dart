@@ -21,6 +21,7 @@ import '../../../core/presentation/rules/rules_confirm.dart';
 import '../../../core/presentation/rules/rules_consent.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
+import 'change_rules_server.dart';
 import 'escape_to_go_back.dart';
 import 'rule_write.dart';
 import 'rule_writes.dart';
@@ -163,11 +164,12 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
     final written = await write.result;
     if (!mounted) return;
     setState(() => _written = written);
-    final stale = switch ((written, _read)) {
-      (Err(), _) || (Ok(value: RuleSaved(oldKept: true)), _) => true,
-      // The confirmed save of a Regola made the server run them all.
-      (_, Ok(:final value)) => value.link != RulesLink.on,
-      _ => false,
+    final stale = switch (written) {
+      Err() || Ok(value: RuleSaved(oldKept: true)) => true,
+      // A write may turn all the Regole on, and other programs off at any time: the page says what is so now.
+      Ok() => (accounts.value.value ?? const <Account>[]).any(
+        (a) => a.id == widget.accountId && rulesOnServer(a.provider),
+      ),
     };
     if (stale) unawaited(_refresh());
   }
@@ -221,6 +223,7 @@ class _RulesViewState() extends State<RulesView> with AccountsSignal {
             if (status != null)
               RulesLinkBanner(
                 status: status,
+                hasRules: mine.isNotEmpty,
                 provider: provider,
                 activating: _activating,
                 failure: _notActivated,

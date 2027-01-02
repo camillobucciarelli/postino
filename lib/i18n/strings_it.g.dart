@@ -2435,11 +2435,20 @@ class Translations$regole$it {
 	/// it: 'Regole non riattivate'
 	String get activateFailedTitle => 'Regole non riattivate';
 
+	/// it: 'Nel frattempo lo script attivo sul server è cambiato: scegli di nuovo «Riattiva».'
+	String get activateChanged => 'Nel frattempo lo script attivo sul server è cambiato: scegli di nuovo «Riattiva».';
+
 	/// it: 'Non puoi creare Regole in questo Account'
 	String get blockedTitle => 'Non puoi creare Regole in questo Account';
 
-	/// it: 'Il server esegue uno script che non è di Postino e che non può richiamare le sue Regole. Per usarle, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.'
-	String get blockedBody => 'Il server esegue uno script che non è di Postino e che non può richiamare le sue Regole. Per usarle, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.';
+	/// it: 'I messaggi nuovi non seguono le tue Regole, e non puoi crearne altre.'
+	String get blockedIdle => 'I messaggi nuovi non seguono le tue Regole, e non puoi crearne altre.';
+
+	/// it: 'Il server esegue un solo script alla volta, e quello attivo non è di Postino. Per usare le Regole di Postino, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.'
+	String get blockedNoInclude => 'Il server esegue un solo script alla volta, e quello attivo non è di Postino. Per usare le Regole di Postino, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.';
+
+	/// it: 'Sul server è attivo uno script che non è di Postino e che Postino non sa leggere, quindi non vi aggiunge il richiamo alle proprie Regole. Per usarle, correggi o disattiva quello script nel programma che lo ha scritto, per esempio la webmail.'
+	String get blockedUnreadable => 'Sul server è attivo uno script che non è di Postino e che Postino non sa leggere, quindi non vi aggiunge il richiamo alle proprie Regole. Per usarle, correggi o disattiva quello script nel programma che lo ha scritto, per esempio la webmail.';
 
 	/// it: 'Lo script di Postino è stato cambiato altrove'
 	String get unreadableTitle => 'Lo script di Postino è stato cambiato altrove';
@@ -3643,8 +3652,11 @@ extension on Translations {
 			'regole.offAction' => 'Riattiva',
 			'regole.activating' => 'Riattivazione delle Regole',
 			'regole.activateFailedTitle' => 'Regole non riattivate',
+			'regole.activateChanged' => 'Nel frattempo lo script attivo sul server è cambiato: scegli di nuovo «Riattiva».',
 			'regole.blockedTitle' => 'Non puoi creare Regole in questo Account',
-			'regole.blockedBody' => 'Il server esegue uno script che non è di Postino e che non può richiamare le sue Regole. Per usarle, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.',
+			'regole.blockedIdle' => 'I messaggi nuovi non seguono le tue Regole, e non puoi crearne altre.',
+			'regole.blockedNoInclude' => 'Il server esegue un solo script alla volta, e quello attivo non è di Postino. Per usare le Regole di Postino, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.',
+			'regole.blockedUnreadable' => 'Sul server è attivo uno script che non è di Postino e che Postino non sa leggere, quindi non vi aggiunge il richiamo alle proprie Regole. Per usarle, correggi o disattiva quello script nel programma che lo ha scritto, per esempio la webmail.',
 			'regole.unreadableTitle' => 'Lo script di Postino è stato cambiato altrove',
 			'regole.unreadableBody' => 'Postino non lo sa più leggere e non lo sovrascrive: da qui non puoi creare né modificare Regole. Per ricominciare, elimina lo script «postino» dal programma che lo ha cambiato, per esempio la webmail.',
 			'regole.serverFailedTitle' => 'Regole non disponibili',

@@ -6,7 +6,6 @@ import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/domain/rules/rules_server.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
-import 'rules_server_dialog.dart';
 
 /// Under the list of an IMAP Account (#446): where the service for its Regole is, and [onChange] to change it.
 class const RulesServerSection({super.key, required final String accountId, required final VoidCallback onChange})
@@ -44,15 +43,4 @@ class _RulesServerSectionState() extends State<RulesServerSection> {
       );
     },
   );
-}
-
-/// Asks where the service for the Regole of [accountId] is and keeps it; whether it changed.
-Future<bool> changeRulesServer(BuildContext context, String accountId) async {
-  final repository = GetIt.I<RulesRepository>();
-  final current = await repository.watchServer(accountId).first;
-  if (!context.mounted) return false;
-  final choice = await askRulesServer(context, current);
-  if (choice == null || choice.server == current) return false;
-  await repository.setServer(accountId, choice.server);
-  return true;
 }

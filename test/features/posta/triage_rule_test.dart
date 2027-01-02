@@ -1002,6 +1002,23 @@ void main() {
       expect(_sheet, findsNothing);
     });
 
+    testWidgets('a Regola that the server does not run is not «creata», and no card moves', (tester) async {
+      await twoStars(tester);
+      (_rules as FakeSieveRules).refuseToRun = true;
+      await _open(tester);
+      await _create(tester);
+      expect(find.text('Riattivare le Regole di Postino?'), findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(_sheet, findsOneWidget);
+      expect(_subject, 'Oggetto 3');
+      expect(find.textContaining('Regola creata'), findsNothing);
+      (_rules as FakeSieveRules).refuseToRun = false;
+      await _create(tester);
+      await _tap(tester, find.widgetWithText(PostinoButton, 'Riattiva e salva'));
+      expect(_rules.log, ['create new1', 'activate foreign: false']);
+      expect(_sheet, findsNothing);
+    });
+
     testWidgets('from the whole form too', (tester) async {
       await twoStars(tester, status: confirm);
       await _open(tester);

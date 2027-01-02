@@ -25,6 +25,7 @@ void main() {
   late FakeSieveServer server;
   late RecordedImapServer mail;
   late SieveRules rules;
+  late FakeSecureStore keychain;
   var mailRefuses = false;
   final star = RuleContent(from: '@acme.com', star: true);
 
@@ -43,7 +44,7 @@ void main() {
       return basics(c, capabilities: 'IMAP4rev1') ?? ['OK'];
     });
     addTearDown(mail.stop);
-    final keychain = FakeSecureStore();
+    keychain = FakeSecureStore();
     await mail.remember(keychain, _id);
     rules = SieveRules(
       SieveConnection(
@@ -120,9 +121,11 @@ void main() {
     activeIs('keep;');
     server.extensions = 'fileinto imap4flags';
     expect(await link(), RulesLink.blocked);
+    expect(ok(await statusOf(rules)).obstacle, RulesObstacle.noInclude);
     server.extensions = 'fileinto imap4flags include';
     activeIs('keep');
     expect(await link(), RulesLink.blocked);
+    expect(ok(await statusOf(rules)).obstacle, RulesObstacle.unreadableScript);
     expect(failure(await rules.activate(foreign: true)), isA<RejectedFailure>());
     expect(failure(await rules.create(star)), isA<RejectedFailure>());
     expect(writes(), isEmpty);
@@ -137,6 +140,17 @@ void main() {
     ok(await rules.activate(foreign: true));
     ok(await rules.activate(foreign: true));
     expect(writes(), ['PUTSCRIPT']);
+    expect(server.active, 'mio');
+  });
+
+  test('their script is not touched by who was not told of it', () async {
+    activeIs('keep;');
+    final before = [...server.scripts['mio']!];
+    final asked = failure(await rules.activate(foreign: false));
+    expect((asked as RulesConfirmFailure).foreign, isTrue);
+    expect(writes(), isEmpty);
+    expect(server.scripts.keys, ['mio']);
+    expect(server.scripts['mio'], before);
     expect(server.active, 'mio');
   });
 
@@ -203,6 +217,16 @@ void main() {
       'UID SEARCH FROM "ada@acme.com" NOT DELETED',
       for (var i = 0; i < 4; i++) 'UID SEARCH ALL NOT DELETED',
     ]);
+  });
+
+  test('saved credentials that cannot be read are never quoted', () async {
+    for (final key in keychain.values.keys.toList()) {
+      keychain.values[key] = 'segreto-da-non-dire';
+    }
+    final unreadable = failure(await rules.list());
+    expect(unreadable, isA<AuthFailure>());
+    expect('$unreadable ${(unreadable as AuthFailure).reason}', isNot(contains('segreto')));
+    expect(server.clear.toString(), isEmpty);
   });
 
   test('a service that does not answer is missing only if the mail works', () async {

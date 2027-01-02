@@ -22,6 +22,15 @@ enum RulesLink() {
   unreadable,
 }
 
+/// Why the active script of someone else cannot call the one of Postino ([RulesLink.blocked]).
+enum RulesObstacle() {
+  /// Il server non ha `include`: esegue uno script solo.
+  noInclude,
+
+  /// Postino non sa leggere lo script altrui, quindi non gli aggiunge niente.
+  unreadableScript,
+}
+
 /// What a [RulesLink] and the extensions of the server leave to the Regole of an Account.
 class const RulesStatus({
   /// Se il server esegue le Regole di Postino.
@@ -30,11 +39,17 @@ class const RulesStatus({
   /// Se è attivo uno script altrui: eseguire le Regole di Postino vuol dire aggiungergli il richiamo.
   final bool foreign = false,
 
+  /// Perché il richiamo non si può aggiungere; null se non è [RulesLink.blocked].
+  final RulesObstacle? obstacle,
+
   /// Le condizioni e le Azioni che il server non sa fare, da mostrare disattivate.
   final Set<RuleTraitKind> unsupported = const {},
 }) extends Equatable {
   /// Crea lo stato.
   this;
+
+  /// The same server, that now runs the Regole of Postino.
+  RulesStatus get running => RulesStatus(link: RulesLink.on, foreign: foreign, unsupported: unsupported);
 
   /// Whether a new Regola can be created, if need be after a confirmation.
   bool get takesNew => link != RulesLink.blocked && link != RulesLink.unreadable;
@@ -44,5 +59,5 @@ class const RulesStatus({
       [...content.conditions, ...content.actions].every((t) => !unsupported.contains(t.kind));
 
   @override
-  List<Object?> get props => [link, foreign, unsupported];
+  List<Object?> get props => [link, foreign, obstacle, unsupported];
 }

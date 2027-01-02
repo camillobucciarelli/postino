@@ -1,5 +1,6 @@
 // The Regole of an IMAP Account (#446): what the server says, the confirmation before its script changes, the server
 // given by hand; then the whole way against a real Dovecot.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +80,21 @@ void main() {
     // Another server may have it.
     await rules().setServer('a1', _server);
     expect(await rules().status('a1'), isA<Ok<RulesStatus>>().having((r) => r.value, 'status', _confirm));
+  });
+
+  test('what the server before was still answering does not count for the new one', () async {
+    final gate = Completer<void>();
+    backend
+      ..rules.add(MailRule.of('old', _star))
+      ..listGate = gate.future;
+    final before = rules().refresh('a1');
+    await pumpEventQueue();
+    await rules().setServer('a1', _server);
+    gate.complete();
+    await before;
+    expect(await rules().watch('a1').first, isNull);
+    await rules().status('a1');
+    expect(backend.reads, 2);
   });
 
   test('the server given by hand is kept here, goes back to the one of the mail, and goes with the Account', () async {

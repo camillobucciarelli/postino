@@ -61,12 +61,22 @@ Future<void> _openInPanel(WidgetTester tester, String id) async {
 BuildContext _page(WidgetTester tester) => tester.element(find.byType(TriageScreen, skipOffstage: false));
 
 void main() {
-  onMac('it opens as a page does: the focus in no field', (tester) async {
+  onMac('it is a page, not the panel: no field takes the focus, Indietro in a narrow window, no command of the panel', (
+    tester,
+  ) async {
     await _session(tester);
+    tester.view.physicalSize = const Size(800, 800);
+    await settle(tester);
     await _reply(tester);
     expect(focusIn<PostinoComposerLayout>(), isNull);
+    expect(find.byTooltip('Riduci'), findsNothing);
+    // In the editor Esc is the editor's; only in the panel it closes the composer.
+    await tapOn(tester, editor);
     await press(tester, LogicalKeyboardKey.escape);
+    expect(_composers, 1);
+    await tapOn(tester, find.byTooltip('Indietro').hitTestable());
     expect(_composers, 0);
+    expect(_card, 'Smista 0');
   });
 
   onMac('that cannot be saved stays and says so, and the other Bozza does not open', (tester) async {

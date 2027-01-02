@@ -106,25 +106,26 @@ Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
 void onMac(String name, Future<void> Function(WidgetTester) body) => onPlatform(TargetPlatform.macOS, name, body);
 
 /// [onMac] on [platform].
-void onPlatform(TargetPlatform platform, String name, Future<void> Function(WidgetTester) body) =>
-    testWidgets(name, (tester) async {
-      debugDefaultTargetPlatformOverride = platform;
-      final semantics = tester.ensureSemantics();
-      try {
-        await body(tester);
-        // Routefly keeps the last address in statics: one of a Bozza, left by a test on a phone, would open the panel as
-        // the next one starts on desktop.
-        if (find.byType(PostinoApp).evaluate().isNotEmpty) {
-          unawaited(Routefly.navigate(routePaths.posta.path));
-          await settle(tester);
-        }
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.runAsync(pumpEventQueue);
-      } finally {
-        semantics.dispose();
-        debugDefaultTargetPlatformOverride = null;
-      }
-    });
+void onPlatform(TargetPlatform platform, String name, Future<void> Function(WidgetTester) body) => testWidgets(name, (
+  tester,
+) async {
+  debugDefaultTargetPlatformOverride = platform;
+  final semantics = tester.ensureSemantics();
+  try {
+    await body(tester);
+    // Routefly keeps the last address in statics: one of a Bozza, left by a test on a phone, would open the panel as
+    // the next one starts on desktop.
+    if (find.byType(PostinoApp).evaluate().isNotEmpty) {
+      unawaited(Routefly.navigate(routePaths.posta.path));
+      await settle(tester);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(pumpEventQueue);
+  } finally {
+    semantics.dispose();
+    debugDefaultTargetPlatformOverride = null;
+  }
+});
 
 ComposerPanel get panel => GetIt.I<ComposerPanel>();
 Finder get composer => find.byType(PostinoComposerLayout);

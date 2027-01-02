@@ -1,0 +1,280 @@
+// The Regole of an IMAP Account against a real server: Dovecot with Pigeonhole. The mail is delivered with LMTP, so the
+// scripts act on it as on real mail.
+@Tags(['imap'])
+library;
+
+import 'dart:convert';
+
+import 'package:enough_mail/enough_mail.dart' show ImapClient;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:postino/core/data/imap/imap_folders.dart';
+import 'package:postino/core/data/imap/imap_session.dart';
+import 'package:postino/core/data/sieve/managesieve_client.dart';
+import 'package:postino/core/data/sieve/sieve_rules.dart';
+import 'package:postino/core/domain/result.dart';
+import 'package:postino/core/domain/rules/mail_rule.dart';
+import 'package:postino/core/domain/rules/rule_content.dart';
+import 'package:postino/core/domain/rules/rule_trait.dart';
+import 'package:postino/core/domain/rules/rules_status.dart';
+
+import '../../../support/dovecot_server.dart';
+import '../../../support/fake_platform.dart';
+
+const _label = 'Lavoro/Città & «qui»';
+const _pdf = '''
+Content-Type: multipart/mixed; boundary="b"
+
+--b
+Content-Type: text/plain
+
+ciao
+--b
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="a.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERg==
+--b--
+''';
+
+void main() {
+  if (dovecotSkipReason case final reason?) {
+    test('Dovecot', () {}, skip: reason);
+    return;
+  }
+
+  late DovecotServer server;
+  late String user;
+  late FakeSecureStore keychain;
+  late SieveRules rules;
+  late ImapSession mail;
+  var users = 0;
+
+  setUpAll(() async => server = await DovecotServer.start());
+  tearDownAll(() => server.stop());
+
+  setUp(() async {
+    user = 'ada${++users}@example.org';
+    keychain = FakeSecureStore();
+    await server.remember(keychain, 'imap:$user');
+    rules = SieveRules(
+      'imap:$user',
+      user,
+      keychain,
+      server: (host: DovecotServer.host, port: server.sievePort),
+      onBadCertificate: (_) => true,
+    );
+    mail = ImapSession('imap:$user', user, keychain, onBadCertificate: (_) => true);
+    addTearDown(mail.close);
+    await mail.run((c) => c.createMailbox(_label));
+  });
+
+  T ok<T>(Result<T> r) => switch (r) {
+    Ok(:final value) => value,
+    Err(:final failure) => throw TestFailure('$failure\n${server.log}'),
+  };
+
+  Future<T> sieve<T>(Future<T> Function(ManageSieveClient c) body) async {
+    final c = await ManageSieveClient.open(DovecotServer.host, server.sievePort, onBadCertificate: (_) => true);
+    await c.authenticate(user, server.password);
+    try {
+      return await body(c);
+    } finally {
+      await c.logout();
+    }
+  }
+
+  Future<void> deliver(String subject, {String from = 'Bea <bea@acme.com>', String to = 'x@y.org', String? body}) =>
+      server.deliver(user, 'From: $from\nTo: $to\nSubject: $subject\nMIME-Version: 1.0\n${body ?? '\nciao\n'}');
+
+  /// The messages of [path]: their subject, then `*` if they have the Stella and `+` if read.
+  Future<List<String>> folder(String path) => mail.run((ImapClient c) async {
+    final box = await c.selectMailboxByPath(path);
+    if (box.messagesExists == 0) return [];
+    final r = await c.fetchRecentMessages(messageCount: 50, criteria: '(FLAGS BODY.PEEK[HEADER])');
+    return [for (final m in r.messages) '${m.decodeSubject()}${m.isFlagged ? '*' : ''}${m.isSeen ? '+' : ''}']..sort();
+  });
+
+  final work = RuleContent(from: 'acme.com', labelId: folderLabelId(_label));
+
+  test('a server with everything: nothing to confirm, nothing missing', () async {
+    expect(ok(await rules.status()), const RulesStatus(link: RulesLink.on));
+    expect(ok(await rules.list()), isEmpty);
+  });
+
+  test('a Regola is created, read back, acts on the mail, is changed and deleted', () async {
+    final made = ok(await rules.create(work));
+    expect(made, MailRule.of(made.id, rules.kept(work)));
+    expect(ok(await rules.list()), [made]);
+
+    await deliver('uno');
+    await deliver('altro', from: 'x@notacme.com');
+    await deliver('sotto', from: 'x@mail.acme.com');
+    expect(await folder(_label), ['uno']);
+    expect(await folder('INBOX'), ['altro', 'sotto']);
+
+    final other = ok(await rules.create(RuleContent(subject: 'zzz', star: true)));
+    final changed = ok(await rules.update(made.id, RuleContent(subject: 'Perché "no" \\ 100%', delete: true)));
+    expect(ok(await rules.list()), [changed, other]);
+    await deliver('=?utf-8?Q?RE=3A_perch=C3=A9_=22No=22_=5C_100=25!?=');
+    await deliver('due');
+    expect(await folder('Trash'), ['RE: perché "No" \\ 100%!']);
+    expect(await folder('INBOX'), ['altro', 'due', 'sotto']);
+
+    expect(await rules.delete(changed.id), isA<Ok<void>>());
+    expect(await rules.delete(changed.id), isA<Ok<void>>());
+    expect(ok(await rules.list()), [other]);
+    expect(await rules.update(changed.id, work), isA<Err<MailRule>>());
+    expect(server.scriptErrorsOf(user), isEmpty);
+  });
+
+  test('attachment, star and read, and the flags of one Regola on the copy filed by another', () async {
+    ok(await rules.create(RuleContent(hasAttachment: true, labelId: folderLabelId(_label))));
+    ok(await rules.create(RuleContent(to: 'me@example.org', star: true)));
+    ok(await rules.create(RuleContent(subject: 'avviso', markRead: true)));
+
+    await deliver('avviso pdf', to: 'z@z.it, Me <ME@example.org>', body: _pdf);
+    await deliver('senza', to: 'me@example.org');
+    await deliver('avviso solo');
+    await deliver('niente');
+    expect(await folder(_label), ['avviso pdf*+']);
+    expect(await folder('INBOX'), ['avviso solo+', 'niente', 'senza*']);
+    expect(server.scriptErrorsOf(user), isEmpty);
+  });
+
+  test('Archivia makes the folder when there is none', () async {
+    ok(await rules.create(RuleContent(subject: 'vecchio', archive: true)));
+    await deliver('vecchio');
+    expect(await folder('Archivio'), ['vecchio']);
+  });
+
+  group('with the script of someone else active', () {
+    const theirs =
+        'require ["fileinto"]; # mio\n'
+        '# rule:[lista]\n'
+        'if header :contains "Subject" "lista" { fileinto "Trash"; stop; }\n'
+        'stop;\n';
+
+    setUp(
+      () => sieve((c) async {
+        await c.putScript('webmail', utf8.encode(theirs));
+        await c.setActive('webmail');
+      }),
+    );
+    final added = theirs.replaceFirst('# rule', 'require ["include"]; include :personal :optional "postino";\n# rule');
+    Future<String> active() => sieve((c) async => utf8.decode(await c.getScript('webmail')));
+
+    test('a Regola waits for the confirmation and writes nothing; then both act, in spite of their stop', () async {
+      expect(ok(await rules.status()).link, RulesLink.confirm);
+      expect(ok(await rules.list()).single.editable, isFalse);
+      expect((await rules.create(work) as Err).failure, isA<RulesConfirmFailure>());
+      expect(await active(), theirs);
+      expect(await sieve((c) => c.listScripts()), [(name: 'webmail', active: true)]);
+
+      ok(await rules.activate());
+      expect(await active(), added);
+      final made = ok(await rules.create(work));
+      expect(await active(), added);
+      expect([for (final r in ok(await rules.list())) r.id], [made.id, SieveRules.foreignId]);
+
+      await deliver('uno');
+      await deliver('lista', from: 'l@lista.org');
+      await deliver('altro', from: 'x@y.org');
+      expect(await folder(_label), ['uno']);
+      expect(await folder('Trash'), ['lista']);
+      expect(await folder('INBOX'), ['altro']);
+    });
+
+    test('the star reaches what stays in the posta in arrivo and what their script files', () async {
+      ok(await rules.activate());
+      ok(await rules.create(RuleContent(from: 'acme.com', star: true)));
+      await deliver('uno');
+      await deliver('lista');
+      expect(await folder('INBOX'), ['uno*']);
+      expect(await folder('Trash'), ['lista*']);
+    });
+
+    test('the call taken away from outside: said, and put back only when asked', () async {
+      ok(await rules.activate());
+      ok(await rules.create(work));
+      await sieve((c) => c.putScript('webmail', utf8.encode(theirs)));
+
+      expect(ok(await rules.status()).link, RulesLink.off);
+      expect((await rules.create(RuleContent(subject: 'x', star: true)) as Err).failure, isA<RulesConfirmFailure>());
+      await deliver('prima');
+      expect(await folder('INBOX'), ['prima']);
+
+      ok(await rules.activate());
+      expect(ok(await rules.status()).link, RulesLink.on);
+      await deliver('dopo');
+      expect(await folder(_label), ['dopo']);
+    });
+  });
+
+  test('a script of Postino changed elsewhere is shown, and never written over', () async {
+    final made = ok(await rules.create(work));
+    final changed = await sieve((c) async {
+      final text = '${utf8.decode(await c.getScript('postino'))}keep;\r\n';
+      await c.putScript('postino', utf8.encode(text));
+      return text;
+    });
+    expect(ok(await rules.status()).link, RulesLink.unreadable);
+    expect(ok(await rules.list()).single.id, SieveRules.foreignId);
+    for (final r in [
+      await rules.create(RuleContent(subject: 'x', star: true)),
+      await rules.update(made.id, work),
+      await rules.delete(made.id),
+      await rules.activate(),
+    ]) {
+      expect(r, isA<Err<Object?>>());
+    }
+    expect(await sieve((c) async => utf8.decode(await c.getScript('postino'))), changed);
+  });
+
+  test('the mail already there: what matches, then the Azioni once', () async {
+    await deliver('avviso uno', body: _pdf);
+    await deliver('avviso due');
+    await deliver('avviso tre', from: 'x@notacme.com', body: _pdf);
+    Future<int> count(RuleContent c) async => ok(await rules.matching(c)).length;
+    expect(await count(RuleContent(subject: 'AVVISO', star: true)), 3);
+    expect(await count(RuleContent(hasAttachment: true, star: true)), 2);
+    expect(await count(RuleContent(from: 'bea@acme.com', star: true)), 2);
+    expect(await count(RuleContent(from: 'acme.com', to: 'x@y.org', star: true)), 2);
+
+    final once = RuleContent(from: 'acme.com', hasAttachment: true, labelId: work.labelId, star: true, markRead: true);
+    ok(await rules.apply(once, ok(await rules.matching(once))));
+    expect(await folder(_label), ['avviso uno*+']);
+    expect(await folder('INBOX'), ['avviso due', 'avviso tre']);
+  });
+
+  test('a wrong password and no certificate', () async {
+    final strict = SieveRules('imap:$user', user, keychain, server: (host: DovecotServer.host, port: server.sievePort));
+    final untrusted = (await strict.list() as Err).failure;
+    expect((untrusted as RulesServerFailure).problem, RulesServerProblem.untrusted);
+    await server.remember(keychain, 'imap:$user', password: '${server.password}!');
+    expect((await rules.list() as Err).failure, isA<AuthFailure>());
+  });
+
+  test('a server without mime, imap4flags and include says what it cannot do', () async {
+    final poor = await DovecotServer.start(extensions: '-mime -foreverypart -imap4flags -include');
+    addTearDown(poor.stop);
+    await poor.remember(keychain, 'imap:$user');
+    final here = SieveRules(
+      'imap:$user',
+      user,
+      keychain,
+      server: (host: DovecotServer.host, port: poor.sievePort),
+      onBadCertificate: (_) => true,
+    );
+    expect(
+      ok(await here.status()),
+      const RulesStatus(
+        link: RulesLink.on,
+        unsupported: {RuleTraitKind.hasAttachment, RuleTraitKind.star, RuleTraitKind.markRead},
+      ),
+    );
+    expect((await here.create(RuleContent(from: 'a@b.it', star: true)) as Err).failure, isA<RejectedFailure>());
+    expect(ok(await here.list()), isEmpty);
+    expect(ok(await here.create(RuleContent(from: 'a@b.it', delete: true))).editable, isTrue);
+  });
+}

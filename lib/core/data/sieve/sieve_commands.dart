@@ -2,10 +2,6 @@
 /// `tags` in lower case, and the `strings` of its arguments.
 typedef SieveCommand = ({int start, int end, String name, List<String> tags, List<String> strings});
 
-/// What Postino reads of a script it did not write: the top-level `commands`, in order, and the `words` outside strings
-/// and comments at any depth, in lower case.
-typedef SieveOutline = ({List<SieveCommand> commands, Set<String> words});
-
 /// A UTF-8 byte order mark, read one byte to a character as the scripts are here.
 const sieveBom = '\u00ef\u00bb\u00bf';
 
@@ -15,11 +11,10 @@ final _quoted = RegExp(r'"([^"\\]*(?:\\[\s\S][^"\\]*)*)"');
 final _multiline = RegExp(r'text:[ \t]*(?:#[^\n]*)?\r?\n([\s\S]*?)(?<=\n)\.(?:\r?\n|$)', caseSensitive: false);
 final _word = RegExp(':?[a-z0-9_]+', caseSensitive: false);
 
-/// The outline of [script], or null if it is not well formed: then nothing can be safely added to it. Only the tokens of
+/// The top-level commands of [script], in order, or null if it is not well formed: then nothing can be safely added to it. Only the tokens of
 /// RFC 5228 8.1 are read, no extension is known here. A `\n` alone ends a line too, as servers accept it.
-SieveOutline? sieveOutline(String script) {
+List<SieveCommand>? sieveCommands(String script) {
   final commands = <SieveCommand>[];
-  final words = <String>{};
   final open = <String>[];
   int? start;
   var name = '';
@@ -52,7 +47,6 @@ SieveOutline? sieveOutline(String script) {
       } else if (open.isEmpty && text.startsWith(':')) {
         tags.add(text);
       }
-      words.add(text);
       i = word.end;
       continue;
     }
@@ -76,5 +70,5 @@ SieveOutline? sieveOutline(String script) {
         return null;
     }
   }
-  return start == null ? (commands: commands, words: words) : null;
+  return start == null ? commands : null;
 }

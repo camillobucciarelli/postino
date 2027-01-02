@@ -177,6 +177,16 @@ void main() {
     expect(writes(), isEmpty);
   });
 
+  test('Ha allegato needs both mime and foreverypart', () async {
+    for (final one in ['mime', 'foreverypart']) {
+      server.extensions = 'fileinto imap4flags $one';
+      expect(ok(await rules.status()).unsupported, {RuleTraitKind.hasAttachment});
+      expect(failure(await rules.create(RuleContent(hasAttachment: true, star: true))), isA<RejectedFailure>());
+    }
+    server.extensions = 'fileinto imap4flags mime foreverypart';
+    expect(ok(await rules.status()).unsupported, isEmpty);
+  });
+
   test('a service that does not answer is missing only if the mail works', () async {
     await server.stop();
     expect('${failure(await rules.list())}', 'RulesServerFailure(missing)');

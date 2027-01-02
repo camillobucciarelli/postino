@@ -16,14 +16,21 @@ void main() {
     rule('3', RuleContent(subject: 'y', delete: true), 'Trash'),
   ];
 
+  const part =
+      'if allof (not header :mime :type :is "Content-Type" "multipart", '
+      'anyof (header :mime :type :is "Content-Disposition" "attachment", '
+      'allof (not exists :mime "Content-ID", '
+      'anyof (header :mime :param "filename" :matches "Content-Disposition" "?*", '
+      'allof (not header :mime :param "filename" :matches "Content-Disposition" "*", '
+      'header :mime :param "name" :matches "Content-Type" "?*")))))';
+
   test('what is written: every flag first, then the folders, and only the extensions used', () {
     expect(utf8.decode(SieveScript.encode(rules)!).split('\r\n'), [
       '# Postino 1: queste Regole si modificano in Postino.',
-      'require ["fileinto", "imap4flags", "mime"];',
+      'require ["fileinto", "foreverypart", "imap4flags", "mime"];',
       '',
       '# regola {"id":"1","from":"@acme.com","attachment":true,"label":"cartella:Città","star":true,"folder":"Città"}',
-      'if allof (address :domain :is "From" "acme.com", '
-          r'header :mime :anychild :type :is "Content-Disposition" "attachment") { addflag ["\\Flagged"]; }',
+      'if address :domain :is "From" "acme.com" { foreverypart { $part { addflag ["\\\\Flagged"]; break; } } }',
       '',
       '# regola {"id":"2","from":"a@b.it","to":"@c.it","subject":"x","read":true}',
       'if allof (address :all :is "From" "a@b.it", address :domain :is ["To", "Cc"] "c.it", '
@@ -31,12 +38,13 @@ void main() {
       '',
       '# regola {"id":"3","subject":"y","delete":true,"folder":"Trash"}',
       '',
-      'if allof (address :domain :is "From" "acme.com", '
-          'header :mime :anychild :type :is "Content-Disposition" "attachment") { fileinto "Città"; }',
+      'if address :domain :is "From" "acme.com" { foreverypart { $part { fileinto "Città"; break; } } }',
       'if header :contains "Subject" "y" { fileinto "Trash"; }',
       '',
     ]);
     expect(utf8.decode(SieveScript.encode([rules[2]])!), contains('require ["fileinto"];'));
+    final alone = utf8.decode(SieveScript.encode([rule('1', RuleContent(hasAttachment: true, star: true))])!);
+    expect(alone, endsWith('\r\nforeverypart { $part { addflag ["\\\\Flagged"]; break; } }\r\n\r\n'));
     expect(utf8.decode(SieveScript.encode([])!), isNot(contains('require')));
   });
 
@@ -64,9 +72,9 @@ void main() {
       final list = [rule('1', RuleContent(subject: text, labelId: 'cartella:$text'), text)];
       final script = SieveScript.encode(list)!;
       expect(SieveScript.decode(script), list, reason: text);
-      final outline = sieveOutline(latin1.decode(script))!;
-      expect([for (final c in outline.commands) c.name], ['require', 'if'], reason: text);
-      expect(latin1.encode(outline.commands.last.strings.last), utf8.encode(text), reason: text);
+      final commands = sieveCommands(latin1.decode(script))!;
+      expect([for (final c in commands) c.name], ['require', 'if'], reason: text);
+      expect(latin1.encode(commands.last.strings.last), utf8.encode(text), reason: text);
     }
   });
 

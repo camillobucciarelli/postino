@@ -59,8 +59,8 @@ class SieveRules(
     return RulesStatus(
       link: _linkOf(await _read(c), extensions),
       unsupported: {
-        for (final MapEntry(key: trait, value: extension) in SieveRuleCodec.extensionOf.entries)
-          if (!extensions.contains(extension)) trait,
+        for (final MapEntry(key: trait, value: needed) in SieveRuleCodec.extensionsByTrait.entries)
+          if (!extensions.containsAll(needed)) trait,
       },
     );
   });

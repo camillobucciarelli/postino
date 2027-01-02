@@ -1,4 +1,5 @@
-import 'package:enough_mail/enough_mail.dart' show ContentDisposition, ImapClient, MessageSequence, MimeMessage;
+import 'package:enough_mail/enough_mail.dart'
+    show BodyPart, ContentDisposition, ImapClient, MediaSubtype, MessageSequence, MimeMessage;
 
 import '../../domain/mail_action.dart';
 import '../../domain/message.dart';
@@ -37,10 +38,24 @@ class SieveRuleMail(final ImapSession _session, final SieveRuleFolders _folders)
     if (!content.hasAttachment) return [for (final uid in found) idOf(uid)];
     final attached = <int>[];
     await _fetch(c, found, 'BODYSTRUCTURE', (uid, m) {
-      final parts = m.body == null ? const <PartInfo>[] : structureParts(m.body!);
-      if (parts.any((p) => p.disposition == ContentDisposition.attachment)) attached.add(uid);
+      if (m.body case final body? when _hasAttachment(body)) attached.add(uid);
     });
     return [for (final uid in attached) idOf(uid)];
+  }
+
+  /// Whether [root] has an attachment for the app, or one of the two more that the script counts
+  /// (`SieveRuleCodec`): the number the user confirms is what the Regola would do.
+  static bool _hasAttachment(BodyPart root) {
+    final parts = [root, ..._messagesIn(root)].expand(structureParts).toList();
+    return imapAttachments(parts).isNotEmpty || parts.any((p) => p.disposition == ContentDisposition.attachment);
+  }
+
+  /// The messages forwarded inside [part], at any depth.
+  static Iterable<BodyPart> _messagesIn(BodyPart part) sync* {
+    for (final p in part.parts ?? const <BodyPart>[]) {
+      if (part.contentType?.mediaType.sub == MediaSubtype.messageRfc822) yield p;
+      yield* _messagesIn(p);
+    }
   }
 
   Future<void> _fetch(ImapClient c, List<int> uids, String what, void Function(int uid, MimeMessage m) read) async {

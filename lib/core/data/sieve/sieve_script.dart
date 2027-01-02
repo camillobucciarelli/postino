@@ -50,13 +50,11 @@ abstract final class SieveScript() {
       for (final r in rules) ...[
         '',
         '$_mark${jsonEncode(_json(r))}',
-        if (SieveRuleCodec.flagsOf(r.content) case final flags?)
-          'if ${SieveRuleCodec.testOf(r.content)} { addflag $flags; }',
+        if (SieveRuleCodec.flagsOf(r.content) case final flags?) SieveRuleCodec.when(r.content, 'addflag $flags;'),
       ],
       '',
       for (final r in rules)
-        if (r.folder case final folder?)
-          'if ${SieveRuleCodec.testOf(r.content)} { fileinto ${SieveRuleCodec.quoted(folder)}; }',
+        if (r.folder case final folder?) SieveRuleCodec.when(r.content, 'fileinto ${SieveRuleCodec.quoted(folder)};'),
       '',
     ].join('\r\n');
   }

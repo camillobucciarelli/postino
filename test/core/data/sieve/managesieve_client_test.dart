@@ -146,7 +146,7 @@ void main() {
   test('the capabilities are read again after the encryption and after the login', () async {
     server.answers['GREETING'] = '"sieve" "fileinto fake"\r\n"StartTls"\r\n{4}\r\nSASL ""\r\nok "hello"\r\n';
     final c = await login();
-    expect(c.capabilities.extensions, {'fileinto', 'include', 'imap4flags', 'mime'});
+    expect(c.capabilities.extensions, {'fileinto', 'foreverypart', 'include', 'imap4flags', 'mime'});
     expect(c.capabilities.startTls, isFalse);
   });
 

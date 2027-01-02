@@ -11,7 +11,7 @@ import 'test_certificate.dart';
 
 const _dovecot = '/usr/sbin/dovecot';
 
-/// Se impostata a `1` un Dovecot mancante fa fallire i test invece di saltarli.
+/// Se impostata a `1` (da tool/ci/test.sh, in CI su Linux) un Dovecot mancante fa fallire i test invece di saltarli.
 const requireDovecotEnv = 'POSTINO_REQUIRE_DOVECOT';
 
 /// Perché i test con Dovecot vanno saltati, o null: servono i pacchetti apt dovecot-imapd, dovecot-lmtpd,

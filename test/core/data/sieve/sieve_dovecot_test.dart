@@ -5,7 +5,7 @@ library;
 
 import 'dart:convert';
 
-import 'package:enough_mail/enough_mail.dart' show ImapClient;
+import 'package:enough_mail/enough_mail.dart' show ImapClient, MessageSequence;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/imap/imap_folders.dart';
 import 'package:postino/core/data/imap/imap_session.dart';
@@ -140,6 +140,96 @@ void main() {
     expect(await folder(_label), ['avviso pdf*+']);
     expect(await folder('INBOX'), ['avviso solo+', 'niente', 'senza*']);
     expect(server.scriptErrorsOf(user), isEmpty);
+  });
+
+  test('Ha allegato is what the app calls an attachment, for the script and for the mail already there', () async {
+    String part(String headers, [String body = 'JVBERg==']) => '--b\n$headers\n\n$body\n';
+    String mixed(List<String> parts) => 'Content-Type: multipart/mixed; boundary="b"\n\n${parts.join()}--b--\n';
+    String one(String headers, [String body = 'JVBERg==']) =>
+        mixed([part('Content-Type: text/plain'), part(headers, body)]);
+    const pdf = 'Content-Type: application/pdf\nContent-Transfer-Encoding: base64\n';
+    const inline = '${pdf}Content-Disposition: inline;';
+    const message = 'Content-Type: message/rfc822';
+    // By subject: the message, and whether it has an attachment.
+    final cases = {
+      'inline with a name': (one('$inline filename="a.pdf"'), true),
+      'inline with a name, empty': (one('$inline filename="a.pdf"', ''), true),
+      'image of a signature': (one('${pdf}Content-ID: <x>\nContent-Disposition: inline; filename="a.png"'), false),
+      'Content-ID, but marked': (one('${pdf}Content-ID: <x>\nContent-Disposition: attachment; filename="a"'), true),
+      'name only in Content-Type': (one('Content-Type: application/pdf; name="a.pdf"'), true),
+      'name only in Content-Type, Content-ID': (one('Content-Type: image/png; name="a"\nContent-ID: <x>'), false),
+      'marked, no name': (one('${pdf}Content-Disposition: ATTACHMENT'), true),
+      'RFC 2231': (one("$inline filename*=UTF-8''citt%C3%A0.pdf"), true),
+      'RFC 2231 in pieces': (one("$inline\n filename*0*=UTF-8''citt%C3%A0;\n filename*1=b.pdf"), true),
+      'RFC 2231 in Content-Type': (one("Content-Type: application/pdf;\n name*=UTF-8''citt%C3%A0.pdf"), true),
+      'RFC 2047': (one('$inline filename="=?utf-8?Q?citt=C3=A0?="'), true),
+      'empty name': (one('$inline filename=""'), false),
+      'empty name, one in Content-Type': (
+        one('Content-Type: text/plain; name="a"\nContent-Disposition: inline; filename=""'),
+        false,
+      ),
+      'text only': ('\nciao\n', false),
+      'the whole message is a file': ('${pdf}Content-Disposition: inline; filename="a.pdf"\n\nJVBERg==\n', true),
+      'a name on the multipart': (
+        'Content-Type: multipart/mixed; boundary="b"; name="x"\nContent-Disposition: attachment\n\n'
+            '${part('Content-Type: text/plain')}--b--\n',
+        false,
+      ),
+      'a forwarded message without attachments': (one(message, 'Subject: x\n\nciao'), false),
+      // The app does not count these two, Sieve cannot leave them out.
+      'an attachment of a forwarded message': (one(message, 'Subject: x\n$_pdf'), true),
+      'marked, no name and empty': (one('${pdf}Content-Disposition: attachment', ''), true),
+    };
+    final rule = RuleContent(hasAttachment: true, star: true);
+    ok(await rules.create(rule));
+    for (final MapEntry(key: subject, value: (body, _)) in cases.entries) {
+      await deliver(subject, body: body);
+    }
+    final ids = ok(await rules.matching(rule)).toSet();
+    final wanted = {for (final MapEntry(:key, value: (_, attached)) in cases.entries) key: (attached, attached)};
+    final found = await mail.run((c) async {
+      final box = await c.selectMailboxByPath('INBOX');
+      final r = await c.uidFetchMessages(MessageSequence.fromAll(), '(UID FLAGS BODY.PEEK[HEADER])');
+      return {
+        for (final m in r.messages)
+          m.decodeSubject()!: (m.isFlagged, ids.contains('INBOX/${box.uidValidity}/${m.uid}')),
+      };
+    });
+    expect(found, wanted);
+    expect(server.scriptErrorsOf(user), isEmpty);
+  });
+
+  test('two attachments, with conditions on the message and every Azione: one copy', () async {
+    final two =
+        'Content-Type: multipart/mixed; boundary="b"\n\n'
+        '${'--b\nSubject: avviso\nContent-Type: application/pdf; name="a.pdf"\n\nx\n' * 2}--b--\n';
+    final all = RuleContent(
+      from: 'acme.com',
+      subject: 'avviso',
+      hasAttachment: true,
+      labelId: work.labelId,
+      star: true,
+      markRead: true,
+    );
+    ok(await rules.create(all));
+    await deliver('avviso due file', body: two);
+    await deliver('avviso senza');
+    // The parts have the Subject, the message does not.
+    await deliver('altro', body: two);
+    await deliver('avviso di altri', from: 'x@y.org', body: two);
+    expect(await folder(_label), ['avviso due file*+']);
+    expect(await folder('INBOX'), ['altro', 'avviso di altri', 'avviso senza']);
+    expect(ok(await rules.matching(all)), isEmpty);
+    expect(server.scriptErrorsOf(user), isEmpty);
+  });
+
+  test('two Regole that file the same message leave a copy in each folder', () async {
+    ok(await rules.create(work));
+    ok(await rules.create(RuleContent(subject: 'via', delete: true)));
+    await deliver('via');
+    expect(await folder(_label), ['via']);
+    expect(await folder('Trash'), ['via']);
+    expect(await folder('INBOX'), isEmpty);
   });
 
   test('Archivia makes the folder when there is none', () async {

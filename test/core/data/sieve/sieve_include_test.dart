@@ -36,14 +36,12 @@ void main() {
   };
 
   for (final MapEntry(key: name, value: (text, added)) in cases.entries) {
-    test('added and taken away: $name', () {
+    test('added, and nothing else changes: $name', () {
       final script = bytes(text.replaceFirst('¶', ''));
       final changed = SieveInclude.addTo(script)!;
-      expect(utf8.decode(changed), utf8.decode(bytes(text.replaceFirst('¶', added))));
+      expect(changed, bytes(text.replaceFirst('¶', added)));
       expect(SieveInclude.isIn(script), isFalse);
       expect(SieveInclude.isIn(changed), isTrue);
-      expect(SieveInclude.removeFrom(changed), script);
-      expect(SieveInclude.removeFrom(script), isNull);
     });
   }
 
@@ -51,7 +49,6 @@ void main() {
     final script = Uint8List.fromList([...ascii.encode('# '), 0xe8, 0xa0, 0x85, 10, ...ascii.encode('keep;')]);
     final changed = SieveInclude.addTo(script)!;
     expect(changed.sublist(changed.length - script.length), script);
-    expect(SieveInclude.removeFrom(changed), script);
   });
 
   test('a script that is not well formed is not touched', () {
@@ -81,11 +78,6 @@ void main() {
     expect(isIn('include :global "postino";'), isFalse);
   });
 
-  test('the require stays when the user came to need it', () {
-    const changed = '$_both\nif true { include "mio"; }\n';
-    expect(utf8.decode(SieveInclude.removeFrom(bytes(changed))!), 'require ["include"];\nif true { include "mio"; }\n');
-  });
-
   test('a script that only calls Postino does nothing of its own', () {
     expect(SieveInclude.hasOthers(bytes('# x\n$_both\n')), isFalse);
     expect(SieveInclude.hasOthers(bytes('$_both\nkeep;')), isTrue);
@@ -94,7 +86,7 @@ void main() {
   test('a large script is read at once', () {
     final big = bytes('require "fileinto";\n${'if header "a" "${'b' * 2000}" { fileinto "c"; }\n' * 400}');
     final clock = Stopwatch()..start();
-    expect(SieveInclude.removeFrom(SieveInclude.addTo(big)!), big);
+    expect(SieveInclude.isIn(SieveInclude.addTo(big)!), isTrue);
     expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
   });
 }

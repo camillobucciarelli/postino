@@ -10,6 +10,9 @@ if [ "${CI:-}" = true ]; then
   # Java mancante li fa fallire invece di saltarli.
   export POSTINO_REQUIRE_IMAP_SERVER=1
   export JAVA_HOME="${JAVA_HOME_17_X64:-${JAVA_HOME_17_arm64:-${JAVA_HOME:-}}}"
+  # Su Linux i pacchetti dovecot-* li installa il gate (`linux-packages` di ci.yml): se mancano il test fallisce. Altrove
+  # Dovecot non c'è, e si salta.
+  [ "$(uname -s)" != Linux ] || export POSTINO_REQUIRE_DOVECOT=1
   # Il jar una volta sola: se manca, ogni file di test lo scarica per conto suo. Prima dal mirror di Google, poi da
   # Maven Central, che agli IP dei runner risponde spesso 429, anche per minuti. Il checksum lo verifica
   # test/support/greenmail_server.dart, da cui viene la versione.

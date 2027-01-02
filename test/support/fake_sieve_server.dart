@@ -12,7 +12,7 @@ class FakeSieveServer._(final ServerSocket _outside, final ServerSocket _inside)
   String? active;
 
   /// The `SIEVE` and `SASL` capabilities, and the line that offers STARTTLS.
-  String extensions = 'fileinto include imap4flags mime';
+  String extensions = 'fileinto foreverypart include imap4flags mime';
   String logins = 'PLAIN';
   String startTls = '"STARTTLS"\r\n';
 

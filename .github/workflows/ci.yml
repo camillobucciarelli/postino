@@ -24,7 +24,10 @@ jobs:
       # test e test-windows in 3 parti: interi durano 12 e 17,5 minuti.
       test-shards: 3
       # Per i native assets dell'host: l'hook di cnativeapi cerca GTK 3, X11 e Xi con pkg-config, litehtml vuole clang.
-      linux-packages: clang pkg-config libgtk-3-dev libx11-dev libxi-dev
+      # dovecot-*: le Regole su IMAP si provano su un vero server Sieve (test/support/dovecot_server.dart, #446).
+      linux-packages: >-
+        clang pkg-config libgtk-3-dev libx11-dev libxi-dev
+        dovecot-imapd dovecot-lmtpd dovecot-managesieved dovecot-sieve
       # L'immagine che registra i golden (update-goldens.yml).
       golden-runs-on: '"macos-26"'
 

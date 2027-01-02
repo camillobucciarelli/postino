@@ -7,19 +7,19 @@ typedef SieveRule = ({String id, RuleContent content, String? folder});
 
 /// Between a Regola and Sieve (RFC 5228): the test and the actions that say it.
 abstract final class SieveRuleCodec() {
-  /// The Sieve extension each trait needs; the others need none.
-  static const extensionOf = {
-    RuleTraitKind.hasAttachment: 'mime',
-    RuleTraitKind.applyLabel: 'fileinto',
-    RuleTraitKind.archive: 'fileinto',
-    RuleTraitKind.delete: 'fileinto',
-    RuleTraitKind.star: 'imap4flags',
-    RuleTraitKind.markRead: 'imap4flags',
+  /// The Sieve extensions each trait needs; the others need none.
+  static const extensionsByTrait = {
+    RuleTraitKind.hasAttachment: {'mime', 'foreverypart'},
+    RuleTraitKind.applyLabel: {'fileinto'},
+    RuleTraitKind.archive: {'fileinto'},
+    RuleTraitKind.delete: {'fileinto'},
+    RuleTraitKind.star: {'imap4flags'},
+    RuleTraitKind.markRead: {'imap4flags'},
   };
 
   /// The extensions [content] needs.
   static Set<String> extensionsOf(RuleContent content) => {
-    for (final t in [...content.conditions, ...content.actions]) ?extensionOf[t.kind],
+    for (final t in [...content.conditions, ...content.actions]) ...?extensionsByTrait[t.kind],
   };
 
   /// [content] as the script gives it back: a domain always with its «@», and no Archivia with an Etichetta, which is a
@@ -39,18 +39,33 @@ abstract final class SieveRuleCodec() {
   static String _address(String text) =>
       text.isEmpty || text.contains('@') ? text.toLowerCase() : '@$text'.toLowerCase();
 
-  /// The test that holds when all the conditions of [content] do.
-  static String testOf(RuleContent content) {
+  /// The command that does [action] once when all the conditions of [content] hold.
+  static String when(RuleContent content, String action) {
     final tests = [
       if (content.from.isNotEmpty) _addressTest('"From"', content.from),
       if (content.to.isNotEmpty) _addressTest('["To", "Cc"]', content.to),
       if (content.subject.isNotEmpty) 'header :contains "Subject" ${quoted(content.subject)}',
-      // ponytail: an attachment sent as `inline` with a name (Apple Mail) is missed: `:anychild` cannot tell it from the
-      // image of a signature. `foreverypart` could, part by part, if it matters.
-      if (content.hasAttachment) 'header :mime :anychild :type :is "Content-Disposition" "attachment"',
     ];
-    return tests.length == 1 ? tests.single : 'allof (${tests.join(', ')})';
+    // Without the `break` a message with two attachments would be handled twice.
+    final command = content.hasAttachment ? 'foreverypart { if $_attachedPart { $action break; } }' : action;
+    return switch (tests) {
+      [] => command,
+      [final test] => 'if $test { $command }',
+      _ => 'if allof (${tests.join(', ')}) { $command }',
+    };
   }
+
+  /// Whether a part is what the app calls an attachment (`imapAttachments`): marked so, or with a name and no
+  /// Content-ID, which the images of a signature have. The name is that of Content-Type only when Content-Disposition
+  /// gives none. A multipart is looked inside, whatever its own headers say. Sieve counts two things more, and so does
+  /// `SieveRuleMail`: a part marked so that is empty and without a name, and the attachments of a forwarded message.
+  static const _attachedPart =
+      'allof (not header :mime :type :is "Content-Type" "multipart", '
+      'anyof (header :mime :type :is "Content-Disposition" "attachment", '
+      'allof (not exists :mime "Content-ID", '
+      'anyof (header :mime :param "filename" :matches "Content-Disposition" "?*", '
+      'allof (not header :mime :param "filename" :matches "Content-Disposition" "*", '
+      'header :mime :param "name" :matches "Content-Type" "?*")))))';
 
   /// A whole domain is compared, never a part of it: `@acme.com` takes neither `notacme.com` nor `acme.com.evil.org`.
   static String _addressTest(String headers, String wanted) => wanted.startsWith('@')

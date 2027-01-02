@@ -99,6 +99,10 @@ _Avoid_: Thread, discussione
 **Bozza**:
 Un messaggio non ancora inviato, salvato nella cartella Bozze del Provider del suo Account, così da poterlo riprendere su qualsiasi dispositivo o in un altro client. Appartiene a un solo Account; se viene modificata in due posti diversi nasce un Conflitto.
 
+**Pannello del compositore**:
+Dove si scrive un messaggio su desktop: un riquadro in basso a destra sopra la posta, che resta in uso. Tiene una sola Bozza alla volta e resta aperto cambiando pagina; si può ridurre a una barra con l'Oggetto o ingrandire a tutta la finestra. Si riduce da solo all'apertura di una Sessione di smistamento, o di una notifica se copre la posta. Su iOS e Android, e nella Sessione di smistamento, si scrive a tutta pagina.
+_Avoid_: Finestra del compositore (è la finestra separata, non ancora possibile), popup, pop-out
+
 **Citazione**:
 Il messaggio originale riportato sotto il testo nuovo di un Rispondi o Inoltra: la riga «Il giorno <data>, <Nome> <email> ha scritto:» seguita dal corpo originale, modificabile nell'editor.
 _Avoid_: Quote, testo citato (è la parte ripiegata di un messaggio ricevuto)
@@ -203,6 +207,7 @@ _Avoid_: Telemetria, analytics
 - Un'**Etichetta automatica** appartiene a un **Account**, come ogni **Etichetta**; l'**Etichettatura automatica** impara solo dagli esempi di quell'**Account**
 - Una **Conversazione** appartiene a un solo **Account**
 - Una **Bozza** appartiene a un solo **Account**
+- Il **Pannello del compositore** mostra al massimo una **Bozza**
 - La **Posta unificata** mostra la posta in arrivo di tutti gli **Account**
 - Nella posta in arrivo una **Conversazione** sta in una sola sezione fra **Da leggere**, **Contrassegnate** e **Letti**; quella aperta o selezionata resta nella sua finché il focus non passa altrove
 - Una **Sessione di smistamento** applica le **Azioni** ai messaggi della posta in arrivo

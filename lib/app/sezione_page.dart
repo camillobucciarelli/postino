@@ -4,7 +4,7 @@ import 'package:routefly/routefly.dart';
 import '../features/posta/domain/inbox_sections.dart';
 import '../features/posta/presentation/inbox_section_screen.dart';
 import 'impostazioni/impostazioni_page.dart' show goBackOrToPosta;
-import 'posta/draft_over.dart';
+import 'posta/open_composer.dart';
 import 'posta/posta_routes.dart' show openSearch;
 import 'posta/report_problem_over.dart';
 
@@ -31,7 +31,7 @@ class _SectionPageState() extends State<SectionPage> {
     section: _scope.$1,
     accountId: _scope.$2,
     onBack: () => goBackOrToPosta(context),
-    onOpenDraft: (accountId, messageId, {from}) => openDraftOver(context, accountId, messageId, from: from),
+    onOpenDraft: (accountId, messageId, {from}) => openComposer(context, accountId, messageId, from: from),
     onReportProblem: () => reportProblemOver(context),
     onSearch: () => openSearch(accountId: _scope.$2),
   );

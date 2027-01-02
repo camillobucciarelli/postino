@@ -10,6 +10,7 @@ import '../../core/presentation/app_update_banner.dart';
 import '../../core/presentation/model_download_banner.dart';
 import '../../design_system/design_system.dart';
 import '../../features/account/presentation/reconnect_banners.dart';
+import '../../features/composizione/presentation/composer_handle.dart';
 import '../../features/composizione/presentation/composer_view.dart';
 import '../../features/posta/presentation/conflicts_banner.dart';
 import '../../features/posta/presentation/conversation_view.dart';
@@ -26,6 +27,7 @@ import '../../i18n/strings.g.dart';
 import '../../main.dart' show routePaths;
 import '../report_problem.dart';
 import '../route_paths.dart';
+import 'composer_panel.dart';
 import 'posta_routes.dart';
 
 /// The Posta unificata; [selected] is the Conversazione open beside it.
@@ -119,6 +121,7 @@ Widget postaDraftsView(String accountId, {(String, String)? selected, ListCursor
       watch: (r) => draftEntries(accountId, r),
       selected: selected,
       cursor: cursor,
+      opensOnMove: !GetIt.I<ComposerPanel>().hosted,
       emptyTitle: context.t.bozze.emptyTitle,
       emptyBody: context.t.bozze.emptyBody,
       onOpen: openDraft,
@@ -176,13 +179,14 @@ Future<bool> reopenAsDraft(
 }
 
 /// The composer of a Bozza; its params come from the URI, so a new one is a new view. [from]: the Conversazione it
-/// is written from.
+/// is written from. [handle]: on desktop, its link to the panel, which may take its place.
 Widget postaComposerView(
   String accountId,
   String messageId, {
   required VoidCallback onClose,
   required void Function(String accountId, String messageId, DateTime until) onQueued,
   String? from,
+  ComposerHandle? handle,
 }) => ComposerView(
   key: ValueKey('draft-$accountId/$messageId'),
   accountId: accountId,
@@ -190,6 +194,7 @@ Widget postaComposerView(
   onClose: onClose,
   onQueued: onQueued,
   origin: from,
+  handle: handle,
 );
 
 /// An open Conversazione; its params come from the URI, so a new one is a new view.

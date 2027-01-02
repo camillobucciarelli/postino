@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../atoms/postino_icon_button.dart';
+import '../atoms/postino_panel_scope.dart';
 import '../tokens/postino_icons.dart';
 import '../tokens/postino_theme.dart';
 import 'postino_menu_item.dart';
@@ -52,6 +53,7 @@ class _PostinoMenuState() extends State<PostinoMenu> {
   Widget build(BuildContext context) {
     final c = context.pc;
     return MenuAnchor(
+      useRootOverlay: PostinoPanelScope.floats(context),
       style: postinoMenuStyle(c),
       menuChildren: postinoMenuChildren(c, widget.items, _first),
       builder: (context, menu, _) => PostinoIconButton(

@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../atoms/postino_panel_scope.dart';
 import '../tokens/postino_tokens.dart';
 import 'postino_below_bar.dart';
 
@@ -29,7 +30,13 @@ class const PostinoSinglePaneLayout({
   @override
   Widget build(BuildContext context) => Scaffold(
     drawer: drawer,
-    floatingActionButton: fab,
+    // Over a floating panel it does not fit beside (#425).
+    floatingActionButton: fab == null
+        ? null
+        : Padding(
+            padding: EdgeInsets.only(bottom: PostinoPanelScope.fabLiftOf(context)),
+            child: fab,
+          ),
     // The bar sits in the body, not in `Scaffold.appBar`: it takes the height of its content
     // (56, more with enlarged text) and the rest starts under it, with no fixed cap.
     body: Column(

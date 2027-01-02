@@ -2,10 +2,8 @@
 // child route opens its Conversazione beside it. Where the focus, Indietro, Invia and a refused send go from there.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/app/posta/posta_routes.dart' show openConversation;
 import 'package:postino/core/domain/result.dart';
@@ -17,6 +15,8 @@ import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
+import '../../support/open_draft.dart';
+import '../../support/panel_steps.dart' show onPlatform;
 import '../../support/system_back.dart';
 
 late Harness h;
@@ -77,21 +77,6 @@ Future<void> _forward(WidgetTester tester) async {
   await _settle(tester);
 }
 
-/// flutter_quill reads the platform once: macOS, as the app in QA. A composer left open is closed: its Bozza is
-/// flushed before the tree and the database go.
-void _onMac(String name, Future<void> Function(WidgetTester) body) => testWidgets(name, (tester) async {
-  debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-  try {
-    await body(tester);
-    if (_composer.evaluate().isNotEmpty) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await _settle(tester);
-    }
-  } finally {
-    debugDefaultTargetPlatformOverride = null;
-  }
-});
-
 void main() {
   testWidgets('/posta shows the list alone; opening a row opens its Conversazione beside it', (tester) async {
     await _start(tester);
@@ -123,60 +108,69 @@ void main() {
     expect(system.exits, 1);
   });
 
-  group('Invia', () {
-    _onMac('goes back to the Conversazione it answers, which takes the focus', (tester) async {
-      await _start(tester);
-      await _forward(tester);
-      expect(_path[2], 'bozza');
-      await _tap(tester, find.byTooltip('Invia'));
-      expect(_path, ['posta', 'a1', 'conversazione', 't']);
-      expect(_composer, findsNothing);
-      expect(_around<ConversationView>()?.conversationId, 't');
-      expect(find.text("In attesa d'invio"), findsOneWidget);
-    });
+  // The Bozza in the panel on desktop (#425), in the route elsewhere: the rest is the same.
+  for (final platform in [TargetPlatform.macOS, TargetPlatform.android, TargetPlatform.iOS]) {
+    final inPanel = platform == TargetPlatform.macOS;
+    void openDraft() => inPanel ? openInPanel() : expect(_path[2], 'bozza');
 
-    _onMac('still preparing when another Conversazione is opened: that one stays open', (tester) async {
-      await _start(tester);
-      await _forward(tester);
-      gmail.holdAttachment = Completer<void>();
-      await _tap(tester, find.byTooltip('Invia'));
-      openConversation('a1', 'o');
-      await _settle(tester);
-      gmail.holdAttachment!.complete();
-      await _settle(tester);
-      expect(find.text("In attesa d'invio"), findsOneWidget);
-      expect(_path, ['posta', 'a1', 'conversazione', 'o']);
-    });
+    group('Invia on ${platform.name}', () {
+      onPlatform(platform, 'goes back to the Conversazione it answers, which takes the focus', (tester) async {
+        await _start(tester);
+        await _forward(tester);
+        openDraft();
+        await _tap(tester, find.byTooltip('Invia'));
+        expect(_path, ['posta', 'a1', 'conversazione', 't']);
+        expect(_composer, findsNothing);
+        expect(_around<ConversationView>()?.conversationId, 't');
+        expect(find.text("In attesa d'invio"), findsOneWidget);
+      });
 
-    _onMac('still preparing when another Bozza is opened: that one stays open', (tester) async {
-      await _start(tester);
-      await _forward(tester);
-      gmail.holdAttachment = Completer<void>();
-      await _tap(tester, find.byTooltip('Invia'));
-      await _tap(tester, _row('a1', 'o1'));
-      await _tap(tester, find.byKey(const ValueKey('reply')));
-      final other = _path;
-      expect(other[2], 'bozza');
-      gmail.holdAttachment!.complete();
-      await _settle(tester);
-      expect(find.text("In attesa d'invio"), findsOneWidget);
-      expect(_path, other);
-      expect(_composer, findsOneWidget);
-    });
+      onPlatform(platform, 'still preparing when another Conversazione is opened: that one stays open', (tester) async {
+        await _start(tester);
+        await _forward(tester);
+        gmail.holdAttachment = Completer<void>();
+        await _tap(tester, find.byTooltip('Invia'));
+        openConversation('a1', 'o');
+        await _settle(tester);
+        gmail.holdAttachment!.complete();
+        await _settle(tester);
+        expect(find.text("In attesa d'invio"), findsOneWidget);
+        expect(_path, ['posta', 'a1', 'conversazione', 'o']);
+      });
 
-    _onMac('refused for good: a Snackbar says so, and Riprova reopens the Bozza', (tester) async {
-      await _start(tester);
-      gmail.sendFailure = const RejectedFailure('no');
-      await _forward(tester);
-      await _tap(tester, find.byTooltip('Invia'));
-      h.clock.advance(PostinoMotion.undoWindow);
-      await _settle(tester);
-      await tester.pump(PostinoMotion.undoWindow);
-      await _settle(tester);
-      expect(find.text('Invio non riuscito'), findsOneWidget);
-      await _tap(tester, find.widgetWithText(PostinoButton, 'Riprova'));
-      expect(_path[2], 'bozza');
-      expect(_composer, findsOneWidget);
+      onPlatform(platform, 'still preparing when another Bozza is opened: that one stays open', (tester) async {
+        await _start(tester);
+        await _forward(tester);
+        gmail.holdAttachment = Completer<void>();
+        await _tap(tester, find.byTooltip('Invia'));
+        await _tap(tester, _row('a1', 'o1'));
+        await _tap(tester, find.byKey(const ValueKey('reply')));
+        openDraft();
+        final other = _path;
+        final draft = inPanel ? openInPanel() : null;
+        if (inPanel) expect(draft!.from, 'o');
+        gmail.holdAttachment!.complete();
+        await _settle(tester);
+        expect(find.text("In attesa d'invio"), findsOneWidget);
+        expect(_path, other);
+        if (inPanel) expect(openInPanel(), same(draft));
+        expect(_composer, findsOneWidget);
+      });
+
+      onPlatform(platform, 'refused for good: a Snackbar says so, and Riprova reopens the Bozza', (tester) async {
+        await _start(tester);
+        gmail.sendFailure = const RejectedFailure('no');
+        await _forward(tester);
+        await _tap(tester, find.byTooltip('Invia'));
+        h.clock.advance(PostinoMotion.undoWindow);
+        await _settle(tester);
+        await tester.pump(PostinoMotion.undoWindow);
+        await _settle(tester);
+        expect(find.text('Invio non riuscito'), findsOneWidget);
+        await _tap(tester, find.widgetWithText(PostinoButton, 'Riprova'));
+        openDraft();
+        expect(_composer, findsOneWidget);
+      });
     });
-  });
+  }
 }

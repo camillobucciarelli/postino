@@ -634,7 +634,8 @@ void main() {
       expect(_sheet, findsNothing);
       expect((_subject, _strip(tester)), ('Oggetto 4', '4 di 4 · 1 Regola creata'));
       expect(_cardFocused, isTrue, reason: 'the page over it is gone');
-    });
+      // On desktop the page over it is in the Navigator above the panel (#425), not in the one of the pages.
+    }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.macOS}));
 
     testWidgets('the cards a Regola took with the Stella are gone through: not in a later Sessione', (tester) async {
       await _start(tester, [_ada, _ada, _ada, _bea]);

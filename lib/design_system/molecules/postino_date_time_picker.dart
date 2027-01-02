@@ -4,6 +4,8 @@ import 'package:flutter/cupertino.dart' show CupertinoDatePicker;
 import 'package:flutter/material.dart';
 
 import '../atoms/postino_button.dart';
+import '../atoms/postino_page_bound.dart';
+import '../atoms/postino_panel_scope.dart';
 import 'postino_dialog.dart';
 import 'postino_dialog_actions.dart';
 
@@ -51,12 +53,14 @@ Future<DateTime?> showPostinoDateTimePicker(
       ),
     );
   }
+  final page = PostinoPageBound.pageOf(context);
   final day = await showDatePicker(
     context: context,
     initialDate: initial,
     firstDate: earliest,
     lastDate: DateTime(initial.year + 5, initial.month, initial.day),
-    useRootNavigator: false,
+    useRootNavigator: PostinoPanelScope.floats(context),
+    builder: (context, child) => PostinoPageBound(page: page, child: child!),
   );
   if (day == null || !context.mounted) return null;
   final minutes = await showPostinoTimePicker(context, minutes: initial.hour * 60 + initial.minute);
@@ -66,12 +70,15 @@ Future<DateTime?> showPostinoDateTimePicker(
 /// Asks for a time of day with the system's picker, starting at [minutes] from midnight; null when closed. On 24
 /// hours, as the app writes every time.
 Future<int?> showPostinoTimePicker(BuildContext context, {required int minutes}) async {
+  final page = PostinoPageBound.pageOf(context);
   final time = await showTimePicker(
     context: context,
     initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
-    useRootNavigator: false,
-    builder: (context, child) =>
-        MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+    useRootNavigator: PostinoPanelScope.floats(context),
+    builder: (context, child) => PostinoPageBound(
+      page: page,
+      child: MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+    ),
   );
   return time == null ? null : time.hour * 60 + time.minute;
 }

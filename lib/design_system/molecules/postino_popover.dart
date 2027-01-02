@@ -3,6 +3,8 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../atoms/postino_page_bound.dart';
+import '../atoms/postino_panel_scope.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
@@ -19,11 +21,16 @@ Future<T?> showPostinoPopover<T>(
   FocusNode? returnFocus,
   double width = 360,
 }) async {
-  final nav = Navigator.of(anchor);
+  // With a panel over the pages it covers both.
+  final root = PostinoPanelScope.floats(anchor);
+  final nav = Navigator.of(anchor, rootNavigator: root);
+  final page = PostinoPageBound.pageOf(anchor);
+  Widget content(BuildContext context) => PostinoPageBound(page: page, child: builder(context));
   final T? result;
   if (MediaQuery.sizeOf(anchor).width < PostinoSize.breakpointMedium) {
     result = await showModalBottomSheet<T>(
       context: anchor,
+      useRootNavigator: root,
       isScrollControlled: true,
       useSafeArea: true,
       barrierLabel: barrierLabel,
@@ -33,7 +40,7 @@ Future<T?> showPostinoPopover<T>(
         explicitChildNodes: true,
         child: Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-          child: builder(context),
+          child: content(context),
         ),
       ),
     );
@@ -64,7 +71,7 @@ Future<T?> showPostinoPopover<T>(
                   borderRadius: const BorderRadius.all(Radius.circular(PostinoRadius.md)),
                   side: BorderSide(color: c.borderSubtle),
                 ),
-                child: builder(context),
+                child: content(context),
               ),
             ),
           );

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' show Colors, Scaffold, Theme;
 import 'package:flutter/widgets.dart';
@@ -35,10 +37,12 @@ class _PostinoSnackbarHostState() extends State<PostinoSnackbarHost> {
       builder: (context, lift, scaffold) {
         // Always a Theme, so the Scaffold (and a snackbar on screen) stays when the lift changes.
         final theme = Theme.of(context);
-        final inset = theme.snackBarTheme.insetPadding ?? _floatingInset;
+        final inset = theme.snackBarTheme.insetPadding ?? postinoSnackbarInset;
         return Theme(
           data: theme.copyWith(
-            snackBarTheme: theme.snackBarTheme.copyWith(insetPadding: inset.copyWith(bottom: inset.bottom + lift.$2)),
+            snackBarTheme: theme.snackBarTheme.copyWith(
+              insetPadding: inset.copyWith(bottom: math.max(inset.bottom, postinoSnackbarInset.bottom + lift.$2)),
+            ),
           ),
           child: scaffold!,
         );
@@ -47,5 +51,5 @@ class _PostinoSnackbarHostState() extends State<PostinoSnackbarHost> {
   );
 }
 
-/// Material's margin of a floating snackbar.
-const _floatingInset = EdgeInsets.fromLTRB(15, 5, 15, 10);
+/// Material's margin of a floating snackbar: what its insets start from, when the theme sets none.
+const postinoSnackbarInset = EdgeInsets.fromLTRB(15, 5, 15, 10);

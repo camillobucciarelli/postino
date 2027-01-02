@@ -29,6 +29,7 @@ import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
+import '../../support/open_draft.dart';
 
 const _id = 'a1';
 const _waiting = "In attesa d'invio";
@@ -90,7 +91,7 @@ Future<void> _write(WidgetTester tester, {bool recipient = true}) async {
   await tester.pumpAndSettle();
 }
 
-String _openId() => Routefly.currentUri.pathSegments[3];
+String _openId() => openInPanel().messageId;
 
 /// Frames plus the event queue: the database answers between frames, with nothing scheduled meanwhile.
 /// Bounded pumps, never pumpAndSettle: the Snackbar ticks every second while shown and would never settle.

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../atoms/postino_panel_side.dart';
 import '../atoms/postino_resize_handle.dart';
 import '../atoms/postino_selectable.dart';
 import '../tokens/postino_tokens.dart';
@@ -91,6 +92,9 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
 
   final _listKey = GlobalKey();
 
+  /// A floating panel sits beside the list as it is shown (#425); null with no panel.
+  PostinoPanelSide? _side;
+
   /// Marks the open detail, to hand it the focus when it is the only thing on screen.
   final _detailFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
   bool? _wasLarge;
@@ -149,6 +153,7 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _side = PostinoPanelSideScope.of(context);
     final large = MediaQuery.sizeOf(context).width >= PostinoSize.breakpointListDetail;
     // Narrowed with a detail open: it becomes the full page, so the focus goes to it.
     if ((_wasLarge ?? false) && !large && widget.detail != null) _focusDetail();
@@ -239,6 +244,7 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
     HardwareKeyboard.instance.removeHandler(_onKey);
     _lifecycle.dispose();
     _axis.dispose();
+    _side?.showList(this, null);
     _detailFocus.dispose();
     super.dispose();
   }
@@ -256,6 +262,7 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
     if (window >= PostinoSize.breakpointListDetail) {
       final max = math.max(PostinoSize.listWidthMin, window * PostinoSize.listWidthMaxFraction);
       final shown = _dragging ?? shownListWidth(_preferred, window);
+      _side?.showList(this, shown);
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -291,6 +298,7 @@ class _PostinoListDetailLayoutState() extends State<PostinoListDetailLayout> wit
         ],
       );
     }
+    _side?.showList(this, null);
     final (key, detail) = widget.detail != null ? (widget.detailKey, widget.detail!) : _closing ?? (null, null);
     return AnimatedBuilder(
       animation: _axis,

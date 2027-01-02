@@ -13,6 +13,7 @@
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:http/http.dart' as _i519;
 import 'package:injectable/injectable.dart' as _i526;
+import 'package:postino/app/posta/composer_panel.dart' as _i1016;
 import 'package:postino/core/data/accounts_lock.dart' as _i681;
 import 'package:postino/core/data/accounts_service.dart' as _i413;
 import 'package:postino/core/data/accounts_settings_mirror.dart' as _i400;
@@ -146,6 +147,7 @@ extension GetItInjectableX on _i174.GetIt {
     final appUpdaterModule = _$AppUpdaterModule();
     final settingsSyncModule = _$SettingsSyncModule();
     final syncModule = _$SyncModule();
+    gh.lazySingleton<_i1016.ComposerPanel>(() => _i1016.ComposerPanel());
     gh.lazySingleton<_i681.AccountsLock>(() => _i681.AccountsLock());
     gh.lazySingleton<_i350.OpenConversation>(() => _i350.OpenConversation());
     gh.lazySingleton<_i797.RuleWrites>(() => _i797.RuleWrites());

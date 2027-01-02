@@ -411,6 +411,10 @@ class _Translations$composizione$en extends Translations$composizione$it {
 		one: '${n} suggestion',
 		other: '${n} suggestions',
 	);
+	@override String get draftSaved => 'Draft saved';
+	@override String get reopen => 'Reopen';
+	@override String get draftNotSaved => 'Draft not saved: keep it open, or the text is lost';
+	@override late final _Translations$composizione$panel$en panel = _Translations$composizione$panel$en._(_root);
 }
 
 // Path: bozze
@@ -1144,6 +1148,22 @@ class _Translations$smistamento$rule$en extends Translations$smistamento$rule$it
 	@override String get listTitle => 'Rules created';
 }
 
+// Path: composizione.panel
+class _Translations$composizione$panel$en extends Translations$composizione$panel$it {
+	_Translations$composizione$panel$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get label => 'Message being written';
+	@override String get reduce => 'Minimize';
+	@override String get restore => 'Restore';
+	@override String get enlarge => 'Enlarge';
+	@override String get reduced => 'Message minimized';
+	@override String get restored => 'Message restored';
+	@override String get enlarged => 'Message enlarged';
+}
+
 // Path: etichetteAutomatiche.model
 class _Translations$etichetteAutomatiche$model$en extends Translations$etichetteAutomatiche$model$it {
 	_Translations$etichetteAutomatiche$model$en._(TranslationsEn root) : this._root = root, super.internal(root);
@@ -1460,6 +1480,16 @@ extension on TranslationsEn {
 			'composizione.attachFailed' => ({required Object name}) => '“${name}” not attached: the file could not be read',
 			'composizione.attachPickFailed' => 'The file picker could not be opened',
 			'composizione.suggestions' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} suggestion', other: '${n} suggestions', ), 
+			'composizione.draftSaved' => 'Draft saved',
+			'composizione.reopen' => 'Reopen',
+			'composizione.draftNotSaved' => 'Draft not saved: keep it open, or the text is lost',
+			'composizione.panel.label' => 'Message being written',
+			'composizione.panel.reduce' => 'Minimize',
+			'composizione.panel.restore' => 'Restore',
+			'composizione.panel.enlarge' => 'Enlarge',
+			'composizione.panel.reduced' => 'Message minimized',
+			'composizione.panel.restored' => 'Message restored',
+			'composizione.panel.enlarged' => 'Message enlarged',
 			'bozze.title' => 'Drafts',
 			'bozze.emptyTitle' => 'No drafts',
 			'bozze.emptyBody' => 'Drafts you write stay here until you send them.',
@@ -1738,6 +1768,8 @@ extension on TranslationsEn {
 			'conflitti.values.trash' => 'in the Trash',
 			'conflitti.values.labeled' => ({required Object name}) => 'labelled ${name}',
 			'conflitti.values.unlabeled' => ({required Object name}) => 'not labelled ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'conflitti.values.snoozed' => 'snoozed',
 			'azioni.archive' => 'Archive',
 			'azioni.delete' => 'Delete',
@@ -1748,8 +1780,6 @@ extension on TranslationsEn {
 			'azioni.markUnread' => 'Mark as unread',
 			'azioni.archived' => 'Conversation archived',
 			'azioni.deleted' => 'Conversation moved to Trash',
-			_ => null,
-		} ?? switch (path) {
 			'azioni.restored' => 'Conversation restored',
 			'azioni.labelApplied' => ({required Object name}) => 'Label “${name}” applied',
 			'azioni.undo' => 'Undo',

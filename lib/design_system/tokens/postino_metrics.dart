@@ -164,6 +164,18 @@ abstract final class PostinoSize() {
   /// Scheda dello smistamento: frazione dell'altezza oltre la quale il rilascio esegue l'Azione.
   static const double triageThresholdY = 0.2;
 
+  /// Pannello del compositore su desktop (panel-width).
+  static const double panelWidth = 560;
+
+  /// Il pannello si stringe fin qui per lasciare libero «Scrivi» nella colonna della lista (panel-width-min).
+  static const double panelWidthMin = 400;
+
+  /// Altezza del pannello; in una finestra più bassa lascia libere la barra in alto e una Snackbar (panel-height).
+  static const double panelHeight = 600;
+
+  /// Larghezza della barra del pannello ridotto (panel-bar-width).
+  static const double panelBarWidth = 360;
+
   /// Larghezza massima della colonna di lettura (testata e testo; i corpi HTML la superano).
   static const double readingMaxWidth = 800;
 

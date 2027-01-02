@@ -5,7 +5,7 @@ import '../features/posta/presentation/triage_screen.dart';
 import 'impostazioni/impostazioni_page.dart' show goBackOrToPosta;
 import 'impostazioni/rule_over.dart';
 import 'posta/conversation_over.dart';
-import 'posta/draft_over.dart';
+import 'posta/open_composer.dart';
 import 'posta/report_problem_over.dart';
 
 /// `/smistamento`: the Sessione di smistamento (#442), pushed over the view it was started from; back pops to it. Its
@@ -30,9 +30,10 @@ class _TriagePageState() extends State<TriagePage> {
     accountId: _accountId,
     onExit: () => goBackOrToPosta(context),
     onOpenConversation: (accountId, conversationId) => openConversationOver(context, accountId, conversationId),
-    onOpenDraft: (accountId, messageId, {from}) => openDraftOver(context, accountId, messageId, from: from),
+    onOpenDraft: (accountId, messageId, {from}) =>
+        openComposer(context, accountId, messageId, from: from, inSession: true),
     onOpenRuleForm: (accountId, content, {required waiting, required onSaving}) =>
         openRuleOver(context, accountId, content, waiting: waiting, onSaving: onSaving),
-    onReportProblem: () => reportProblemOver(context),
+    onReportProblem: () => reportProblemOver(context, inSession: true),
   );
 }

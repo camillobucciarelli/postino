@@ -289,6 +289,18 @@
     "suggestions": {
       "one": "$n suggestion",
       "other": "$n suggestions"
+    },
+    "draftSaved": "Draft saved",
+    "reopen": "Reopen",
+    "draftNotSaved": "Draft not saved: keep it open, or the text is lost",
+    "panel": {
+      "label": "Message being written",
+      "reduce": "Minimize",
+      "restore": "Restore",
+      "enlarge": "Enlarge",
+      "reduced": "Message minimized",
+      "restored": "Message restored",
+      "enlarged": "Message enlarged"
     }
   },
   "bozze": {

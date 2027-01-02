@@ -22,15 +22,17 @@ import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/draft_html.dart';
 import 'composer_attachments.dart';
+import 'composer_handle.dart';
+import 'composer_handover.dart';
 import 'recipient_field.dart';
 
-/// Writing a Bozza (#35): the Account it leaves from, A, Cc, Ccn, Oggetto and the rich editor. Opens the
-/// Bozza [messageId] (ours or another client's), or starts an empty one with that Message-ID; every edit
-/// saves it through [MailSync.saveDraft], leaving it (any way) syncs it at once. Invia (#36, Cmd/Ctrl+Enter too)
-/// queues it through [MailSync.send] and calls [onQueued]: the caller closes the composer and shows Annulla invio.
-/// Allega file (#416, Cmd/Ctrl+Shift+A too) adds files from the device, within the Provider's limit; every attachment,
-/// forwarded or added, can be removed.
-/// Routing is the caller's ([onClose], [onQueued]).
+/// Writing a Bozza (#35): the Account it leaves from, A, Cc, Ccn, Oggetto and the rich editor. Opens the Bozza
+/// [messageId] (ours or another client's), or starts an empty one with that Message-ID; every edit saves it through
+/// [MailSync.saveDraft], leaving it (any way) syncs it at once. Invia (#36, Cmd/Ctrl+Enter too) queues it through
+/// [MailSync.send] and calls [onQueued]: the caller closes the composer and shows Annulla invio. Allega file (#416,
+/// Cmd/Ctrl+Shift+A too) adds files from the device, within the Provider's limit; every attachment, forwarded or added,
+/// can be removed. Routing is the caller's ([onClose], [onQueued]). On desktop (#425) the caller follows it through
+/// [handle]; [inPanel], it behaves as one and has the panel's commands in the bar ([panelActions]).
 class const ComposerView({
   super.key,
   required final String accountId,
@@ -42,18 +44,31 @@ class const ComposerView({
 
   /// The Conversazione it is written from, sent with it ([OutgoingMessage.origin]); null for a new message.
   final String? origin,
+
+  /// Its link to who may open another message in its place (desktop, #425).
+  final ComposerHandle? handle,
+
+  /// Whether it is written in the panel (desktop, #425); else it is a page, as on the phone.
+  final bool inPanel = false,
+
+  /// The commands of the panel, before Chiudi.
+  final List<Widget> panelActions = const [],
 }) extends StatefulWidget {
   @override
   State<ComposerView> createState() => _ComposerViewState();
 }
 
-class _ComposerViewState() extends State<ComposerView> with AccountsSignal, ComposerAttachments<ComposerView> {
+class _ComposerViewState()
+    extends State<ComposerView>
+    with AccountsSignal, ComposerAttachments<ComposerView>, ComposerHandover<ComposerView> {
   final _sync = GetIt.I<MailSync>();
-  final _to = TextEditingController();
+  @override
+  final to = TextEditingController();
   final _cc = TextEditingController();
   final _bcc = TextEditingController();
   final _subject = TextEditingController();
-  final _editorFocus = FocusNode(debugLabel: 'Editor');
+  @override
+  final editorFocus = FocusNode(debugLabel: 'Editor');
   final _subs = <StreamSubscription<Object?>>[];
 
   /// Null until the Bozza is opened; [_failed] when it could not be.
@@ -79,8 +94,14 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
   @override
   void initState() {
     super.initState();
+    plugIn(_subject);
     unawaited(_open());
   }
+
+  /// Every edit saves the Bozza; a save that fails is logged, and the next edit tries again.
+  void _edited() => unawaited(
+    save().onError<Object>((e, s) => FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s))),
+  );
 
   Future<void> _open() async {
     final r = await _sync.openDraft(widget.accountId, widget.messageId);
@@ -88,7 +109,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     var ops = htmlToDelta('');
     switch (r) {
       case Ok(:final value):
-        _to.text = value.to.join(', ');
+        to.text = value.to.join(', ');
         _cc.text = value.cc.join(', ');
         _bcc.text = value.bcc.join(', ');
         _subject.text = value.subject;
@@ -111,8 +132,9 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
       document: Document.fromDelta(Delta.fromJson(ops)),
       selection: const TextSelection.collapsed(offset: 0),
     );
-    _subs.add(controller.changes.listen((_) => unawaited(save())));
+    _subs.add(controller.changes.listen((_) => _edited()));
     setState(() => _controller = controller);
+    if (_saved) focusReopened();
   }
 
   /// The message as written, or null before the Bozza is open (or its Account gone).
@@ -124,7 +146,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     return OutgoingMessage(
       messageId: widget.messageId,
       from: address,
-      to: addresses(_to.text),
+      to: addresses(to.text),
       cc: addresses(_cc.text),
       bcc: addresses(_bcc.text),
       subject: _subject.text,
@@ -137,8 +159,20 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     );
   }
 
+  @override
+  ComposerHandle? get handle => widget.handle;
+  @override
+  bool get inPanel => widget.inPanel;
+  @override
+  String get sender => _from;
+  @override
+  bool get ready => _controller != null;
+  @override
+  bool get hasDraft => _saved && _message() != null;
+
   /// The last save, which may still run when the composition closes.
-  Future<void> _saving = Future.value();
+  @override
+  Future<bool> lastSave = Future.value(true);
 
   @override
   Future<void> save() async {
@@ -147,13 +181,13 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     // While the engine prepares the message the queued snapshot is fixed: an edit now would be lost with the Bozza.
     if (c == null || m == null || sending) return;
     if (_sendError != null) setState(() => _sendError = null);
-    final fields = [_to.text, _cc.text, _bcc.text, _subject.text];
+    final fields = [to.text, _cc.text, _bcc.text, _subject.text];
     // Nothing written yet: no Bozza. Once saved, emptying it is an edit like any other.
     if (!_saved && fields.every((s) => s.trim().isEmpty) && c.document.isEmpty() && attachments.isEmpty) {
       return;
     }
     if (!_saved) setState(() => _saved = true);
-    await (_saving = _sync.saveDraft(_from, m));
+    await (lastSave = _sync.saveDraft(_from, m));
   }
 
   // Set while the engine prepares the message: a second Invia would queue it twice.
@@ -170,14 +204,17 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
   String get body => _message()?.body ?? '';
 
   @override
-  void showError(String message) => setState(() => _sendError = message);
+  void showError(String message) {
+    setState(() => _sendError = message);
+    widget.handle?.onProblem?.call();
+  }
 
   Future<void> _send() async {
     final t = context.t.composizione;
     final m = _message();
     if (m == null) return;
     if ([...m.to, ...m.cc, ...m.bcc].isEmpty) {
-      return setState(() => _sendError = t.noRecipient);
+      return showError(t.noRecipient);
     }
     if (sending || attaching) return;
     setState(() => sending = true);
@@ -186,31 +223,35 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     if (r case Ok(:final value)) {
       widget.onQueued(_from, widget.messageId, value);
     }
-    if (!mounted) return;
+    if (!mounted) {
+      if (r is Err) widget.handle?.onSendFailed?.call(_from);
+      return;
+    }
     setState(() => sending = false);
     switch (r) {
       case Ok():
         break;
       case Err(failure: OfflineFailure()):
-        setState(() => _sendError = t.offlineAttachments);
+        showError(t.offlineAttachments);
       case Err(failure: SizeLimitFailure(:final limitBytes)):
-        setState(() => _sendError = t.tooLarge(mb: limitBytes ~/ (1024 * 1024)));
+        showError(t.tooLarge(mb: limitBytes ~/ (1024 * 1024)));
       case Err():
-        setState(() => _sendError = t.sendFailed);
+        showError(t.sendFailed);
     }
   }
 
   @override
   void dispose() {
+    widget.handle?.detach();
     // Leaving the composition, whichever way (Chiudi, Esc, indietro, another view): the Bozza syncs now.
     unawaited(_sync.flushDrafts(_from));
-    unawaited(closeAttachments(_saving));
+    unawaited(closeAttachments(lastSave));
     for (final s in _subs) {
       unawaited(s.cancel());
     }
     _controller?.dispose();
-    _editorFocus.dispose();
-    for (final c in [_to, _cc, _bcc, _subject]) {
+    editorFocus.dispose();
+    for (final c in [to, _cc, _bcc, _subject]) {
       c.dispose();
     }
     super.dispose();
@@ -233,7 +274,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     return PostinoSinglePaneLayout(
       appBar: PostinoAppBar(
         title: t.title,
-        onBack: narrow ? widget.onClose : null,
+        onBack: narrow && !inPanel ? widget.onClose : null,
         actions: [
           if (!_failed)
             PostinoIconButton(icon: PostinoIcons.send, label: t.send, onPressed: sending || attaching ? null : _send),
@@ -243,6 +284,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
               label: t.attach,
               onPressed: sending || attaching ? null : attach,
             ),
+          ...widget.panelActions,
           PostinoIconButton(icon: PostinoIcons.close, label: t.close, onPressed: widget.onClose),
         ],
       ),
@@ -287,26 +329,23 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
                         onSelected: (id) => setState(() => _from = id),
                       ),
                       fields: [
-                        for (final (label, c) in [(t.to, _to), (t.cc, _cc), (t.bcc, _bcc)])
+                        for (final (label, c) in [(t.to, to), (t.cc, _cc), (t.bcc, _bcc)])
                           RecipientField(
                             label: label,
                             controller: c,
-                            autofocus: c == _to && !_saved,
-                            onChanged: (_) => unawaited(save()),
+                            autofocus: c == to && (!_saved || inPanel && to.text.trim().isEmpty),
+                            onChanged: (_) => _edited(),
                           ),
-                        PostinoComposerField(
-                          label: t.subject,
-                          controller: _subject,
-                          onChanged: (_) => unawaited(save()),
-                        ),
+                        PostinoComposerField(label: t.subject, controller: _subject, onChanged: (_) => _edited()),
                       ],
                       // A forward's attachments (#37) and the files added (#416), each with Rimuovi.
                       attachments: attachments.isEmpty ? null : _attachments(context),
                       editor: PostinoRichEditor(
                         controller: controller,
-                        focusNode: _editorFocus,
+                        focusNode: editorFocus,
                         label: t.editor,
                         placeholder: t.body,
+                        onEscape: inPanel ? widget.onClose : null,
                         labels: PostinoFormatLabels(
                           bold: t.bold,
                           italic: t.italic,

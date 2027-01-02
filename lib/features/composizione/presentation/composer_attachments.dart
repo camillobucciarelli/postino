@@ -45,7 +45,7 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
     if (sending || attaching) return;
     setState(() => attaching = true);
     try {
-      await _attach();
+      await (copying = _attach());
     } finally {
       if (mounted) setState(() => attaching = false);
     }
@@ -76,6 +76,9 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
 
   int _total(ForwardedAttachment added) => attachments.fold(added.attachment.size, (sum, a) => sum + a.attachment.size);
 
+  /// The files being picked and copied into the Bozza: whoever takes the composition's place waits for them.
+  Future<void> copying = Future.value();
+
   Future<void> _attach() async {
     final t = context.t.composizione;
     final List<PickedFile> picked;
@@ -86,6 +89,11 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
       return;
     }
     if (!mounted || picked.isEmpty) return;
+    await _copy(picked);
+  }
+
+  Future<void> _copy(List<PickedFile> picked) async {
+    final t = context.t.composizione;
     final limit = sendLimit;
     final tooLarge = <String>[];
     String? failed;
@@ -108,8 +116,9 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
           tooLarge.add(t.quotedName(name: safeFileName(file.name)));
         case Ok(:final value):
           setState(() => attachments = [...attachments, value]);
-          // Saved now: a composition closed during the next copy keeps the chips it showed.
-          await save();
+          // Saved now: a composition closed during the next copy keeps the chips it showed. Refused, it is logged as for
+          // any edit, and the files left go on: the next save has them all.
+          await save().onError<Object>((e, s) => FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s)));
           if (!mounted) return;
         case Err():
           failed = t.attachFailed(name: safeFileName(file.name));

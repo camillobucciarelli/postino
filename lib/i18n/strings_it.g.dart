@@ -795,6 +795,17 @@ class Translations$composizione$it {
 		one: '${n} suggerimento',
 		other: '${n} suggerimenti',
 	);
+
+	/// it: 'Bozza salvata'
+	String get draftSaved => 'Bozza salvata';
+
+	/// it: 'Riapri'
+	String get reopen => 'Riapri';
+
+	/// it: 'Bozza non salvata: non chiudere, o il testo si perde'
+	String get draftNotSaved => 'Bozza non salvata: non chiudere, o il testo si perde';
+
+	late final Translations$composizione$panel$it panel = Translations$composizione$panel$it.internal(_root);
 }
 
 // Path: bozze
@@ -2520,6 +2531,36 @@ class Translations$smistamento$rule$it {
 	String get listTitle => 'Regole create';
 }
 
+// Path: composizione.panel
+class Translations$composizione$panel$it {
+	Translations$composizione$panel$it.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// it: 'Composizione'
+	String get label => 'Composizione';
+
+	/// it: 'Riduci'
+	String get reduce => 'Riduci';
+
+	/// it: 'Ripristina'
+	String get restore => 'Ripristina';
+
+	/// it: 'Ingrandisci'
+	String get enlarge => 'Ingrandisci';
+
+	/// it: 'Composizione ridotta'
+	String get reduced => 'Composizione ridotta';
+
+	/// it: 'Composizione ripristinata'
+	String get restored => 'Composizione ripristinata';
+
+	/// it: 'Composizione ingrandita'
+	String get enlarged => 'Composizione ingrandita';
+}
+
 // Path: etichetteAutomatiche.model
 class Translations$etichetteAutomatiche$model$it {
 	Translations$etichetteAutomatiche$model$it.internal(this._root);
@@ -2932,6 +2973,16 @@ extension on Translations {
 			'composizione.attachFailed' => ({required Object name}) => '«${name}» non allegato: file non leggibile',
 			'composizione.attachPickFailed' => 'Impossibile aprire la selezione dei file',
 			'composizione.suggestions' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${n} suggerimento', other: '${n} suggerimenti', ), 
+			'composizione.draftSaved' => 'Bozza salvata',
+			'composizione.reopen' => 'Riapri',
+			'composizione.draftNotSaved' => 'Bozza non salvata: non chiudere, o il testo si perde',
+			'composizione.panel.label' => 'Composizione',
+			'composizione.panel.reduce' => 'Riduci',
+			'composizione.panel.restore' => 'Ripristina',
+			'composizione.panel.enlarge' => 'Ingrandisci',
+			'composizione.panel.reduced' => 'Composizione ridotta',
+			'composizione.panel.restored' => 'Composizione ripristinata',
+			'composizione.panel.enlarged' => 'Composizione ingrandita',
 			'bozze.title' => 'Bozze',
 			'bozze.emptyTitle' => 'Nessuna bozza',
 			'bozze.emptyBody' => 'Le bozze che scrivi restano qui finché non le invii.',
@@ -3210,6 +3261,8 @@ extension on Translations {
 			'conflitti.values.trash' => 'nel Cestino',
 			'conflitti.values.labeled' => ({required Object name}) => 'con l\'etichetta ${name}',
 			'conflitti.values.unlabeled' => ({required Object name}) => 'senza l\'etichetta ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'conflitti.values.snoozed' => 'posticipato',
 			'azioni.archive' => 'Archivia',
 			'azioni.delete' => 'Elimina',
@@ -3220,8 +3273,6 @@ extension on Translations {
 			'azioni.markUnread' => 'Segna come non letto',
 			'azioni.archived' => 'Conversazione archiviata',
 			'azioni.deleted' => 'Conversazione spostata nel Cestino',
-			_ => null,
-		} ?? switch (path) {
 			'azioni.restored' => 'Conversazione ripristinata',
 			'azioni.labelApplied' => ({required Object name}) => 'Etichetta «${name}» applicata',
 			'azioni.undo' => 'Annulla',

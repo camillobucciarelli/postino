@@ -200,6 +200,7 @@ void main() {
     await _fill(tester);
     await _tap(tester, _connect);
     expect(find.text('Cambiare spazio di sincronizzazione?'), findsOneWidget);
+    expect(find.byType(PostinoSpinner), findsNothing, reason: 'nothing goes on under a question');
     await _tap(tester, find.text('Annulla').last);
     expect(await _saved(), _drive);
     expect(_text(tester, 'name'), 'postino');
@@ -208,7 +209,7 @@ void main() {
     await _tap(tester, find.text('Cambia spazio'));
     expect(await _saved(), _space);
     expect(h.keychain.values.keys, ['bucket:${_space.id}']);
-  });
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.macOS}));
 
   for (final (code, status, reason) in [
     ('Unauthorized', 401, 'non accetta queste chiavi'),

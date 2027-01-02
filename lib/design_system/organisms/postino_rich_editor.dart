@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 
 import '../atoms/postino_button.dart';
 import '../atoms/postino_format_button.dart';
+import '../atoms/postino_page_bound.dart';
 import '../tokens/postino_icons.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
@@ -71,6 +74,9 @@ class const PostinoRichEditor({
 
   /// Etichette localizzate dei formati e della finestra dei link.
   required final PostinoFormatLabels labels,
+
+  /// Esc con il focus nell'editor; null: resta all'editor.
+  final VoidCallback? onEscape,
 }) extends StatefulWidget {
   /// Crea l'editor di testo ricco per il corpo di un messaggio.
   this;
@@ -83,8 +89,12 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
   late final _scroll = ScrollController();
   late final _focus = widget.focusNode ?? FocusNode(debugLabel: 'Editor');
 
+  /// The editor is gone, as when another message takes its place: its link dialog goes too.
+  final _gone = Completer<void>();
+
   @override
   void dispose() {
+    _gone.complete();
     _scroll.dispose();
     if (widget.focusNode == null) _focus.dispose();
     super.dispose();
@@ -99,8 +109,12 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
   Future<void> _link() async {
     final c = widget.controller;
     final selection = c.selection;
-    final url = await showDialog<String>(context: context, builder: (context) => _LinkDialog(widget.labels));
-    if (url == null || url.isEmpty) return;
+    final page = PostinoPageBound.pageOf(context);
+    final url = await showDialog<String>(
+      context: context,
+      builder: (context) => PostinoPageBound(page: page, gone: _gone.future, child: _LinkDialog(widget.labels)),
+    );
+    if (!mounted || url == null || url.isEmpty) return;
     // ponytail: with nothing selected the URL itself becomes the link text.
     if (selection.isCollapsed) {
       c
@@ -113,6 +127,12 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
       c.updateSelection(selection, ChangeSource.local);
     }
     c.formatSelection(LinkAttribute(url));
+  }
+
+  /// quill keeps Esc for its own toolbar: it never reaches what is around the editor.
+  KeyEventResult _escape(KeyEvent event) {
+    if (event is KeyDownEvent) widget.onEscape!();
+    return KeyEventResult.handled;
   }
 
   @override
@@ -227,8 +247,11 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
                       // Tab moves the focus on, as in any mail composer: quill's indent is left out
                       // before it sees the key, so the app's Tab handling takes it.
                       // ignore: experimental_member_use
-                      onKeyPressed: (event, _) =>
-                          event.logicalKey == LogicalKeyboardKey.tab ? KeyEventResult.ignored : null,
+                      onKeyPressed: (event, _) => switch (event.logicalKey) {
+                        LogicalKeyboardKey.tab => KeyEventResult.ignored,
+                        LogicalKeyboardKey.escape when widget.onEscape != null => _escape(event),
+                        _ => null,
+                      },
                       customShortcuts: {
                         key(LogicalKeyboardKey.keyX, shift: true): const _StrikeIntent(),
                         key(LogicalKeyboardKey.keyK): const _LinkIntent(),

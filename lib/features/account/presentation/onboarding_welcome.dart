@@ -52,7 +52,7 @@ class _OnboardingWelcomeState() extends State<OnboardingWelcome> {
     message: context.t.onboarding.body,
     // Once the Account exists the gate shows the Posta: nothing to do on connection.
     // Never from a dialog opened first (after a crash): the keys would act behind it.
-    primaryAction: AccountChoices(autofocus: ModalRoute.isCurrentOf(context) ?? true),
+    primaryAction: AccountChoices(autofocus: PostinoPanelScope.inFront(context)),
     secondaryAction: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

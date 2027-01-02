@@ -3,18 +3,20 @@ import 'package:get_it/get_it.dart';
 
 import '../../../core/domain/mail_notification.dart';
 import '../../../core/domain/open_conversation.dart';
+import '../../../design_system/design_system.dart' show PostinoPanelScope;
 
 /// Tells [OpenConversation] while the Conversazione is really on screen (#39), so its new messages are not notified:
 /// open, the app in front, and no full page pushed over it (Impostazioni). In the tray, in the background, behind
-/// another app or under another page its new messages are notified. A pageless route over it does not hide it: a
-/// dialog or a menu, and «Vedi originale», which shows a message of this same Conversazione.
+/// another app, under another page or under a panel that hides the pages (#425) its new messages are notified. A
+/// pageless route over it does not hide it: a dialog or a menu, and «Vedi originale», which shows a message of this
+/// same Conversazione.
 mixin ConversationOnScreen<T extends StatefulWidget> on State<T> {
   /// The Conversazione this State shows.
   ConversationKey get conversationKey;
 
   late final _lifecycle = AppLifecycleListener(onStateChange: (_) => _update());
 
-  /// A full page is pushed over its route.
+  /// A full page is pushed over its route, or the panel of the compositore hides it.
   bool _covered = false;
 
   /// Whether the Conversazione is on screen now.
@@ -38,7 +40,8 @@ mixin ConversationOnScreen<T extends StatefulWidget> on State<T> {
     // covers it; a pageless route (a dialog, a menu) does not.
     final route = ModalRoute.of(context);
     final pages = Navigator.maybeOf(context)?.widget.pages ?? const <Page<Object?>>[];
-    _covered = route != null && !route.isCurrent && pages.isNotEmpty && pages.last != route.settings;
+    final underPage = route != null && !route.isCurrent && pages.isNotEmpty && pages.last != route.settings;
+    _covered = PostinoPanelScope.hiddenOf(context) || underPage;
     _update();
   }
 

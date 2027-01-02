@@ -2,6 +2,7 @@ import 'package:enough_mail/enough_mail.dart'
     show BodyPart, ContentDisposition, ImapClient, MediaSubtype, MessageSequence, MimeMessage;
 
 import '../../domain/mail_action.dart';
+import '../../domain/mailbox.dart';
 import '../../domain/message.dart';
 import '../../domain/rules/rule_content.dart';
 import '../../domain/rules/rule_match.dart';
@@ -35,8 +36,7 @@ class SieveRuleMail(final ImapSession _session, final SieveRuleFolders _folders)
     final headers = content.copyWith(hasAttachment: false);
     final found = <int>[];
     await _fetch(c, await search(c, sender), 'BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT)]', (uid, m) {
-      final message = parseImapMessage(m, id: idOf(uid), labelId: inboxLabelId).message;
-      if (headers.conditions.isEmpty || _matches(headers, message)) found.add(uid);
+      if (headers.conditions.isEmpty || _matches(headers, m)) found.add(uid);
     });
     if (!content.hasAttachment) return [for (final uid in found) idOf(uid)];
     final attached = <int>[];
@@ -46,8 +46,33 @@ class SieveRuleMail(final ImapSession _session, final SieveRuleFolders _folders)
     return [for (final uid in attached) idOf(uid)];
   }
 
-  static bool _matches(RuleContent headers, Message message) =>
-      ruleMatches(headers, message, wholeWords: false, asciiCase: true);
+  /// Any of several senders will do, as for the `address` test.
+  static bool _matches(RuleContent headers, MimeMessage m) {
+    List<String> addresses(String name) => headerAddresses(m.getHeaderValue(name) ?? '');
+    final message = parseImapMessage(m, id: '', labelId: inboxLabelId).message;
+    final from = addresses('from');
+    return (from.isEmpty ? [''] : from).any(
+      (sender) => ruleMatches(
+        headers,
+        Message(
+          id: message.id,
+          messageId: message.messageId,
+          conversationId: message.conversationId,
+          labelIds: message.labelIds,
+          isRead: message.isRead,
+          isStarred: message.isStarred,
+          from: sender,
+          to: addresses('to'),
+          cc: addresses('cc'),
+          subject: message.subject,
+          snippet: message.snippet,
+          date: message.date,
+        ),
+        wholeWords: false,
+        asciiCase: true,
+      ),
+    );
+  }
 
   /// Whether [root] has an attachment for the app, or one of the two more that the script counts
   /// (`SieveRuleCodec`): the number the user confirms is what the Regola would do.

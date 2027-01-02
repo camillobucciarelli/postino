@@ -12,7 +12,8 @@ abstract final class SieveInclude() {
   static const _include = 'include :personal :optional "$script";';
   static const _require = 'require ["include"]; ';
 
-  /// Whether [foreign] runs the script of Postino: an `include` at its top level, wherever the user moved it.
+  /// Whether [foreign] runs the script of Postino: an `include` at its top level, wherever the user moved it, unless
+  /// the script always ends before it.
   static bool isIn(Uint8List foreign) => _own(sieveCommands(latin1.decode(foreign))) != null;
 
   /// Whether [foreign] does anything of its own, beyond running Postino's. One that cannot be read counts.
@@ -39,7 +40,8 @@ abstract final class SieveInclude() {
   }
 
   static SieveCommand? _own(List<SieveCommand>? commands) => commands
-      ?.where(
+      ?.takeWhile((c) => c.name != 'stop' && c.name != 'return')
+      .where(
         (c) => c.name == 'include' && c.strings.length == 1 && c.strings.first == script && !c.tags.contains(':global'),
       )
       .firstOrNull;

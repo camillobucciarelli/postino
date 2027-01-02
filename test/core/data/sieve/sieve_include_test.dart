@@ -76,6 +76,13 @@ void main() {
     expect(isIn('if true { $_call }'), isFalse);
     expect(isIn('include :personal "postino2";'), isFalse);
     expect(isIn('include :global "postino";'), isFalse);
+    // Never reached: the user's commands end the script before it.
+    expect(isIn('require "include";\nstop;\n$_call'), isFalse);
+    expect(isIn('require "include";\nreturn;\n$_call'), isFalse);
+    expect(isIn('require "include";\nif true { stop; }\n$_call'), isTrue);
+    final repaired = SieveInclude.addTo(bytes('require "include";\nstop;\n$_call\n'))!;
+    expect(utf8.decode(repaired), 'require "include";\n$_call\nstop;\n$_call\n');
+    expect(SieveInclude.isIn(repaired), isTrue);
   });
 
   test('a script that only calls Postino does nothing of its own', () {

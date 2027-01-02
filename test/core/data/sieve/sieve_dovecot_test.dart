@@ -368,6 +368,31 @@ void main() {
     }
   });
 
+  test('the addresses of the mail already there are read as the server reads them', () async {
+    const headers = {
+      'commento': 'bea@acme.com (Bea)',
+      'dentro': 'Bea (di Acme) <bea@acme.com> (ufficio)',
+      'due mittenti': 'Ada <ada@y.org>, Bea <bea@acme.com>',
+      'nome': '"bea@acme.com" <x@altro.it>',
+      'solo commento': 'x@altro.it (bea@acme.com)',
+    };
+    final from = RuleContent(from: 'bea@acme.com', star: true);
+    final to = RuleContent(to: 'bea@acme.com', markRead: true);
+    for (final rule in [from, to]) {
+      ok(await rules.create(rule));
+    }
+    for (final MapEntry(key: subject, value: address) in headers.entries) {
+      await deliver('da $subject', from: address);
+      await deliver('a $subject', from: 'x@y.org', to: address);
+    }
+    await deliver('a gruppo', from: 'x@y.org', to: 'amici: bea@acme.com, x@y.org;');
+    final inbox = await folder('INBOX');
+    expect(inbox.where((m) => m.endsWith('*')), ['da commento*', 'da dentro*', 'da due mittenti*']);
+    expect(inbox.where((m) => m.endsWith('+')), ['a commento+', 'a dentro+', 'a due mittenti+', 'a gruppo+']);
+    expect(ok(await rules.matching(from)), hasLength(3));
+    expect(ok(await rules.matching(to)), hasLength(4));
+  });
+
   test('a message that left the inbox after the count is left alone', () async {
     await deliver('resta');
     await deliver('via');

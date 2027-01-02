@@ -1,4 +1,5 @@
-import 'package:enough_mail/enough_mail.dart' show BodyPart, ContentDisposition, MailCodec, MediaSubtype, MimePart;
+import 'package:enough_mail/enough_mail.dart'
+    show BodyPart, ContentDisposition, MailCodec, MediaSubtype, MimePart, ParameterizedHeader;
 
 import '../../domain/message.dart';
 
@@ -45,7 +46,10 @@ List<PartInfo> structureParts(BodyPart root) {
       id: id.isEmpty ? '1' : id,
       type: p.contentType?.mediaType.text.toLowerCase() ?? 'text/plain',
       disposition: p.contentDisposition?.disposition,
-      name: _name(p.contentDisposition?.filename, p.contentType?.parameters['name']),
+      name: _name(
+        p.contentDisposition?.filename ?? _encodedParameter(p.contentDisposition, 'filename'),
+        p.contentType?.parameters['name'] ?? _encodedParameter(p.contentType, 'name'),
+      ),
       hasContentId: p.cid != null,
       // The size the sender wrote in Content-Disposition, if any, else the estimate.
       size: p.contentDisposition?.size ?? _decodedSize(p.size ?? 0, encoding),
@@ -107,6 +111,17 @@ bool _marked(PartInfo p) => p.disposition == ContentDisposition.attachment;
 bool _isAttachment(PartInfo p) => p.name.isNotEmpty || _marked(p);
 
 String _name(String? disposition, String? type) => MailCodec.decodeHeader(disposition ?? type) ?? '';
+
+/// The parameter [name] written as RFC 2231 says (`filename*=UTF-8''citt%C3%A0.pdf`, whole or in pieces): a
+/// BODYSTRUCTURE gives it as the message has it, and enough_mail decodes it only from the header.
+String? _encodedParameter(ParameterizedHeader? header, String name) {
+  final pieces = {
+    for (final MapEntry(:key, :value) in (header?.parameters ?? const <String, String>{}).entries)
+      if (key.toLowerCase().startsWith('$name*')) key.toLowerCase(): value,
+  };
+  if (pieces.isEmpty) return null;
+  return ParameterizedHeader(['', for (final p in pieces.entries) '${p.key}="${p.value}"'].join(';')).parameters[name];
+}
 
 /// The content size from the transfer-encoded [size]: base64 is 4 characters per 3 bytes, 76 to a line, plus the
 /// line break. Within the padding (2 bytes) of the real one.

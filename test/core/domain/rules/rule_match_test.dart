@@ -54,6 +54,16 @@ void main() {
       expect(has(subject, wholeWords: false), anywhere, reason: subject);
       expect(has(subject, wholeWords: true), whole, reason: subject);
     }
+    final shout = msg('3', from: 'ADÀ@X.it', subject: 'Una CITTÀ');
+    for (final (rule, all, ascii) in [
+      (RuleContent(subject: 'città'), true, false),
+      (RuleContent(subject: 'una cittÀ'), true, true),
+      (RuleContent(from: 'adà@x.it'), true, false),
+      (RuleContent(from: 'adÀ@x.it'), true, true),
+    ]) {
+      expect(ruleMatches(rule, shout, wholeWords: false), all);
+      expect(ruleMatches(rule, shout, wholeWords: false, asciiCase: true), ascii);
+    }
     expect(has('citta', wholeWords: true, of: 'Città'), isFalse);
     expect(has(',', wholeWords: true, of: 'a, b'), isFalse, reason: 'no word to find');
   });

@@ -36,6 +36,43 @@ List<Mailbox> parseMailboxes(String header) {
   ];
 }
 
+/// The bare addresses of an address header, as a server reads them: without the comments (`ada@example.com (Ada)`), and
+/// those inside a group (`friends: a@x.it, b@y.it;`) like the others.
+List<String> headerAddresses(String header) {
+  final out = <String>[];
+  final piece = StringBuffer();
+  void end() {
+    if (piece.toString() case final p when p.trim().isNotEmpty) out.add(parseMailbox(p).address);
+    piece.clear();
+  }
+
+  var quoted = false;
+  var angle = false;
+  var comments = 0;
+  for (var i = 0; i < header.length; i++) {
+    final ch = header[i];
+    if (ch == r'\' && (quoted || comments > 0)) {
+      if (comments == 0) piece.write(header.substring(i, i + 1 < header.length ? i + 2 : i + 1));
+      i++;
+    } else if (comments > 0 || !quoted && ch == '(') {
+      if (ch == '(') comments++;
+      if (ch == ')') comments--;
+    } else if (!quoted && !angle && (ch == ',' || ch == ';')) {
+      end();
+    } else if (!quoted && !angle && ch == ':') {
+      // The name of a group ends here.
+      piece.clear();
+    } else {
+      if (ch == '"') quoted = !quoted;
+      if (!quoted && ch == '<') angle = true;
+      if (!quoted && ch == '>') angle = false;
+      piece.write(ch);
+    }
+  }
+  end();
+  return out;
+}
+
 /// The indexes of the commas that split [header] into mailboxes: those outside quotes and `<...>`.
 List<int> mailboxSeparators(String header) {
   final out = <int>[];

@@ -1,6 +1,7 @@
-import 'package:enough_mail/enough_mail.dart' show ImapClient, Mailbox, ReturnOption;
+import 'package:enough_mail/enough_mail.dart' show ImapClient, Mailbox;
 
 import 'imap_folder_create.dart';
+import 'imap_folder_list.dart';
 import 'imap_folder_sync.dart';
 import 'imap_folders.dart';
 import 'imap_session.dart';
@@ -25,8 +26,7 @@ Future<SpecialSelection> selectSpecial(
 /// GreenMail starts with INBOX only, and a new folder with a known name takes the role ([imapFolders]).
 // ponytail: a LIST per call; remember the path in the session if sends and Bozze get slow.
 Future<ImapFolder> _specialFolder(ImapClient c, ImapSession s, FolderRole role, String name) async {
-  Future<List<Mailbox>> boxes() =>
-      c.listMailboxes(recursive: true, returnOptions: s.specialUse ? [ReturnOption.specialUse()] : null);
+  Future<List<Mailbox>> boxes() => listFolders(c, s);
   return imapFolders(await boxes()).where((f) => f.role == role).firstOrNull ?? await ensureFolder(c, name, boxes);
 }
 

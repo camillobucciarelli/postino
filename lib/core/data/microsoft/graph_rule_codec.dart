@@ -61,8 +61,8 @@ class const GraphRuleCodec({required final String? archiveId, required final Map
 
   /// [content] as Outlook gives it back: a domain always with its «@», so that `acme.com` never takes `notacme.com`.
   static RuleContent kept(RuleContent content) => RuleContent(
-    from: _address(content.from),
-    to: _address(content.to),
+    from: addressOrWholeDomain(content.from),
+    to: addressOrWholeDomain(content.to),
     subject: content.subject,
     hasAttachment: content.hasAttachment,
     labelId: content.labelId,
@@ -71,9 +71,6 @@ class const GraphRuleCodec({required final String? archiveId, required final Map
     markRead: content.markRead,
     delete: content.delete,
   );
-
-  static String _address(String text) =>
-      text.isEmpty || text.contains('@') ? text.toLowerCase() : '@$text'.toLowerCase();
 
   /// The `conditions` that say [content]; with [clear], also the others Postino knows, emptied.
   Map<String, Object?> conditionsOf(RuleContent content, {bool clear = false}) => {

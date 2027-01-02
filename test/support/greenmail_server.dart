@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import 'free_ports.dart';
+
 /// GreenMail standalone: la versione e il suo SHA-256 sono fissati qui. Il jar si scarica solo da Maven Central
 /// (repo ufficiale del progetto, vedi https://greenmail-mail-test.github.io/greenmail/) e non si committa.
 const greenmailVersion = '2.1.15';
@@ -61,7 +63,7 @@ class GreenmailServer._(
   }
 
   static Future<GreenmailServer> _start(File jar) async {
-    final ports = await _freePorts(3);
+    final ports = await freePorts(host, 3);
     final process = await Process.start(_java, [
       // Il valore predefinito è 2 s per server: su un runner Windows carico non bastano.
       '-Dgreenmail.startup.timeout=25000',
@@ -129,16 +131,6 @@ class GreenmailServer._(
 http.Client _realClient() => HttpOverrides.runWithHttpOverrides(http.Client.new, _RealHttp());
 
 class _RealHttp() extends HttpOverrides;
-
-/// Tenute aperte finché ci sono tutte: chiusa subito, la stessa porta potrebbe uscire due volte.
-Future<List<int>> _freePorts(int count) async {
-  final sockets = [for (var i = 0; i < count; i++) await ServerSocket.bind(GreenmailServer.host, 0)];
-  final ports = [for (final s in sockets) s.port];
-  for (final s in sockets) {
-    await s.close();
-  }
-  return ports;
-}
 
 Future<File> _jar() async {
   final file = File('.dart_tool/greenmail/greenmail-standalone-$greenmailVersion.jar');

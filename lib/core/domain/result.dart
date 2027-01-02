@@ -189,6 +189,42 @@ final class const RuleUnsureFailure() extends Failure {
   this;
 }
 
+/// What keeps the server from taking the Regole of an IMAP Account (Sieve, ADR 0010).
+enum RulesServerProblem() {
+  /// A quell'indirizzo non risponde nessun servizio per le Regole: l'utente può dare server e porta a mano.
+  missing,
+
+  /// Il servizio non offre una connessione cifrata: la password non si manda.
+  notEncrypted,
+
+  /// Il certificato del servizio non vale per quel server.
+  untrusted,
+
+  /// Il servizio rimanda a un altro server, che l'utente può dare a mano.
+  referred,
+
+  /// Il servizio non accetta l'accesso, anche se la posta con le stesse credenziali funziona.
+  login,
+}
+
+/// The mail of the Account works, its service for the Regole does not: [problem] says why.
+final class const RulesServerFailure(
+  /// Il motivo.
+  final RulesServerProblem problem,
+) extends Failure {
+  /// Crea il fallimento con il suo [problem].
+  this;
+
+  @override
+  String toString() => 'RulesServerFailure(${problem.name})';
+}
+
+/// The Regola needs the server to run the Regole of Postino, which the user must confirm first. Nothing was written.
+final class const RulesConfirmFailure() extends Failure {
+  /// Crea il fallimento.
+  this;
+}
+
 /// Autodiscovery found no servers for the address of a password Account: the user enters them by hand.
 final class const ServerNotFoundFailure() extends Failure {
   /// Crea il fallimento.

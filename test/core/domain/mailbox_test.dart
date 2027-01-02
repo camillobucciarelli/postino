@@ -83,4 +83,20 @@ void main() {
     }
     expect(formatMailbox((name: 'Rossi, Carla', address: 'c@x.it')), '"Rossi, Carla" <c@x.it>');
   });
+
+  test('the addresses of a header without comments, groups and names', () {
+    for (final MapEntry(key: header, value: addresses) in const {
+      '': <String>[],
+      'ada@x.it (Ada)': ['ada@x.it'],
+      r'(a (b\) c) d) Ada <ada@x.it (casa)> (ufficio)': ['ada@x.it'],
+      'Ada <ada@x.it>, "Rossi, Bea; (B)" <bea@x.it>,, c@x.it': ['ada@x.it', 'bea@x.it', 'c@x.it'],
+      'amici: Ada <ada@x.it>, bea@x.it;, c@x.it': ['ada@x.it', 'bea@x.it', 'c@x.it'],
+      'undisclosed-recipients:;': <String>[],
+      r'"dice \"a@b.it\"" <ada@x.it>': ['ada@x.it'],
+      '<@uno.it,@due.it:ada@x.it>': ['@uno.it,@due.it:ada@x.it'],
+      'ada@x.it (aperto': ['ada@x.it'],
+    }.entries) {
+      expect(headerAddresses(header), addresses, reason: header);
+    }
+  });
 }

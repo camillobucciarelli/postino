@@ -12,8 +12,9 @@ import '../../../core/domain/rules/mail_rule.dart';
 import '../../../core/domain/rules/rule_content.dart';
 import '../../../core/domain/rules/rule_match.dart';
 import '../../../core/domain/rules/rules_repository.dart';
+import '../../../core/domain/rules/rules_status.dart';
 import '../../../core/presentation/rules/rule_failure_text.dart';
-import '../../../core/presentation/rules/rule_provider.dart';
+import '../../../core/presentation/rules/rule_texts.dart';
 import '../../../core/presentation/rules/rule_traits_text.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
@@ -74,9 +75,12 @@ mixin TriageRules on TriageUndo {
   Future<void> _propose(Account account, int proposal) async {
     final due = session!.repeated.where((r) => !_offered.contains(r)).toList();
     if (due.isEmpty || !_rules.supports(account)) return;
+    // An IMAP server may not take Regole, or not this one: then there is nothing to offer.
+    final status = await _rules.status(account.id);
+    if (status is! Ok<RulesStatus> || !status.value.takesNew) return;
     final known = await _rules.watch(account.id).first ?? const <MailRule>[];
     if (!mounted || proposal != _proposals) return;
-    final rule = due.where((r) => !r.isAmong(known)).firstOrNull;
+    final rule = due.where((r) => !r.isAmong(known) && status.value.does(r.content)).firstOrNull;
     if (rule == null) return;
     setState(() => _offer = (rule: rule, account: account));
     _offered.add(rule);
@@ -109,7 +113,7 @@ mixin TriageRules on TriageUndo {
       for (final card in session.left)
         // The one in front may have been read meanwhile, by «leggi tutto».
         if (live(card) case final now? when now.account.id == account.id && (card == session.current || still(card)))
-          if (ruleMatches(content, now.message, wholeWords: !rulesOfOutlook(account.provider))) now,
+          if (ruleMatchesOn(account.provider, content, now.message)) now,
     ];
   }
 
@@ -250,7 +254,7 @@ mixin TriageRules on TriageUndo {
           key: const ValueKey('triage-rule-stays'),
           tone: PostinoBannerTone.info,
           icon: PostinoIcons.check,
-          title: t.staysTitle(webmail: ruleProviderOf(account.provider).webmail),
+          title: RuleTexts.of(context.t, account.provider).stays,
           message: t.staysBody,
           actionLabel: t.dismiss,
           onAction: _dismiss,

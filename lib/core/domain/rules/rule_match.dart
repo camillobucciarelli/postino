@@ -1,7 +1,12 @@
+import '../account.dart';
 import '../mailbox.dart';
 import '../message.dart';
 import 'rule_content.dart';
 import 'rule_text.dart';
+
+/// Whether the conditions of [rule] hold for [message], as [provider] reads them.
+bool ruleMatchesOn(ProviderKind provider, RuleContent rule, Message message) =>
+    ruleMatches(rule, message, wholeWords: provider == ProviderKind.gmail, asciiCase: provider == ProviderKind.imap);
 
 /// Whether the conditions of [rule] hold for [message], as the Provider reads them. A Regola with none matches nothing.
 /// [wholeWords]: the subject must have the words of the Regola in a row (Gmail), not just its text anywhere (Outlook).

@@ -19,6 +19,9 @@ class FakeSieveServer._(final ServerSocket _outside, final ServerSocket _inside)
   /// What to answer, verbatim, to a command by name (`GREETING` is the first answer) instead of the right thing.
   final answers = <String, String>{};
 
+  /// What to answer, verbatim, to a command by name once it is done: the right answer got lost.
+  final lost = <String, String>{};
+
   /// Runs before each command inside the encryption: what another program does meanwhile.
   void Function(String name)? before;
 
@@ -86,9 +89,11 @@ class FakeSieveServer._(final ServerSocket _outside, final ServerSocket _inside)
           commands.add(shown);
         }
         final argument = RegExp('"((?:[^"\\\\]|\\\\.)*)"').firstMatch(shown)?[1];
-        client.add(switch (answers[name]) {
-          final answer? => utf8.encode(answer),
-          null => _answer(name, argument, body, encrypted: encrypted),
+        final told = answers[name];
+        final done = told == null ? _answer(name, argument, body, encrypted: encrypted) : utf8.encode(told);
+        client.add(switch (lost[name]) {
+          final answer? when encrypted => utf8.encode(answer),
+          _ => done,
         });
         if (name == 'LOGOUT') await client.close();
       }

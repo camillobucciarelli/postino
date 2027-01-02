@@ -11,8 +11,10 @@ import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
 import 'package:postino/core/domain/rules/rule_content.dart';
+import 'package:postino/core/domain/rules/rule_trait.dart';
 import 'package:postino/core/domain/rules/rules_backend.dart';
 import 'package:postino/core/domain/rules/rules_repository.dart';
+import 'package:postino/core/domain/rules/rules_status.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/posta/presentation/conversation_view.dart';
 import 'package:postino/features/posta/presentation/triage_messages.dart';
@@ -23,6 +25,7 @@ import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/fake_rules_backend.dart';
+import '../../support/fake_sieve_rules.dart';
 import '../../support/harness.dart';
 
 const _ada = 'ada@example.com';
@@ -42,6 +45,8 @@ Future<void> _start(
   Size size = const Size(420, 900),
   List<MailRule> known = const [],
   Set<String> starred = const {},
+  RulesStatus status = const RulesStatus(link: RulesLink.on),
+  Failure? failure,
 }) async {
   tester.view
     ..physicalSize = size
@@ -51,7 +56,7 @@ Future<void> _start(
   _h.consent.address = 'a1@example.com';
   _h.microsoft.address = 'a1@example.com';
   _mail = await _h.addAccount('a1', provider: provider);
-  if (provider == ProviderKind.microsoft) {
+  if (provider != ProviderKind.gmail) {
     _mail.labels[0] = const Label(id: 'Label_12', name: 'Viaggi', kind: LabelKind.cartella);
   }
   void deliver(FakeMailProvider p, String id, String from, int minute) => p.deliver(
@@ -66,7 +71,12 @@ Future<void> _start(
   for (final (i, from) in senders.indexed) {
     deliver(_mail, '${i + 1}', from, i);
   }
-  _rules = provider == ProviderKind.microsoft ? FakeOutlookRules(known) : FakeRulesBackend(known);
+  _rules = switch (provider) {
+    ProviderKind.microsoft => FakeOutlookRules(known),
+    ProviderKind.imap => FakeSieveRules(known)..status = status,
+    _ => FakeRulesBackend(known),
+  };
+  _rules.listFailure = failure;
   getIt.registerSingleton<RulesBackend>(_rules, instanceName: 'a1');
   if (other.isNotEmpty) {
     final p = await _h.addAccount('a2', provider: provider);
@@ -302,7 +312,7 @@ void main() {
     });
 
     testWidgets('not on an Account without Regole', (tester) async {
-      await _start(tester, [_ada, _ada, _ada], provider: ProviderKind.imap);
+      await _start(tester, [_ada, _ada, _ada], provider: ProviderKind.icloud);
       await _do(tester, 'left');
       await _do(tester, 'left');
       expect(_offer, findsNothing);
@@ -878,6 +888,7 @@ void main() {
       (ProviderKind.gmail, 'Ogg', 'Nessuna'),
       (ProviderKind.gmail, 'oggetto 3', 'Vale subito per 1 '),
       (ProviderKind.microsoft, 'Ogg', 'Vale subito per 1 '),
+      (ProviderKind.imap, 'oGG', 'Vale subito per 1 '),
     ]) {
       testWidgets('${provider.name}: the subject «$text» takes the cards that the Provider would', (tester) async {
         await edit(tester, provider: provider);
@@ -928,6 +939,95 @@ void main() {
       await _settle(tester);
       expect(_by('triage-rule-error'), findsOneWidget);
       expect(_subject, 'Oggetto 3');
+    });
+  });
+
+  group('on an IMAP Account', () {
+    const confirm = RulesStatus(link: RulesLink.confirm, foreign: true);
+
+    Future<void> twoStars(WidgetTester tester, {RulesStatus? status, Failure? failure}) async {
+      await _start(
+        tester,
+        [_ada, _ada, _ada],
+        provider: ProviderKind.imap,
+        size: const Size(1000, 1600),
+        status: status ?? const RulesStatus(link: RulesLink.on),
+        failure: failure,
+      );
+      await _do(tester, 'up');
+      await _do(tester, 'up');
+    }
+
+    for (final (name, status, failure) in const [
+      ('no service', null, RulesServerFailure(RulesServerProblem.missing)),
+      ('offline', null, OfflineFailure()),
+      ('a script that cannot call Postino', RulesStatus(link: RulesLink.blocked, foreign: true), null),
+      ('a script of Postino changed', RulesStatus(link: RulesLink.unreadable), null),
+      ('no Stella', RulesStatus(link: RulesLink.on, unsupported: {RuleTraitKind.star}), null),
+    ]) {
+      testWidgets('nothing is offered with $name', (tester) async {
+        await twoStars(tester, status: status, failure: failure);
+        expect(_offer, findsNothing);
+      });
+    }
+
+    testWidgets('the server without a service is asked once', (tester) async {
+      await twoStars(tester, failure: const RulesServerFailure(RulesServerProblem.missing));
+      await _do(tester, 'up');
+      expect((_rules as FakeSieveRules).reads, 1);
+    });
+
+    testWidgets('«Crea» takes the cards; Annulla says that the Regola stays on the server', (tester) async {
+      await twoStars(tester);
+      await _open(tester);
+      expect(find.textContaining('Gmail'), findsNothing);
+      await _create(tester);
+      expect(_rules.log, ['create new1']);
+      await _key(tester, LogicalKeyboardKey.keyZ, character: 'z');
+      expect(find.text('La Regola resta sul server'), findsOneWidget);
+    });
+
+    testWidgets('the script of someone else is changed only after the confirmation', (tester) async {
+      await twoStars(tester, status: confirm);
+      await _open(tester);
+      await _create(tester);
+      expect(find.text('Cambiare lo script attivo sul server?'), findsOneWidget);
+      // The focus is on «Annulla».
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(_rules.log, isEmpty);
+      expect(_sheet, findsOneWidget);
+      await _create(tester);
+      await _tap(tester, find.widgetWithText(PostinoButton, 'Aggiungi e salva'));
+      expect(_rules.log, ['activate foreign: true', 'create new1']);
+      expect(_sheet, findsNothing);
+    });
+
+    testWidgets('a Regola that the server does not run is not «creata», and no card moves', (tester) async {
+      await twoStars(tester);
+      (_rules as FakeSieveRules).refuseToRun = true;
+      await _open(tester);
+      await _create(tester);
+      expect(find.text('Riattivare le Regole di Postino?'), findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(_sheet, findsOneWidget);
+      expect(_subject, 'Oggetto 3');
+      expect(find.textContaining('Regola creata'), findsNothing);
+      (_rules as FakeSieveRules).refuseToRun = false;
+      await _create(tester);
+      await _tap(tester, find.widgetWithText(PostinoButton, 'Riattiva e salva'));
+      expect(_rules.log, ['create new1', 'activate foreign: false']);
+      expect(_sheet, findsNothing);
+    });
+
+    testWidgets('from the whole form too', (tester) async {
+      await twoStars(tester, status: confirm);
+      await _open(tester);
+      await _tap(tester, _by('triage-rule-edit'));
+      await _tap(tester, _by('rule-save'));
+      await _tap(tester, find.widgetWithText(PostinoButton, 'Aggiungi e salva'));
+      expect(_rules.log, ['activate foreign: true', 'create new1']);
+      expect(_by('rule-save'), findsNothing);
+      expect(_sheet, findsNothing);
     });
   });
 }

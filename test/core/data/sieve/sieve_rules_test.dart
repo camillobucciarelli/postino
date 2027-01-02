@@ -10,11 +10,13 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
 import 'package:postino/core/domain/rules/rule_content.dart';
 import 'package:postino/core/domain/rules/rule_trait.dart';
+import 'package:postino/core/domain/rules/rules_server.dart';
 import 'package:postino/core/domain/rules/rules_status.dart';
 
 import '../../../support/fake_platform.dart';
 import '../../../support/fake_sieve_server.dart';
 import '../../../support/recorded_imap_server.dart';
+import '../../../support/rules_status_of.dart';
 
 const _id = 'imap:ada@example.org';
 const _writes = {'PUTSCRIPT', 'SETACTIVE'};
@@ -23,6 +25,7 @@ void main() {
   late FakeSieveServer server;
   late RecordedImapServer mail;
   late SieveRules rules;
+  late FakeSecureStore keychain;
   var mailRefuses = false;
   final star = RuleContent(from: '@acme.com', star: true);
 
@@ -30,6 +33,7 @@ void main() {
     mailRefuses = false;
     server = await FakeSieveServer.start();
     addTearDown(server.stop);
+    final port = server.port;
     mail = await RecordedImapServer.start((c) {
       if (mailRefuses && c.startsWith('LOGIN')) return ['NO [AUTHENTICATIONFAILED] no'];
       if (c.startsWith('LIST')) {
@@ -40,14 +44,14 @@ void main() {
       return basics(c, capabilities: 'IMAP4rev1') ?? ['OK'];
     });
     addTearDown(mail.stop);
-    final keychain = FakeSecureStore();
+    keychain = FakeSecureStore();
     await mail.remember(keychain, _id);
     rules = SieveRules(
       SieveConnection(
         _id,
         'ada@example.org',
         keychain,
-        server: (host: FakeSieveServer.host, port: server.port),
+        server: () async => RulesServer(host: FakeSieveServer.host, port: port),
         connect: plainConnector,
         upgrade: server.upgrade,
         timeout: const Duration(seconds: 5),
@@ -57,7 +61,7 @@ void main() {
 
   T ok<T>(Result<T> r) => (r as Ok<T>).value;
   Failure failure<T>(Result<T> r) => (r as Err<T>).failure;
-  Future<RulesLink> link() async => ok(await rules.status()).link;
+  Future<RulesLink> link() async => ok(await statusOf(rules)).link;
   void activeIs(String text) {
     server.scripts['mio'] = utf8.encode(text);
     server.active = 'mio';
@@ -70,13 +74,13 @@ void main() {
     expect(server.active, 'postino');
     ok(await rules.create(RuleContent(subject: 'x', markRead: true)));
     expect(ok(await rules.list()).first, first);
-    expect(writes(), ['PUTSCRIPT', 'SETACTIVE', 'PUTSCRIPT']);
+    expect(writes(), ['PUTSCRIPT', 'SETACTIVE', 'PUTSCRIPT', 'PUTSCRIPT']);
   });
 
   test('a double writes nothing', () async {
     final first = ok(await rules.create(star));
     expect(ok(await rules.create(RuleContent(from: 'ACME.com', star: true))), first);
-    expect(writes(), ['PUTSCRIPT', 'SETACTIVE']);
+    expect(writes(), ['PUTSCRIPT', 'SETACTIVE', 'PUTSCRIPT']);
   });
 
   test('the folder is the one of the Etichetta, or the Cestino by its role', () async {
@@ -117,10 +121,12 @@ void main() {
     activeIs('keep;');
     server.extensions = 'fileinto imap4flags';
     expect(await link(), RulesLink.blocked);
+    expect(ok(await statusOf(rules)).obstacle, RulesObstacle.noInclude);
     server.extensions = 'fileinto imap4flags include';
     activeIs('keep');
     expect(await link(), RulesLink.blocked);
-    expect(failure(await rules.activate()), isA<RejectedFailure>());
+    expect(ok(await statusOf(rules)).obstacle, RulesObstacle.unreadableScript);
+    expect(failure(await rules.activate(foreign: true)), isA<RejectedFailure>());
     expect(failure(await rules.create(star)), isA<RejectedFailure>());
     expect(writes(), isEmpty);
   });
@@ -128,12 +134,23 @@ void main() {
   test('their script is checked before it is written; refused, it stays', () async {
     activeIs('keep;');
     server.answers['CHECKSCRIPT'] = 'NO "line 1: keep"\r\n';
-    expect('${failure(await rules.activate())}', 'RejectedFailure(the server refused the script)');
+    expect('${failure(await rules.activate(foreign: true))}', 'RejectedFailure(the server refused the script)');
     expect(writes(), isEmpty);
     server.answers.clear();
-    ok(await rules.activate());
-    ok(await rules.activate());
+    ok(await rules.activate(foreign: true));
+    ok(await rules.activate(foreign: true));
     expect(writes(), ['PUTSCRIPT']);
+    expect(server.active, 'mio');
+  });
+
+  test('their script is not touched by who was not told of it', () async {
+    activeIs('keep;');
+    final before = [...server.scripts['mio']!];
+    final asked = failure(await rules.activate(foreign: false));
+    expect((asked as RulesConfirmFailure).foreign, isTrue);
+    expect(writes(), isEmpty);
+    expect(server.scripts.keys, ['mio']);
+    expect(server.scripts['mio'], before);
     expect(server.active, 'mio');
   });
 
@@ -141,7 +158,7 @@ void main() {
     ok(await rules.create(star));
     activeIs('keep;');
     expect(await link(), RulesLink.off);
-    ok(await rules.activate());
+    ok(await rules.activate(foreign: true));
     expect(await link(), RulesLink.on);
     expect(SieveInclude.isIn(server.scripts['mio']!), isTrue);
   });
@@ -152,7 +169,7 @@ void main() {
     expect(await link(), RulesLink.off);
     expect(failure(await rules.create(RuleContent(subject: 'x', star: true))), isA<RulesConfirmFailure>());
     expect(server.active, isNull);
-    ok(await rules.activate());
+    ok(await rules.activate(foreign: true));
     expect(server.active, 'postino');
   });
 
@@ -172,7 +189,7 @@ void main() {
 
   test('what the server cannot do is said, and refused', () async {
     server.extensions = 'fileinto';
-    expect(ok(await rules.status()).unsupported, {
+    expect(ok(await statusOf(rules)).unsupported, {
       RuleTraitKind.hasAttachment,
       RuleTraitKind.star,
       RuleTraitKind.markRead,
@@ -185,11 +202,11 @@ void main() {
   test('Ha allegato needs both mime and foreverypart', () async {
     for (final one in ['mime', 'foreverypart']) {
       server.extensions = 'fileinto imap4flags $one';
-      expect(ok(await rules.status()).unsupported, {RuleTraitKind.hasAttachment});
+      expect(ok(await statusOf(rules)).unsupported, {RuleTraitKind.hasAttachment});
       expect(failure(await rules.create(RuleContent(hasAttachment: true, star: true))), isA<RejectedFailure>());
     }
     server.extensions = 'fileinto imap4flags mime foreverypart';
-    expect(ok(await rules.status()).unsupported, isEmpty);
+    expect(ok(await statusOf(rules)).unsupported, isEmpty);
   });
 
   test('the server looks for the sender only when a quoted string can carry it', () async {
@@ -200,6 +217,16 @@ void main() {
       'UID SEARCH FROM "ada@acme.com" NOT DELETED',
       for (var i = 0; i < 4; i++) 'UID SEARCH ALL NOT DELETED',
     ]);
+  });
+
+  test('saved credentials that cannot be read are never quoted', () async {
+    for (final key in keychain.values.keys.toList()) {
+      keychain.values[key] = 'segreto-da-non-dire';
+    }
+    final unreadable = failure(await rules.list());
+    expect(unreadable, isA<AuthFailure>());
+    expect('$unreadable ${(unreadable as AuthFailure).reason}', isNot(contains('segreto')));
+    expect(server.clear.toString(), isEmpty);
   });
 
   test('a service that does not answer is missing only if the mail works', () async {

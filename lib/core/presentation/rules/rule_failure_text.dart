@@ -2,23 +2,30 @@ import '../../../i18n/strings.g.dart';
 import '../../domain/account.dart';
 import '../../domain/result.dart';
 import 'rule_provider.dart';
+import 'rule_texts.dart';
 
 /// Why the Regole of an Account of [provider] could not be read or changed, and what to do.
 String ruleFailureText(Translations t, ProviderKind provider, Failure failure) {
-  final (:webmail, :company) = ruleProviderOf(provider);
+  final texts = RuleTexts.of(t, provider);
   return switch (failure) {
     RulesScopeFailure() when rulesOfOutlook(provider) => t.regole.failedScopeOutlook,
-    RulesScopeFailure() ||
-    DriveScopeFailure() ||
-    MissingPermissionFailure() => t.regole.failedDenied(company: company, webmail: webmail),
-    CancelledFailure() => t.regole.failedCancelled(company: company),
-    WrongAccountFailure(:final expected) => t.regole.failedWrongAccount(company: company, address: expected),
+    RulesScopeFailure() || DriveScopeFailure() || MissingPermissionFailure() => texts.denied,
+    CancelledFailure() => texts.cancelled,
+    WrongAccountFailure(:final expected) => texts.wrongAccount(expected),
     OfflineFailure() => t.regole.failedOffline,
-    RuleUnsureFailure() => t.regole.failedUnsure(webmail: webmail),
-    AuthFailure() => t.regole.failedAuth(webmail: webmail),
-    NotFoundFailure() => t.regole.failedGone(webmail: webmail),
+    RuleUnsureFailure() => texts.unsure,
+    AuthFailure() => texts.auth,
+    NotFoundFailure() => texts.gone,
     AdminConsentFailure() => t.regole.failedAdmin,
     OrganizationPolicyFailure() => t.connect.organizationPolicy,
-    _ => t.regole.failedOther(webmail: webmail, reason: '$failure'),
+    RulesConfirmFailure() => t.regole.failedConfirm,
+    RulesServerFailure(:final problem) => switch (problem) {
+      RulesServerProblem.missing => t.regole.serverMissing,
+      RulesServerProblem.notEncrypted => t.regole.serverNotEncrypted,
+      RulesServerProblem.untrusted => t.regole.serverUntrusted,
+      RulesServerProblem.referred => t.regole.serverReferred,
+      RulesServerProblem.login => t.regole.serverLogin,
+    },
+    _ => texts.other('$failure'),
   };
 }

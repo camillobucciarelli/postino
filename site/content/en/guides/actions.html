@@ -9,6 +9,15 @@
 <p>After you archive or delete, you have ten seconds to choose @ui:selettoreEtichette.undo. Later, open the @ui:cestino and choose @ui:azioni.restore: the conversation goes back to the inbox.</p>
 <h2>Swipe a row</h2>
 <p>Swipe a row to the left to archive it, to the right to mark it as read or unread. To choose other actions, open @ui:impostazioni.title, then @ui:scorrimento.title.</p>
+<h2>@ui:regole.title</h2>
+<p>A rule applies actions to new messages by itself, even with your devices off: your provider runs it. Open @ui:impostazioni.title, then @ui:regole.title under the account. Rules are available for Gmail, Outlook, Microsoft 365 and the IMAP mailboxes whose server offers them (ManageSieve). iCloud does not offer them.</p>
+<p>On an IMAP mailbox:</p>
+<ul>
+<li>If another program already has a script on the server, Postino asks before it adds the call to its own rules. The rest of the script does not change.</li>
+<li>If another program removes the call, the page says so. Choose @ui:regole.offAction to start the rules again.</li>
+<li>What the server does not support is shown turned off.</li>
+<li>If Postino cannot find the service, choose @ui:regole.serverEnter and type your provider's details. They apply to that device only.</li>
+</ul>
 <h2>Without a connection</h2>
 <p>Actions also work offline: they go out when the network is back. If the message has changed on the server in the meantime, the @ui:conflitti.title screen asks which version to keep.</p>
 <h2>Delete for good</h2>

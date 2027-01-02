@@ -18,6 +18,7 @@ import 'package:routefly/routefly.dart';
 
 import 'fake_mail_provider.dart';
 import 'fake_rules_backend.dart';
+import 'fake_sieve_rules.dart';
 import 'harness.dart';
 
 final mineRule = MailRule.of(
@@ -48,16 +49,18 @@ Future<({Harness h, FakeRulesBackend backend})> openRules(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final h = await Harness.create();
   final provider = await h.addAccount('a1', provider: kind);
-  if (kind == ProviderKind.microsoft) {
+  if (kind != ProviderKind.gmail) {
     provider.labels[0] = const Label(id: 'Label_12', name: 'Viaggi', kind: LabelKind.cartella);
   }
   provider.deliver(msg('x', subject: 'Una email'));
-  await h.addAccount('b1', provider: ProviderKind.imap);
+  await h.addAccount('b1', provider: ProviderKind.icloud);
   h.consent.address = 'a1@example.com';
   h.microsoft.address = 'a1@example.com';
-  final backend = kind == ProviderKind.microsoft
-      ? FakeOutlookRules([mineRule, webRule])
-      : FakeRulesBackend([mineRule, webRule]);
+  final backend = switch (kind) {
+    ProviderKind.microsoft => FakeOutlookRules([mineRule, webRule]),
+    ProviderKind.imap || ProviderKind.icloud => FakeSieveRules([mineRule]),
+    ProviderKind.gmail => FakeRulesBackend([mineRule, webRule]),
+  };
   getIt.registerSingleton<RulesBackend>(backend, instanceName: 'a1');
   before?.call(h, backend);
   LocaleSettings.setLocaleSync(AppLocale.it);

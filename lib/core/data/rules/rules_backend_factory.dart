@@ -4,13 +4,17 @@ import '../../domain/account.dart';
 import '../../domain/password_provider.dart';
 import '../../domain/rules/rules_backend.dart';
 import '../gmail/gmail_rules.dart';
+import '../imap/imap_session.dart';
 import '../microsoft/graph_rules.dart';
+import '../sieve/sieve_connection.dart';
+import '../sieve/sieve_rules.dart';
+import 'rules_server_store.dart';
 
-/// Whether [provider] has Regole here (ADR 0010).
-// ponytail: Sieve (#446) adds its backend below.
-bool rulesOn(ProviderKind provider) => provider == ProviderKind.gmail || provider == ProviderKind.microsoft;
+/// Whether [provider] may have Regole (ADR 0010). Whether an IMAP server does, only asking it tells; iCloud never does:
+/// Apple offers no service for them.
+bool rulesOn(ProviderKind provider) => provider != ProviderKind.icloud;
 
-/// Where the user changes the Regole of [account] on the web.
+/// Where the user changes the Regole of [account] on the web; null where Postino knows no page (IMAP).
 Uri? rulesPageOf(Account account) => switch (account.provider) {
   ProviderKind.gmail => Uri.https('mail.google.com', '/mail/u/', {
     'authuser': account.address,
@@ -28,6 +32,19 @@ Uri? rulesPageOf(Account account) => switch (account.provider) {
 RulesBackend rulesBackendFor(String accountId) {
   final g = GetIt.I;
   if (g.isRegistered<RulesBackend>(instanceName: accountId)) return g<RulesBackend>(instanceName: accountId);
+  final imap = '${ProviderKind.imap.name}:';
+  if (accountId.startsWith(imap)) {
+    return SieveRules(
+      SieveConnection(
+        accountId,
+        // `accountIdOf`: what follows the Provider is the address.
+        accountId.substring(imap.length),
+        g(),
+        server: () => RulesServerStore(g()).read(accountId),
+        connect: g.isRegistered<ImapConnector>() ? g<ImapConnector>() : connectImap,
+      ),
+    );
+  }
   return accountId.startsWith('${ProviderKind.microsoft.name}:')
       ? GraphRules(accountId, g(), g(), g())
       : GmailRules(accountId, g(), g(), g());

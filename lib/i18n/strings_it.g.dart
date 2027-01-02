@@ -2345,6 +2345,159 @@ class Translations$regole$it {
 	/// it: 'La tua organizzazione richiede l'approvazione di un amministratore per le Regole. Chiedi all'amministratore di approvare Postino, poi riprova.'
 	String get failedAdmin => 'La tua organizzazione richiede l\'approvazione di un amministratore per le Regole. Chiedi all\'amministratore di approvare Postino, poi riprova.';
 
+	/// it: 'Le esegue il server della tua posta: funzionano anche a dispositivi spenti.'
+	String get introSieve => 'Le esegue il server della tua posta: funzionano anche a dispositivi spenti.';
+
+	/// it: 'La esegue il server della tua posta: funziona anche a dispositivi spenti.'
+	String get noteSieve => 'La esegue il server della tua posta: funziona anche a dispositivi spenti.';
+
+	/// it: 'In questo Account l'Etichetta è una cartella e sposta già il messaggio: scegli o l'Etichetta o «Archivia».'
+	String get folderSieve => 'In questo Account l\'Etichetta è una cartella e sposta già il messaggio: scegli o l\'Etichetta o «Archivia».';
+
+	/// it: 'Vedi l'ultimo elenco. Per modificare le Regole serve la rete.'
+	String get offlineBodySieve => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete.';
+
+	/// it: 'Per leggere e modificare le Regole serve la rete.'
+	String get offlineEmptyBodySieve => 'Per leggere e modificare le Regole serve la rete.';
+
+	/// it: 'Il server della posta non accetta più l'accesso: ricollega l'Account.'
+	String get failedAuthSieve => 'Il server della posta non accetta più l\'accesso: ricollega l\'Account.';
+
+	/// it: 'Il server non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l'elenco.'
+	String get failedUnsureSieve => 'Il server non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l\'elenco.';
+
+	/// it: 'Qualcuno ha cambiato o eliminato questa Regola sul server. Torna all'elenco e riaprila.'
+	String get failedGoneSieve => 'Qualcuno ha cambiato o eliminato questa Regola sul server. Torna all\'elenco e riaprila.';
+
+	/// it: 'Il server non ha accettato la richiesta. Motivo: $reason'
+	String failedOtherSieve({required Object reason}) => 'Il server non ha accettato la richiesta. Motivo: ${reason}';
+
+	/// it: 'Il server esegue le Regole di Postino solo dopo la tua conferma. Salva di nuovo la Regola e conferma.'
+	String get failedConfirm => 'Il server esegue le Regole di Postino solo dopo la tua conferma. Salva di nuovo la Regola e conferma.';
+
+	/// it: 'Fatte altrove'
+	String get elsewhereTitle => 'Fatte altrove';
+
+	/// it: 'Altre regole sul server'
+	String get elsewhereRule => 'Altre regole sul server';
+
+	/// it: 'Scritte con un altro programma, per esempio la webmail. Postino non le interpreta, non le modifica e non le elimina.'
+	String get elsewhereBody => 'Scritte con un altro programma, per esempio la webmail. Postino non le interpreta, non le modifica e non le elimina.';
+
+	/// it: 'Il server della posta non supporta questa condizione.'
+	String get unsupportedCondition => 'Il server della posta non supporta questa condizione.';
+
+	/// it: 'Il server della posta non supporta questa Azione.'
+	String get unsupportedAction => 'Il server della posta non supporta questa Azione.';
+
+	/// it: 'Il server della posta non supporta una condizione che hai scelto: toglila.'
+	String get errorUnsupportedCondition => 'Il server della posta non supporta una condizione che hai scelto: toglila.';
+
+	/// it: 'Il server della posta non supporta un'Azione che hai scelto: toglila.'
+	String get errorUnsupportedAction => 'Il server della posta non supporta un\'Azione che hai scelto: toglila.';
+
+	/// it: 'Cambiare lo script attivo sul server?'
+	String get confirmTitle => 'Cambiare lo script attivo sul server?';
+
+	/// it: 'Sul server è già attivo uno script che non è di Postino. Postino vi aggiunge solo il richiamo (include) al proprio script «postino», dove stanno le Regole: il resto del testo non cambia. Le Regole di Postino agiscono prima delle regole che ci sono già.'
+	String get confirmBody => 'Sul server è già attivo uno script che non è di Postino. Postino vi aggiunge solo il richiamo (include) al proprio script «postino», dove stanno le Regole: il resto del testo non cambia. Le Regole di Postino agiscono prima delle regole che ci sono già.';
+
+	/// it: 'Aggiungi e salva'
+	String get confirmSave => 'Aggiungi e salva';
+
+	/// it: 'Aggiungi il richiamo'
+	String get confirmActivate => 'Aggiungi il richiamo';
+
+	/// it: 'Riattivare le Regole di Postino?'
+	String get restartTitle => 'Riattivare le Regole di Postino?';
+
+	/// it: 'Sul server non è attivo nessuno script. Con questa Regola ripartono anche le altre Regole di Postino.'
+	String get restartBody => 'Sul server non è attivo nessuno script. Con questa Regola ripartono anche le altre Regole di Postino.';
+
+	/// it: 'Riattiva e salva'
+	String get restartSave => 'Riattiva e salva';
+
+	/// it: 'Le Regole di Postino non sono attive'
+	String get offTitle => 'Le Regole di Postino non sono attive';
+
+	/// it: 'Il server esegue un altro script, che non richiama quello di Postino: i messaggi nuovi non seguono le tue Regole.'
+	String get offBodyElsewhere => 'Il server esegue un altro script, che non richiama quello di Postino: i messaggi nuovi non seguono le tue Regole.';
+
+	/// it: 'Sul server non è attivo nessuno script: i messaggi nuovi non seguono le tue Regole.'
+	String get offBody => 'Sul server non è attivo nessuno script: i messaggi nuovi non seguono le tue Regole.';
+
+	/// it: 'Riattiva'
+	String get offAction => 'Riattiva';
+
+	/// it: 'Riattivazione delle Regole'
+	String get activating => 'Riattivazione delle Regole';
+
+	/// it: 'Regole non riattivate'
+	String get activateFailedTitle => 'Regole non riattivate';
+
+	/// it: 'Nel frattempo lo script attivo sul server è cambiato: scegli di nuovo «Riattiva».'
+	String get activateChanged => 'Nel frattempo lo script attivo sul server è cambiato: scegli di nuovo «Riattiva».';
+
+	/// it: 'Non puoi creare Regole in questo Account'
+	String get blockedTitle => 'Non puoi creare Regole in questo Account';
+
+	/// it: 'I messaggi nuovi non seguono le tue Regole, e non puoi crearne altre.'
+	String get blockedIdle => 'I messaggi nuovi non seguono le tue Regole, e non puoi crearne altre.';
+
+	/// it: 'Il server esegue un solo script alla volta, e quello attivo non è di Postino. Per usare le Regole di Postino, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.'
+	String get blockedNoInclude => 'Il server esegue un solo script alla volta, e quello attivo non è di Postino. Per usare le Regole di Postino, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.';
+
+	/// it: 'Sul server è attivo uno script che non è di Postino e che Postino non sa leggere, quindi non vi aggiunge il richiamo alle proprie Regole. Per usarle, correggi o disattiva quello script nel programma che lo ha scritto, per esempio la webmail.'
+	String get blockedUnreadable => 'Sul server è attivo uno script che non è di Postino e che Postino non sa leggere, quindi non vi aggiunge il richiamo alle proprie Regole. Per usarle, correggi o disattiva quello script nel programma che lo ha scritto, per esempio la webmail.';
+
+	/// it: 'Lo script di Postino è stato cambiato altrove'
+	String get unreadableTitle => 'Lo script di Postino è stato cambiato altrove';
+
+	/// it: 'Postino non lo sa più leggere e non lo sovrascrive: da qui non puoi creare né modificare Regole. Per ricominciare, elimina lo script «postino» dal programma che lo ha cambiato, per esempio la webmail.'
+	String get unreadableBody => 'Postino non lo sa più leggere e non lo sovrascrive: da qui non puoi creare né modificare Regole. Per ricominciare, elimina lo script «postino» dal programma che lo ha cambiato, per esempio la webmail.';
+
+	/// it: 'Regole non disponibili'
+	String get serverFailedTitle => 'Regole non disponibili';
+
+	/// it: 'Su questo server non risponde nessun servizio per le Regole (ManageSieve): alcuni Provider non lo offrono. Se il tuo Provider ti indica server e porta, puoi inserirli.'
+	String get serverMissing => 'Su questo server non risponde nessun servizio per le Regole (ManageSieve): alcuni Provider non lo offrono. Se il tuo Provider ti indica server e porta, puoi inserirli.';
+
+	/// it: 'Il servizio per le Regole non offre una connessione cifrata, quindi Postino non gli manda la password. Se il tuo Provider indica un altro server, puoi inserirlo.'
+	String get serverNotEncrypted => 'Il servizio per le Regole non offre una connessione cifrata, quindi Postino non gli manda la password. Se il tuo Provider indica un altro server, puoi inserirlo.';
+
+	/// it: 'Il certificato del servizio per le Regole non è valido per questo server, quindi Postino non gli manda la password. Chiedi al tuo Provider il nome giusto del server e inseriscilo.'
+	String get serverUntrusted => 'Il certificato del servizio per le Regole non è valido per questo server, quindi Postino non gli manda la password. Chiedi al tuo Provider il nome giusto del server e inseriscilo.';
+
+	/// it: 'Il servizio per le Regole rimanda a un altro server, e Postino non gli manda la password da solo. Chiedi al tuo Provider quale server usare e inseriscilo.'
+	String get serverReferred => 'Il servizio per le Regole rimanda a un altro server, e Postino non gli manda la password da solo. Chiedi al tuo Provider quale server usare e inseriscilo.';
+
+	/// it: 'Il servizio per le Regole non accetta l'accesso, anche se la posta funziona. Chiedi al tuo Provider se le Regole sono attive per la tua casella.'
+	String get serverLogin => 'Il servizio per le Regole non accetta l\'accesso, anche se la posta funziona. Chiedi al tuo Provider se le Regole sono attive per la tua casella.';
+
+	/// it: 'Server delle Regole'
+	String get serverTitle => 'Server delle Regole';
+
+	/// it: 'Quello della posta, porta $port'
+	String serverAutomatic({required Object port}) => 'Quello della posta, porta ${port}';
+
+	/// it: '$host, porta $port'
+	String serverByHand({required Object host, required Object port}) => '${host}, porta ${port}';
+
+	/// it: 'Server e porta'
+	String get serverRow => 'Server e porta';
+
+	/// it: 'Inserisci il server'
+	String get serverEnter => 'Inserisci il server';
+
+	/// it: 'Postino cerca il servizio per le Regole (ManageSieve) sul server della posta, porta $port. Se il tuo Provider ne indica un altro, scrivilo qui: riceverà la password dell'Account, sempre su una connessione cifrata. Vale solo su questo dispositivo.'
+	String serverHelp({required Object port}) => 'Postino cerca il servizio per le Regole (ManageSieve) sul server della posta, porta ${port}. Se il tuo Provider ne indica un altro, scrivilo qui: riceverà la password dell\'Account, sempre su una connessione cifrata. Vale solo su questo dispositivo.';
+
+	/// it: 'Usa quello della posta'
+	String get serverReset => 'Usa quello della posta';
+
+	/// it: 'Salva server'
+	String get serverSave => 'Salva server';
+
 	late final Translations$regole$trait$it trait = Translations$regole$trait$it.internal(_root);
 }
 
@@ -2514,6 +2667,9 @@ class Translations$smistamento$rule$it {
 
 	/// it: 'La Regola resta su $webmail'
 	String staysTitle({required Object webmail}) => 'La Regola resta su ${webmail}';
+
+	/// it: 'La Regola resta sul server'
+	String get staysTitleSieve => 'La Regola resta sul server';
 
 	/// it: 'Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell'Account.'
 	String get staysBody => 'Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell\'Account.';
@@ -2886,6 +3042,7 @@ extension on Translations {
 			'smistamento.rule.createdLate' => 'Regola creata: vale per i messaggi nuovi, nessuna conversazione è stata spostata.',
 			'smistamento.rule.failedLate' => ({required Object reason}) => 'Regola non salvata. ${reason}',
 			'smistamento.rule.staysTitle' => ({required Object webmail}) => 'La Regola resta su ${webmail}',
+			'smistamento.rule.staysTitleSieve' => 'La Regola resta sul server',
 			'smistamento.rule.staysBody' => 'Le conversazioni sono tornate da smistare. Trovi la Regola nelle Impostazioni dell\'Account.',
 			'smistamento.rule.dismiss' => 'Chiudi',
 			'smistamento.rule.count' => ({required num n, required Object progress}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('it'))(n, one: '${progress} · ${n} Regola creata', other: '${progress} · ${n} Regole create', ), 
@@ -3260,9 +3417,9 @@ extension on Translations {
 			'conflitti.values.archive' => 'archiviato',
 			'conflitti.values.trash' => 'nel Cestino',
 			'conflitti.values.labeled' => ({required Object name}) => 'con l\'etichetta ${name}',
-			'conflitti.values.unlabeled' => ({required Object name}) => 'senza l\'etichetta ${name}',
 			_ => null,
 		} ?? switch (path) {
+			'conflitti.values.unlabeled' => ({required Object name}) => 'senza l\'etichetta ${name}',
 			'conflitti.values.snoozed' => 'posticipato',
 			'azioni.archive' => 'Archivia',
 			'azioni.delete' => 'Elimina',
@@ -3465,6 +3622,57 @@ extension on Translations {
 			'regole.failedGone' => ({required Object webmail}) => 'Qualcuno ha cambiato o eliminato questa Regola in ${webmail}. Torna all\'elenco e riaprila.',
 			'regole.failedScopeOutlook' => 'Manca il permesso di Microsoft per le Regole. Torna all\'elenco e scegli «Consenti».',
 			'regole.failedAdmin' => 'La tua organizzazione richiede l\'approvazione di un amministratore per le Regole. Chiedi all\'amministratore di approvare Postino, poi riprova.',
+			'regole.introSieve' => 'Le esegue il server della tua posta: funzionano anche a dispositivi spenti.',
+			'regole.noteSieve' => 'La esegue il server della tua posta: funziona anche a dispositivi spenti.',
+			'regole.folderSieve' => 'In questo Account l\'Etichetta è una cartella e sposta già il messaggio: scegli o l\'Etichetta o «Archivia».',
+			'regole.offlineBodySieve' => 'Vedi l\'ultimo elenco. Per modificare le Regole serve la rete.',
+			'regole.offlineEmptyBodySieve' => 'Per leggere e modificare le Regole serve la rete.',
+			'regole.failedAuthSieve' => 'Il server della posta non accetta più l\'accesso: ricollega l\'Account.',
+			'regole.failedUnsureSieve' => 'Il server non ha risposto: la Regola potrebbe essere già attiva. Quando torna la rete, controlla l\'elenco.',
+			'regole.failedGoneSieve' => 'Qualcuno ha cambiato o eliminato questa Regola sul server. Torna all\'elenco e riaprila.',
+			'regole.failedOtherSieve' => ({required Object reason}) => 'Il server non ha accettato la richiesta. Motivo: ${reason}',
+			'regole.failedConfirm' => 'Il server esegue le Regole di Postino solo dopo la tua conferma. Salva di nuovo la Regola e conferma.',
+			'regole.elsewhereTitle' => 'Fatte altrove',
+			'regole.elsewhereRule' => 'Altre regole sul server',
+			'regole.elsewhereBody' => 'Scritte con un altro programma, per esempio la webmail. Postino non le interpreta, non le modifica e non le elimina.',
+			'regole.unsupportedCondition' => 'Il server della posta non supporta questa condizione.',
+			'regole.unsupportedAction' => 'Il server della posta non supporta questa Azione.',
+			'regole.errorUnsupportedCondition' => 'Il server della posta non supporta una condizione che hai scelto: toglila.',
+			'regole.errorUnsupportedAction' => 'Il server della posta non supporta un\'Azione che hai scelto: toglila.',
+			'regole.confirmTitle' => 'Cambiare lo script attivo sul server?',
+			'regole.confirmBody' => 'Sul server è già attivo uno script che non è di Postino. Postino vi aggiunge solo il richiamo (include) al proprio script «postino», dove stanno le Regole: il resto del testo non cambia. Le Regole di Postino agiscono prima delle regole che ci sono già.',
+			'regole.confirmSave' => 'Aggiungi e salva',
+			'regole.confirmActivate' => 'Aggiungi il richiamo',
+			'regole.restartTitle' => 'Riattivare le Regole di Postino?',
+			'regole.restartBody' => 'Sul server non è attivo nessuno script. Con questa Regola ripartono anche le altre Regole di Postino.',
+			'regole.restartSave' => 'Riattiva e salva',
+			'regole.offTitle' => 'Le Regole di Postino non sono attive',
+			'regole.offBodyElsewhere' => 'Il server esegue un altro script, che non richiama quello di Postino: i messaggi nuovi non seguono le tue Regole.',
+			'regole.offBody' => 'Sul server non è attivo nessuno script: i messaggi nuovi non seguono le tue Regole.',
+			'regole.offAction' => 'Riattiva',
+			'regole.activating' => 'Riattivazione delle Regole',
+			'regole.activateFailedTitle' => 'Regole non riattivate',
+			'regole.activateChanged' => 'Nel frattempo lo script attivo sul server è cambiato: scegli di nuovo «Riattiva».',
+			'regole.blockedTitle' => 'Non puoi creare Regole in questo Account',
+			'regole.blockedIdle' => 'I messaggi nuovi non seguono le tue Regole, e non puoi crearne altre.',
+			'regole.blockedNoInclude' => 'Il server esegue un solo script alla volta, e quello attivo non è di Postino. Per usare le Regole di Postino, disattiva quello script nel programma che lo ha scritto, per esempio la webmail.',
+			'regole.blockedUnreadable' => 'Sul server è attivo uno script che non è di Postino e che Postino non sa leggere, quindi non vi aggiunge il richiamo alle proprie Regole. Per usarle, correggi o disattiva quello script nel programma che lo ha scritto, per esempio la webmail.',
+			'regole.unreadableTitle' => 'Lo script di Postino è stato cambiato altrove',
+			'regole.unreadableBody' => 'Postino non lo sa più leggere e non lo sovrascrive: da qui non puoi creare né modificare Regole. Per ricominciare, elimina lo script «postino» dal programma che lo ha cambiato, per esempio la webmail.',
+			'regole.serverFailedTitle' => 'Regole non disponibili',
+			'regole.serverMissing' => 'Su questo server non risponde nessun servizio per le Regole (ManageSieve): alcuni Provider non lo offrono. Se il tuo Provider ti indica server e porta, puoi inserirli.',
+			'regole.serverNotEncrypted' => 'Il servizio per le Regole non offre una connessione cifrata, quindi Postino non gli manda la password. Se il tuo Provider indica un altro server, puoi inserirlo.',
+			'regole.serverUntrusted' => 'Il certificato del servizio per le Regole non è valido per questo server, quindi Postino non gli manda la password. Chiedi al tuo Provider il nome giusto del server e inseriscilo.',
+			'regole.serverReferred' => 'Il servizio per le Regole rimanda a un altro server, e Postino non gli manda la password da solo. Chiedi al tuo Provider quale server usare e inseriscilo.',
+			'regole.serverLogin' => 'Il servizio per le Regole non accetta l\'accesso, anche se la posta funziona. Chiedi al tuo Provider se le Regole sono attive per la tua casella.',
+			'regole.serverTitle' => 'Server delle Regole',
+			'regole.serverAutomatic' => ({required Object port}) => 'Quello della posta, porta ${port}',
+			'regole.serverByHand' => ({required Object host, required Object port}) => '${host}, porta ${port}',
+			'regole.serverRow' => 'Server e porta',
+			'regole.serverEnter' => 'Inserisci il server',
+			'regole.serverHelp' => ({required Object port}) => 'Postino cerca il servizio per le Regole (ManageSieve) sul server della posta, porta ${port}. Se il tuo Provider ne indica un altro, scrivilo qui: riceverà la password dell\'Account, sempre su una connessione cifrata. Vale solo su questo dispositivo.',
+			'regole.serverReset' => 'Usa quello della posta',
+			'regole.serverSave' => 'Salva server',
 			'regole.trait.from' => ({required Object value}) => 'da: ${value}',
 			'regole.trait.to' => ({required Object value}) => 'a: ${value}',
 			'regole.trait.subject' => ({required Object value}) => 'oggetto contiene «${value}»',

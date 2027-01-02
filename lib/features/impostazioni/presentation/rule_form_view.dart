@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:get_it/get_it.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../../core/domain/account.dart';
@@ -9,12 +8,11 @@ import '../../../core/domain/message.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/rules/mail_rule.dart';
 import '../../../core/domain/rules/rule_content.dart';
-import '../../../core/domain/rules/rule_saved.dart';
 import '../../../core/domain/rules/rule_text.dart';
-import '../../../core/domain/rules/rules_repository.dart';
+import '../../../core/domain/rules/rule_trait.dart';
 import '../../../core/presentation/account_label.dart';
 import '../../../core/presentation/rules/rule_failure_text.dart';
-import '../../../core/presentation/rules/rule_provider.dart';
+import '../../../core/presentation/rules/rule_texts.dart';
 import '../../../core/presentation/rules/rule_traits_text.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
@@ -24,9 +22,9 @@ import 'rule_apply_dialog.dart';
 import 'rule_conditions_section.dart';
 import 'rule_form_errors.dart';
 import 'rule_form_footer.dart';
+import 'rule_form_writes.dart';
 import 'rule_waiting_cards.dart';
 import 'rule_write.dart';
-import 'rule_writes.dart';
 import 'rules_labels.dart';
 
 /// The form of a Regola of [account] (#444): [rule], or a new one. A failure leaves it as filled in; leaving with unsaved
@@ -54,11 +52,21 @@ class const RuleFormView({
   State<RuleFormView> createState() => _RuleFormViewState();
 }
 
-class _RuleFormViewState() extends State<RuleFormView> {
-  final _repository = GetIt.I<RulesRepository>();
-  final _writes = GetIt.I<RuleWrites>();
-  late final _labels = streamSignal(() => rulesLabels(widget.account.id));
-  late final RuleContent _initial = widget.rule?.content ?? widget.prefilled ?? RuleContent();
+class _RuleFormViewState() extends State<RuleFormView> with RuleFormWrites {
+  @override
+  Account get account => widget.account;
+
+  @override
+  MailRule? get rule => widget.rule;
+
+  @override
+  void onSaving(RuleContent content) => widget.onSaving?.call(content);
+
+  @override
+  void onClosed(RuleWrite? write) => widget.onClose(write);
+
+  late final _labels = streamSignal(() => rulesLabels(account.id));
+  late final RuleContent _initial = rule?.content ?? widget.prefilled ?? RuleContent();
   late final _from = TextEditingController(text: _initial.from);
   late final _to = TextEditingController(text: _initial.to);
   late final _subject = TextEditingController(text: _initial.subject);
@@ -67,25 +75,28 @@ class _RuleFormViewState() extends State<RuleFormView> {
   late RuleContent _choices = _initial;
   var _existing = false;
 
+  /// What the Provider cannot do.
+  var _unsupported = const <RuleTraitKind>{};
+
   /// After the first «Salva» the errors show, and follow what is typed.
   var _checked = false;
 
-  /// What is running, for the banner; null when idle.
-  String? _busy;
-  ({String title, String message})? _error;
-
-  /// The write under way: leaving does not stop it.
-  RuleWrite? _writing;
-
   /// How many times the count of the mail started or was given up: only the latest one goes on to save.
   var _counts = 0;
-  var _closed = false;
 
   @override
   void initState() {
     super.initState();
     for (final c in [_from, _to, _subject]) {
-      c.addListener(() => setState(() => _error = null));
+      c.addListener(() => setState(() => error = null));
+    }
+    unawaited(_readStatus());
+  }
+
+  /// At once from the list, which has just read it.
+  Future<void> _readStatus() async {
+    if (await repository.status(account.id) case Ok(:final value) when mounted) {
+      setState(() => _unsupported = value.unsupported);
     }
   }
 
@@ -118,17 +129,27 @@ class _RuleFormViewState() extends State<RuleFormView> {
       from: c.from.isEmpty || isAddressOrDomain(c.from) ? null : t.errorAddress,
       to: c.to.isEmpty || isAddressOrDomain(c.to) ? null : t.errorAddress,
       subject: c.subject.isEmpty || isPlainSubject(c.subject) ? null : t.errorSubject,
-      conditions: c.conditions.isEmpty ? t.errorNoCondition : null,
-      actions: c.actions.isEmpty ? t.errorNoAction : null,
+      conditions: c.conditions.isEmpty
+          ? t.errorNoCondition
+          : _unsupportedIn(c.conditions)
+          ? t.errorUnsupportedCondition
+          : null,
+      actions: c.actions.isEmpty
+          ? t.errorNoAction
+          : _unsupportedIn(c.actions)
+          ? t.errorUnsupportedAction
+          : null,
     );
   }
 
+  bool _unsupportedIn(List<RuleTrait> traits) => traits.any((t) => _unsupported.contains(t.kind));
+
   Future<void> _leave() async {
     // Nothing to discard while it saves: the save goes on, and the list says how it went.
-    if (_writing case final write?) return _close(write);
+    if (writing case final write?) return close(write);
     // The count of the mail stops here, so that no save starts behind the question.
     _counts++;
-    if (_busy != null) setState(() => _busy = null);
+    if (busy != null) setState(() => busy = null);
     if (_dirty) {
       final t = context.t.regole;
       final discard = await showPostinoConfirmDialog(
@@ -140,49 +161,42 @@ class _RuleFormViewState() extends State<RuleFormView> {
       );
       if (!discard || !mounted) return;
     }
-    _close();
-  }
-
-  /// Once: the write may end while the page is going away.
-  void _close([RuleWrite? write]) {
-    if (_closed) return;
-    _closed = true;
-    widget.onClose(write);
+    close();
   }
 
   Future<void> _save() async {
     final t = context.t.regole;
     // As the Provider keeps it, or a double would go unseen: `acme.com` is `@acme.com` on Outlook.
-    final content = _repository.kept(widget.account.id, _content);
+    final content = repository.kept(account.id, _content);
     setState(() {
       _checked = true;
-      _error = null;
+      error = null;
     });
     final e = _errors(content);
     // Said beside «Salva» too: the field may be out of sight.
     if ([e.from, e.to, e.subject, e.conditions, e.actions].nonNulls.firstOrNull case final first?) {
-      return _fail(t.failedTitle, first);
+      return fail(t.failedTitle, first);
     }
-    if (widget.others.any((r) => r.editable && r.id != widget.rule?.id && r.content == content)) {
-      return _fail(t.failedTitle, t.errorDuplicate);
+    if (widget.others.any((r) => r.editable && r.id != rule?.id && r.content == content)) {
+      return fail(t.failedTitle, t.errorDuplicate);
     }
     var ids = const <String>[];
     if (_existing) {
       final count = ++_counts;
-      setState(() => _busy = t.counting);
-      final found = await _repository.matching(widget.account.id, content);
+      setState(() => busy = t.counting);
+      final found = await repository.matching(account.id, content);
       if (!mounted || count != _counts) return;
       switch (found) {
         case Err(:final failure):
-          return _fail(t.failedTitle, ruleFailureText(context.t, widget.account.provider, failure));
+          return fail(t.failedTitle, ruleFailureText(context.t, account.provider, failure));
         case Ok(:final value):
           ids = value;
       }
-      setState(() => _busy = null);
+      setState(() => busy = null);
       if (ids.isNotEmpty) {
         final apply = await confirmApplyRule(
           context,
-          account: widget.account.name,
+          account: account.name,
           count: ids.length,
           actions: ruleTraitsText(context.t, content.actions, _labels.value.value ?? const [], separator: ', '),
         );
@@ -191,38 +205,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
         if (!apply) ids = const [];
       }
     }
-    widget.onSaving?.call(content);
-    await _write(
-      t.saving,
-      t.failedTitle,
-      _repository.save(widget.account.id, content, replacing: widget.rule, messageIds: ids),
-      content: content,
-    );
-  }
-
-  Future<void> _write(
-    String doing,
-    String failedTitle,
-    Future<Result<RuleSaved>> result, {
-    RuleContent? content,
-  }) async {
-    final write = (result: result, content: content, doing: doing, failedTitle: failedTitle);
-    _writes.started(widget.account.id, write);
-    setState(() {
-      _writing = write;
-      _busy = doing;
-      _error = null;
-    });
-    final outcome = await result;
-    if (!mounted) return;
-    _writing = null;
-    switch (outcome) {
-      case Ok():
-        _close(write);
-      case Err(:final failure):
-        _writes.said(widget.account.id);
-        _fail(failedTitle, ruleFailureText(context.t, widget.account.provider, failure));
-    }
+    await store(content, ids);
   }
 
   Future<void> _delete(MailRule rule) async {
@@ -235,41 +218,23 @@ class _RuleFormViewState() extends State<RuleFormView> {
       cancelLabel: t.cancel,
     );
     if (!confirmed || !mounted) return;
-    await _write(
-      t.deleting,
-      t.deleteFailedTitle,
-      _repository
-          .delete(widget.account.id, rule)
-          .then(
-            (r) => switch (r) {
-              Ok() => const Ok(RuleSaved()),
-              Err(:final failure) => Err(failure),
-            },
-          ),
-    );
+    await remove(rule);
   }
-
-  void _fail(String title, String message) => setState(() {
-    _busy = null;
-    _error = (title: title, message: message);
-  });
 
   @override
   Widget build(BuildContext context) => PopScope(
     // The system's Indietro asks too.
-    canPop: !_dirty && _busy == null,
+    canPop: !_dirty && busy == null,
     onPopInvokedWithResult: (popped, _) => popped ? null : unawaited(_leave()),
     child: EscapeToGoBack(
       onBack: () => unawaited(_leave()),
       child: SignalBuilder(
         builder: (context) {
           final t = context.t.regole;
-          final account = widget.account;
-          final rule = widget.rule;
           final errors = _checked ? _errors(_content) : noRuleErrors;
           void choose(RuleContent choices) => setState(() {
             _choices = choices;
-            _error = null;
+            error = null;
           });
           return PostinoSettingsPage(
             title: rule == null ? t.create : t.edit,
@@ -283,6 +248,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
                   to: _to,
                   subject: _subject,
                   choices: _choices,
+                  unsupported: _unsupported,
                   errors: errors,
                   onChanged: choose,
                 ),
@@ -290,6 +256,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
                   account: account,
                   labels: _labels.value.value ?? const <Label>[],
                   choices: _choices,
+                  unsupported: _unsupported,
                   error: errors.actions,
                   onChanged: choose,
                 ),
@@ -311,18 +278,18 @@ class _RuleFormViewState() extends State<RuleFormView> {
               ])
                 // What is typed or opened while it saves would be lost, or closed in place of the page.
                 ExcludeFocus(
-                  excluding: _busy != null,
-                  child: IgnorePointer(ignoring: _busy != null, child: section),
+                  excluding: busy != null,
+                  child: IgnorePointer(ignoring: busy != null, child: section),
                 ),
               RuleFormFooter(
-                note: rulesOfOutlook(account.provider) ? t.noteOutlook : t.note,
+                note: RuleTexts.of(context.t, account.provider).note,
                 // A new one goes last (#445).
                 warning: rule == null && widget.others.any((r) => r.enabled && r.stops)
                     ? (title: t.stopsTitle, message: t.stopsBody)
                     : null,
-                busy: _busy,
-                error: _error,
-                onDelete: rule == null ? null : () => unawaited(_delete(rule)),
+                busy: busy,
+                error: error,
+                onDelete: rule == null ? null : () => unawaited(_delete(rule!)),
                 onCancel: () => unawaited(_leave()),
                 onSave: () => unawaited(_save()),
               ),

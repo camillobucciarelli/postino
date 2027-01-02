@@ -13,7 +13,9 @@ import '../../../core/domain/rules/rule_content.dart';
 import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/rules/rule_failure_text.dart';
 import '../../../core/presentation/rules/rule_provider.dart';
+import '../../../core/presentation/rules/rule_texts.dart';
 import '../../../core/presentation/rules/rule_traits_text.dart';
+import '../../../core/presentation/rules/rules_confirm.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import '../domain/inbox_sections.dart';
@@ -94,12 +96,12 @@ class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
     super.dispose();
   }
 
-  void _create() {
+  void _create({RulesConfirmFailure? confirmed}) {
     _counted = widget.cards(widget.rule);
     unawaited(
       _save(
         _repository
-            .save(widget.account.id, widget.rule)
+            .save(widget.account.id, widget.rule, confirmed: confirmed)
             .then(
               (saved) => switch (saved) {
                 Ok() => Ok(widget.rule),
@@ -147,6 +149,10 @@ class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
         );
         // Another page may be over it by now: only the sheet goes.
         route.isCurrent ? navigator.pop(created) : navigator.removeRoute(route, created);
+      case Err(failure: final RulesConfirmFailure needed):
+        setState(() => _saving = false);
+        // Annulla leaves the sheet as it was, with nothing written.
+        if (await confirmRulesSave(context, needed) && mounted && !_saving) _create(confirmed: needed);
       case Err(:final failure):
         setState(() {
           _saving = false;
@@ -167,6 +173,7 @@ class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
       final t = context.t;
       final r = t.smistamento.rule;
       final provider = widget.account.provider;
+      final texts = RuleTexts.of(t, provider);
       final rule = widget.rule;
       final count = widget.cards(rule).length;
       final stopped = (_known.value.value ?? const <MailRule>[]).any((r) => r.enabled && r.stops);
@@ -197,8 +204,8 @@ class _RuleSheetState() extends State<_RuleSheet> with TriageRuleConsent {
                   key: const ValueKey('triage-rule-cards'),
                   style: PostinoText.preview.copyWith(color: context.pc.ink),
                 ),
-                if (_outlook && rule.star) muted(t.regole.starOutlook),
-                muted(_outlook ? t.regole.noteOutlook : t.regole.note),
+                if (texts.star case final star? when rule.star) muted(star),
+                muted(texts.note),
               ],
             ),
           ),

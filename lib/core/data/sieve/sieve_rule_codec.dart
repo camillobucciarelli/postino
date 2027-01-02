@@ -26,8 +26,8 @@ abstract final class SieveRuleCodec() {
   /// [content] as the script gives it back: a domain always with its «@», and no Archivia with an Etichetta, which is a
   /// folder and already takes the message out of the posta in arrivo.
   static RuleContent kept(RuleContent content) => RuleContent(
-    from: addressOrWholeDomain(content.from),
-    to: addressOrWholeDomain(content.to),
+    from: addressOrWholeDomain(content.from, asciiCase: true),
+    to: addressOrWholeDomain(content.to, asciiCase: true),
     subject: content.subject,
     hasAttachment: content.hasAttachment,
     labelId: content.labelId,

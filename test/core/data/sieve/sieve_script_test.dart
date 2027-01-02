@@ -103,5 +103,7 @@ void main() {
     final kept = SieveRuleCodec.kept(RuleContent(from: 'ACME.com', to: 'A@b.It', labelId: 'x', archive: true));
     expect(kept, RuleContent(from: '@acme.com', to: 'a@b.it', labelId: 'x'));
     expect(SieveRuleCodec.kept(kept), kept);
+    // The server tells these apart: in lower case the Regola would never match.
+    expect(SieveRuleCodec.kept(RuleContent(from: 'ADÀ@X.it')).from, 'adÀ@x.it');
   });
 }

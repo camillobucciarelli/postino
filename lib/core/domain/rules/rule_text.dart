@@ -11,9 +11,14 @@ final _sender = RegExp('^(?:(?!-)$_word+@|@)?(?!-)(?:(?!\\.)$_word)+(?:\\.(?:(?!
 bool isAddressOrDomain(String text) => _sender.hasMatch(text);
 
 /// [text], an address or a domain, in lower case and a domain always with its «@»: it is only itself, without what comes
-/// before it.
-String addressOrWholeDomain(String text) =>
-    text.isEmpty || text.contains('@') ? text.toLowerCase() : '@$text'.toLowerCase();
+/// before it. [asciiCase]: only the ASCII letters change, where the Provider tells the others apart (Sieve).
+String addressOrWholeDomain(String text, {bool asciiCase = false}) {
+  final whole = text.isEmpty || text.contains('@') ? text : '@$text';
+  return asciiCase ? asciiLower(whole) : whole.toLowerCase();
+}
+
+/// [text] with only its ASCII letters in lower case.
+String asciiLower(String text) => text.replaceAllMapped(RegExp('[A-Z]+'), (m) => m[0]!.toLowerCase());
 
 /// Whether [text] is a plain phrase for the subject: no quotes, brackets or bars, no OR and AND, no minus before a word.
 bool isPlainSubject(String text) =>

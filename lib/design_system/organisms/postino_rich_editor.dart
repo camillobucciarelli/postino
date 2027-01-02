@@ -71,6 +71,9 @@ class const PostinoRichEditor({
 
   /// Etichette localizzate dei formati e della finestra dei link.
   required final PostinoFormatLabels labels,
+
+  /// Esc con il focus nell'editor; null: resta all'editor.
+  final VoidCallback? onEscape,
 }) extends StatefulWidget {
   /// Crea l'editor di testo ricco per il corpo di un messaggio.
   this;
@@ -113,6 +116,12 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
       c.updateSelection(selection, ChangeSource.local);
     }
     c.formatSelection(LinkAttribute(url));
+  }
+
+  /// quill keeps Esc for its own toolbar: it never reaches what is around the editor.
+  KeyEventResult _escape(KeyEvent event) {
+    if (event is KeyDownEvent) widget.onEscape!();
+    return KeyEventResult.handled;
   }
 
   @override
@@ -227,8 +236,11 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
                       // Tab moves the focus on, as in any mail composer: quill's indent is left out
                       // before it sees the key, so the app's Tab handling takes it.
                       // ignore: experimental_member_use
-                      onKeyPressed: (event, _) =>
-                          event.logicalKey == LogicalKeyboardKey.tab ? KeyEventResult.ignored : null,
+                      onKeyPressed: (event, _) => switch (event.logicalKey) {
+                        LogicalKeyboardKey.tab => KeyEventResult.ignored,
+                        LogicalKeyboardKey.escape when widget.onEscape != null => _escape(event),
+                        _ => null,
+                      },
                       customShortcuts: {
                         key(LogicalKeyboardKey.keyX, shift: true): const _StrikeIntent(),
                         key(LogicalKeyboardKey.keyK): const _LinkIntent(),

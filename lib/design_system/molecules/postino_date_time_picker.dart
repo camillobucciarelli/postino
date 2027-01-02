@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart' show CupertinoDatePicker;
 import 'package:flutter/material.dart';
 
 import '../atoms/postino_button.dart';
+import '../atoms/postino_panel_scope.dart';
 import 'postino_dialog.dart';
 import 'postino_dialog_actions.dart';
 
@@ -56,7 +57,7 @@ Future<DateTime?> showPostinoDateTimePicker(
     initialDate: initial,
     firstDate: earliest,
     lastDate: DateTime(initial.year + 5, initial.month, initial.day),
-    useRootNavigator: false,
+    useRootNavigator: PostinoPanelScope.floats(context),
   );
   if (day == null || !context.mounted) return null;
   final minutes = await showPostinoTimePicker(context, minutes: initial.hour * 60 + initial.minute);
@@ -69,7 +70,7 @@ Future<int?> showPostinoTimePicker(BuildContext context, {required int minutes})
   final time = await showTimePicker(
     context: context,
     initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
-    useRootNavigator: false,
+    useRootNavigator: PostinoPanelScope.floats(context),
     builder: (context, child) =>
         MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
   );

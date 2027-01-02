@@ -1,0 +1,80 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+import '../tokens/postino_tokens.dart';
+
+/// How a panel floats over the pages.
+enum PostinoPanelSize() {
+  /// In the bottom right corner.
+  normal,
+
+  /// Only its bar, in the same corner.
+  reduced,
+
+  /// The whole window, less a margin.
+  enlarged,
+}
+
+/// Where a panel of [size] sits in [window]. Below `breakpoint-list-detail` (900) it takes the whole window, unless it is
+/// reduced to its bar, [barHeight] high.
+class const PostinoPanelGeometry({
+  /// La finestra.
+  required final Size window,
+
+  /// La misura scelta dall'utente.
+  required final PostinoPanelSize size,
+
+  /// Altezza della barra del pannello ridotto.
+  required final double barHeight,
+}) {
+  /// Calcola la geometria del pannello.
+  this;
+
+  /// The gap between the panel and the edges of the window.
+  static const margin = PostinoSpacing.s4;
+
+  /// What stays free over the panel: the bar on top of the pages and a snackbar under it.
+  static const _top = PostinoSize.appBarHeight + PostinoSpacing.s16;
+
+  /// A snackbar needs this width beside the panel; with less it goes over it.
+  static const _snackbarMin = 360.0;
+
+  /// The window is too narrow for a panel beside something else.
+  bool get fills => window.width < PostinoSize.breakpointListDetail;
+
+  /// The panel hides the pages: they are out of reach under it.
+  bool get covers => size != PostinoPanelSize.reduced && (fills || size == PostinoPanelSize.enlarged);
+
+  /// The open panel. Beside the list at its usual width it narrows, so «Scrivi» at the end of the list stays free.
+  Rect get panel {
+    final all = Offset.zero & window;
+    if (fills) return all;
+    if (size == PostinoPanelSize.enlarged) return all.deflate(PostinoSpacing.s6);
+    final free = window.width - PostinoSize.sidebarCollapsedWidth - PostinoSize.listWidth - 2 * margin;
+    final width = free.clamp(PostinoSize.panelWidthMin, PostinoSize.panelWidth);
+    final height = math.max(
+      PostinoSize.touchTargetAndroid,
+      math.min(PostinoSize.panelHeight, window.height - _top - margin),
+    );
+    return _corner(Size(width, height));
+  }
+
+  /// The bar of the reduced panel.
+  Rect get bar => _corner(Size(math.min(PostinoSize.panelBarWidth, window.width - 2 * margin), barHeight));
+
+  /// How much of the bottom of the pages is taken, the gap over it included.
+  double get bottom => covers ? 0 : 2 * margin + (size == PostinoPanelSize.reduced ? barHeight : panel.height);
+
+  /// What the snackbars of the pages leave free, over [inset]: beside the panel when there is room, else above it.
+  EdgeInsets snackbars(EdgeInsets inset) {
+    if (covers || size == PostinoPanelSize.reduced) return inset;
+    final beside = panel.left - PostinoSize.sidebarWidth - margin >= _snackbarMin;
+    return beside
+        ? inset.copyWith(right: inset.right + panel.width + margin)
+        : inset.copyWith(bottom: inset.bottom + panel.height + margin);
+  }
+
+  Rect _corner(Size s) =>
+      Rect.fromLTWH(window.width - margin - s.width, window.height - margin - s.height, s.width, s.height);
+}

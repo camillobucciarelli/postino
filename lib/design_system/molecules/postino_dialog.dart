@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../atoms/postino_panel_scope.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
@@ -17,10 +18,12 @@ Future<T?> showPostinoDialog<T>(
   bool edgeToEdge = false,
 }) async {
   final body = _DialogBody(title: title, edgeToEdge: edgeToEdge, child: child);
-  // The nearest Navigator (the app has one), so a test can open it in a pane.
+  // The nearest Navigator, so a test can open it in a pane; with a panel over the pages, the one over both.
+  final root = PostinoPanelScope.floats(context);
   final result = MediaQuery.sizeOf(context).width < PostinoSize.breakpointMedium
       ? await showModalBottomSheet<T>(
           context: context,
+          useRootNavigator: root,
           isScrollControlled: true,
           useSafeArea: true,
           builder: (context) => Padding(
@@ -30,7 +33,7 @@ Future<T?> showPostinoDialog<T>(
         )
       : await showDialog<T>(
           context: context,
-          useRootNavigator: false,
+          useRootNavigator: root,
           builder: (context) => Dialog(
             child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: body),
           ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import '../atoms/postino_panel_scope.dart';
 import '../tokens/postino_theme.dart';
 import 'postino_menu_item.dart';
 import 'postino_menu_panel.dart';
@@ -77,6 +78,7 @@ class PostinoContextMenuState() extends State<PostinoContextMenu> {
         ),
         Positioned.fill(
           child: MenuAnchor(
+            useRootOverlay: PostinoPanelScope.floats(context),
             controller: _controller,
             style: postinoMenuStyle(c),
             menuChildren: postinoMenuChildren(c, widget.items, _first),

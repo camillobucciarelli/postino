@@ -89,6 +89,23 @@ abstract final class PostinoIcons() {
   /// Chevron verso il basso.
   static const chevronDown = PostinoIconData(['M6 9.5l6 6 6-6']);
 
+  /// Chevron verso l'alto.
+  static const chevronUp = PostinoIconData(['M6 14.5l6-6 6 6']);
+
+  /// Riduci il pannello alla sua barra.
+  static const reduce = PostinoIconData(['M5 18h14']);
+
+  /// Ingrandisci il pannello a tutta la finestra.
+  static const enlarge = PostinoIconData([
+    'M13.5 4.5h6v6',
+    'M19.5 4.5l-6.5 6.5',
+    'M10.5 19.5h-6v-6',
+    'M4.5 19.5l6.5-6.5',
+  ]);
+
+  /// Riporta il pannello ingrandito alla sua misura.
+  static const shrink = PostinoIconData(['M19.5 10.5h-6v-6', 'M13.5 10.5L20 4', 'M4.5 13.5h6v6', 'M10.5 13.5L4 20']);
+
   /// Chevron verso sinistra.
   static const chevronLeft = PostinoIconData(['M14.5 6l-6 6 6 6']);
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../atoms/postino_panel_scope.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
@@ -19,11 +20,14 @@ Future<T?> showPostinoPopover<T>(
   FocusNode? returnFocus,
   double width = 360,
 }) async {
-  final nav = Navigator.of(anchor);
+  // With a panel over the pages it covers both.
+  final root = PostinoPanelScope.floats(anchor);
+  final nav = Navigator.of(anchor, rootNavigator: root);
   final T? result;
   if (MediaQuery.sizeOf(anchor).width < PostinoSize.breakpointMedium) {
     result = await showModalBottomSheet<T>(
       context: anchor,
+      useRootNavigator: root,
       isScrollControlled: true,
       useSafeArea: true,
       barrierLabel: barrierLabel,

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../atoms/postino_account_mark.dart';
+import '../atoms/postino_panel_scope.dart';
 import '../atoms/postino_selectable.dart';
 import '../organisms/postino_app_bar.dart';
 import '../tokens/postino_theme.dart';
@@ -51,7 +52,12 @@ class const PostinoSettingsPage({
           final side = box.maxWidth < PostinoSize.breakpointMedium ? PostinoSpacing.s4 : PostinoSpacing.s6;
           final extra = math.max(0, (box.maxWidth - PostinoSize.readingMaxWidth) / 2);
           return ListView(
-            padding: EdgeInsets.fromLTRB(side + extra, PostinoSpacing.s4, side + extra, PostinoSpacing.s16),
+            padding: EdgeInsets.fromLTRB(
+              side + extra,
+              PostinoSpacing.s4,
+              side + extra,
+              PostinoSpacing.s16 + PostinoPanelScope.bottomOf(context),
+            ),
             children: [
               if (intro case final i?)
                 Padding(

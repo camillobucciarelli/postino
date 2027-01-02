@@ -9,6 +9,7 @@ import 'package:postino/design_system/organisms/postino_thread_message.dart' sho
 import '../atoms/postino_account_mark.dart';
 import '../atoms/postino_icon.dart';
 import '../atoms/postino_label_chip.dart';
+import '../atoms/postino_panel_scope.dart';
 import '../atoms/postino_selectable.dart';
 import '../tokens/postino_icons.dart';
 import '../tokens/postino_theme.dart';
@@ -117,7 +118,7 @@ class _PostinoThreadViewState() extends State<PostinoThreadView> {
           math.max(0, (box.maxWidth - PostinoSize.readingMaxWidth) / 2),
           0,
           math.max(0, (box.maxWidth - PostinoSize.readingMaxWidth) / 2),
-          PostinoSpacing.s4,
+          PostinoSpacing.s4 + PostinoPanelScope.bottomOf(context),
         ),
         children: [
           Padding(

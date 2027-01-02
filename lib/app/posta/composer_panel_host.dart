@@ -218,8 +218,8 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
 /// The pages and the panel: never popped. A dialog that closes twice would take the whole app away with it.
 class _AppRoute({required super.settings, required super.pageBuilder}) extends PageRouteBuilder<void> {
   // super completes the pop: here there is none.
-  // ignore: must_call_super
   @override
+  // ignore: must_call_super
   bool didPop(void result) => false;
 }
 

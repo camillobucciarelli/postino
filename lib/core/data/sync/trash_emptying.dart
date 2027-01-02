@@ -41,14 +41,29 @@ class TrashEmptying(
   /// What the user acted on since the confirm: theirs wins, also once it reached the Provider.
   final _acted = <String>{};
 
+  /// The Message-IDs of [_acted], in any Etichetta: an Azione sent before the list was read gives the message an id the
+  /// list has and nothing here knows (IMAP). An empty one stands for every message without.
+  final _theirs = <String>{};
+
+  /// The reads of [_theirs], one after the other.
+  Future<void> _learnt = Future.value();
+
   /// The Elimine this emptying turned into Elimina definitivamente, without those the user asked that for since.
   final _converted = <String>{};
 
-  /// The user moved or labelled [messageIds] meanwhile (an Annulla too): they are not deleted any more. [forGood]: with
-  /// Elimina definitivamente, which the user confirmed on its own and stays queued whatever becomes of this.
-  void acted(Iterable<String> messageIds, {required bool forGood}) {
+  /// The user moves or labels [messageIds] now (an Annulla too): they are not deleted any more, from this moment. [forGood]:
+  /// with Elimina definitivamente, which the user confirmed on its own and stays queued whatever becomes of this.
+  /// The change must wait for the answer: after it, a sync may replace the row that has the Message-ID.
+  Future<void> acted(Set<String> messageIds, {required bool forGood}) {
     _acted.addAll(messageIds);
     if (forGood) _converted.removeAll(messageIds);
+    _learnt = _learnt.then((_) async {
+      for (final id in messageIds) {
+        if (await _store.rfcMessageId(_accountId, id) case final messageId?) _theirs.add(messageId);
+      }
+    });
+    // A read that failed stops the emptying ([_stillToGo]), not the Azione.
+    return _learnt.then((_) {}, onError: (_) {});
   }
 
   /// True when everything confirmed is gone from the Cestino.
@@ -57,7 +72,7 @@ class TrashEmptying(
       return await _empty();
     } finally {
       // What was not sent must be confirmed again: no later sync deletes it for good on its own.
-      if (!_gate.removed(_accountId)) await _store.trash.takeBack(_accountId, _converted);
+      if (!_gate.removed(_accountId)) await _store.trash.takeBack(_accountId, {..._converted});
     }
   }
 
@@ -109,8 +124,11 @@ class TrashEmptying(
   Future<Set<String>> _stillToGo(Set<String> ids) async {
     if (await _gate.active(_accountId) == null) return const {};
     final waiting = await _store.trash.waiting(_accountId);
+    for (Future<void>? read; read != _learnt;) {
+      await (read = _learnt);
+    }
     // By Message-ID too: the message may have another id here (IMAP).
-    final theirs = {...waiting.messageIds, for (final id in _acted) ?_here[id]}..remove('');
+    final theirs = {...waiting.messageIds, ..._theirs};
     bool free(String id) => !_acted.contains(id) && !waiting.ids.contains(id) && !theirs.contains(_snapshot[id]);
 
     return ids.where(free).toSet();
@@ -130,22 +148,26 @@ class TrashEmptying(
     await _cleanup.clean(_accountId, gone, conversationIds: conversations);
   }
 
-  /// Asked of the Provider again: a page that shifted while it was read may have hidden a message.
+  /// Asked of the Provider again: a page that shifted while it was read may have hidden a message, and an Elimina sent
+  /// meanwhile may have put one of [_unsent] there under an id the snapshot does not have (IMAP).
   Future<bool> _nothingLeft() async {
-    Set<String>? there;
+    var there = const <String, String?>{};
     final read = await _asked((provider) async {
       switch (await provider.trash()) {
         case Ok(:final value):
-          there = value.keys.toSet();
+          there = value;
           return null;
         case Err(:final failure):
           return failure;
       }
     });
     if (!read) return false;
-    // A list may still show for a while what was just deleted.
-    final left = there!.intersection(_snapshot.keys.toSet()).difference(_deleted);
-    return left.isEmpty && (await _store.trash.left(_accountId, _unsent)).isEmpty;
+    final unsent = {for (final id in _unsent) ?_here[id]};
+    final left = there.entries.any(
+      // A list may still show for a while what was just deleted.
+      (m) => !_deleted.contains(m.key) && (_snapshot.containsKey(m.key) || unsent.contains(m.value)),
+    );
+    return !left && (await _store.trash.left(_accountId, _unsent)).isEmpty;
   }
 
   /// Runs [call] if the Account may go to the Provider now; false when it may not, or [call] failed. A rate limit

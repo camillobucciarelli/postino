@@ -122,6 +122,7 @@ class RulesService(
     }
     var mailFailed = false;
     if (messageIds.isNotEmpty) {
+      if (content.delete) await _sync.movingOnProvider(accountId, messageIds);
       mailFailed = await backend.apply(content, messageIds) is Err;
       unawaited(_sync.syncAll());
     }

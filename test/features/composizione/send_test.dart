@@ -582,6 +582,8 @@ class _TooBig(
   @override
   Future<bool> emptyTrash(String a) => real.emptyTrash(a);
   @override
+  Future<void> movingOnProvider(String a, Iterable<String> m) => real.movingOnProvider(a, m);
+  @override
   Stream<Set<String>> watchEmptyingTrash() => real.watchEmptyingTrash();
   @override
   Future<bool> cancelAction(String a, Iterable<String> m, MailAction action) => real.cancelAction(a, m, action);

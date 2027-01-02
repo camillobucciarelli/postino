@@ -123,17 +123,44 @@ void main() {
     expect(h.requests.where((r) => r.url.path.endsWith('/deleteditems/messages')), hasLength(2));
   });
 
-  test('the list goes before the requests a sync has waiting for a slot', () async {
-    h.hold = Completer();
-    final sync = [for (var i = 0; i < 12; i++) h.provider.fetchBody('c')];
-    await pumpEventQueue();
-    final listed = h.provider.trash();
-    await pumpEventQueue();
-    expect(h.requests, hasLength(4));
-    h.hold!.complete();
-    await Future.wait<Object?>([...sync, listed]);
-    final at = h.requests.indexWhere((r) => r.url.path.endsWith('/deleteditems/messages'));
-    expect(at, 4);
+  group('with the requests of a sync waiting for a slot', () {
+    const waiting = 60;
+
+    /// Runs [call] behind them; where the requests [mine] are in the order they all went.
+    Future<List<int>> order(Future<void> Function() call, bool Function(String path) mine) async {
+      h.hold = Completer();
+      final sync = [for (var i = 0; i < waiting; i++) h.provider.fetchBody('c')];
+      await pumpEventQueue();
+      final done = call();
+      await pumpEventQueue();
+      expect(h.requests, hasLength(4));
+      h.hold!.complete();
+      await Future.wait<Object?>([...sync, done]);
+      return [
+        for (final (i, r) in h.requests.indexed)
+          if (mine(r.url.path)) i,
+      ];
+    }
+
+    bool page(String path) => path.endsWith('/deleteditems/messages');
+
+    test('the list goes before them, its later pages too', () async {
+      h.trashPage = 1;
+      final at = await order(() async => expect(await trash(), {'a', 'b', 'c'}), page);
+      expect(at, hasLength(3));
+      expect(at.first, 4);
+      expect(at.last, lessThan(waiting ~/ 2));
+    });
+
+    test('a batch that deletes goes before them, right after its check', () async {
+      final at = await order(
+        () async => expect((await h.provider.purgeTrash({'a', 'b'}, confirm: all)).deleted, {'a', 'b'}),
+        (path) => page(path) || path.endsWith(r'/$batch'),
+      );
+      expect(at, hasLength(2));
+      expect(at.first, 4);
+      expect(at.last, lessThan(waiting ~/ 2));
+    });
   });
 
   test('one gone between the read and the delete is no failure, and is not said to be deleted', () async {

@@ -7,6 +7,9 @@ import 'package:postino/core/data/oauth/oauth_tokens.dart';
 import 'package:postino/core/data/postino_database.dart';
 import 'package:postino/core/domain/account.dart';
 import 'package:postino/core/domain/accounts_repository.dart';
+import 'package:postino/core/domain/mail_action.dart';
+import 'package:postino/core/domain/mail_sync.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
 import 'package:postino/core/domain/rules/rule_content.dart';
@@ -165,6 +168,26 @@ void main() {
     final saved = await rules().save('a1', _changed, messageIds: ['m1']);
     expect((saved as Ok<RuleSaved>).value, const RuleSaved(mailFailed: true));
     expect(backend.log, ['create new1']);
+  });
+
+  test('what a Regola puts in the Cestino while it is being emptied stays (#378)', () async {
+    mail
+      ..deliver(msg('old', labelIds: const [trashLabelId]), signal: false)
+      ..deliver(msg('m1'), signal: false);
+    final sync = getIt<MailSync>();
+    await sync.syncAll();
+    mail.beforeTrash = Completer();
+    final emptied = sync.emptyTrash('a1');
+    await pumpEventQueue();
+    expect(mail.trashCalls, 1);
+    await rules().save('a1', RuleContent(from: 'a@b.it', delete: true), messageIds: ['m1']);
+    expect(backend.applied, ['m1']);
+    mail
+      ..changeElsewhere('m1', placementAttribute, Placement.trash)
+      ..beforeTrash!.complete();
+    expect(await emptied, isFalse);
+    expect(mail.has('m1'), isTrue);
+    expect(mail.has('old'), isFalse);
   });
 
   test('one that Postino cannot express is never changed nor deleted', () async {

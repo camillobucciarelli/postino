@@ -619,20 +619,22 @@ class FakeMailProvider() implements MailProvider {
   @override
   int purgeBatch = 2;
 
-  /// An adapter that lists the Cestino on the connection of the syncs: [trash] then waits for [hold] as they do. None may
-  /// ([MailProvider.trash]); set, a test shows what it would cost.
-  bool trashBehindSync = false;
+  /// While set, [trash] waits for them: before it looks at the Cestino (a connection that opens), and with the list read.
+  Completer<void>? beforeTrash;
+  Completer<void>? afterTrash;
 
   @override
   Future<Result<TrashedIds>> trash() async {
     if (_failure case final f?) return Err(f);
     trashCalls++;
-    if (trashBehindSync) await hold?.future;
+    await beforeTrash?.future;
     if (trashFailure case final f?) return Err(f);
-    return Ok({
+    final there = {
       for (final m in [..._messages.values, ..._old.values])
         if (m.labelIds.contains(trashLabelId)) m.id: idsChange ? m.messageId : null,
-    });
+    };
+    await afterTrash?.future;
+    return Ok(there);
   }
 
   @override

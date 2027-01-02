@@ -26,6 +26,9 @@ class _Trash(final String capabilities) {
   String? Function(int n)? login;
   List<String>? window;
   var logins = 0;
+
+  /// The path of the Cestino; not 'Trash', only its role tells it, which the server says to a LIST that asks.
+  var path = 'Trash';
   var expunge = 'OK EXPUNGE completed';
 
   static Set<int> _set(String s) => {
@@ -37,7 +40,8 @@ class _Trash(final String capabilities) {
   };
 
   List<String> answer(String command) {
-    const folders = [('', 'INBOX'), ('', 'Trash'), ('', 'Trash/Vecchi')];
+    final role = path != 'Trash' && command.contains('RETURN (SPECIAL-USE)') ? r'\Trash' : '';
+    final folders = [('', 'INBOX'), (role, path), ('', '$path/Vecchi')];
     if (command.startsWith('LOGIN')) {
       if (login?.call(++logins) case final refused?) return [refused];
     }
@@ -188,6 +192,12 @@ void main() {
     expect(done.failure, isA<RejectedFailure>());
     expect(done.deleted, isEmpty);
     expect(writes(server).last, r'UID STORE 5 -FLAGS (\Deleted)');
+  });
+
+  test('the role of the Cestino is asked for as its own connection announces it, also before any other call', () async {
+    final (p, server) = await setUpWith(_Trash('IMAP4rev1 UIDPLUS SPECIAL-USE')..path = 'Papelera');
+    expect(okValue(await p.trash()).keys, ['Papelera/7/5', 'Papelera/7/6']);
+    expect(server.commands.where((c) => c.startsWith('LOGIN')), hasLength(1), reason: 'the shared one never opened');
   });
 
   group('the list has a connection of its own', () {

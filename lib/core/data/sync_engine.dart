@@ -332,7 +332,7 @@ class SyncEngine(
   }) async {
     // Applied here at once: a message no longer unread in the inbox loses its notification (#238).
     final touched = messageIds.toSet();
-    _emptyingLeaves(accountId, touched, action);
+    if (_emptyingLeaves(accountId, touched, action) case final ready?) await ready;
     if (hold == null) {
       await _store.act(accountId, messageIds, action, at: _clock.now());
       _cleanInQueue(accountId, touched);
@@ -353,11 +353,15 @@ class SyncEngine(
   }
 
   /// What the user moves or labels while the Cestino is being emptied is theirs (#378).
-  void _emptyingLeaves(String accountId, Iterable<String> messageIds, MailAction action) {
-    if (action.attribute == placementAttribute || labelIdOf(action.attribute) != null) {
-      _emptier.acted(accountId, messageIds, forGood: action is DeletePermanently);
-    }
-  }
+  /// The change here waits for the answer, if any.
+  Future<void>? _emptyingLeaves(String accountId, Iterable<String> messageIds, MailAction action) =>
+      action.attribute == placementAttribute || labelIdOf(action.attribute) != null
+      ? _emptier.acted(accountId, messageIds, forGood: action is DeletePermanently)
+      : null;
+
+  @override
+  Future<void> movingOnProvider(String accountId, Iterable<String> messageIds) async =>
+      _emptier.acted(accountId, messageIds, forGood: false);
 
   /// In the Account's queue, after any sync running: its notifications and this cleanup never interleave.
   void _cleanInQueue(String accountId, Set<String> messageIds) =>
@@ -367,13 +371,14 @@ class SyncEngine(
   Future<void> replayActions(String accountId) => _replay.ifActive(accountId, actionsOnly: true);
 
   @override
-  Future<bool> cancelAction(String accountId, Iterable<String> messageIds, MailAction action) {
-    _emptyingLeaves(accountId, messageIds, action);
+  Future<bool> cancelAction(String accountId, Iterable<String> messageIds, MailAction action) async {
+    if (_emptyingLeaves(accountId, messageIds, action) case final ready?) await ready;
     return _store.cancelHeld(accountId, messageIds, action, _clock.now());
   }
 
   @override
   Future<void> resolveConflict(Conflict conflict, {required bool keepMine}) async {
+    if (_emptyingLeaves(conflict.accountId, [conflict.messageId], conflict.local) case final ready?) await ready;
     if (await _store.resolveConflict(conflict, keepMine: keepMine) && keepMine) {
       await _replay.ifActive(conflict.accountId);
     }

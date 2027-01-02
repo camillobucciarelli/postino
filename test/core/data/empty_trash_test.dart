@@ -85,20 +85,6 @@ void main() {
       expect(a.has('later'), isTrue);
     });
 
-    test('behind a sync it would take what came meanwhile: why no adapter may wait', () async {
-      a
-        ..trashBehindSync = true
-        ..hold = Completer();
-      final sync = engine.syncAll();
-      final emptied = engine.emptyTrash('a');
-      await pumpEventQueue();
-      a.deliver(msg('later', labelIds: _trashed), signal: false);
-      a.hold!.complete();
-      await emptied;
-      await sync;
-      expect(a.has('later'), isFalse);
-    });
-
     test('a Cestino the Provider does not open is not an empty one', () async {
       a.trashFailure = const RejectedFailure('no');
       expect(await engine.emptyTrash('a'), isFalse);
@@ -199,6 +185,147 @@ void main() {
       expect(a.has('5'), isTrue);
     });
   });
+
+  group('a move of the user after the confirm, before the list is read, gives the message a new id (IMAP)', () {
+    late Future<bool> emptied;
+
+    /// The confirm, with the connection of the list still opening.
+    Future<void> confirmed() async {
+      a
+        ..idsChange = true
+        ..beforeTrash = Completer();
+      emptied = engine.emptyTrash('a');
+      await pumpEventQueue();
+      expect(a.trashCalls, 1);
+    }
+
+    /// The Provider has [id] in the Cestino under another one.
+    void moved(String id) => a
+      ..removeRemotely(id, signal: false)
+      ..deliver(msg('moved', messageId: '<$id@example.com>', labelIds: _trashed), signal: false);
+
+    Future<void> stays() async {
+      a.beforeTrash!.complete();
+      expect(await emptied, isFalse);
+      expect(a.has('moved'), isTrue);
+      expect(a.has('1'), isFalse, reason: 'the others go');
+    }
+
+    for (final synced in [false, true]) {
+      final when = synced ? ', its row here replaced' : '';
+      test('an Elimina$when: it stays', () async {
+        await confirmed();
+        await engine.act('a', ['i'], const Delete());
+        moved('i');
+        if (synced) await engine.syncAll();
+        await stays();
+      });
+
+      test('an Elimina once its Annulla is over$when: it stays', () async {
+        await confirmed();
+        await engine.act('a', ['i'], const Delete(), hold: _hold);
+        h.clock.advance(_hold);
+        await pumpEventQueue();
+        await engine.replayActions('a');
+        expect(await queued(), isEmpty);
+        moved('i');
+        if (synced) await engine.syncAll();
+        await stays();
+      });
+    }
+
+    test('an Azione at the last moment, on the id it has here: it stays', () async {
+      moved('5');
+      // Many at once: their Message-IDs take longer to read than the queue.
+      final many = [for (var i = 0; i < 20; i++) 'gone$i', '5'];
+      a
+        ..idsChange = true
+        ..purgeBatch = 10
+        ..onConfirm = (_) async => unawaited(engine.act('a', many, const Restore(), replay: false));
+      expect(await engine.emptyTrash('a'), isFalse);
+      expect(a.has('moved'), isTrue);
+      expect(a.has('1'), isFalse);
+    });
+
+    test('without a Message-ID nothing tells which one it is: those without stay, the others go', () async {
+      for (final id in ['x', 'y']) {
+        a.deliver(msg(id, messageId: '', labelIds: id == 'x' ? const [inboxLabelId] : _trashed), signal: false);
+      }
+      await engine.syncAll();
+      await confirmed();
+      await engine.act('a', ['x'], const Delete());
+      a
+        ..removeRemotely('x', signal: false)
+        ..deliver(msg('moved', messageId: '', labelIds: _trashed), signal: false);
+      await stays();
+      expect(a.has('y'), isTrue);
+    });
+
+    test('two Azioni at once keep their order, and both messages stay', () async {
+      await confirmed();
+      a.placementFailure = const OfflineFailure();
+      final first = engine.act('a', ['i', '5'], const Delete());
+      final second = engine.act('a', ['i'], const Archive());
+      await Future.wait([first, second]);
+      expect([for (final v in await queued()) (v.messageId, v.wanted)], [('i', Placement.archive.name)]);
+      a.beforeTrash!.complete();
+      expect(await emptied, isFalse);
+      expect(a.has('5'), isTrue);
+      expect(a.has('1'), isFalse);
+    });
+
+    for (final keepMine in [true, false]) {
+      test('a Conflitto the user closes (keepMine: $keepMine): its message stays', () async {
+        a.goOffline();
+        await engine.act('a', ['i'], const Archive());
+        a
+          ..changeElsewhere('i', placementAttribute, Placement.trash)
+          ..goOnline();
+        await engine.syncAll();
+        final conflict = (await getIt<InboxRepository>().watchConflicts().first).single;
+        await confirmed();
+        await engine.resolveConflict(conflict, keepMine: keepMine);
+        // In the Cestino again under a new id, if it ever left it.
+        moved('i');
+        await stays();
+      });
+    }
+
+    test('the Annulla of a Ripristina: it stays', () async {
+      await engine.act('a', ['2'], const Restore(), hold: _hold);
+      await confirmed();
+      expect(await engine.cancelAction('a', ['2'], const Restore()), isTrue);
+      moved('2');
+      await stays();
+    });
+  });
+
+  test(
+    'an Elimina still to send at the confirm that went under a new id after the list is told as left (IMAP)',
+    () async {
+      a
+        ..idsChange = true
+        ..placementFailure = const OfflineFailure();
+      await engine.act('a', ['i'], const Delete());
+      a
+        ..placementFailure = null
+        ..afterTrash = Completer();
+      final emptied = engine.emptyTrash('a');
+      await pumpEventQueue();
+      expect(a.trashCalls, 1);
+      await engine.replayActions('a');
+      a
+        ..removeRemotely('i', signal: false)
+        ..deliver(msg('moved', messageId: '<i@example.com>', labelIds: _trashed), signal: false);
+      await engine.syncAll();
+      a.afterTrash!.complete();
+      expect(await emptied, isFalse);
+      expect(a.has('moved'), isTrue);
+      a.afterTrash = null;
+      expect(await engine.emptyTrash('a'), isTrue, reason: 'asked again');
+      expect(a.has('moved'), isFalse);
+    },
+  );
 
   group('an Elimina still to send is part of what was confirmed', () {
     for (final (moment, hold) in [('offline', null), ('within its Annulla', _hold)]) {

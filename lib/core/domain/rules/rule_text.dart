@@ -10,6 +10,11 @@ final _sender = RegExp('^(?:(?!-)$_word+@|@)?(?!-)(?:(?!\\.)$_word)+(?:\\.(?:(?!
 /// Whether [text] is one address (`nome@dominio.it`) or one domain (`@dominio.it`, `dominio.it`).
 bool isAddressOrDomain(String text) => _sender.hasMatch(text);
 
+/// [text], an address or a domain, in lower case and a domain always with its «@»: it is only itself, without what comes
+/// before it.
+String addressOrWholeDomain(String text) =>
+    text.isEmpty || text.contains('@') ? text.toLowerCase() : '@$text'.toLowerCase();
+
 /// Whether [text] is a plain phrase for the subject: no quotes, brackets or bars, no OR and AND, no minus before a word.
 bool isPlainSubject(String text) =>
     text.isNotEmpty &&

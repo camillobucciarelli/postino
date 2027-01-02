@@ -1,4 +1,5 @@
 import '../../domain/rules/rule_content.dart';
+import '../../domain/rules/rule_text.dart';
 import '../../domain/rules/rule_trait.dart';
 
 /// Where the Azioni of a Regola put the message: the folder of its Etichetta, Archivio or the Cestino, by its path on
@@ -25,8 +26,8 @@ abstract final class SieveRuleCodec() {
   /// [content] as the script gives it back: a domain always with its «@», and no Archivia with an Etichetta, which is a
   /// folder and already takes the message out of the posta in arrivo.
   static RuleContent kept(RuleContent content) => RuleContent(
-    from: _address(content.from),
-    to: _address(content.to),
+    from: addressOrWholeDomain(content.from),
+    to: addressOrWholeDomain(content.to),
     subject: content.subject,
     hasAttachment: content.hasAttachment,
     labelId: content.labelId,
@@ -35,9 +36,6 @@ abstract final class SieveRuleCodec() {
     markRead: content.markRead,
     delete: content.delete,
   );
-
-  static String _address(String text) =>
-      text.isEmpty || text.contains('@') ? text.toLowerCase() : '@$text'.toLowerCase();
 
   /// The command that does [action] once when all the conditions of [content] hold.
   static String when(RuleContent content, String action) {

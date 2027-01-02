@@ -34,7 +34,7 @@ class ManageSieveClient._(final ManageSieveWire _wire, final Duration _timeout) 
   }) async {
     final ManageSieveClient client;
     try {
-      client = ManageSieveClient._(ManageSieveWire(await Socket.connect(host, port, timeout: timeout)), timeout);
+      client = ManageSieveClient._(ManageSieveWire(await RawSocket.connect(host, port, timeout: timeout)), timeout);
     } on SocketException {
       throw const ManageSieveException(ManageSieveError.unreachable);
     }
@@ -52,7 +52,9 @@ class ManageSieveClient._(final ManageSieveWire _wire, final Duration _timeout) 
       if (!client._capabilities.startTls) throw const ManageSieveException(ManageSieveError.notEncrypted);
       await client._encrypt(
         host,
-        upgrade ?? (s, host) => SecureSocket.secure(s, host: host, onBadCertificate: onBadCertificate),
+        upgrade ??
+            (s, events, host) =>
+                RawSecureSocket.secure(s, subscription: events, host: host, onBadCertificate: onBadCertificate),
       );
       return client;
     } on Object {

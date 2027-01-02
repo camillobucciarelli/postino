@@ -7,6 +7,7 @@ import 'package:postino/core/data/imap/password_credentials.dart';
 import 'package:postino/core/domain/mail_servers.dart';
 import 'package:postino/core/domain/platform_services.dart';
 
+import 'free_ports.dart';
 import 'test_certificate.dart';
 
 const _dovecot = '/usr/sbin/dovecot';
@@ -49,7 +50,7 @@ class DovecotServer._(
     final user = root ? 'nobody' : (Process.runSync('id', ['-un']).stdout as String).trim();
     String idOf(String flag) => (Process.runSync('id', [flag, user]).stdout as String).trim();
     final (uid, gid, group) = (idOf('-u'), idOf('-g'), idOf('-gn'));
-    final ports = await _freePorts(3);
+    final ports = await freePorts(host, 3);
     File('${home.path}/dovecot.conf').writeAsStringSync('''
 base_dir = ${home.path}/run
 log_path = ${home.path}/log
@@ -194,15 +195,5 @@ plugin {
     _process.kill();
     await _process.exitCode;
     _home.deleteSync(recursive: true);
-  }
-
-  /// Tenute aperte finché ci sono tutte: chiusa subito, la stessa porta potrebbe uscire due volte.
-  static Future<List<int>> _freePorts(int count) async {
-    final sockets = [for (var i = 0; i < count; i++) await ServerSocket.bind(host, 0)];
-    final ports = [for (final s in sockets) s.port];
-    for (final s in sockets) {
-      await s.close();
-    }
-    return ports;
   }
 }

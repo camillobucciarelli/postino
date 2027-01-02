@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -189,10 +190,12 @@ void main() {
 
   test('a server that hangs, leaves or sends without end does not hold the client', () async {
     server.answers['LISTSCRIPTS'] = '"half';
-    await expectLater(
-      (await login(timeout: const Duration(milliseconds: 300))).listScripts(),
-      fails(ManageSieveError.lost),
+    final c = await login();
+    // Only this answer is waited for less: a slow machine still logs in.
+    final soon = ZoneSpecification(
+      createTimer: (_, parent, zone, _, f) => parent.createTimer(zone, const Duration(milliseconds: 100), f),
     );
+    await expectLater(runZoned(c.listScripts, zoneSpecification: soon), fails(ManageSieveError.lost));
     server.answers['LISTSCRIPTS'] = 'BYE\r\n';
     await expectLater((await login()).listScripts(), fails(ManageSieveError.lost));
     server.answers['GETSCRIPT'] = '{4294967295}\r\n';
@@ -201,5 +204,62 @@ void main() {
     await expectLater((await login()).getScript('a'), fails(ManageSieveError.protocol));
     server.answers['GETSCRIPT'] = '"${'a' * 995}"\r\n' * (ManageSieveWire.maxResponse ~/ 999 + 1);
     await expectLater((await login()).getScript('a'), fails(ManageSieveError.protocol));
+  });
+
+  group('a server that says OK to STARTTLS and then nothing', () {
+    const wait = Duration(seconds: 2);
+    late int port;
+    late Completer<void> closed;
+
+    setUp(() async {
+      closed = Completer();
+      final silent = await ServerSocket.bind(FakeSieveServer.host, 0);
+      addTearDown(silent.close);
+      port = silent.port;
+      silent.listen((s) {
+        addTearDown(s.destroy);
+        unawaited(s.done.then<void>((_) {}, onError: (_) {}));
+        s.write('"SIEVE" ""\r\n"STARTTLS"\r\nOK\r\n');
+        var told = false;
+        s.listen(
+          (_) {
+            if (!told) s.write('OK\r\n');
+            told = true;
+          },
+          onError: (_) {},
+          onDone: closed.complete,
+        );
+      });
+    });
+
+    test('is left for good after the timeout', () async {
+      await expectLater(
+        ManageSieveClient.open(FakeSieveServer.host, port, timeout: wait),
+        fails(ManageSieveError.lost),
+      );
+      await closed.future.timeout(const Duration(seconds: 10));
+    });
+
+    test('a handshake that ends too late leaves nothing open', () async {
+      final given = Completer<void>();
+      final left = Completer<void>();
+      final inside = await ServerSocket.bind(FakeSieveServer.host, 0);
+      addTearDown(inside.close);
+      inside.listen((s) => s.listen((_) {}, onError: (_) {}, onDone: left.complete));
+      await expectLater(
+        ManageSieveClient.open(
+          FakeSieveServer.host,
+          port,
+          timeout: wait,
+          upgrade: (_, _, _) async {
+            await given.future;
+            return RawSocket.connect(FakeSieveServer.host, inside.port);
+          },
+        ),
+        fails(ManageSieveError.lost),
+      );
+      given.complete();
+      await left.future.timeout(const Duration(seconds: 10));
+    });
   });
 }

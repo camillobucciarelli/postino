@@ -11,8 +11,9 @@ final _quoted = RegExp(r'"([^"\\]*(?:\\[\s\S][^"\\]*)*)"');
 final _multiline = RegExp(r'text:[ \t]*(?:#[^\n]*)?\r?\n([\s\S]*?)(?<=\n)\.(?:\r?\n|$)', caseSensitive: false);
 final _word = RegExp(':?[a-z0-9_]+', caseSensitive: false);
 
-/// The top-level commands of [script], in order, or null if it is not well formed: then nothing can be safely added to it. Only the tokens of
-/// RFC 5228 8.1 are read, no extension is known here. A `\n` alone ends a line too, as servers accept it.
+/// The top-level commands of [script], in order, or null if it is not well formed: then nothing can be safely added to
+/// it. Only the tokens of RFC 5228 8.1 are read, no extension is known here. A `\n` alone ends a line too, as servers
+/// accept it.
 List<SieveCommand>? sieveCommands(String script) {
   final commands = <SieveCommand>[];
   final open = <String>[];

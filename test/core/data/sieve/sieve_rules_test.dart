@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/imap/imap_folders.dart';
+import 'package:postino/core/data/sieve/sieve_connection.dart';
 import 'package:postino/core/data/sieve/sieve_include.dart';
 import 'package:postino/core/data/sieve/sieve_rules.dart';
 import 'package:postino/core/domain/result.dart';
@@ -34,19 +35,23 @@ void main() {
       if (c.startsWith('LIST')) {
         return ['* LIST () "/" INBOX', '* LIST () "/" "Citt&AOA-"', r'* LIST (\Trash) "/" "Cestino"'];
       }
+      if (c.startsWith('SELECT')) return ['* 0 EXISTS', '* OK [UIDVALIDITY 1] ok'];
+      if (c.startsWith('UID SEARCH')) return ['* SEARCH'];
       return basics(c, capabilities: 'IMAP4rev1') ?? ['OK'];
     });
     addTearDown(mail.stop);
     final keychain = FakeSecureStore();
     await mail.remember(keychain, _id);
     rules = SieveRules(
-      _id,
-      'ada@example.org',
-      keychain,
-      server: (host: FakeSieveServer.host, port: server.port),
-      connect: plainConnector,
-      upgrade: server.upgrade,
-      timeout: const Duration(seconds: 5),
+      SieveConnection(
+        _id,
+        'ada@example.org',
+        keychain,
+        server: (host: FakeSieveServer.host, port: server.port),
+        connect: plainConnector,
+        upgrade: server.upgrade,
+        timeout: const Duration(seconds: 5),
+      ),
     );
   });
 
@@ -185,6 +190,16 @@ void main() {
     }
     server.extensions = 'fileinto imap4flags mime foreverypart';
     expect(ok(await rules.status()).unsupported, isEmpty);
+  });
+
+  test('the server looks for the sender only when a quoted string can carry it', () async {
+    for (final from in ['ada@acme.com', 'a"b@acme.com', r'a\b@acme.com', '@acme.com', 'adà@acme.com']) {
+      expect(ok(await rules.matching(RuleContent(from: from, star: true))), isEmpty);
+    }
+    expect(mail.commands.where((c) => c.startsWith('UID SEARCH')), [
+      'UID SEARCH FROM "ada@acme.com" NOT DELETED',
+      for (var i = 0; i < 4; i++) 'UID SEARCH ALL NOT DELETED',
+    ]);
   });
 
   test('a service that does not answer is missing only if the mail works', () async {

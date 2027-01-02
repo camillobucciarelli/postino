@@ -8,8 +8,10 @@ import 'dart:convert';
 import 'package:enough_mail/enough_mail.dart' show ImapClient, MessageSequence;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/core/data/imap/imap_folders.dart';
+import 'package:postino/core/data/imap/imap_message_parser.dart';
 import 'package:postino/core/data/imap/imap_session.dart';
 import 'package:postino/core/data/sieve/managesieve_client.dart';
+import 'package:postino/core/data/sieve/sieve_connection.dart';
 import 'package:postino/core/data/sieve/sieve_rules.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
@@ -58,11 +60,13 @@ void main() {
     keychain = FakeSecureStore();
     await server.remember(keychain, 'imap:$user');
     rules = SieveRules(
-      'imap:$user',
-      user,
-      keychain,
-      server: (host: DovecotServer.host, port: server.sievePort),
-      onBadCertificate: (_) => true,
+      SieveConnection(
+        'imap:$user',
+        user,
+        keychain,
+        server: (host: DovecotServer.host, port: server.sievePort),
+        onBadCertificate: (_) => true,
+      ),
     );
     mail = ImapSession('imap:$user', user, keychain, onBadCertificate: (_) => true);
     addTearDown(mail.close);
@@ -337,8 +341,65 @@ void main() {
     expect(await folder('INBOX'), ['avviso due', 'avviso tre']);
   });
 
+  test('only ASCII letters are the same in both cases, for the script and for the mail already there', () async {
+    // Each Regola, with the mail it takes and the one it leaves, as subject and sender.
+    final cases = {
+      RuleContent(subject: 'città', star: true): (
+        [('La città', 'a@x.it'), ('CITtà', 'a@x.it')],
+        [('CITTÀ', 'a@x.it'), ('Citta', 'a@x.it')],
+      ),
+      RuleContent(subject: 'Avviso È', star: true): ([('AVVISO È ora', 'a@x.it')], [('avviso è ora', 'a@x.it')]),
+      RuleContent(from: 'adà@Casa.it', star: true): ([('uno', 'ADà@CASA.it')], [('due', 'adÀ@casa.it')]),
+      RuleContent(from: 'perù.it', star: true): ([('tre', 'a@PERù.IT')], [('quattro', 'a@PERÙ.it')]),
+    };
+    for (final MapEntry(key: rule, value: (taken, left)) in cases.entries) {
+      final made = ok(await rules.create(rule));
+      for (final (subject, from) in [...taken, ...left]) {
+        await deliver(subject, from: from);
+      }
+      expect(await folder('INBOX'), unorderedEquals([for (final m in taken) '${m.$1}*', for (final m in left) m.$1]));
+      expect(ok(await rules.matching(rule)), hasLength(taken.length), reason: '$rule');
+      await rules.delete(made.id);
+      await mail.run((c) async {
+        await c.selectMailboxByPath('INBOX');
+        await c.store(MessageSequence.fromAll(), [r'\Deleted']);
+        await c.expunge();
+      });
+    }
+  });
+
+  test('a message that left the inbox after the count is left alone', () async {
+    await deliver('resta');
+    await deliver('via');
+    final once = RuleContent(from: 'acme.com', star: true);
+    final ids = ok(await rules.matching(once));
+    final moved = await mail.run((c) async {
+      await c.selectMailboxByPath('INBOX');
+      await c.move(MessageSequence.fromId(2), targetMailboxPath: _label);
+      final box = await c.selectMailboxByPath(_label);
+      return imapMessageId(_label, box.uidValidity!, 1);
+    });
+    // By its old id and by the one it has now.
+    ok(await rules.apply(once, [...ids, moved]));
+    expect(await folder('INBOX'), ['resta*']);
+    expect(await folder(_label), ['via']);
+  });
+
+  test('a large script goes up and comes back byte for byte', () async {
+    final large = utf8.encode('# ${'è' * 400}\r\n' * 600);
+    expect(
+      await sieve((c) async {
+        await c.putScript('grande', large);
+        return c.getScript('grande');
+      }),
+      large,
+    );
+  });
+
   test('a wrong password and no certificate', () async {
-    final strict = SieveRules('imap:$user', user, keychain, server: (host: DovecotServer.host, port: server.sievePort));
+    final strict = SieveRules(
+      SieveConnection('imap:$user', user, keychain, server: (host: DovecotServer.host, port: server.sievePort)),
+    );
     final untrusted = (await strict.list() as Err).failure;
     expect((untrusted as RulesServerFailure).problem, RulesServerProblem.untrusted);
     await server.remember(keychain, 'imap:$user', password: '${server.password}!');
@@ -350,11 +411,13 @@ void main() {
     addTearDown(poor.stop);
     await poor.remember(keychain, 'imap:$user');
     final here = SieveRules(
-      'imap:$user',
-      user,
-      keychain,
-      server: (host: DovecotServer.host, port: poor.sievePort),
-      onBadCertificate: (_) => true,
+      SieveConnection(
+        'imap:$user',
+        user,
+        keychain,
+        server: (host: DovecotServer.host, port: poor.sievePort),
+        onBadCertificate: (_) => true,
+      ),
     );
     expect(
       ok(await here.status()),

@@ -20,6 +20,9 @@ class SieveRuleMail(final ImapSession _session, final SieveRuleFolders _folders)
   /// Messages per FETCH: a few headers each.
   static const _page = 200;
 
+  /// An address a quoted SEARCH string carries as it is.
+  static final _quotable = RegExp(r'^[\x21\x23-\x5b\x5d-\x7e]+@[\x21\x23-\x5b\x5d-\x7e]+$');
+
   /// The ids of the messages of the posta in arrivo that [content] matches now, read as its script does.
   // ponytail: reads four headers of every message of the posta in arrivo when no address of the sender narrows it.
   Future<List<String>> matching(ImapClient c, RuleContent content) async =>
@@ -28,12 +31,12 @@ class SieveRuleMail(final ImapSession _session, final SieveRuleFolders _folders)
   Future<List<String>> _matching(ImapClient c, RuleContent content, ImapFolder inbox) async {
     final box = await selectFolder(c, inbox.path);
     String idOf(int uid) => imapMessageId(inbox.path, box.uidValidity ?? 0, uid);
-    final sender = RegExp(r'^[\x21-\x7e]+@[\x21-\x7e]+$').hasMatch(content.from) ? 'FROM "${content.from}"' : 'ALL';
+    final sender = _quotable.hasMatch(content.from) ? 'FROM "${content.from}"' : 'ALL';
     final headers = content.copyWith(hasAttachment: false);
     final found = <int>[];
     await _fetch(c, await search(c, sender), 'BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT)]', (uid, m) {
       final message = parseImapMessage(m, id: idOf(uid), labelId: inboxLabelId).message;
-      if (headers.conditions.isEmpty || ruleMatches(headers, message, wholeWords: false)) found.add(uid);
+      if (headers.conditions.isEmpty || _matches(headers, message)) found.add(uid);
     });
     if (!content.hasAttachment) return [for (final uid in found) idOf(uid)];
     final attached = <int>[];
@@ -42,6 +45,9 @@ class SieveRuleMail(final ImapSession _session, final SieveRuleFolders _folders)
     });
     return [for (final uid in attached) idOf(uid)];
   }
+
+  static bool _matches(RuleContent headers, Message message) =>
+      ruleMatches(headers, message, wholeWords: false, asciiCase: true);
 
   /// Whether [root] has an attachment for the app, or one of the two more that the script counts
   /// (`SieveRuleCodec`): the number the user confirms is what the Regola would do.

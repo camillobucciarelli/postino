@@ -4,12 +4,18 @@ import 'dart:typed_data';
 
 import 'managesieve_exception.dart';
 
-/// Turns the connected [Socket] to `host` into an encrypted one; tests without a certificate swap it.
-typedef SieveUpgrade = Future<Socket> Function(Socket socket, String host);
+/// Turns the connected [RawSocket] to `host`, with the subscription to its events, into an encrypted one; tests without a
+/// certificate swap it.
+typedef SieveUpgrade = Future<RawSocket> Function(
+  RawSocket socket,
+  StreamSubscription<RawSocketEvent> events,
+  String host,
+);
 
 /// The bytes to and from a ManageSieve server: lines and counted blocks, each response within [maxResponse]. One
-/// reader at a time.
-class ManageSieveWire(var Socket _socket) {
+/// reader at a time. On raw sockets: a [Socket] given to [SecureSocket.secure] can no longer be closed, so a server that
+/// never ends the handshake would keep the connection.
+class ManageSieveWire(final RawSocket _clear) {
   this {
     _listen();
   }
@@ -20,7 +26,12 @@ class ManageSieveWire(var Socket _socket) {
   /// The longest line without its literals: a quoted string is at most 1024 bytes.
   static const maxLine = 64 << 10;
 
-  late StreamSubscription<Uint8List> _events;
+  /// The connection in use: [_clear], then the encrypted one over it.
+  late RawSocket _socket = _clear;
+  // Ends with its socket.
+  // ignore: cancel_subscriptions
+  late StreamSubscription<RawSocketEvent> _events;
+  var _unsent = Uint8List(0);
   var _data = Uint8List(0);
   var _taken = 0;
   var _closed = false;
@@ -55,38 +66,57 @@ class ManageSieveWire(var Socket _socket) {
 
   void write(List<int> bytes) {
     if (_closed) throw const ManageSieveException(ManageSieveError.lost);
-    _socket.add(bytes);
+    _unsent = Uint8List.fromList([..._unsent, ...bytes]);
+    _send();
   }
 
   /// Encrypts the connection with [upgrade]. Bytes that came before it are an attempt to slip in answers from outside the
   /// encryption: the connection is not used.
   Future<void> encrypt(SieveUpgrade upgrade, String host) async {
     if (_data.isNotEmpty) throw const ManageSieveException(ManageSieveError.protocol);
-    _events.pause();
-    _socket = await upgrade(_socket, host);
+    final encrypted = await upgrade(_clear, _events, host);
+    if (_closed) {
+      // Closed while the handshake went on: nobody else knows this connection.
+      unawaited(encrypted.close());
+      throw const ManageSieveException(ManageSieveError.lost);
+    }
+    _socket = encrypted;
     _listen();
   }
 
+  /// Ends the connection, even in the middle of a handshake or with a server that no longer reads.
   void close() {
     _end();
-    _socket.destroy();
+    unawaited(_socket.close());
+    unawaited(_clear.close());
   }
 
-  void _listen() {
-    _events = _socket.listen(
-      (bytes) {
+  void _listen() => _events = _socket.listen(_on, onError: (Object _) => _end(), onDone: _end);
+
+  void _on(RawSocketEvent event) {
+    switch (event) {
+      case RawSocketEvent.read:
+        final bytes = _socket.read();
+        if (bytes == null) return;
         // A server that sends without being asked must not fill the memory.
         if (_data.length + bytes.length > maxResponse + maxLine) return close();
         _data = Uint8List(_data.length + bytes.length)
           ..setAll(0, _data)
           ..setAll(_data.length, bytes);
         _wake();
-      },
-      onError: (Object _) => _end(),
-      onDone: _end,
-    );
-    // A write on a dropped connection fails here: the reader says so.
-    unawaited(_socket.done.then<void>((_) {}, onError: (Object _) => _end()));
+      case RawSocketEvent.write:
+        _send();
+      case RawSocketEvent.readClosed:
+      case RawSocketEvent.closed:
+        _end();
+    }
+  }
+
+  /// Sends what the socket takes now; it says when it takes more.
+  void _send() {
+    if (_closed || _unsent.isEmpty) return;
+    _unsent = Uint8List.sublistView(_unsent, _socket.write(_unsent));
+    if (_unsent.isNotEmpty) _socket.writeEventsEnabled = true;
   }
 
   Uint8List _take(int count) {

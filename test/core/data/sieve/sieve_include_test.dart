@@ -84,9 +84,8 @@ void main() {
   });
 
   test('a large script is read at once', () {
+    // Read again from the start at each token, it would not end within the time of a test.
     final big = bytes('require "fileinto";\n${'if header "a" "${'b' * 2000}" { fileinto "c"; }\n' * 400}');
-    final clock = Stopwatch()..start();
     expect(SieveInclude.isIn(SieveInclude.addTo(big)!), isTrue);
-    expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
   });
 }

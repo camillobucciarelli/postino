@@ -40,9 +40,10 @@ class FakeSieveServer._(final ServerSocket _outside, final ServerSocket _inside)
     return server;
   }
 
-  Future<Socket> upgrade(Socket socket, String host) async {
-    socket.destroy();
-    return Socket.connect(FakeSieveServer.host, _inside.port);
+  Future<RawSocket> upgrade(RawSocket socket, StreamSubscription<RawSocketEvent> events, String host) async {
+    // Closes the socket too.
+    await events.cancel();
+    return RawSocket.connect(FakeSieveServer.host, _inside.port);
   }
 
   Future<void> stop() async {

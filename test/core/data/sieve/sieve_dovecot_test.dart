@@ -432,7 +432,7 @@ void main() {
   });
 
   test('a server without mime, imap4flags and include says what it cannot do', () async {
-    final poor = await DovecotServer.start(extensions: '-mime -foreverypart -imap4flags -include');
+    final poor = await DovecotServer.start(without: {'mime', 'foreverypart', 'imap4flags', 'include'});
     addTearDown(poor.stop);
     await poor.remember(keychain, 'imap:$user');
     final here = SieveRules(

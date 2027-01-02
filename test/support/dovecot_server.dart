@@ -7,6 +7,7 @@ import 'package:postino/core/data/imap/password_credentials.dart';
 import 'package:postino/core/domain/mail_servers.dart';
 import 'package:postino/core/domain/platform_services.dart';
 
+import 'dovecot_config.dart';
 import 'free_ports.dart';
 import 'test_certificate.dart';
 
@@ -41,8 +42,8 @@ class DovecotServer._(
 
   static const host = '127.0.0.1';
 
-  /// Avvia il server; [extensions] sono quelle di Sieve da aggiungere (`+x`) o togliere (`-x`).
-  static Future<DovecotServer> start({String extensions = ''}) async {
+  /// Avvia il server, [without] certe estensioni di Sieve.
+  static Future<DovecotServer> start({Set<String> without = const {}}) async {
     final home = Directory.systemTemp.createTempSync('dove');
     if (testCertificate(home) == null) throw StateError('openssl non trovato');
     // Dovecot non consegna la posta a root: nei container si diventa nobody.
@@ -51,70 +52,19 @@ class DovecotServer._(
     String idOf(String flag) => (Process.runSync('id', [flag, user]).stdout as String).trim();
     final (uid, gid, group) = (idOf('-u'), idOf('-g'), idOf('-gn'));
     final ports = await freePorts(host, 3);
-    File('${home.path}/dovecot.conf').writeAsStringSync('''
-base_dir = ${home.path}/run
-log_path = ${home.path}/log
-protocols = imap lmtp sieve
-listen = $host
-ssl = yes
-ssl_cert = <${home.path}/cert.pem
-ssl_key = <${home.path}/key.pem
-ssl_dh =
-disable_plaintext_auth = yes
-default_login_user = $user
-default_internal_user = $user
-default_internal_group = $group
-mail_location = maildir:~/Maildir
-first_valid_uid = 1
-passdb {
-  driver = static
-  args = password=$_password
-}
-userdb {
-  driver = static
-  args = uid=$uid gid=$gid home=${home.path}/mail/%u
-}
-namespace inbox {
-  inbox = yes
-  separator = /
-  mailbox Trash {
-    auto = subscribe
-    special_use = \\Trash
-  }
-}
-service anvil {
-  chroot =
-}
-service imap-login {
-  chroot =
-  inet_listener imap {
-    port = 0
-  }
-  inet_listener imaps {
-    port = ${ports[0]}
-    ssl = yes
-  }
-}
-service managesieve-login {
-  chroot =
-  inet_listener sieve {
-    port = ${ports[1]}
-  }
-}
-service lmtp {
-  inet_listener lmtp {
-    port = ${ports[2]}
-  }
-}
-protocol lmtp {
-  mail_plugins = sieve
-  postmaster_address = postmaster@localhost
-}
-plugin {
-  sieve = file:~/sieve;active=~/.dovecot.sieve
-  ${extensions.isEmpty ? '' : 'sieve_extensions = $extensions'}
-}
-''');
+    final config = dovecotConfig(Process.runSync(_dovecot, ['--version']).stdout as String, (
+      host: host,
+      home: home.path,
+      user: user,
+      group: group,
+      uid: uid,
+      gid: gid,
+      password: _password,
+      imaps: ports[0],
+      sieve: ports[1],
+      lmtp: ports[2],
+    ), without: without);
+    File('${home.path}/dovecot.conf').writeAsStringSync(config);
     if (root) Process.runSync('chown', ['-R', '$uid:$gid', home.path]);
     final command = [_dovecot, '-F', '-c', '${home.path}/dovecot.conf'];
     final process = root

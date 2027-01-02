@@ -117,14 +117,14 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
 
   /// Gives [node] the focus; under another page, which keeps its own, only once that is gone.
   void _focus(FocusNode node) {
-    _focusLater = !(ModalRoute.of(context)?.isCurrent ?? true);
+    _focusLater = !PostinoPanelScope.inFront(context);
     if (!_focusLater) node.requestFocus();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!(ModalRoute.isCurrentOf(context) ?? true) || !_focusLater) return;
+    if (!PostinoPanelScope.inFront(context) || !_focusLater) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _focusLater) focusFront();
     });

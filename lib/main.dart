@@ -14,6 +14,7 @@ import 'package:injectable/injectable.dart';
 import 'package:routefly/routefly.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'app/posta/composer_panel_host.dart';
 import 'app/posta/posta_routes.dart' show openConversation, openDraft;
 import 'app/posta/posta_views.dart' show reopenAsDraft;
 import 'app/route_paths.dart';
@@ -273,6 +274,9 @@ class _PostinoAppState() extends State<PostinoApp> {
   /// Completed after the frame that drew the Posta unificata.
   final _routed = Completer<void>();
 
+  /// Read once: the pages must not move in the tree while the app runs.
+  final _inPanel = _desktop;
+
   /// Built once: routefly keeps its router in statics.
   late final RouterConfig<Object> _router = Routefly.routerConfig(routes: routes, initialPath: routePaths.posta.path)!;
 
@@ -405,7 +409,8 @@ class _PostinoAppState() extends State<PostinoApp> {
     return MaterialApp.router(
       routerConfig: _router,
       // After the native splash, the mark opens once over the app, which builds under it (#267).
-      builder: (context, child) => PostinoBrandIntro(child: child!),
+      // On desktop the compositore is a panel over the pages (#425).
+      builder: (context, child) => PostinoBrandIntro(child: _inPanel ? ComposerPanelHost(child: child!) : child!),
       theme: PostinoTheme.light(),
       darkTheme: PostinoTheme.dark(),
       onGenerateTitle: (context) => context.t.appTitle,

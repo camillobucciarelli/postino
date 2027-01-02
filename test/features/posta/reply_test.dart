@@ -22,6 +22,7 @@ import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
+import '../../support/open_draft.dart';
 
 const _desktop = Size(1600, 900);
 
@@ -125,12 +126,8 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   await _settle(tester);
 }
 
-/// The Message-ID of the open Bozza, from the URI (the composer is open).
-String _openId() {
-  final seg = Routefly.currentUri.pathSegments;
-  expect(seg[2], 'bozza');
-  return seg[3];
-}
+/// The Message-ID of the Bozza open in the panel.
+String _openId() => openInPanel().messageId;
 
 /// The Bozza as the database keeps it.
 Future<OutgoingMessage> _draft(String id) async => (await GetIt.I<OutboxStore>().localDraft('a1', id))!.draft;
@@ -146,6 +143,9 @@ Future<void> _forgetBodyOfM1(WidgetTester tester) async {
 /// The Message-IDs of the Bozze waiting in the database.
 Future<List<String>> _pendingIds() async =>
     (await GetIt.I<OutboxStore>().pendingDrafts('a1')).map((d) => d.draft.messageId).toList();
+
+/// [text] in the composer: the Conversazione behind the panel shows the same attachments.
+Finder _inComposer(String text) => find.descendant(of: find.byType(PostinoComposerLayout), matching: find.text(text));
 
 Finder _field(String label) => find.descendant(
   of: find.byWidgetPredicate((w) => w is PostinoComposerField && w.label == label),
@@ -204,14 +204,14 @@ void main() {
     expect(d.body, contains('Messaggio inoltrato'));
     expect(find.text('Allegati'), findsOneWidget);
     expect(find.byKey(const ValueKey('draft-attachment-att-Contratto.pdf')), findsOneWidget);
-    expect(find.text('Contratto.pdf'), findsOneWidget);
+    expect(_inComposer('Contratto.pdf'), findsOneWidget);
   });
 
   _onMac('Inoltra: the chip of an attachment name drops bidi controls', (tester) async {
     await _start(tester);
     await _tap(tester, find.byKey(const ValueKey('forward')));
     expect(find.textContaining('\u202E'), findsNothing);
-    expect(find.text('fatturafdp.exe'), findsOneWidget);
+    expect(_inComposer('fatturafdp.exe'), findsOneWidget);
   });
 
   _onMac('the menu of an older message replies to that one, its body fetched first', (tester) async {
@@ -283,9 +283,14 @@ void main() {
   _onMac('closing the Conversazione while the body for Rispondi downloads '
       'makes no Bozza and opens no composer', (tester) async {
     await _start(tester);
+    // Without its body, or there is nothing to download.
+    final db = GetIt.I<PostinoDatabase>();
+    await tester.runAsync(() => (db.delete(db.bodies)..where((t) => t.messageId.equals('m1'))).go());
+    await _settle(tester);
     gmail.holdBody = Completer<void>();
     await _tap(tester, find.byKey(const ValueKey('message-actions-m1')));
     await _tap(tester, find.byKey(const ValueKey('message-reply-m1')));
+    expect(find.byType(PostinoComposerLayout), findsNothing, reason: 'still downloading');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(find.byKey(const ValueKey('message-actions-m1')), findsNothing);

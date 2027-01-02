@@ -28,6 +28,7 @@ import 'package:routefly/routefly.dart';
 import '../../support/fake_mail_provider.dart';
 import '../../support/fake_platform.dart';
 import '../../support/harness.dart';
+import '../../support/open_draft.dart';
 
 const _id = 'a1';
 
@@ -92,7 +93,7 @@ Future<void> _attach(WidgetTester tester, List<PickedFile> files) async {
   await _settle(tester);
 }
 
-String _openId() => Uri.decodeComponent(Routefly.currentUri.pathSegments[3]);
+String _openId() => openInPanel().messageId;
 
 List<String> get _copies => [for (final f in h.fs.directory('/support/draft-attachments').listSync()) f.basename];
 

@@ -19,6 +19,7 @@ import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
+import '../../support/open_draft.dart';
 
 late Harness h;
 late FakeMailProvider gmail;
@@ -94,7 +95,8 @@ void main() {
     expect(h.notifications.sendFailures, isEmpty);
     await tester.tap(find.widgetWithText(PostinoButton, 'Riprova'));
     await _settle(tester);
-    expect(Routefly.currentUri.pathSegments[2], 'bozza');
+    openInPanel();
+    expect(tester.widget<TextField>(_field('Oggetto')).controller!.text, 'Saluti');
   });
 
   for (final action in ['reply', 'forward']) {
@@ -114,8 +116,7 @@ void main() {
 
       await tester.tap(find.widgetWithText(PostinoButton, 'Riprova'));
       await _settle(tester);
-      expect(Routefly.currentUri.pathSegments[2], 'bozza');
-      expect(Routefly.currentUri.queryParameters['from'], 't');
+      expect(openInPanel().from, 't');
     });
   }
 

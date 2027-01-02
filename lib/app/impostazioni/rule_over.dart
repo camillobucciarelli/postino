@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../core/domain/result.dart';
 import '../../core/domain/rules/rule_content.dart';
+import '../../design_system/design_system.dart' show PostinoPanelScope;
 import '../../features/impostazioni/presentation/rule_page_view.dart';
 import '../../features/impostazioni/presentation/rule_write.dart';
 import '../../features/impostazioni/presentation/rule_writes.dart';
@@ -17,7 +18,8 @@ Future<Result<RuleContent>?> openRuleOver(
   required int Function(RuleContent rule) waiting,
   required void Function(RuleContent rule) onSaving,
 }) async {
-  final navigator = Navigator.of(context);
+  // Over the sheet of the Sessione it opens from, wherever that is.
+  final navigator = Navigator.of(context, rootNavigator: PostinoPanelScope.floats(context));
   final writes = GetIt.I<RuleWrites>();
   final earlier = writes.of(accountId);
   late final Route<RuleWrite> route;

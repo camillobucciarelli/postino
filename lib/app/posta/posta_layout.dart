@@ -18,6 +18,7 @@ import '../../features/segnalazione/presentation/crash_report_prompt.dart';
 import '../../i18n/strings.g.dart';
 import '../../main.dart' show routePaths;
 import '../report_problem.dart';
+import 'composer_panel.dart';
 import 'draft_over.dart' show showQueued;
 import 'posta_routes.dart';
 import 'posta_views.dart';
@@ -45,6 +46,9 @@ class _PostaLayoutState() extends State<PostaLayout> {
 
   /// The Conversazione Invia of its reply went back to: it takes the focus once open, also beside the list (#422).
   (String, String)? _focusOnOpen;
+
+  /// The Bozza of the route on its way to the panel.
+  (String, String)? _toPanel;
 
   /// What the keyboard shortcuts move: the list in front plugs itself in.
   final _cursor = ListCursor();
@@ -113,6 +117,16 @@ class _PostaLayoutState() extends State<PostaLayout> {
     if (focusDetail) _focusOnOpen = null;
     _accountId = accountId;
     _labelId = labelId;
+    // A link to a Bozza on desktop: it opens in the panel, over its list.
+    final inPanel = draft != null && GetIt.I<ComposerPanel>().hosted;
+    if (inPanel && draft != _toPanel) {
+      _toPanel = draft;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _toPanel = null;
+        openDraft(draft.$1, draft.$2, from: from);
+        unawaited(Routefly.navigate(list));
+      });
+    }
     void back() => Routefly.navigate(list);
     // A Conversazione fading out may close late (#378): not the one opened since.
     void backFrom((String, String) conversation) {
@@ -179,13 +193,19 @@ class _PostaLayoutState() extends State<PostaLayout> {
                               resizeValueLabel: (w) => context.t.listWidth.value(px: w.round()),
                               resizeResetLabel: context.t.listWidth.reset,
                               list: switch ((accountId, labelId)) {
-                                (final a?, draftLabelId) => postaDraftsView(a, selected: detail, cursor: _cursor),
+                                (final a?, draftLabelId) => postaDraftsView(
+                                  a,
+                                  selected: inPanel ? null : detail,
+                                  cursor: _cursor,
+                                ),
                                 (final a?, sentLabelId) => postaSentView(a, selected: open, cursor: _cursor),
                                 (final a?, final l?) => postaLabelView(a, l, selected: open, cursor: _cursor),
                                 (final a?, null) => postaAccountView(a, selected: open, cursor: _cursor),
                                 _ => postaUnifiedView(selected: open, cursor: _cursor),
                               },
-                              detail: draft != null
+                              detail: inPanel
+                                  ? null
+                                  : draft != null
                                   ? postaComposerView(draft.$1, draft.$2, onClose: back, onQueued: queued, from: from)
                                   : open == null
                                   ? null
@@ -197,7 +217,7 @@ class _PostaLayoutState() extends State<PostaLayout> {
                                       onOpenDraft: (id) => openDraft(open.$1, id, from: open.$2),
                                       view: labelId,
                                     ),
-                              detailKey: detail,
+                              detailKey: inPanel ? null : detail,
                               focusDetail: focusDetail,
                               empty: Builder(
                                 builder: (context) => PostinoEmptyState(

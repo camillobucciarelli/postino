@@ -18,6 +18,7 @@ import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
+import '../../support/open_draft.dart';
 import '../../support/ui.dart';
 
 const _desktop = Size(1600, 900);
@@ -82,8 +83,8 @@ Future<void> _write(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The Message-ID of the open Bozza, from the URI.
-String _openId() => Routefly.currentUri.pathSegments[3];
+/// The Message-ID of the Bozza open in the panel.
+String _openId() => openInPanel().messageId;
 
 /// Frames plus the event queue: the database answers between frames, with nothing scheduled meanwhile.
 Future<void> _settle(WidgetTester tester) async {
@@ -206,7 +207,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
     await tester.pumpAndSettle();
-    expect(Routefly.currentUri.pathSegments[2], 'bozza');
+    openInPanel();
     expect(find.bySemanticsLabel('Nuovo messaggio'), findsOneWidget);
   });
 
@@ -449,15 +450,40 @@ void main() {
     expect(tester.getSize(find.byType(QuillEditor)).height, greaterThanOrEqualTo(100));
   });
 
-  _onMac('under 900 px the composition fills the window, with the back button', (tester) async {
+  _onMac('under 900 px the composition fills the window, and Chiudi gives the list back', (tester) async {
     await _start(tester, size: _phone);
     await tester.tap(find.text('Scrivi'));
     await _settle(tester);
-    expect(find.byType(PostinoMessageList), findsNothing);
-    expect(tester.getSize(find.byType(PostinoComposerLayout)).width, _phone.width);
-    await tester.tap(icon(PostinoIcons.arrowLeft));
+    expect(find.byType(PostinoMessageList).hitTestable(), findsNothing);
+    // The whole window, under its bar.
+    expect(tester.getSize(find.byType(PostinoComposerLayout)), Size(_phone.width, _phone.height - 56));
+    expect(tester.getTopLeft(find.byTooltip('Chiudi')).dy, lessThan(56));
+    await tester.tap(find.byTooltip('Chiudi'));
     await _settle(tester);
     expect(find.byType(PostinoComposerLayout), findsNothing);
-    expect(find.byType(PostinoMessageList), findsOneWidget);
+    expect(find.byType(PostinoMessageList).hitTestable(), findsOneWidget);
   });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('on ${platform.name} the composition is a page under its address, with the back button', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        await _start(tester, size: _phone);
+        await tester.tap(find.text('Scrivi'));
+        await _settle(tester);
+        expect(Routefly.currentUri.pathSegments[2], 'bozza');
+        expect(find.byType(PostinoMessageList), findsNothing);
+        expect(tester.getSize(find.byType(PostinoComposerLayout)).width, _phone.width);
+        expect(find.byTooltip('Riduci'), findsNothing);
+        await tester.tap(icon(PostinoIcons.arrowLeft));
+        await _settle(tester);
+        expect(find.byType(PostinoComposerLayout), findsNothing);
+        expect(find.byType(PostinoMessageList), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
 }

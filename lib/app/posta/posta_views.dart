@@ -26,6 +26,7 @@ import '../../i18n/strings.g.dart';
 import '../../main.dart' show routePaths;
 import '../report_problem.dart';
 import '../route_paths.dart';
+import 'composer_panel.dart';
 import 'posta_routes.dart';
 
 /// The Posta unificata; [selected] is the Conversazione open beside it.
@@ -119,6 +120,7 @@ Widget postaDraftsView(String accountId, {(String, String)? selected, ListCursor
       watch: (r) => draftEntries(accountId, r),
       selected: selected,
       cursor: cursor,
+      opensOnMove: !GetIt.I<ComposerPanel>().hosted,
       emptyTitle: context.t.bozze.emptyTitle,
       emptyBody: context.t.bozze.emptyBody,
       onOpen: openDraft,

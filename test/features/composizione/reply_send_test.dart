@@ -25,6 +25,7 @@ import 'package:routefly/routefly.dart';
 
 import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
+import '../../support/open_draft.dart';
 
 const _desktop = Size(1600, 900);
 const _phone = Size(390, 844);
@@ -135,8 +136,7 @@ void main() {
     await _replyAndSend(tester, 'reply');
     await _tap(tester, find.widgetWithText(PostinoButton, 'Annulla'));
 
-    expect(Routefly.currentUri.pathSegments[2], 'bozza');
-    expect(find.byType(PostinoComposerLayout), findsOneWidget);
+    expect(openInPanel().from, 't');
     await _tap(tester, find.byTooltip('Invia'));
     expect(Routefly.currentUri.pathSegments, ['posta', 'a1', 'conversazione', 't']);
   });
@@ -257,9 +257,7 @@ void main() {
     expect(find.byType(SearchScreen), findsNothing);
 
     await _tap(tester, find.widgetWithText(PostinoButton, 'Annulla'));
-    expect(Routefly.currentUri.pathSegments[2], 'bozza');
-    expect(Routefly.currentUri.queryParameters['from'], 't');
-    expect(find.byType(PostinoComposerLayout), findsOneWidget);
+    expect(openInPanel().from, 't');
   });
 
   _onMac('from the search, «Annulla» reopens the Bozza over the search, and Invia goes back to it again', (

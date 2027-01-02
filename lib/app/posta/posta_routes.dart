@@ -5,6 +5,7 @@ import 'package:routefly/routefly.dart';
 import '../../features/posta/domain/inbox_sections.dart';
 import '../../main.dart' show routePaths;
 import '../route_paths.dart';
+import 'open_composer.dart';
 
 /// What a `/posta` URI shows: the list, and the Conversazione or the Bozza open beside it.
 class const PostaRoute._({
@@ -53,9 +54,14 @@ class const PostaRoute._({
   (String, String)? get detail => open ?? draft;
 }
 
-/// Opens the composer of a Bozza. [from]: the Conversazione of [accountId] it was started from (Rispondi, Inoltra),
+/// Opens the composer of a Bozza where [openComposer] says: the panel on desktop, else in the Posta. [from]: the
+/// Conversazione of [accountId] it was started from.
+void openDraft(String accountId, String messageId, {String? from}) =>
+    unawaited(openComposer(null, accountId, messageId, from: from));
+
+/// Opens the composer of a Bozza as a page of the Posta. [from]: the Conversazione of [accountId] it was started from (Rispondi, Inoltra),
 /// where Invia goes back to; it travels in the URI, so Annulla invio reopens the Bozza with it too.
-void openDraft(String accountId, String messageId, {String? from}) => Routefly.navigate(
+void openDraftInPosta(String accountId, String messageId, {String? from}) => Routefly.navigate(
   Uri(path: draftPath(accountId, messageId), queryParameters: from == null ? null : {'from': from}).toString(),
 );
 

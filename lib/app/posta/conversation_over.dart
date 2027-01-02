@@ -6,7 +6,7 @@ import '../../core/presentation/accounts_signal.dart';
 import '../../design_system/design_system.dart';
 import '../../features/posta/presentation/new_draft.dart';
 import '../../features/posta/presentation/posta_shortcuts.dart';
-import 'draft_over.dart';
+import 'open_composer.dart';
 import 'posta_views.dart';
 import 'report_problem_over.dart';
 
@@ -33,7 +33,7 @@ class const _ConversationPage(
 
 class _ConversationPageState() extends State<_ConversationPage> with AccountsSignal, NewDraft {
   late final _cursor = ListCursor()
-    ..write = (() => writeNew(widget.accountId, (a, id) => openDraftOver(context, a, id)))
+    ..write = (() => writeNew(widget.accountId, (a, id) => openComposer(context, a, id)))
     ..reportProblem = () => reportProblemOver(context);
 
   void _escape() {
@@ -53,7 +53,7 @@ class _ConversationPageState() extends State<_ConversationPage> with AccountsSig
             widget.conversationId,
             alone: true,
             onBack: widget.onClose,
-            onOpenDraft: (id) => openDraftOver(context, widget.accountId, id, from: widget.conversationId),
+            onOpenDraft: (id) => openComposer(context, widget.accountId, id, from: widget.conversationId),
             cursor: _cursor,
           ),
         ),

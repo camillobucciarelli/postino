@@ -76,6 +76,9 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
 
   int _total(ForwardedAttachment added) => attachments.fold(added.attachment.size, (sum, a) => sum + a.attachment.size);
 
+  /// The files picked being copied into the Bozza: whoever takes the composition's place waits for them.
+  Future<void> copying = Future.value();
+
   Future<void> _attach() async {
     final t = context.t.composizione;
     final List<PickedFile> picked;
@@ -86,6 +89,11 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
       return;
     }
     if (!mounted || picked.isEmpty) return;
+    await (copying = _copy(picked));
+  }
+
+  Future<void> _copy(List<PickedFile> picked) async {
+    final t = context.t.composizione;
     final limit = sendLimit;
     final tooLarge = <String>[];
     String? failed;

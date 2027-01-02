@@ -67,6 +67,10 @@ class const MessageList({
 
   /// Only this section of the posta in arrivo, all of it and without heading (the screen of «Mostra tutti»).
   final InboxSection? section,
+
+  /// Moving with the keyboard opens the row beside the list (ADR 0014). Not the Bozze on desktop: they open in the
+  /// panel, which takes the focus (#425); there Enter opens.
+  final bool opensOnMove = true,
 }) extends StatefulWidget {
   @override
   State<MessageList> createState() => _MessageListState();
@@ -305,7 +309,7 @@ class _MessageListState() extends State<MessageList> with TickerProviderStateMix
     if (key == _cursor) return;
     setState(() => _cursor = key);
     _reveal(key, delta);
-    if ((_twoPane || widget.selected != null) && key != widget.selected) {
+    if (widget.opensOnMove && (_twoPane || widget.selected != null) && key != widget.selected) {
       widget.onOpen(key.$1, key.$2);
     }
   }

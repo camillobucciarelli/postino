@@ -289,6 +289,18 @@
     "suggestions": {
       "one": "$n suggerimento",
       "other": "$n suggerimenti"
+    },
+    "draftSaved": "Bozza salvata",
+    "reopen": "Riapri",
+    "draftNotSaved": "Bozza non salvata: non chiudere, o il testo si perde",
+    "panel": {
+      "label": "Composizione",
+      "reduce": "Riduci",
+      "restore": "Ripristina",
+      "enlarge": "Ingrandisci",
+      "reduced": "Composizione ridotta",
+      "restored": "Composizione ripristinata",
+      "enlarged": "Composizione ingrandita"
     }
   },
   "bozze": {

@@ -141,14 +141,12 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
   Widget build(BuildContext context) => _Pages(
     draft: _draft,
     size: _size,
-    child: KeyedSubtree(
-      // The heroes of the app stay those between its pages.
-      child: HeroControllerScope.none(
-        child: Navigator(
-          onGenerateRoute: (settings) => PageRouteBuilder<void>(
-            settings: settings,
-            pageBuilder: (context, _, _) => Builder(builder: _layout),
-          ),
+    // The heroes of the app stay those between its pages.
+    child: HeroControllerScope.none(
+      child: Navigator(
+        onGenerateRoute: (settings) => PageRouteBuilder<void>(
+          settings: settings,
+          pageBuilder: (context, _, _) => Builder(builder: _layout),
         ),
       ),
     ),

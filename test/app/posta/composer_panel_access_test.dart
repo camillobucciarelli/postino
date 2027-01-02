@@ -107,6 +107,17 @@ void main() {
       final end = stops.indexOf(false, first);
       expect(end - first, greaterThan(5), reason: 'the whole panel in a row');
 
+      // Maiusc+Tab from the first stop of the panel goes back to the last of the page.
+      while (!focusInPanel) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+      await tester.pump();
+      expect(focusInPanel, isFalse);
+
       await tapOn(tester, editor);
       await tapOn(tester, command('Ingrandisci'));
       for (var i = 0; i < 40; i++) {
@@ -139,6 +150,21 @@ void main() {
       expect(panel.draft, isNull);
       expect(find.byType(SearchScreen), findsOneWidget);
       expect(find.byType(ConversationView), findsOneWidget);
+    });
+
+    onMac('Esc closes the suggestions of A first, then the panel', (tester) async {
+      await start(tester);
+      await tapOn(tester, find.text('Scrivi'));
+      await tester.enterText(field('A'), 'bruno');
+      await settle(tester);
+      await settle(tester);
+      final suggestion = find.descendant(of: find.byType(PostinoSuggestions), matching: find.text('bruno@example.com'));
+      expect(suggestion.hitTestable(), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(suggestion, findsNothing);
+      openInPanel();
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(panel.draft, isNull);
     });
 
     onMac('the single letters work outside the panel, and are text in it', (tester) async {

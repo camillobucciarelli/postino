@@ -7,8 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart' show ChangeSource;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:postino/app/posta/posta_routes.dart';
 import 'package:postino/app/route_paths.dart';
+import 'package:postino/core/domain/accounts_repository.dart';
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/posta/domain/inbox_sections.dart';
@@ -280,6 +282,22 @@ void main() {
       expect(tester.state(editor), same(state));
       expect(focusInPanel, isTrue);
       expect(find.byType(PostinoSnackbar), findsNothing);
+    });
+
+    onMac('over the Bozza of an Account removed meanwhile opens, and does not say it is saved', (tester) async {
+      await start(tester);
+      await write(tester, 'Saluti');
+      unawaited(Routefly.navigate(accountPath('b1')));
+      await settle(tester);
+      // Not awaited: it goes on between the frames.
+      unawaited(GetIt.I<AccountsRepository>().remove('a1'));
+      await settle(tester);
+      await settle(tester);
+      expect(await tester.runAsync(() => GetIt.I<AccountsRepository>().watchAccounts().first), hasLength(1));
+      openDraft('b1', '<altra@example.com>');
+      await settle(tester);
+      expect(openInPanel().messageId, '<altra@example.com>');
+      expect(notice(_saved), findsNothing);
     });
 
     onMac('two at once leave one, and nothing is lost', (tester) async {

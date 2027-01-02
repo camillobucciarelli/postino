@@ -59,8 +59,9 @@ class const PostaRoute._({
 void openDraft(String accountId, String messageId, {String? from}) =>
     unawaited(openComposer(null, accountId, messageId, from: from));
 
-/// Opens the composer of a Bozza as a page of the Posta. [from]: the Conversazione of [accountId] it was started from (Rispondi, Inoltra),
-/// where Invia goes back to; it travels in the URI, so Annulla invio reopens the Bozza with it too.
+/// Opens the composer of a Bozza as a page of the Posta. [from]: the Conversazione of [accountId] it was started from
+/// (Rispondi, Inoltra), where Invia goes back to; it travels in the URI, so Annulla invio reopens the Bozza with it
+/// too.
 void openDraftInPosta(String accountId, String messageId, {String? from}) => Routefly.navigate(
   Uri(path: draftPath(accountId, messageId), queryParameters: from == null ? null : {'from': from}).toString(),
 );

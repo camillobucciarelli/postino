@@ -102,7 +102,7 @@ class _BucketFormState<T extends Object>() extends State<_BucketForm<T>> {
     final t = context.t.bucket;
     void submit(String _) => unawaited(_connect());
     // Under the question about changing space nothing is in progress.
-    final trying = _busy && PostinoPanelScope.inFront(context);
+    final trying = _busy && (ModalRoute.isCurrentOf(context) ?? true);
     return PopScope(
       onPopInvokedWithResult: (popped, _) {
         if (popped) _leave();

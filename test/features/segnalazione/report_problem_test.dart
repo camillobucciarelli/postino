@@ -30,6 +30,15 @@ void main() {
     expect(subject, 'Problema in Postino');
   });
 
+  testWidgets('the Dialog of a crash keeps the keys: the onboarding behind it does not take the focus', (tester) async {
+    await start(tester, account: false, crash: true);
+    final dialog = ModalRoute.of(tester.element(find.text('Postino si è chiuso in modo imprevisto')));
+    expect(ModalRoute.of(FocusManager.instance.primaryFocus!.context!), same(dialog));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Postino si è chiuso in modo imprevisto'), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.macOS}));
+
   testWidgets('the onboarding has the action too, for who has no Account', (tester) async {
     await start(tester, account: false);
     await tester.tap(find.text('Segnala un problema'));

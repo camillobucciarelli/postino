@@ -213,6 +213,68 @@ void main() {
       });
     }
 
+    // «Scrivi» free: in the middle and at its corners, and clear of the panel and of the bar on top of the list.
+    void writeIsFree(WidgetTester tester, String when) {
+      for (final at in const [Alignment.center, Alignment(0.9, 0), Alignment(-0.9, 0), Alignment(0, 0.9)]) {
+        expect(_fab.hitTestable(at: at), findsOneWidget, reason: '$when, $at');
+      }
+      final fab = tester.getRect(_fab);
+      expect(fab.overlaps(tester.getRect(surface)), isFalse, reason: when);
+      expect(fab.top, greaterThanOrEqualTo(tester.getRect(find.byType(PostinoAppBar).first).bottom), reason: when);
+    }
+
+    for (final size in [smallest, const Size(1000, 700), const Size(1200, 800), wide]) {
+      onMac('at ${size.width.toInt()} px «Scrivi» is free with the sidebar open and the list as wide as it gets', (
+        tester,
+      ) async {
+        await start(tester, size: size);
+        await write(tester, 'Saluti');
+        writeIsFree(tester, 'at the start');
+        final open = find.byTooltip('Apri la barra laterale');
+        if (open.evaluate().isNotEmpty) await tapOn(tester, open);
+        writeIsFree(tester, 'sidebar open');
+        // By its top: the panel may cover the rest.
+        final handle = tester.getRect(find.byType(PostinoResizeHandle)).topCenter + const Offset(0, 60);
+        await tester.dragFrom(handle, const Offset(600, 0));
+        await settle(tester);
+        expect(tester.getSize(find.byType(MessageList)).width, size.width / 2);
+        writeIsFree(tester, 'the list at its widest too');
+        expect(tester.getSize(surface).width, greaterThanOrEqualTo(PostinoSize.panelWidthMin));
+        await tapOn(tester, find.byTooltip('Chiudi la barra laterale'));
+        writeIsFree(tester, 'sidebar closed');
+      });
+    }
+
+    onMac('the panel narrows for the list while it is dragged, and widens back', (tester) async {
+      await start(tester, size: const Size(1200, 800));
+      await write(tester, 'Saluti');
+      expect(tester.getSize(surface).width, 560);
+      final drag = await tester.startGesture(tester.getCenter(find.byType(PostinoResizeHandle)));
+      await drag.moveBy(const Offset(20, 0));
+      await drag.moveBy(const Offset(200, 0));
+      await settle(tester);
+      expect(tester.getRect(surface).left, greaterThanOrEqualTo(tester.getRect(find.byType(MessageList)).right));
+      expect(tester.getSize(surface).width, lessThan(560));
+      await drag.moveBy(const Offset(-300, 0));
+      await drag.up();
+      await settle(tester);
+      expect(tester.getSize(surface).width, 560);
+    });
+
+    onMac('the list of the Ricerca, over it, does not change the place of the panel', (tester) async {
+      await start(tester, size: const Size(1200, 800));
+      await write(tester, 'Saluti');
+      await tester.drag(find.byType(PostinoResizeHandle), const Offset(200, 0));
+      await settle(tester);
+      final place = tester.getRect(surface);
+      openSearch();
+      await settle(tester);
+      await tapOn(tester, find.byTooltip('Indietro').hitTestable().first);
+      expect(find.byType(SearchScreen), findsNothing);
+      expect(tester.getRect(surface), place);
+      writeIsFree(tester, 'back from the Ricerca');
+    });
+
     onMac('with the bar, the end of the list and of the Conversazione scroll over it', (tester) async {
       await start(tester, size: smallest, extra: 30);
       await write(tester, 'Saluti');

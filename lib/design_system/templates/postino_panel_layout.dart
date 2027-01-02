@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../atoms/postino_panel_scope.dart';
+import '../atoms/postino_panel_side.dart';
 import '../atoms/postino_panel_surface.dart';
 import '../atoms/postino_selectable.dart';
 import '../molecules/postino_panel_bar.dart';
@@ -58,13 +59,24 @@ class _PostinoPanelLayoutState() extends State<PostinoPanelLayout> {
   /// The panel changes place in the tree when it hides the pages (the snackbars): the key carries its State.
   final _panel = GlobalKey();
 
+  /// The sidebar and the list the panel sits beside.
+  // ponytail: never disposed: the lists, going with this, still take theirs back; nothing listens by then.
+  final _side = PostinoPanelSide();
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => PostinoPanelSideScope(
+    side: _side,
+    child: ListenableBuilder(listenable: _side, builder: (context, _) => _build()),
+  );
+
+  Widget _build() => LayoutBuilder(
     builder: (context, box) {
       final geometry = PostinoPanelGeometry(
         window: box.biggest,
         size: widget.size,
         barHeight: PostinoPanelBar.heightOf(context),
+        sidebar: _side.sidebar,
+        list: _side.list,
       );
       final open = widget.panel != null;
       final covers = open && geometry.covers;
@@ -107,6 +119,7 @@ class _PostinoPanelLayoutState() extends State<PostinoPanelLayout> {
             ),
             child: PostinoPanelScope(
               bottom: g?.bottom ?? 0,
+              fabLift: g?.fabLift ?? 0,
               covered: !(ModalRoute.isCurrentOf(context) ?? true),
               hidden: covers,
               child: Focus(focusNode: widget.pagesFocusNode, child: widget.child),

@@ -119,6 +119,20 @@ void main() {
       );
     });
 
+    test('narrows beside the sidebar and the list as they are shown, down to 400; then «Scrivi» goes over it', () {
+      PostinoPanelGeometry shown(double sidebar, double list, [PostinoPanelSize size = PostinoPanelSize.normal]) =>
+          PostinoPanelGeometry(window: const Size(1200, 800), size: size, barHeight: 56, sidebar: sidebar, list: list);
+      expect((shown(72, 380).panel.width, shown(72, 380).fabLift), (560, 0));
+      expect((shown(72, 600).panel.width, shown(72, 600).fabLift), (1200 - 672 - 32, 0));
+      expect((shown(280, 488).panel.width, shown(280, 488).fabLift), (400, 0));
+      final over = shown(280, 489);
+      expect(over.panel.width, 400);
+      expect(over.fabLift, over.panel.height + 8);
+      for (final size in [PostinoPanelSize.reduced, PostinoPanelSize.enlarged]) {
+        expect(shown(280, 600, size).fabLift, 0, reason: '$size: over its bar, or hidden');
+      }
+    });
+
     test('never goes over the window less its margins', () {
       for (final window in const [Size(900, 200), Size(900, 600), Size(1036, 700), Size(3000, 2000)]) {
         final inside = (Offset.zero & window).deflate(16);

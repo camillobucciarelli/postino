@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:postino/design_system/templates/postino_list_detail_layout.dart' show PostinoListDetailLayout;
 
+import '../atoms/postino_panel_side.dart';
 import '../organisms/postino_navigation_drawer.dart' show PostinoSidebarScope;
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
@@ -119,6 +120,11 @@ class _PostinoSidebarShellState() extends State<PostinoSidebarShell> {
     final docked = width >= PostinoSize.breakpointExpanded;
     final expanded = _manual ?? _extended(width);
     void toggle() => _choose(!expanded);
+    PostinoPanelSideScope.of(context)?.showSidebar(switch ((docked, expanded)) {
+      (false, _) => 0,
+      (_, true) => PostinoSize.sidebarWidth,
+      (_, false) => PostinoSize.sidebarCollapsedWidth,
+    });
     final c = context.pc;
     // Always the same Row, the drawer slot only when docked: crossing 840 keeps the [child] State
     // (scroll, expansions, an open Conversazione).

@@ -8,6 +8,9 @@ class const PostinoPanelScope({
   /// How much of the bottom of the pages the panel, or its bar, covers: a scrolling page leaves it under its end.
   required final double bottom,
 
+  /// How much «Scrivi» goes up to stay over the panel; 0 when there is room beside it.
+  required final double fabLift,
+
   /// A dialog or a popover is open over the pages and the panel, in the outer Navigator.
   required final bool covered,
 
@@ -26,6 +29,10 @@ class const PostinoPanelScope({
   static double bottomOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PostinoPanelScope>()?.bottom ?? 0;
 
+  /// The [fabLift] over [context], 0 with no panel.
+  static double fabLiftOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PostinoPanelScope>()?.fabLift ?? 0;
+
   /// Whether the route of [context] is the one in front, dialogs over the panel included.
   static bool inFront(BuildContext context) {
     final covered = context.dependOnInheritedWidgetOfExactType<PostinoPanelScope>()?.covered ?? false;
@@ -38,5 +45,5 @@ class const PostinoPanelScope({
 
   @override
   bool updateShouldNotify(PostinoPanelScope old) =>
-      old.bottom != bottom || old.covered != covered || old.hidden != hidden;
+      old.bottom != bottom || old.fabLift != fabLift || old.covered != covered || old.hidden != hidden;
 }

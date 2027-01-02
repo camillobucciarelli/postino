@@ -124,7 +124,8 @@ class _TriageScreenState() extends State<TriageScreen> with TriageOver, TriageUn
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!PostinoPanelScope.inFront(context) || !_focusLater) return;
+    // Something over the page may have gone: focusFront looks again.
+    if (!_focusLater) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _focusLater) focusFront();
     });

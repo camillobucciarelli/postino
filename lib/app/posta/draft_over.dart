@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../core/domain/platform_services.dart' show Clock;
 import '../../design_system/design_system.dart';
+import '../../features/composizione/presentation/composer_handle.dart';
 import '../../features/posta/presentation/conversation_view.dart';
 import '../../i18n/strings.g.dart';
 import 'posta_views.dart';
@@ -14,13 +15,15 @@ import 'posta_views.dart';
 /// Opens the composer of a Bozza as a page over the current one (the search, a Sezione) instead of replacing it
 /// (#422): Invia pops back to the page it started from, with its Conversazione still open and the focus in it.
 /// Annulla invio opens it again with [reopen]. [from]: the Conversazione it was started from. `sent` completes when the
-/// composer is gone: true after Invia; `close` closes it, as Chiudi does, whatever is over it.
+/// composer is gone: true after Invia; `close` closes it, as Chiudi does, whatever is over it. [handle]: on desktop, its
+/// link to the panel.
 ({Future<bool> sent, VoidCallback close}) openDraftOver(
   BuildContext context,
   String accountId,
   String messageId, {
   required Future<void> Function(String accountId, String messageId) reopen,
   String? from,
+  ComposerHandle? handle,
 }) {
   final navigator = Navigator.of(context);
   late final Route<bool> route;
@@ -39,6 +42,7 @@ import 'posta_views.dart';
                 accountId,
                 messageId,
                 from: from,
+                handle: handle,
                 onClose: navigator.pop,
                 onQueued: (accountId, messageId, until) {
                   // The preparation may outlast the composer (Chiudi meanwhile): only this very page goes.

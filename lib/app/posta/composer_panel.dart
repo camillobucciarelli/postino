@@ -6,7 +6,7 @@ import 'package:injectable/injectable.dart';
 import '../../design_system/design_system.dart' show PostinoPanelSize;
 import '../../features/composizione/presentation/composer_handle.dart';
 
-/// The Bozza open in the panel: the Account and Message-ID it was opened with, and the Conversazione it was started
+/// The Bozza open in the panel, or over the Sessione di smistamento: the Account and Message-ID it was opened with, and the Conversazione it was started
 /// [from] (null for a new message).
 class PanelDraft(final String accountId, final String messageId, {final String? from}) {
   /// The link to its composer.
@@ -36,12 +36,12 @@ class ComposerPanel() extends ChangeNotifier {
   /// Whether the panel hides the pages now: the host, which draws it, knows the window.
   bool Function()? hidesPages;
 
-  /// Closes the composer open as a page over the Sessione di smistamento; null for none. It is the other place a
-  /// message is written in: one that opens in the panel closes it, and its Bozza is saved as by Chiudi.
-  VoidCallback? closePage;
+  /// The Bozza open as a page over the Sessione di smistamento, the other place a message is written in, and what closes
+  /// its page; null for none.
+  ({PanelDraft draft, VoidCallback close})? _page;
 
   /// Another message took the place of this one, which is saved in the Bozze: the host says so. With Riapri if
-  /// [canReopen]: not when the other is over the Sessione di smistamento, or there would be two.
+  /// [canReopen]: not when one of the two is over the Sessione di smistamento, which it would take away.
   void Function(PanelDraft draft, String accountId, {required bool canReopen})? onReplaced;
 
   /// The send of a Bozza no longer in the panel failed: the host says so, with Riapri.
@@ -56,19 +56,17 @@ class ComposerPanel() extends ChangeNotifier {
   /// Grows each time the panel must take the focus.
   int get focusRequests => _focusRequests;
 
-  /// Opens a Bozza in the place of the one there, whose last version is saved first; the very same one just comes
-  /// forward. When that cannot be saved it stays, saying why, and false: the other is not opened.
+  /// Opens a Bozza in the place of the one there, in the panel or over the Sessione di smistamento, whose last version is
+  /// saved first; the very same one just comes forward. When that cannot be saved it stays, saying why, and false: the other is not opened.
   Future<bool> open(String accountId, String messageId, {String? from}) => _inTurn(() async {
     if (_draft case final open? when open.matches(accountId, messageId)) {
       restore();
       return true;
     }
-    if (!await _replace()) return false;
-    closePage?.call();
-    final draft = PanelDraft(accountId, messageId, from: from);
-    draft.handle
-      ..onProblem = (() => _onProblem(draft))
-      ..onSendFailed = (sender) => onSendFailed?.call(draft, sender);
+    if (_page case final page? when page.draft.matches(accountId, messageId)) return true;
+    if (!await _replace(canReopen: true)) return false;
+    final draft = _new(accountId, messageId, from);
+    draft.handle.onProblem = () => _onProblem(draft);
     _draft = draft;
     _size = PostinoPanelSize.normal;
     _focusRequests++;
@@ -76,8 +74,32 @@ class ComposerPanel() extends ChangeNotifier {
     return true;
   });
 
-  /// Closes the Bozza there for another that opens elsewhere (over the Sessione di smistamento), as [open] does.
-  Future<bool> makeRoom() => _inTurn(() => _replace(canReopen: false));
+  /// As [open], for a Bozza that opens as a page over the Sessione di smistamento: [show] opens it and gives what closes
+  /// it, or null when it could not. The caller says when it is gone ([pageGone]).
+  Future<bool> openPage(
+    String accountId,
+    String messageId, {
+    required VoidCallback? Function(PanelDraft draft) show,
+    String? from,
+  }) => _inTurn(() async {
+    if (_page case final page? when page.draft.matches(accountId, messageId)) return true;
+    if (!await _replace(canReopen: false)) return false;
+    final draft = _new(accountId, messageId, from);
+    final close = show(draft);
+    if (close != null) _page = (draft: draft, close: close);
+    return close != null;
+  });
+
+  /// The page of [draft] is gone.
+  void pageGone(PanelDraft draft) {
+    if (_page?.draft == draft) _page = null;
+  }
+
+  PanelDraft _new(String accountId, String messageId, String? from) {
+    final draft = PanelDraft(accountId, messageId, from: from);
+    draft.handle.onSendFailed = (sender) => onSendFailed?.call(draft, sender);
+    return draft;
+  }
 
   /// One at a time: two messages started together would both find the same Bozza to replace.
   Future<bool> _inTurn(Future<bool> Function() step) {
@@ -86,21 +108,41 @@ class ComposerPanel() extends ChangeNotifier {
     return done;
   }
 
-  Future<bool> _replace({bool canReopen = true}) async {
-    final old = _draft;
-    if (old == null) return true;
-    final left = await old.handle.settle?.call() ?? DraftLeft.nothing;
-    // Closed or sent meanwhile: whoever did it has said so.
-    if (_draft != old) return true;
-    if (left == DraftLeft.failed) {
+  /// The Bozza there, wherever it is, gives its place; false when it cannot be saved.
+  Future<bool> _replace({required bool canReopen}) async {
+    if (_draft case final draft? when !await _giveWay(draft, () => _draft == draft, close, canReopen: canReopen)) {
       restore();
-      old.handle.tellUnsaved?.call();
+      draft.handle.tellUnsaved?.call();
       return false;
     }
-    final sender = old.sender;
-    close();
-    if (left == DraftLeft.kept) onReplaced?.call(old, sender, canReopen: canReopen);
+    if (_page case final page?
+        when !await _giveWay(page.draft, () => _page == page, () => _closePage(page.close), canReopen: false)) {
+      page.draft.handle.tellUnsaved?.call();
+      return false;
+    }
     return true;
+  }
+
+  /// Closes [draft] once its last version is saved, and says so; false when it cannot be saved.
+  Future<bool> _giveWay(
+    PanelDraft draft,
+    bool Function() isThere,
+    VoidCallback close, {
+    required bool canReopen,
+  }) async {
+    final left = await draft.handle.settle?.call() ?? DraftLeft.nothing;
+    // Closed or sent meanwhile: whoever did it has said so.
+    if (!isThere()) return true;
+    if (left == DraftLeft.failed) return false;
+    final sender = draft.sender;
+    close();
+    if (left == DraftLeft.kept) onReplaced?.call(draft, sender, canReopen: canReopen);
+    return true;
+  }
+
+  void _closePage(VoidCallback close) {
+    _page = null;
+    close();
   }
 
   /// Closes the panel. The composer saves its Bozza as it goes.

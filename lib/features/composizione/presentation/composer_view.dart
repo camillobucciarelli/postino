@@ -23,7 +23,7 @@ import '../../../i18n/strings.g.dart';
 import '../domain/draft_html.dart';
 import 'composer_attachments.dart';
 import 'composer_handle.dart';
-import 'composer_in_panel.dart';
+import 'composer_handover.dart';
 import 'recipient_field.dart';
 
 /// Writing a Bozza (#35): the Account it leaves from, A, Cc, Ccn, Oggetto and the rich editor. Opens the
@@ -32,8 +32,8 @@ import 'recipient_field.dart';
 /// queues it through [MailSync.send] and calls [onQueued]: the caller closes the composer and shows Annulla invio.
 /// Allega file (#416, Cmd/Ctrl+Shift+A too) adds files from the device, within the Provider's limit; every attachment,
 /// forwarded or added, can be removed.
-/// Routing is the caller's ([onClose], [onQueued]). In a panel (#425) the caller follows it through [handle] and adds the
-/// panel's commands to the bar ([panelActions]).
+/// Routing is the caller's ([onClose], [onQueued]). On desktop (#425) the caller follows it through [handle]; [inPanel], it
+/// behaves as one and has the panel's commands in the bar ([panelActions]).
 class const ComposerView({
   super.key,
   required final String accountId,
@@ -46,8 +46,11 @@ class const ComposerView({
   /// The Conversazione it is written from, sent with it ([OutgoingMessage.origin]); null for a new message.
   final String? origin,
 
-  /// The panel it is written in (desktop, #425); null: a page, as on the phone.
+  /// Its link to who may open another message in its place (desktop, #425).
   final ComposerHandle? handle,
+
+  /// Whether it is written in the panel (desktop, #425); else it is a page, as on the phone.
+  final bool inPanel = false,
 
   /// The commands of the panel, before Chiudi.
   final List<Widget> panelActions = const [],
@@ -58,7 +61,7 @@ class const ComposerView({
 
 class _ComposerViewState()
     extends State<ComposerView>
-    with AccountsSignal, ComposerAttachments<ComposerView>, ComposerInPanel<ComposerView> {
+    with AccountsSignal, ComposerAttachments<ComposerView>, ComposerHandover<ComposerView> {
   final _sync = GetIt.I<MailSync>();
   @override
   final to = TextEditingController();
@@ -159,6 +162,8 @@ class _ComposerViewState()
 
   @override
   ComposerHandle? get handle => widget.handle;
+  @override
+  bool get inPanel => widget.inPanel;
   @override
   String get sender => _from;
   @override
@@ -270,7 +275,7 @@ class _ComposerViewState()
     return PostinoSinglePaneLayout(
       appBar: PostinoAppBar(
         title: t.title,
-        onBack: narrow && widget.handle == null ? widget.onClose : null,
+        onBack: narrow && !inPanel ? widget.onClose : null,
         actions: [
           if (!_failed)
             PostinoIconButton(icon: PostinoIcons.send, label: t.send, onPressed: sending || attaching ? null : _send),
@@ -329,7 +334,7 @@ class _ComposerViewState()
                           RecipientField(
                             label: label,
                             controller: c,
-                            autofocus: c == to && (!_saved || widget.handle != null && to.text.trim().isEmpty),
+                            autofocus: c == to && (!_saved || inPanel && to.text.trim().isEmpty),
                             onChanged: (_) => _edited(),
                           ),
                         PostinoComposerField(label: t.subject, controller: _subject, onChanged: (_) => _edited()),
@@ -341,7 +346,7 @@ class _ComposerViewState()
                         focusNode: editorFocus,
                         label: t.editor,
                         placeholder: t.body,
-                        onEscape: widget.handle == null ? null : widget.onClose,
+                        onEscape: inPanel ? widget.onClose : null,
                         labels: PostinoFormatLabels(
                           bold: t.bold,
                           italic: t.italic,

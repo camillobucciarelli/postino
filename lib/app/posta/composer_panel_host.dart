@@ -196,6 +196,7 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
       messageId: draft.messageId,
       origin: draft.from,
       handle: draft.handle,
+      inPanel: true,
       onClose: _panel.close,
       onQueued: (accountId, messageId, until) => _onQueued(draft, accountId, messageId, until),
       panelActions: [

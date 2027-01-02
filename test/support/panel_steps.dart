@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:postino/app/posta/composer_panel.dart';
 import 'package:postino/core/domain/inbox_repository.dart';
+import 'package:postino/core/domain/mail_action.dart';
 import 'package:postino/core/domain/mail_sync.dart';
 import 'package:postino/core/domain/message.dart';
 import 'package:postino/core/domain/result.dart';
@@ -193,6 +194,13 @@ class HeldSync(final MailSync real) extends Fake implements MailSync {
     return real.send(a, m);
   }
 
+  @override
+  Future<void> act(String a, Iterable<String> ids, MailAction action, {Duration? hold, bool replay = true}) =>
+      real.act(a, ids, action, hold: hold, replay: replay);
+  @override
+  Future<bool> cancelAction(String a, Iterable<String> ids, MailAction action) => real.cancelAction(a, ids, action);
+  @override
+  Future<Result<void>> completeConversation(String a, String c) => real.completeConversation(a, c);
   @override
   Future<void> syncAll() => real.syncAll();
   @override

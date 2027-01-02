@@ -18,27 +18,57 @@ Future<bool> openComposer(
   bool inSession = false,
 }) async {
   final panel = GetIt.I<ComposerPanel>();
-  if (panel.hosted && !(inSession && (page?.mounted ?? false))) {
-    await panel.open(accountId, messageId, from: from);
+  if (!panel.hosted) {
+    if (page != null && page.mounted) {
+      return openDraftOver(page, accountId, messageId, from: from, reopen: _reopen(page, from, inSession)).sent;
+    }
+    openDraftInPosta(accountId, messageId, from: from);
     return false;
   }
-  // One composer at a time: the page opens in the place of the panel.
-  if (panel.hosted && !await panel.makeRoom()) return false;
-  if (page != null && page.mounted) {
-    final (:sent, :close) = openDraftOver(
-      page,
-      accountId,
-      messageId,
-      from: from,
-      reopen: (a, id) => openComposer(page, a, id, from: from, inSession: inSession),
-    );
-    panel.closePage = close;
+  if (inSession && page != null && page.mounted) return _openInSession(panel, page, accountId, messageId, from);
+  await panel.open(accountId, messageId, from: from);
+  return false;
+}
+
+/// On desktop, over the page of the Sessione: in the place of the one in the panel, or of another over the Sessione.
+Future<bool> _openInSession(
+  ComposerPanel panel,
+  BuildContext page,
+  String accountId,
+  String messageId,
+  String? from,
+) async {
+  (PanelDraft, Future<bool>)? opened;
+  await panel.openPage(
+    accountId,
+    messageId,
+    from: from,
+    show: (draft) {
+      if (!page.mounted) return null;
+      final (:sent, :close) = openDraftOver(
+        page,
+        accountId,
+        messageId,
+        from: from,
+        handle: draft.handle,
+        reopen: _reopen(page, from, true),
+      );
+      opened = (draft, sent);
+      return close;
+    },
+  );
+  if (opened case (final draft, final sent)?) {
     try {
       return await sent;
     } finally {
-      if (panel.closePage == close) panel.closePage = null;
+      panel.pageGone(draft);
     }
   }
-  openDraftInPosta(accountId, messageId, from: from);
+  // The Sessione went away while the other Bozza was being saved.
+  if (!page.mounted) await panel.open(accountId, messageId, from: from);
   return false;
 }
+
+/// Annulla invio: the same way in.
+Future<void> Function(String, String) _reopen(BuildContext page, String? from, bool inSession) =>
+    (accountId, messageId) => openComposer(page, accountId, messageId, from: from, inSession: inSession);

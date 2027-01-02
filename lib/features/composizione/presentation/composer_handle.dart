@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// What becomes of a Bozza when another message takes its place in the panel (#425).
+/// What becomes of a Bozza when another message takes its place (desktop, #425).
 enum DraftLeft() {
   /// Nothing was written, or the Bozza could not be opened: there is nothing to say.
   nothing,
@@ -15,8 +15,9 @@ enum DraftLeft() {
   failed,
 }
 
-/// The link between a composer and the panel it is written in (#425): the composer plugs itself in while it is there,
-/// and the panel sets [onProblem] and [onSendFailed].
+/// The link between a composer and who may open another message in its place (desktop, #425), in the panel or over the
+/// Sessione di smistamento: the composer plugs itself in while it is there, and the caller sets [onProblem] and
+/// [onSendFailed].
 class ComposerHandle() {
   /// The Oggetto as written, for the bar of the reduced panel.
   final subject = ValueNotifier<String>('');

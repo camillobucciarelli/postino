@@ -5,11 +5,15 @@ import 'package:flutter/widgets.dart';
 import '../../../i18n/strings.g.dart';
 import 'composer_handle.dart';
 
-/// A composition written in a panel (desktop, #425): it plugs itself in the panel's [handle], which asks it for the
-/// focus and, before another message takes its place, what becomes of the Bozza. Without a [handle] it does nothing.
-mixin ComposerInPanel<T extends StatefulWidget> on State<T> {
-  /// The panel it is written in; null: a page.
+/// A composition that another message may take the place of (desktop, #425), in the panel or over the Sessione di
+/// smistamento: it plugs itself in its [handle], whose caller asks it, before that, what becomes of the Bozza; the panel
+/// also for the focus. Without a [handle] it does nothing.
+mixin ComposerHandover<T extends StatefulWidget> on State<T> {
+  /// The link to who may give its place to another message; null: nobody does (iOS and Android).
   ComposerHandle? get handle;
+
+  /// Whether it is written in the panel; else it is a page.
+  bool get inPanel;
 
   /// The Account the Bozza leaves from.
   String get sender;
@@ -39,7 +43,7 @@ mixin ComposerInPanel<T extends StatefulWidget> on State<T> {
   /// Shows [message] in the composer.
   void showError(String message);
 
-  /// Plugs the composer in the panel; [subject] goes on its bar.
+  /// Plugs the composer in its [handle]; [subject] goes on the bar of the panel.
   void plugIn(TextEditingController subject) {
     final handle = this.handle;
     if (handle == null) return;
@@ -51,10 +55,10 @@ mixin ComposerInPanel<T extends StatefulWidget> on State<T> {
     subject.addListener(() => handle.subject.value = subject.text);
   }
 
-  /// A Bozza taken up again is open: the focus goes where writing goes on, once the form is built in this frame. Not if
+  /// In the panel, a Bozza taken up again is open: the focus goes where writing goes on, once the form is built in this frame. Not if
   /// it went elsewhere, or to a control of the panel, meanwhile.
   void focusReopened() {
-    if (handle == null) return;
+    if (!inPanel) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && FocusScope.of(context).hasPrimaryFocus) _focusStart();
     });

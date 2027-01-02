@@ -69,7 +69,7 @@ L'Etichetta di sistema dei messaggi indesiderati: su Gmail l'etichetta `SPAM`, s
 _Avoid_: Junk, posta indesiderata
 
 **Cestino**:
-L'Etichetta di sistema dei messaggi eliminati: su Gmail l'etichetta `TRASH`, sui Provider IMAP la cartella Trash, su Microsoft Posta eliminata. Elimina vi sposta un messaggio; nel Cestino al posto di Archivia c'è Ripristina, al posto di Elimina c'è Elimina definitivamente.
+L'Etichetta di sistema dei messaggi eliminati: su Gmail l'etichetta `TRASH`, sui Provider IMAP la cartella Trash, su Microsoft Posta eliminata. Elimina vi sposta un messaggio; nel Cestino al posto di Archivia c'è Ripristina, al posto di Elimina c'è Elimina definitivamente, e sopra la lista c'è Svuota Cestino. Le sue sottocartelle non sono il Cestino.
 _Avoid_: Spazzatura, eliminati
 
 **Ripristina**:
@@ -79,6 +79,10 @@ _Avoid_: Recupera, annulla eliminazione
 **Elimina definitivamente**:
 L'Azione che cancella dal Provider i messaggi di una Conversazione che sono nel Cestino. Si offre solo nel Cestino, al posto di Elimina, con la stessa scorciatoia `#`. Chiede sempre conferma e non ha Annulla. Non è un'Azione configurabile: non c'è negli scorrimenti, nelle notifiche, nelle Regole e nella Sessione di smistamento. Un messaggio che intanto è uscito dal Cestino non si cancella.
 _Avoid_: Cancella, distruggi, elimina per sempre
+
+**Svuota Cestino**:
+Il comando che cancella dal Provider tutti i messaggi che sono nel Cestino di un Account quando l'utente conferma, anche quelli più vecchi che Postino non mostra. Si offre solo nella vista del Cestino di un Account, quando contiene almeno una Conversazione. Chiede sempre conferma, non ha Annulla e vuole la connessione: non si mette in coda. Un messaggio arrivato dopo la conferma, ripristinato intanto o con un'Azione da mandare resta. Non è un'Azione su una Conversazione.
+_Avoid_: Pulisci, elimina tutto
 
 **Posticipa**:
 Nascondere una Conversazione fino a un **momento di ritorno** scelto (Stasera, Domani, Lunedì o una data), dopo il quale torna nella posta in arrivo: da leggere, in cima alla lista, con il segno «Posticipata» e una notifica. I suoi messaggi escono dalla posta in arrivo anche sul Provider e attendono nell'Etichetta **Posticipati**, così tutti i dispositivi e la webmail restano d'accordo; nella webmail restano alla loro data. Una risposta arrivata prima la riporta subito. Si può posticipare solo una Conversazione che è nella posta in arrivo, o già posticipata per cambiarne il momento.

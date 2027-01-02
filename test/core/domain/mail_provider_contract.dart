@@ -66,6 +66,9 @@ abstract class ContractHarness() {
   /// Whether an Etichetta is a folder: applying it moves the message out of the inbox, and its Provider id changes.
   bool get labelsAreFolders => false;
 
+  /// The id of the Etichetta of a folder under the Cestino, made "elsewhere"; null where the Cestino has none.
+  FutureOr<String?> folderUnderTrash() => null;
+
   /// Releases the adapter's connections after a test.
   Future<void> dispose() async {}
 }

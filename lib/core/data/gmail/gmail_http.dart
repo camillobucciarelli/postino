@@ -74,8 +74,16 @@ class GmailHttp(
     retryServerErrors: retryServerErrors,
   );
 
-  /// A write: [method] on [path], [body] as JSON.
-  Future<Map<String, dynamic>> send(String method, String path, {Object? body}) => _request(method, path, body: body);
+  /// A write: [method] on [path], [body] as JSON. Without [retryQuota] a quota hit is a [RateLimitFailure] at once: what
+  /// the write was decided on may be old once the wait is over, and the caller looks again after [backoff].
+  Future<Map<String, dynamic>> send(String method, String path, {Object? body, bool retryQuota = true}) =>
+      _request(method, path, body: body, retryQuota: retryQuota);
+
+  /// The wait before the [n]-th new try (from 0) of a request over the quota.
+  Future<void> backoff(int n) => _sleep(_backoff(n));
+
+  static Duration _backoff(int n) =>
+      Duration(milliseconds: (min(1 << n, _maxWait) * 1000 * (1 + _random.nextDouble() / 4)).round());
 
   /// A call to the Gmail API: refreshes an expired token first and once more on a 401 ([OAuthAuth.authorized]);
   /// retries a quota hit with backoff.
@@ -88,6 +96,7 @@ class GmailHttp(
     void Function(double done)? onProgress,
     Future<void>? cancel,
     bool retryServerErrors = false,
+    bool retryQuota = true,
   }) async {
     final url = _api.resolve(path).replace(queryParameters: query.isEmpty ? null : query);
     final payload = body == null ? null : jsonEncode(body);
@@ -114,11 +123,9 @@ class GmailHttp(
       // One count for both: a server error is retried only among the first [_serverRetries] tries.
       for (var n = 0; n < _retries; n++) {
         final serverError = retryServerErrors && n < _serverRetries && _serverErrors.contains(r.statusCode);
-        if (!googleRateLimited(r) && !serverError) break;
+        if (!(retryQuota && googleRateLimited(r)) && !serverError) break;
         final after = int.tryParse(r.headers['retry-after'] ?? '');
-        final wait = after != null
-            ? Duration(seconds: min(after, _maxWait))
-            : Duration(milliseconds: (min(1 << n, _maxWait) * 1000 * (1 + _random.nextDouble() / 4)).round());
+        final wait = after != null ? Duration(seconds: min(after, _maxWait)) : _backoff(n);
         await _sleep(wait);
         r = await send(access);
       }
@@ -135,7 +142,7 @@ class GmailHttp(
       throw OAuthFailed(OfflineFailure(detail: '$request: ${e.runtimeType}'));
     }
     if (r.statusCode == 200) return jsonDecode(r.body) as Map<String, dynamic>;
-    // batchModify answers with an empty body.
+    // batchModify and batchDelete answer with an empty body.
     if (r.statusCode == 204) return const {};
     if (googleRateLimited(r)) {
       // Never the Authorization header or the query: only method, path, status and the start of the body.
@@ -262,6 +269,7 @@ const _pathWords = {
   'modify',
   'trash',
   'batchModify',
+  'batchDelete',
   'settings',
   'filters',
 };

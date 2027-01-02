@@ -208,6 +208,24 @@ class IntentsDao(super.attachedDatabase) extends DatabaseAccessor<PostinoDatabas
     return true;
   });
 
+  /// The voci of Elimina definitivamente of [messageIds] that Svuota Cestino (#378) made and did not send are ordinary
+  /// Elimine again, as they were, whether a write may have arrived included; the messages show in the Cestino. With
+  /// the message in the Cestino of the Provider already, as far as known here, nothing waits any more.
+  Future<void> takeBackForGood(String accountId, Iterable<String> messageIds) => transaction(() async {
+    final trash = encodeValue(Placement.trash);
+    for (final messageId in messageIds) {
+      final voce = await this.voce(accountId, messageId, placementAttribute);
+      if (voce == null || voce.wanted != _deleted) continue;
+      if (voce.expected == trash && !voce.attempted) {
+        await rejected(accountId, messageId, placementAttribute, _deleted);
+      } else {
+        await (update(
+          intents,
+        )..where(_key(accountId, messageId, placementAttribute))).write(IntentsCompanion(wanted: Value(trash)));
+      }
+    }
+  });
+
   Future<int> _drop(String accountId, String messageId, String attribute, String wanted) => (delete(
     intents,
   )..where((t) => _key(accountId, messageId, attribute)(t) & t.wanted.equals(wanted) & t.heldUntil.isNull())).go();

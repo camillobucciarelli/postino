@@ -56,9 +56,19 @@ class GraphHttp(
     await _auth.refresh(await _auth.tokens());
   }
 
-  /// GET [path] (under `/v1.0/me/`) with [query]; [prefer] adds preferences to [GraphHttp.prefer].
-  Future<Map<String, dynamic>> get(String path, {Map<String, String> query = const {}, String? prefer}) =>
-      _request('GET', _api.resolve(path).replace(queryParameters: query.isEmpty ? null : query), prefer: prefer);
+  /// GET [path] (under `/v1.0/me/`) with [query]; [prefer] adds preferences to [GraphHttp.prefer]. [first]: it goes ahead
+  /// of the requests waiting for a slot.
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, String> query = const {},
+    String? prefer,
+    bool first = false,
+  }) => _request(
+    'GET',
+    _api.resolve(path).replace(queryParameters: query.isEmpty ? null : query),
+    prefer: prefer,
+    first: first,
+  );
 
   /// GET of the raw bytes at [path] (an attachment's `$value`), read as they arrive: [onProgress] gets the share
   /// read out of `Content-Length`, and completing [cancel] aborts the request (`http.RequestAbortedException`).
@@ -67,21 +77,32 @@ class GraphHttp(
 
   /// GET of a `@odata.nextLink` or `@odata.deltaLink`. Only Graph's own links: the token goes to no other host,
   /// and a link that is not one (a tampered cursor) is [NotFoundFailure].
-  Future<Map<String, dynamic>> follow(String link) {
+  Future<Map<String, dynamic>> follow(String link, {bool first = false}) {
     final url = Uri.tryParse(link);
     if (url == null || url.scheme != 'https' || url.host != host) throw const OAuthFailed(NotFoundFailure());
-    return _request('GET', url);
+    return _request('GET', url, first: first);
   }
 
   /// A write: [method] on [path], [body] as JSON or [text] as `text/plain` (a message as base64 MIME), [headers]
-  /// added to the request (`If-Match`).
+  /// added to the request (`If-Match`). Without [retryThrottled] a throttled one is a [RateLimitFailure] at once: what the
+  /// write was decided on may be old once the wait is over, and the caller looks again after [waitOut].
   Future<Map<String, dynamic>> send(
     String method,
     String path, {
     Object? body,
     String? text,
     Map<String, String> headers = const {},
-  }) => _request(method, _api.resolve(path), body: body, text: text, headers: headers);
+    bool retryThrottled = true,
+    bool first = false,
+  }) => _request(
+    method,
+    _api.resolve(path),
+    body: body,
+    text: text,
+    headers: headers,
+    retryThrottled: retryThrottled,
+    first: first,
+  );
 
   /// Every item of the collection [path], following `@odata.nextLink`.
   Future<List<Map<String, dynamic>>> list(String path, {Map<String, String> query = const {}}) async {
@@ -99,8 +120,19 @@ class GraphHttp(
     String? text,
     String? prefer,
     Map<String, String> headers = const {},
+    bool retryThrottled = true,
+    bool first = false,
   }) async {
-    final r = await _response(method, url, body: body, text: text, prefer: prefer, headers: headers);
+    final r = await _response(
+      method,
+      url,
+      body: body,
+      text: text,
+      prefer: prefer,
+      headers: headers,
+      retryThrottled: retryThrottled,
+      first: first,
+    );
     // A 204 (a DELETE) has no body.
     return r.body.isEmpty ? const {} : jsonDecode(r.body) as Map<String, dynamic>;
   }
@@ -114,14 +146,16 @@ class GraphHttp(
     Map<String, String> headers = const {},
     void Function(double done)? onProgress,
     Future<void>? cancel,
+    bool retryThrottled = true,
+    bool first = false,
   }) async {
     final payload = text ?? (body == null ? null : jsonEncode(body));
     final type = text == null ? 'application/json' : 'text/plain';
     Future<http.Response> send(String token) =>
-        _slot(() => _send(method, url, token, payload, type, prefer, headers, onProgress, cancel));
+        _slot(() => _send(method, url, token, payload, type, prefer, headers, onProgress, cancel), first: first);
 
     var r = await _auth.authorized(send);
-    if (graphThrottled(r)) {
+    if (retryThrottled && graphThrottled(r)) {
       await _sleep(_retryAfter(r) ?? _defaultWait);
       // Authorized again: the token may have expired during the wait.
       r = await _auth.authorized(send);
@@ -129,9 +163,17 @@ class GraphHttp(
     if (r.statusCode >= 200 && r.statusCode < 300) return r;
     // Never the Authorization header nor the query: method, path and status only.
     if (graphThrottled(r)) debugPrint('[graph] throttled: $method ${url.path} ${r.statusCode}');
-    if (_forbidden case final failure? when r.statusCode == 403) throw OAuthFailed(failure);
+    throw OAuthFailed(failureOf(r, url.path));
+  }
+
+  /// Waits what [limit] asks, before the one new try of the caller.
+  Future<void> waitOut(RateLimitFailure limit) => _sleep(limit.retryAfter?.difference(_clock.now()) ?? _defaultWait);
+
+  /// The [Failure] of [r], the answer of [path] (a request of its own or one in a `$batch`) that is not a success.
+  Failure failureOf(http.Response r, String path) {
+    if (_forbidden case final failure? when r.statusCode == 403) return failure;
     final wait = _retryAfter(r);
-    throw OAuthFailed(graphFailure(r, url.path, retryAfter: wait == null ? null : _clock.now().add(wait)));
+    return graphFailure(r, path, retryAfter: wait == null ? null : _clock.now().add(wait));
   }
 
   /// One try; a timeout aborts the connection too, before its slot goes to the next request.
@@ -182,12 +224,12 @@ class GraphHttp(
   }
 
   /// Runs [request] once fewer than [maxConcurrent] are running; a finished one hands its slot to the next waiting.
-  Future<T> _slot<T>(Future<T> Function() request) async {
+  Future<T> _slot<T>(Future<T> Function() request, {bool first = false}) async {
     if (_running < maxConcurrent) {
       _running++;
     } else {
       final turn = Completer<void>();
-      _waiting.add(turn);
+      first ? _waiting.addFirst(turn) : _waiting.add(turn);
       await turn.future;
     }
     try {

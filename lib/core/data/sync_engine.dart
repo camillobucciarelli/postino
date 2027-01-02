@@ -36,6 +36,8 @@ import 'sync/sync_owner.dart';
 import 'sync/sync_phase.dart';
 import 'sync/sync_status_board.dart';
 import 'sync/sync_triggers.dart';
+import 'sync/trash_emptier.dart';
+import 'sync/trash_emptying.dart';
 
 export 'sync/sync_triggers.dart' show pollEvery;
 
@@ -111,6 +113,13 @@ class SyncEngine(
     poll: _poll,
     sync: (account) => _sync(account)?.done,
     removalRunning: _gate.removalRunning,
+  );
+
+  /// Svuota Cestino (#378).
+  late final _emptier = TrashEmptier(
+    _log,
+    emptying: (id) => TrashEmptying(id, _store, _gate, _queue, _replay, _cleanup, _clock, _log),
+    onEnd: (id) => unawaited(_gate.active(id).then((a) => a == null ? null : _sync(a)?.done)),
   );
 
   /// Per Account, the latest Etichettatura automatica and its replay, which the sync does not wait for.
@@ -308,6 +317,12 @@ class SyncEngine(
   }
 
   @override
+  Future<bool> emptyTrash(String accountId) => _emptier.empty(accountId);
+
+  @override
+  Stream<Set<String>> watchEmptyingTrash() => _emptier.watch();
+
+  @override
   Future<void> act(
     String accountId,
     Iterable<String> messageIds,
@@ -315,16 +330,18 @@ class SyncEngine(
     Duration? hold,
     bool replay = true,
   }) async {
+    // The moment of the tap: what follows may wait.
+    final now = _clock.now();
     // Applied here at once: a message no longer unread in the inbox loses its notification (#238).
     final touched = messageIds.toSet();
+    if (_emptyingLeaves(accountId, touched, action) case final ready?) await ready;
     if (hold == null) {
-      await _store.act(accountId, messageIds, action, at: _clock.now());
+      await _store.act(accountId, messageIds, action, at: now);
       _cleanInQueue(accountId, touched);
       // One replay for all of them: with a rate limit each would wait out the transport's backoff again.
       if (!replay) return;
       return _replay.ifActive(accountId);
     }
-    final now = _clock.now();
     await _store.act(accountId, messageIds, action, at: now, heldUntil: now.add(hold));
     _cleanInQueue(accountId, touched);
     late final StreamSubscription<void> timer;
@@ -336,6 +353,17 @@ class SyncEngine(
     _holdTimers.add(timer);
   }
 
+  /// What the user moves or labels while the Cestino is being emptied is theirs (#378).
+  /// The change here waits for the answer, if any.
+  Future<void>? _emptyingLeaves(String accountId, Iterable<String> messageIds, MailAction action) =>
+      action.attribute == placementAttribute || labelIdOf(action.attribute) != null
+      ? _emptier.acted(accountId, messageIds, forGood: action is DeletePermanently)
+      : null;
+
+  @override
+  Future<T> movingOnProvider<T>(String accountId, Iterable<String> messageIds, Future<T> Function() move) =>
+      _emptier.moving(accountId, messageIds, move);
+
   /// In the Account's queue, after any sync running: its notifications and this cleanup never interleave.
   void _cleanInQueue(String accountId, Set<String> messageIds) =>
       unawaited(_queue.run(accountId, () => _cleanup.clean(accountId, messageIds)));
@@ -344,11 +372,16 @@ class SyncEngine(
   Future<void> replayActions(String accountId) => _replay.ifActive(accountId, actionsOnly: true);
 
   @override
-  Future<bool> cancelAction(String accountId, Iterable<String> messageIds, MailAction action) =>
-      _store.cancelHeld(accountId, messageIds, action, _clock.now());
+  Future<bool> cancelAction(String accountId, Iterable<String> messageIds, MailAction action) async {
+    // The moment of the tap, as in [act].
+    final now = _clock.now();
+    if (_emptyingLeaves(accountId, messageIds, action) case final ready?) await ready;
+    return _store.cancelHeld(accountId, messageIds, action, now);
+  }
 
   @override
   Future<void> resolveConflict(Conflict conflict, {required bool keepMine}) async {
+    if (_emptyingLeaves(conflict.accountId, [conflict.messageId], conflict.local) case final ready?) await ready;
     if (await _store.resolveConflict(conflict, keepMine: keepMine) && keepMine) {
       await _replay.ifActive(conflict.accountId);
     }

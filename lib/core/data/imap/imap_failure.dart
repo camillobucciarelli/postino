@@ -25,17 +25,19 @@ Future<Result<T>> imapGuard<T>(Future<T> Function() body) async {
 /// The Failure of [error], thrown [atLogin] or not, with the connection still up ([connected]) or not.
 /// enough_mail reports a timeout and a lost connection with the same exception as a server's NO: only a protocol
 /// error at the login on a live connection is a refusal of the credentials, unless the server says it is only
-/// unavailable for now (RFC 5530 `[UNAVAILABLE]`). Never carries the password: the login command is not part of
-/// any exception enough_mail throws.
+/// unavailable for now (RFC 5530 `[UNAVAILABLE]`) or has too many connections of this user (`[LIMIT]`, or in words).
+/// Never carries the password: the login command is not part of any exception enough_mail throws.
 Failure imapFailure(Object error, {required bool atLogin, required bool connected}) => switch (error) {
   ImapFailed(:final failure) => failure,
   SocketException() || TlsException() || TimeoutException() => const OfflineFailure(),
   ImapException(message: 'timeout') => const OfflineFailure(),
   ImapException() || SmtpException() when !connected => const OfflineFailure(),
-  ImapException(:final message?) when atLogin && message.contains('UNAVAILABLE') => const OfflineFailure(),
+  ImapException(:final message?) when atLogin && _notNow.hasMatch(message) => const OfflineFailure(),
   ImapException() || SmtpException() when atLogin => const AuthFailure(reason: 'login refused'),
   _ => UnexpectedFailure(error),
 };
+
+final _notNow = RegExp(r'UNAVAILABLE|\[LIMIT\]|(too many|maximum)\b.*\bconnections', caseSensitive: false);
 
 /// What [e], the answer to [what], means: a connection lost is [e] itself; a refusal for now is [OfflineFailure], which
 /// keeps an Azione queued; the rest (no such folder, BAD) is final, [RejectedFailure].

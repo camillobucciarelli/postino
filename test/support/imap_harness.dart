@@ -122,6 +122,15 @@ class ImapHarness._(final GreenmailServer server, final String login) extends Co
   LabelKind get createdKind => LabelKind.cartella;
 
   @override
+  Future<String> folderUnderTrash() async {
+    await withClient((c) async {
+      await _create(c, 'Trash');
+      await _create(c, 'Trash/Vecchi');
+    });
+    return folderLabelId('Trash/Vecchi');
+  }
+
+  @override
   bool get rebuildsExpiredCursor => true;
 
   @override

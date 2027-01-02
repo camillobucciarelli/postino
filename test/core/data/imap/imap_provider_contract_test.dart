@@ -8,6 +8,7 @@ import '../../../support/greenmail_server.dart';
 import '../../../support/imap_harness.dart';
 import '../../domain/mail_provider_contract.dart';
 import '../../domain/mail_provider_search_contract.dart';
+import '../../domain/mail_provider_trash_contract.dart';
 
 void main() {
   if (imapSkipReason case final reason?) {
@@ -19,6 +20,7 @@ void main() {
   mailProviderSyncContract('ImapProvider', ImapHarness.create);
   mailProviderLabelContract('ImapProvider', ImapHarness.create);
   mailProviderActionContract('ImapProvider', ImapHarness.create);
+  mailProviderTrashContract('ImapProvider', ImapHarness.create);
   mailProviderAttachmentContract('ImapProvider', ImapHarness.create);
   mailProviderDraftContract('ImapProvider', ImapHarness.create);
   mailProviderSendContract('ImapProvider', ImapHarness.create);

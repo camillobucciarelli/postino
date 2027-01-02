@@ -643,6 +643,16 @@
     "deletePermanentlyTitle": "Delete this conversation permanently?",
     "deletePermanentlyBody": "Its messages in the Trash also disappear from the Provider. This can't be undone."
   },
+  "svuotaCestino": {
+    "action": "Empty Trash",
+    "title": "Empty the Trash of $account?",
+    "body": "All messages in the Trash are deleted forever, even the older ones Postino doesn't show. This can't be undone.",
+    "confirm": "Empty",
+    "running": "Emptying the Trash…",
+    "done": "Trash emptied",
+    "interrupted": "The Trash is not completely empty. Try again.",
+    "offline": "Emptying the Trash needs a connection."
+  },
   "scorrimento": {
     "title": "Swipe actions",
     "intro": "Swiping a row of the list, or a card while sorting, runs an Action. The choice applies to all Accounts.",

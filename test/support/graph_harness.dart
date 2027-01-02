@@ -1,8 +1,9 @@
 // Microsoft Graph as seen over HTTP: the token endpoint and a simulated Outlook.com mailbox (folders, messages,
 // delta queries), shaped like the responses of test/fixtures/graph.
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_test/flutter_test.dart' show expect;
+import 'package:flutter_test/flutter_test.dart' show contains, expect, lessThanOrEqualTo;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:postino/core/data/message_id_of.dart';
@@ -52,6 +53,13 @@ class GraphHarness({
 
   /// Whether `permanentDelete` exists: without it Graph answers 405.
   bool purgeSupported = true;
+
+  /// The bodies of every `$batch`, and how many messages each page of Posta eliminata gives ([_page] by default).
+  final batches = <Map<String, dynamic>>[];
+  int trashPage = _page;
+
+  /// What a request of a `$batch` answers instead of being served, by its url; null: served.
+  Map<String, Object?>? Function(String url)? batchAnswer;
 
   /// How many times `sendMail` was called.
   int get sendMailCalls => requests.where((r) => graphPath(r) == 'sendMail').length;
@@ -131,6 +139,12 @@ class GraphHarness({
 
   @override
   bool get trashesUnknownDraft => true;
+
+  @override
+  String folderUnderTrash() {
+    createFolderElsewhere('f-vecchi', 'Vecchi', parent: 'f-deleted');
+    return 'f-vecchi';
+  }
 
   /// The folder [m] goes to: the first of its `labelIds` with one, else the inbox.
   String _folderOf(Message m) =>
@@ -273,6 +287,52 @@ class GraphHarness({
     return http.Response('', 204);
   }
 
+  /// `POST /$batch`: each request answered on its own, the answers in no order, as Graph does. The `Prefer` of the batch
+  /// does not reach them.
+  http.Response _batch(http.Request r) {
+    final body = jsonDecode(r.body) as Map<String, dynamic>;
+    batches.add(body);
+    final asked = (body['requests'] as List).cast<Map<String, dynamic>>();
+    expect(asked.length, lessThanOrEqualTo(20), reason: 'the most Graph takes');
+    Map<String, Object?> answer(Map<String, dynamic> one) {
+      expect((one['headers'] as Map<String, dynamic>)['Prefer'], contains('IdType="ImmutableId"'));
+      final url = one['url'] as String;
+      if (batchAnswer?.call(url) case final given?) return {'id': one['id'], ...given};
+      final served = one['method'] == 'DELETE'
+          ? _trash(RegExp(r'^/me/messages/([^/]+)$').firstMatch(url)![1]!)
+          : _purge(RegExp(r'^/me/messages/(.+)/permanentDelete$').firstMatch(url)![1]!);
+      return {
+        'id': one['id'],
+        'status': served.statusCode,
+        if (served.body.isNotEmpty) 'body': jsonDecode(served.body),
+      };
+    }
+
+    return graphJson({
+      'responses': [for (final one in asked.reversed) answer(one)],
+    });
+  }
+
+  /// `GET mailFolders/deleteditems/messages`: the messages of that folder alone, in pages of [trashPage].
+  http.Response _listTrash(Map<String, String> q) {
+    expect(q[r'$select'], 'id');
+    final all = [
+      for (final MapEntry(:key, :value) in _mailbox.entries)
+        if (value.$2 == 'f-deleted') key,
+    ];
+    final offset = int.tryParse(q[r'$skiptoken'] ?? '') ?? 0;
+    return graphJson({
+      'value': [
+        for (final id in all.skip(offset).take(trashPage)) {'id': id},
+      ],
+      if (offset + trashPage < all.length)
+        '@odata.nextLink': Uri.https('graph.microsoft.com', '${graphApi}mailFolders/deleteditems/messages', {
+          ...q,
+          r'$skiptoken': '${offset + trashPage}',
+        }).toString(),
+    });
+  }
+
   /// The file attachments of each message, in order: (id, name, bytes).
   final _attachments = <String, List<(String, String, List<int>)>>{};
 
@@ -283,9 +343,13 @@ class GraphHarness({
   /// Sees every request before it is answered: a change "elsewhere" can land in the middle of a sync.
   void Function(http.Request r)? onRequest;
 
+  /// While set, every request waits for it: the slots are taken.
+  Completer<void>? hold;
+
   Future<http.Response> _handle(http.Request r) async {
     requests.add(r);
     onRequest?.call(r);
+    await hold?.future;
     if ((r.url.queryParameters[r'$filter'] ?? '').startsWith('categories/any')) await categoriesGate;
     if (_offline) throw http.ClientException('Failed host lookup');
     if (r.url.host == tokenHost) return graphFixture(_authBroken ? 'token_invalid_grant' : 'token_refresh');
@@ -293,6 +357,7 @@ class GraphHarness({
       return graphFixture('unauthorized');
     }
     final q = r.url.queryParameters;
+    if (r.url.path == r'/v1.0/$batch') return _batch(r);
     return switch (graphPath(r).split('/')) {
       ['mailFolders'] when r.method == 'POST' => _create((jsonDecode(r.body) as Map<String, dynamic>)['displayName']),
       ['mailFolders'] => _children(null),
@@ -308,6 +373,7 @@ class GraphHarness({
         id,
         q,
       ),
+      ['mailFolders', 'deleteditems', 'messages'] when !q.containsKey(r'$filter') => _listTrash(q),
       ['mailFolders', final name, 'messages'] => _find(q, wellKnown: name),
       ['messages', final id, 'permanentDelete'] => _purge(id),
       ['messages', final id] when r.method == 'PATCH' => _patch(id, r),

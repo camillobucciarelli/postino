@@ -15,6 +15,7 @@ import '../../domain/provider_search_page.dart';
 import '../../domain/result.dart';
 import '../../domain/search_query.dart';
 import '../../domain/sync_limit.dart';
+import '../../domain/trash_purge.dart';
 import '../imap/imap_idle.dart';
 import '../json_objects.dart';
 import '../mime.dart';
@@ -27,6 +28,7 @@ import 'gmail_label_edits.dart';
 import 'gmail_labels.dart';
 import 'gmail_message_parser.dart';
 import 'gmail_search.dart';
+import 'gmail_trash.dart';
 import 'google_client.dart';
 
 /// Gmail adapter (ADR 0002): one per Account, tokens from the keychain.
@@ -48,6 +50,7 @@ class GmailProvider(
   final GmailHttp _gmail;
   late final _labels = GmailLabels(_gmail);
   late final _actions = GmailActions(_gmail, _labels);
+  late final _trash = GmailTrash(_gmail);
 
   /// Parallel message GETs, one chunk per [_pace]: at most 24 per second.
   /// Gmail allows 250 units per second per user and a message GET costs 5, so about 50, shared by every device of
@@ -231,6 +234,18 @@ class GmailProvider(
     Object? expected,
     Future<void> Function()? beforeWrite,
   }) => oauthGuard(() async => Ok(await _actions.apply(messageId, action, expected, beforeWrite)));
+
+  @override
+  Future<Result<TrashedIds>> trash() => _trash.list();
+
+  @override
+  int get purgeBatch => GmailTrash.batch;
+
+  @override
+  Future<TrashPurge> purgeTrash(
+    Set<String> messageIds, {
+    required Future<Set<String>> Function(Set<String> messageIds) confirm,
+  }) => _trash.purge(messageIds, confirm);
 
   /// [attachmentId] is the part id ([gmailAttachments]): the message comes first, then the part's data,
   /// inline or (nearly always) by Gmail's own attachmentId, which changes from one fetch to the next.

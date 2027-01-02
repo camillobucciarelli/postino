@@ -30,6 +30,7 @@ import '../../../support/gmail_query_eval.dart';
 import '../../../support/gmail_recorded.dart';
 import '../../domain/mail_provider_contract.dart';
 import '../../domain/mail_provider_search_contract.dart';
+import '../../domain/mail_provider_trash_contract.dart';
 
 /// Google as seen over HTTP: the token endpoint and a simulated Gmail API mailbox,
 /// shaped like the recorded responses.
@@ -202,6 +203,13 @@ class GmailHarness({String access = 'ya29.initial', Duration validFor = const Du
         'addLabelIds': ['TRASH'],
         'removeLabelIds': ['INBOX'],
       }),
+      // Gmail deletes whatever it is given, wherever it is, and says nothing of what is not there.
+      ['messages', 'batchDelete'] => () {
+        for (final id in ((jsonDecode(r.body) as Map<String, dynamic>)['ids'] as List).cast<String>()) {
+          if (_mailbox.containsKey(id)) removeRemotely(id);
+        }
+        return http.Response('', 204);
+      }(),
       // Gone for good, no Cestino.
       ['messages', final id] when r.method == 'DELETE' && _mailbox.containsKey(id) => () {
         removeRemotely(id);
@@ -427,6 +435,7 @@ void main() {
   mailProviderSendContract('GmailProvider', GmailHarness.new);
   mailProviderLabelContract('GmailProvider', GmailHarness.new);
   mailProviderActionContract('GmailProvider', GmailHarness.new);
+  mailProviderTrashContract('GmailProvider', GmailHarness.new);
   mailProviderSearchContract('GmailProvider', GmailHarness.new);
 
   test('a 401 from Gmail refreshes the token once and retries', () async {

@@ -27,6 +27,8 @@ Future<bool> showPostinoConfirmDialog(
           includeSemantics: false,
           onKeyEvent: _ignoreHeld,
           child: AlertDialog(
+            // Enlarged text on a phone: title and message scroll, the buttons stay.
+            scrollable: true,
             title: Text(title),
             content: Column(
               mainAxisSize: MainAxisSize.min,

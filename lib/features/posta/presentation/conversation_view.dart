@@ -20,6 +20,7 @@ import '../domain/reply_draft_use_case.dart';
 import '../domain/reply_kind.dart';
 import 'attachment_actions.dart';
 import 'conversation_acting.dart';
+import 'conversation_actions.dart' show isTrash;
 import 'conversation_bar_actions.dart';
 import 'conversation_body.dart';
 import 'conversation_codes.dart';
@@ -158,6 +159,7 @@ class _ConversationViewState()
 
   void _onMessages(List<ConversationMessage> messages) {
     final first = _messages == null;
+    if (!first && messages.isEmpty && isTrash(widget.view)) _emptied = true;
     setState(() {
       _messages = messages;
       for (final (i, (:message, body: _)) in messages.indexed) {
@@ -168,6 +170,7 @@ class _ConversationViewState()
         );
       }
     });
+    if (_emptied) return _closeEmptied();
     // Only now: the expansion above saw which messages were unread. An unread one shown expanded
     // (a reply that arrived while open, too) is read: one mechanism for the opening and for later ones. Off screen
     // (background, tray, under a page) a reply stays unread, and notified, until the Conversazione is back (#210).
@@ -180,11 +183,21 @@ class _ConversationViewState()
     }
   }
 
+  /// Its messages in the Cestino are gone (Svuota Cestino, #378; or another client): nothing is left to show.
+  bool _emptied = false;
+
+  /// Only on screen: under another page (Impostazioni) the way back is that page's, so it waits.
+  void _closeEmptied() {
+    if (onScreen && !closing) closeConversation();
+  }
+
   /// An unread message is shown expanded.
   bool get _unreadShown => _messages?.any((m) => !m.message.isRead && _expanded[m.message.id]!) ?? false;
 
   @override
   void onScreenAgain() {
+    // After the frame: this may run in one, and closing navigates.
+    if (_emptied) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _closeEmptied() : null);
     if (!closing && _unreadShown) _open();
   }
 

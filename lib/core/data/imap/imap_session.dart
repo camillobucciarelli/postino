@@ -41,6 +41,9 @@ class ImapSession(
   ImapClient? _opening;
   var _closes = 0;
 
+  /// The sessions [apart] runs now: closed with this one.
+  final _apart = <ImapSession>{};
+
   /// CONDSTORE (RFC 7162) is announced after the login; [qresync] too, and it is then enabled.
   /// iCloud announces neither before the login (`ricerca-server-per-provider.md` §3): read only after it.
   bool condstore = false;
@@ -149,6 +152,19 @@ class ImapSession(
     }
   }
 
+  /// Runs [body] at once on a connection of its own, with its session, always closed after: what may not wait for the
+  /// commands queued here. One the server does not grant (too many already) is a failure, never a wait.
+  Future<T> apart<T>(Future<T> Function(ImapClient c, ImapSession own) body) async {
+    final own = ImapSession(_accountId, _user, _keychain, connect: _connect, onBadCertificate: _onBadCertificate);
+    _apart.add(own);
+    try {
+      return await own.run((c) => body(c, own));
+    } finally {
+      _apart.remove(own);
+      await own.close();
+    }
+  }
+
   /// Cuts the connection under the command running on it, whose answer nobody waits for any more; the next [run] opens
   /// another.
   void drop() {
@@ -160,6 +176,9 @@ class ImapSession(
   /// Logs out, best effort, and drops a login in flight; the next [run] opens a new connection.
   Future<void> close() async {
     _closes++;
+    for (final own in _apart) {
+      unawaited(own.close());
+    }
     if (_opening case final opening?) unawaited(_quietly(opening.disconnect));
     final c = _client;
     _client = null;

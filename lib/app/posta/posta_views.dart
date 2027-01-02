@@ -5,7 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:routefly/routefly.dart';
 
 import '../../core/domain/mail_sync.dart';
-import '../../core/domain/message.dart' show draftLabelId, inboxLabelId, sentLabelId, snoozedLabelId;
+import '../../core/domain/message.dart' show draftLabelId, inboxLabelId, sentLabelId, snoozedLabelId, trashLabelId;
 import '../../core/presentation/app_update_banner.dart';
 import '../../core/presentation/model_download_banner.dart';
 import '../../design_system/design_system.dart';
@@ -13,6 +13,7 @@ import '../../features/account/presentation/reconnect_banners.dart';
 import '../../features/composizione/presentation/composer_view.dart';
 import '../../features/posta/presentation/conflicts_banner.dart';
 import '../../features/posta/presentation/conversation_view.dart';
+import '../../features/posta/presentation/empty_trash_row.dart';
 import '../../features/posta/presentation/message_list.dart';
 import '../../features/posta/presentation/offline_banner.dart';
 import '../../features/posta/presentation/outbox_entries.dart';
@@ -82,6 +83,7 @@ Widget postaLabelView(String accountId, String labelId, {(String, String)? selec
       banners: [
         SyncStatusRow(accountId: accountId),
         ...postaBanners,
+        if (labelId == trashLabelId) EmptyTrashRow(accountId),
       ],
       fab: WriteFab(accountId: accountId, cursor: cursor, onWrite: openDraft),
       body: Builder(

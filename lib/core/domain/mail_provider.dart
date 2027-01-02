@@ -8,6 +8,7 @@ import 'provider_search_page.dart';
 import 'result.dart';
 import 'search_query.dart';
 import 'sync_limit.dart';
+import 'trash_purge.dart';
 
 /// What a sync returns: changes since the previous cursor (everything, for the initial sync).
 class const SyncBatch({
@@ -123,6 +124,24 @@ abstract interface class MailProvider() {
     MailAction action, {
     Object? expected,
     Future<void> Function()? beforeWrite,
+  });
+
+  /// Every message in the Cestino now (#378), of any age, those of its subfolders apart. Only a whole answer is [Ok]: a
+  /// Cestino the Provider does not open is a failure, never an empty one. It never waits behind a sync in flight: what
+  /// comes to the Cestino meanwhile would be taken for what the user confirmed.
+  Future<Result<TrashedIds>> trash();
+
+  /// How many messages [purgeTrash] takes at most: one write of the Provider, so the check before it stays close.
+  int get purgeBatch;
+
+  /// Deletes for good, at most [purgeBatch] at a time, those of [messageIds] (ids of [trash]) still in the Cestino right
+  /// before the write; one found elsewhere is left alone. [confirm] runs last, with what is about to go, and only what
+  /// it answers does.
+  // ponytail: no Provider deletes on a condition: a message restored elsewhere between the check and the write, an
+  // instant, goes all the same (ADR 0008).
+  Future<TrashPurge> purgeTrash(
+    Set<String> messageIds, {
+    required Future<Set<String>> Function(Set<String> messageIds) confirm,
   });
 
   /// One attachment of [messageId] ([Attachment.id]); [onProgress] gets the share downloaded so far (0–1),

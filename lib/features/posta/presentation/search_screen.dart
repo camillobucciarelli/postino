@@ -202,6 +202,10 @@ class _SearchScreenState() extends State<SearchScreen> with AccountsSignal, NewD
     );
   }
 
+  /// Closes [conversation], and nothing else: one fading out may close late.
+  VoidCallback _closing((String, String) conversation) =>
+      () => _open == conversation ? setState(() => _open = null) : null;
+
   /// The Account searched, or all of them.
   String _scopeName(BuildContext context) {
     final id = widget.accountId;
@@ -226,7 +230,7 @@ class _SearchScreenState() extends State<SearchScreen> with AccountsSignal, NewD
                     key: ValueKey('search-${_open!.$1}/${_open!.$2}'),
                     accountId: _open!.$1,
                     conversationId: _open!.$2,
-                    onBack: () => setState(() => _open = null),
+                    onBack: _closing(_open!),
                     onOpenDraft: (id) => widget.onOpenDraft(_open!.$1, id, from: _open!.$2),
                     cursor: _cursor,
                     view: _view,

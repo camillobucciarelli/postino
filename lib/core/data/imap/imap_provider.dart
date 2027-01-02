@@ -13,6 +13,7 @@ import '../../domain/provider_search_page.dart';
 import '../../domain/result.dart';
 import '../../domain/search_query.dart';
 import '../../domain/sync_limit.dart';
+import '../../domain/trash_purge.dart';
 import '../message_id_of.dart';
 import '../mime.dart';
 import 'imap_actions.dart';
@@ -35,6 +36,7 @@ import 'imap_search.dart';
 import 'imap_sent.dart';
 import 'imap_session.dart';
 import 'imap_threads.dart';
+import 'imap_trash.dart';
 import 'password_credentials.dart';
 import 'smtp_sender.dart';
 
@@ -81,9 +83,9 @@ class ImapProvider(
   late final _actions = ImapActions(
     _session,
     _lookup,
-    ImapMoves(_session, (c, name) => ensureFolder(c, name, () => _boxes(c))),
+    ImapMoves(_session, (c, name) => ensureFolder(c, name, () => _boxes(c, _session))),
     ImapPurge(_session, _messageIdOf ?? (_) async => null),
-    _list,
+    (c) => _list(c, _session),
     _messageIdOf ?? (_) async => null,
   );
 
@@ -108,7 +110,7 @@ class ImapProvider(
   @override
   Future<Result<SyncBatch>> initialSync({SyncPage? onPage, bool resume = false}) => imapGuard(
     () => _session.run((c) async {
-      final folders = await _list(c);
+      final folders = await _list(c, _session);
       final since = _since;
       final all = <ImapParsed>[];
       final states = <String, FolderState>{};
@@ -139,7 +141,7 @@ class ImapProvider(
   Future<Result<SyncBatch>> incrementalSync(String cursor, {SyncLimit? limit}) => imapGuard(
     () => _session.run((c) async {
       // One answer for every folder, with what tells an unchanged one (#427): only with QRESYNC a deletion shows too.
-      final listed = _listed(await _boxes(c, status: _session.listStatus && _session.qresync));
+      final listed = _listed(await _boxes(c, _session, status: _session.listStatus && _session.qresync));
       final was = ImapCursor.decode(cursor) ?? (throw const ImapFailed(NotFoundFailure()));
       final stored = await _storedIds?.call() ?? const <String>[];
       final change = await _changes.read(c, listed, was, _since, stored: stored, limit: limit);
@@ -160,7 +162,7 @@ class ImapProvider(
   /// The id of the message with [messageId] in the first synced folder holding it, null if none does: the Azioni
   /// use it when a message's UID is gone (moved elsewhere, T5).
   Future<Result<String?>> findByMessageId(String messageId) =>
-      imapGuard(() => _session.run((c) async => _lookup.byMessageId(c, await _list(c), messageId)));
+      imapGuard(() => _session.run((c) async => _lookup.byMessageId(c, await _list(c, _session), messageId)));
 
   @override
   Stream<ChangeSignal> get changes async* {
@@ -189,20 +191,20 @@ class ImapProvider(
     Set<String> stored = const {},
   }) async {
     if (imapSearchCriteria(query) == null) return const Ok(ProviderSearchPage());
-    return imapGuard(() => _search.page(_list, query, pageToken, stored));
+    return imapGuard(() => _search.page((c) => _list(c, _session), query, pageToken, stored));
   }
 
   /// CREATE, idempotent on the name: a folder already there is returned.
   @override
   Future<Result<Label>> createLabel(String name) =>
-      imapGuard(() => _session.run((c) async => _labelOf(await ensureFolder(c, name, () => _boxes(c)))));
+      imapGuard(() => _session.run((c) async => _labelOf(await ensureFolder(c, name, () => _boxes(c, _session)))));
 
   @override
   Future<Result<MessageBody>> fetchBody(String messageId) => imapGuard(() => _fetched.body(messageId));
 
   @override
   Future<Result<List<Message>>> fetchConversation(String conversationId) =>
-      imapGuard(() => _session.run((c) async => _conversations.fetch(c, await _list(c), conversationId)));
+      imapGuard(() => _session.run((c) async => _conversations.fetch(c, await _list(c, _session), conversationId)));
 
   /// Conditional (ADR 0008): the message is read once, compared and written only if needed.
   @override
@@ -212,6 +214,35 @@ class ImapProvider(
     Object? expected,
     Future<void> Function()? beforeWrite,
   }) => imapGuard(() => _session.run((c) => _actions.apply(c, messageId, action, expected, beforeWrite)));
+
+  @override
+  Future<Result<TrashedIds>> trash() => imapGuard(
+    // Not on the connection of the syncs, which hold it for minutes: what comes to the Cestino meanwhile must stay.
+    () => _session.apart((c, own) async => ImapTrash(own).list(c, await _list(c, own))),
+  );
+
+  @override
+  int get purgeBatch => ImapTrash.batch;
+
+  @override
+  Future<TrashPurge> purgeTrash(
+    Set<String> messageIds, {
+    required Future<Set<String>> Function(Set<String> messageIds) confirm,
+  }) async {
+    final deleted = <String>{};
+    final done = await imapGuard<void>(
+      () => _session.run(
+        (c) async => ImapTrash(_session).purge(c, await _list(c, _session), messageIds, confirm, deleted),
+      ),
+    );
+    return TrashPurge(
+      deleted: deleted,
+      failure: switch (done) {
+        Ok() => null,
+        Err(:final failure) => failure,
+      },
+    );
+  }
 
   @override
   Future<Result<AttachmentBytes>> fetchAttachment(
@@ -249,7 +280,9 @@ class ImapProvider(
   DateTime get _since => _clock.now().subtract(syncWindow);
 
   /// The synced folders (all of them), the inbox first: its page is the first the user sees.
-  Future<List<ImapFolder>> _list(ImapClient c) async => [for (final l in _listed(await _boxes(c))) l.folder];
+  Future<List<ImapFolder>> _list(ImapClient c, ImapSession session) async => [
+    for (final l in _listed(await _boxes(c, session))) l.folder,
+  ];
 
   static List<ListedFolder> _listed(List<Mailbox> boxes) {
     final byPath = {for (final b in boxes) b.path: b};
@@ -261,10 +294,11 @@ class ImapProvider(
   }
 
   /// Every folder, with `RETURN (SPECIAL-USE)` where announced: a plain LIST may leave the roles out (RFC 6154 §2).
-  /// [status]: with what tells whether it changed, where LIST-STATUS is announced.
-  Future<List<Mailbox>> _boxes(ImapClient c, {bool status = false}) {
+  /// [status]: with what tells whether it changed, where LIST-STATUS is announced. [session]: the one of [c], whose login
+  /// says what the server announces.
+  Future<List<Mailbox>> _boxes(ImapClient c, ImapSession session, {bool status = false}) {
     final options = [
-      if (_session.specialUse) ReturnOption.specialUse(),
+      if (session.specialUse) ReturnOption.specialUse(),
       if (status) ReturnOption.status(['UIDNEXT', 'UIDVALIDITY', 'HIGHESTMODSEQ']),
     ];
     return c.listMailboxes(recursive: true, returnOptions: options.isEmpty ? null : options);

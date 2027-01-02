@@ -45,7 +45,7 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
     if (sending || attaching) return;
     setState(() => attaching = true);
     try {
-      await _attach();
+      await (copying = _attach());
     } finally {
       if (mounted) setState(() => attaching = false);
     }
@@ -76,7 +76,7 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
 
   int _total(ForwardedAttachment added) => attachments.fold(added.attachment.size, (sum, a) => sum + a.attachment.size);
 
-  /// The files picked being copied into the Bozza: whoever takes the composition's place waits for them.
+  /// The files being picked and copied into the Bozza: whoever takes the composition's place waits for them.
   Future<void> copying = Future.value();
 
   Future<void> _attach() async {
@@ -89,7 +89,7 @@ mixin ComposerAttachments<T extends StatefulWidget> on State<T> {
       return;
     }
     if (!mounted || picked.isEmpty) return;
-    await (copying = _copy(picked));
+    await _copy(picked);
   }
 
   Future<void> _copy(List<PickedFile> picked) async {

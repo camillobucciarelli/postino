@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -87,8 +89,12 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
   late final _scroll = ScrollController();
   late final _focus = widget.focusNode ?? FocusNode(debugLabel: 'Editor');
 
+  /// The editor is gone, as when another message takes its place: its link dialog goes too.
+  final _gone = Completer<void>();
+
   @override
   void dispose() {
+    _gone.complete();
     _scroll.dispose();
     if (widget.focusNode == null) _focus.dispose();
     super.dispose();
@@ -106,9 +112,9 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
     final page = PostinoPageBound.pageOf(context);
     final url = await showDialog<String>(
       context: context,
-      builder: (context) => PostinoPageBound(page: page, child: _LinkDialog(widget.labels)),
+      builder: (context) => PostinoPageBound(page: page, gone: _gone.future, child: _LinkDialog(widget.labels)),
     );
-    if (url == null || url.isEmpty) return;
+    if (!mounted || url == null || url.isEmpty) return;
     // ponytail: with nothing selected the URL itself becomes the link text.
     if (selection.isCollapsed) {
       c

@@ -90,12 +90,14 @@ mixin ComposerHandover<T extends StatefulWidget> on State<T> {
     return sending ? DraftLeft.sending : DraftLeft.kept;
   }
 
-  /// The end of [lastSave], those started meanwhile included.
+  /// The end of [copying] and of [lastSave], those started meanwhile included: the composer is still there to write in.
   Future<bool> _saved() async {
     while (true) {
+      final files = copying;
+      await files.onError<Object>((_, _) {});
       final last = lastSave;
       final kept = await last;
-      if (identical(last, lastSave)) return kept;
+      if (identical(files, copying) && identical(last, lastSave)) return kept;
     }
   }
 }

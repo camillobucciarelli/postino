@@ -298,6 +298,60 @@ void main() {
       expect(find.text('lento.bin'), findsOneWidget);
     });
 
+    onMac('waits for a file added while the last save is awaited too', (tester) async {
+      await start(tester);
+      final sync = await holdSync();
+      final first = await write(tester, 'Saluti');
+      sync.save = Completer<void>();
+      await tester.enterText(field('Oggetto'), 'Saluti e baci');
+      await settle(tester);
+      await tapOn(tester, find.text('Scrivi'));
+      expect(openInPanel().messageId, first, reason: 'the save is not over');
+      final gate = Completer<void>();
+      h.picker.next = [_slow('tardi.bin', gate)];
+      await tapOn(tester, find.byTooltip('Allega file'));
+      sync.save!.complete();
+      sync.save = null;
+      await settle(tester);
+      expect(openInPanel().messageId, first, reason: 'the copy is not over');
+      gate.complete();
+      await settle(tester);
+      expect(openInPanel().messageId, isNot(first));
+      await tapOn(tester, snackbarAction('Riapri'));
+      expect(find.text('tardi.bin'), findsOneWidget);
+    });
+
+    onMac('waits for the picker still open, and for the file chosen in it', (tester) async {
+      await start(tester);
+      final first = await write(tester, 'Saluti');
+      h.picker.open = Completer<void>();
+      addTearDown(() => h.picker.open = null);
+      await _attach(tester, 'scelto.bin');
+      await tapOn(tester, find.text('Scrivi'));
+      expect(openInPanel().messageId, first, reason: 'the picker is open');
+      h.picker.open!.complete();
+      await settle(tester);
+      expect(openInPanel().messageId, isNot(first));
+      await tapOn(tester, snackbarAction('Riapri'));
+      expect(find.text('scelto.bin'), findsOneWidget);
+    });
+
+    onMac('takes the link dialog of the first away with it', (tester) async {
+      await start(tester);
+      final first = await write(tester, 'Saluti');
+      await tapOn(tester, editor);
+      await tapOn(tester, find.byTooltip('Link'));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      // A notification of a send that failed.
+      openDraft('a1', '<altra@example.com>');
+      await settle(tester);
+      expect(openInPanel().messageId, isNot(first));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.enterText(field('Oggetto'), 'Altra');
+      expect(fieldText(tester, 'Oggetto'), 'Altra', reason: 'the panel is free');
+    });
+
     onMac('over an empty one gives no notice and saves nothing', (tester) async {
       await start(tester);
       await tapOn(tester, find.text('Scrivi'));

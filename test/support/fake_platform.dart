@@ -145,9 +145,13 @@ class FakeFilePicker() implements FilePicker {
   /// While set, the picker throws it: the dialog itself failing.
   Object? failure;
 
+  /// While set, the picker stays open until it completes.
+  Completer<void>? open;
+
   @override
   Future<List<PickedFile>> pick() async {
     picks++;
+    await open?.future;
     if (failure case final f?) throw f;
     return next;
   }

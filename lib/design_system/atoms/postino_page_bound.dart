@@ -6,12 +6,16 @@ import 'postino_panel_scope.dart';
 
 /// Ties what a route shows to the page it was opened from, when it is in another Navigator than that page
 /// (PostinoPanelScope.floats): once the page is gone, as when a notification opens another, the route goes too. In the
-/// same Navigator Flutter does it by itself.
+/// same Navigator Flutter does it by itself. What opens from something shorter-lived than a page says when that is
+/// [gone].
 class const PostinoPageBound({
   super.key,
 
   /// La pagina che l'ha aperta, da [pageOf]; nulla se non c'è nulla da legare.
   required final ModalRoute<Object?>? page,
+
+  /// Si completa quando sparisce ciò che l'ha aperta, se può farlo prima della pagina.
+  final Future<void>? gone,
 
   /// Contenuto della route.
   required final Widget child,
@@ -37,6 +41,7 @@ class _PostinoPageBoundState() extends State<PostinoPageBound> {
   void initState() {
     super.initState();
     unawaited(widget.page?.popped.then((_) => _leave()));
+    unawaited(widget.gone?.then((_) => _leave()));
   }
 
   void _leave() {

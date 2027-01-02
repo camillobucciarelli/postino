@@ -4,7 +4,7 @@ import '../../../core/domain/account.dart';
 import '../../../core/domain/result.dart';
 import '../../../core/domain/rules/rule_saved.dart';
 import '../../../core/presentation/rules/rule_failure_text.dart';
-import '../../../core/presentation/rules/rule_provider.dart';
+import '../../../core/presentation/rules/rule_texts.dart';
 import '../../../core/presentation/rules/rules_consent.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
@@ -15,6 +15,9 @@ import 'rule_write.dart';
 class const RulesBanners({
   super.key,
   required final Result<void>? read,
+
+  /// Whether the list is being read again.
+  required final bool reading,
   required final bool listed,
   required final RuleWrite? write,
   required final Result<RuleSaved>? written,
@@ -26,21 +29,37 @@ class const RulesBanners({
 
   /// Why the permission did not come, when the user cannot just try again.
   required final Failure? refused,
+
+  /// Asks where the service for the Regole is (IMAP).
+  required final VoidCallback onServer,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t.regole;
-    final webmail = ruleProviderOf(provider).webmail;
-    Widget banner(String key, PostinoBannerTone tone, String title, String? message, {bool retry = false}) => Padding(
+    final texts = RuleTexts.of(context.t, provider);
+    Widget banner(
+      String key,
+      PostinoBannerTone tone,
+      String title,
+      String? message, {
+      bool retry = false,
+      bool server = false,
+    }) => Padding(
       padding: const EdgeInsets.fromLTRB(PostinoSpacing.s4, PostinoSpacing.s4, PostinoSpacing.s4, 0),
       child: PostinoBanner(
         key: ValueKey(key),
         tone: tone,
         title: title,
         message: message,
-        leading: message == null ? PostinoSpinner(label: title) : null,
+        leading: message == null
+            ? PostinoSpinner(label: title)
+            : retry && reading
+            ? PostinoSpinner(label: t.loading)
+            : null,
         actionLabel: retry ? t.retry : null,
         onAction: retry ? onRetry : null,
+        secondaryActionLabel: server ? t.serverEnter : null,
+        onSecondaryAction: server ? onServer : null,
         spaced: false,
       ),
     );
@@ -52,7 +71,7 @@ class const RulesBanners({
             'rules-offline',
             PostinoBannerTone.offline,
             t.offlineTitle,
-            listed ? t.offlineBody(webmail: webmail) : t.offlineEmptyBody(webmail: webmail),
+            listed ? texts.offline : texts.offlineEmpty,
             retry: true,
           ),
           Err(failure: RulesScopeFailure()) => Padding(
@@ -68,11 +87,13 @@ class const RulesBanners({
           Err(:final failure) => banner(
             'rules-failed',
             PostinoBannerTone.warning,
-            t.loadFailedTitle,
+            failure is RulesServerFailure ? t.serverFailedTitle : t.loadFailedTitle,
             listed
                 ? t.loadFailedBody(reason: ruleFailureText(context.t, provider, failure))
                 : ruleFailureText(context.t, provider, failure),
             retry: true,
+            // A login refused is not a matter of address; the row under the list changes it all the same.
+            server: failure is RulesServerFailure && failure.problem != RulesServerProblem.login,
           ),
           _ => null,
         },

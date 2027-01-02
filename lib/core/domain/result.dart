@@ -220,7 +220,10 @@ final class const RulesServerFailure(
 }
 
 /// The Regola needs the server to run the Regole of Postino, which the user must confirm first. Nothing was written.
-final class const RulesConfirmFailure() extends Failure {
+final class const RulesConfirmFailure({
+  /// Se è attivo uno script altrui, a cui va aggiunto il richiamo.
+  required final bool foreign,
+}) extends Failure {
   /// Crea il fallimento.
   this;
 }

@@ -11,11 +11,13 @@ import '../../../core/domain/rules/mail_rule.dart';
 import '../../../core/domain/rules/rule_content.dart';
 import '../../../core/domain/rules/rule_saved.dart';
 import '../../../core/domain/rules/rule_text.dart';
+import '../../../core/domain/rules/rule_trait.dart';
 import '../../../core/domain/rules/rules_repository.dart';
 import '../../../core/presentation/account_label.dart';
 import '../../../core/presentation/rules/rule_failure_text.dart';
-import '../../../core/presentation/rules/rule_provider.dart';
+import '../../../core/presentation/rules/rule_texts.dart';
 import '../../../core/presentation/rules/rule_traits_text.dart';
+import '../../../core/presentation/rules/rules_confirm.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'escape_to_go_back.dart';
@@ -67,6 +69,9 @@ class _RuleFormViewState() extends State<RuleFormView> {
   late RuleContent _choices = _initial;
   var _existing = false;
 
+  /// What the Provider cannot do.
+  var _unsupported = const <RuleTraitKind>{};
+
   /// After the first «Salva» the errors show, and follow what is typed.
   var _checked = false;
 
@@ -86,6 +91,14 @@ class _RuleFormViewState() extends State<RuleFormView> {
     super.initState();
     for (final c in [_from, _to, _subject]) {
       c.addListener(() => setState(() => _error = null));
+    }
+    unawaited(_readStatus());
+  }
+
+  /// At once from the list, which has just read it.
+  Future<void> _readStatus() async {
+    if (await _repository.status(widget.account.id) case Ok(:final value) when mounted) {
+      setState(() => _unsupported = value.unsupported);
     }
   }
 
@@ -118,10 +131,20 @@ class _RuleFormViewState() extends State<RuleFormView> {
       from: c.from.isEmpty || isAddressOrDomain(c.from) ? null : t.errorAddress,
       to: c.to.isEmpty || isAddressOrDomain(c.to) ? null : t.errorAddress,
       subject: c.subject.isEmpty || isPlainSubject(c.subject) ? null : t.errorSubject,
-      conditions: c.conditions.isEmpty ? t.errorNoCondition : null,
-      actions: c.actions.isEmpty ? t.errorNoAction : null,
+      conditions: c.conditions.isEmpty
+          ? t.errorNoCondition
+          : _unsupportedIn(c.conditions)
+          ? t.errorUnsupportedCondition
+          : null,
+      actions: c.actions.isEmpty
+          ? t.errorNoAction
+          : _unsupportedIn(c.actions)
+          ? t.errorUnsupportedAction
+          : null,
     );
   }
+
+  bool _unsupportedIn(List<RuleTrait> traits) => traits.any((t) => _unsupported.contains(t.kind));
 
   Future<void> _leave() async {
     // Nothing to discard while it saves: the save goes on, and the list says how it went.
@@ -191,16 +214,26 @@ class _RuleFormViewState() extends State<RuleFormView> {
         if (!apply) ids = const [];
       }
     }
-    widget.onSaving?.call(content);
-    await _write(
-      t.saving,
-      t.failedTitle,
-      _repository.save(widget.account.id, content, replacing: widget.rule, messageIds: ids),
-      content: content,
-    );
+    await _store(content, ids);
   }
 
-  Future<void> _write(
+  /// Saves [content]; if the server needs the user to confirm first, asks and saves again. Annulla leaves the form as it
+  /// is, with nothing written.
+  Future<void> _store(RuleContent content, List<String> ids, {RulesConfirmFailure? confirmed}) async {
+    final t = context.t.regole;
+    widget.onSaving?.call(content);
+    final needed = await _write(
+      t.saving,
+      t.failedTitle,
+      _repository.save(widget.account.id, content, replacing: widget.rule, messageIds: ids, confirmed: confirmed),
+      content: content,
+    );
+    if (needed == null || !mounted) return;
+    if (await confirmRulesSave(context, needed) && mounted) await _store(content, ids, confirmed: needed);
+  }
+
+  /// Runs a write to its end; what it asks the user to confirm, if it stopped at that.
+  Future<RulesConfirmFailure?> _write(
     String doing,
     String failedTitle,
     Future<Result<RuleSaved>> result, {
@@ -214,15 +247,20 @@ class _RuleFormViewState() extends State<RuleFormView> {
       _error = null;
     });
     final outcome = await result;
-    if (!mounted) return;
+    if (!mounted) return null;
     _writing = null;
     switch (outcome) {
       case Ok():
         _close(write);
+      case Err(failure: final RulesConfirmFailure needed):
+        _writes.said(widget.account.id);
+        setState(() => _busy = null);
+        return needed;
       case Err(:final failure):
         _writes.said(widget.account.id);
         _fail(failedTitle, ruleFailureText(context.t, widget.account.provider, failure));
     }
+    return null;
   }
 
   Future<void> _delete(MailRule rule) async {
@@ -283,6 +321,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
                   to: _to,
                   subject: _subject,
                   choices: _choices,
+                  unsupported: _unsupported,
                   errors: errors,
                   onChanged: choose,
                 ),
@@ -290,6 +329,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
                   account: account,
                   labels: _labels.value.value ?? const <Label>[],
                   choices: _choices,
+                  unsupported: _unsupported,
                   error: errors.actions,
                   onChanged: choose,
                 ),
@@ -315,7 +355,7 @@ class _RuleFormViewState() extends State<RuleFormView> {
                   child: IgnorePointer(ignoring: _busy != null, child: section),
                 ),
               RuleFormFooter(
-                note: rulesOfOutlook(account.provider) ? t.noteOutlook : t.note,
+                note: RuleTexts.of(context.t, account.provider).note,
                 // A new one goes last (#445).
                 warning: rule == null && widget.others.any((r) => r.enabled && r.stops)
                     ? (title: t.stopsTitle, message: t.stopsBody)

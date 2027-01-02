@@ -30,7 +30,7 @@ mixin TriageRuleConsent<T extends StatefulWidget> on State<T> {
   /// Reads the list again: another Regola may stop this one.
   Future<void> _check() async {
     final read = await _repository.refresh(account.id);
-    if (mounted && read is Err<void> && read.failure is RulesScopeFailure) setState(() => consentMissing = true);
+    if (read case Err(failure: RulesScopeFailure()) when mounted) setState(() => consentMissing = true);
   }
 
   Future<void> _allow() async {

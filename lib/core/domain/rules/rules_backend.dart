@@ -3,7 +3,7 @@ import 'mail_rule.dart';
 import 'rule_content.dart';
 
 /// The Regole of one Account on its Provider (ADR 0010): filters on Gmail, rules of the
-/// posta in arrivo on Outlook. Nothing is kept here nor queued.
+/// posta in arrivo on Outlook, a Sieve script on an IMAP server. Nothing is kept here nor queued.
 /// A call without the permission for it is a [RulesScopeFailure].
 abstract interface class RulesBackend() {
   /// Interfaccia: nessuno stato da costruire.

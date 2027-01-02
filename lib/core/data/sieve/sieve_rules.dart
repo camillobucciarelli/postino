@@ -33,20 +33,26 @@ class SieveRules(final SieveConnection _connection) implements RulesByScript {
   RuleContent kept(RuleContent content) => SieveRuleCodec.kept(content);
 
   @override
-  Future<Result<RulesStatus>> status() => _connection.sieve((c) async {
+  Future<Result<({List<MailRule> rules, RulesStatus status})>> read() => _connection.sieve((c) async {
     final extensions = c.capabilities.extensions;
-    return RulesStatus(
-      link: _linkOf(await _read(c), extensions),
-      unsupported: {
-        for (final MapEntry(key: trait, value: needed) in SieveRuleCodec.extensionsByTrait.entries)
-          if (!extensions.containsAll(needed)) trait,
-      },
+    final now = await _read(c);
+    return (
+      rules: _listOf(now),
+      status: RulesStatus(
+        link: _linkOf(now, extensions),
+        foreign: now.foreign != null,
+        unsupported: {
+          for (final MapEntry(key: trait, value: needed) in SieveRuleCodec.extensionsByTrait.entries)
+            if (!extensions.containsAll(needed)) trait,
+        },
+      ),
     );
   });
 
   @override
-  Future<Result<List<MailRule>>> list() => _connection.sieve((c) async {
-    final now = await _read(c);
+  Future<Result<List<MailRule>>> list() => _connection.sieve((c) async => _listOf(await _read(c)));
+
+  static List<MailRule> _listOf(_Scripts now) {
     final foreign = now.foreign;
     return [
       for (final r in now.rules ?? const <SieveRule>[]) MailRule.of(r.id, r.content),
@@ -58,7 +64,7 @@ class SieveRules(final SieveConnection _connection) implements RulesByScript {
           editable: false,
         ),
     ];
-  });
+  }
 
   @override
   Future<Result<MailRule>> create(RuleContent content) => _connection.sieve((c) async {
@@ -100,7 +106,7 @@ class SieveRules(final SieveConnection _connection) implements RulesByScript {
   });
 
   @override
-  Future<Result<void>> activate() => _connection.sieve((c) async {
+  Future<Result<void>> activate({required bool foreign}) => _connection.sieve((c) async {
     final now = await _read(c);
     switch (_linkOf(now, c.capabilities.extensions)) {
       case RulesLink.on:
@@ -108,9 +114,10 @@ class SieveRules(final SieveConnection _connection) implements RulesByScript {
       case RulesLink.blocked || RulesLink.unreadable:
         throw const ImapFailed(RejectedFailure('the scripts on the server cannot run the Regole of Postino'));
       case RulesLink.confirm || RulesLink.off:
-        final foreign = now.foreign;
-        if (foreign == null) return c.setActive(SieveInclude.script);
-        final changed = SieveInclude.addTo(foreign)!;
+        final theirs = now.foreign;
+        if (theirs == null) return c.setActive(SieveInclude.script);
+        if (!foreign) throw const ImapFailed(RulesConfirmFailure(foreign: true));
+        final changed = SieveInclude.addTo(theirs)!;
         await c.checkScript(changed);
         await c.putScript(now.active!, changed);
     }
@@ -144,7 +151,7 @@ class SieveRules(final SieveConnection _connection) implements RulesByScript {
   static List<SieveRule> _checkLinked(ManageSieveClient c, _Scripts now) =>
       switch (_linkOf(now, c.capabilities.extensions)) {
         RulesLink.on => now.rules!,
-        RulesLink.confirm || RulesLink.off => throw const ImapFailed(RulesConfirmFailure()),
+        RulesLink.confirm || RulesLink.off => throw ImapFailed(RulesConfirmFailure(foreign: now.foreign != null)),
         RulesLink.blocked => throw const ImapFailed(RejectedFailure('another script runs, and cannot call this one')),
         RulesLink.unreadable => throw const ImapFailed(RejectedFailure('the script of Postino was changed elsewhere')),
       };

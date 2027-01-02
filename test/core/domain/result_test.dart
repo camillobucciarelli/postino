@@ -60,7 +60,7 @@ void main() {
     expect(describe(const Err(RulesScopeFailure())), 'rules-scope');
     expect(describe(const Err(RuleUnsureFailure())), 'rule-unsure');
     expect(describe(const Err(RulesServerFailure(RulesServerProblem.missing))), 'rules-server missing');
-    expect(describe(const Err(RulesConfirmFailure())), 'rules-confirm');
+    expect(describe(const Err(RulesConfirmFailure(foreign: true))), 'rules-confirm');
     expect(describe(const Err(ServerNotFoundFailure())), 'server-not-found');
     expect(describe(const Err(AlreadyConnectedFailure())), 'already-connected');
     expect(describe(const Err(UseGmailFailure())), 'use-gmail');

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'rule_content.dart';
 import 'rule_trait.dart';
 
 /// Whether the server runs the script with the Regole of Postino.
@@ -26,12 +27,22 @@ class const RulesStatus({
   /// Se il server esegue le Regole di Postino.
   required final RulesLink link,
 
+  /// Se è attivo uno script altrui: eseguire le Regole di Postino vuol dire aggiungergli il richiamo.
+  final bool foreign = false,
+
   /// Le condizioni e le Azioni che il server non sa fare, da mostrare disattivate.
   final Set<RuleTraitKind> unsupported = const {},
 }) extends Equatable {
   /// Crea lo stato.
   this;
 
+  /// Whether a new Regola can be created, if need be after a confirmation.
+  bool get takesNew => link != RulesLink.blocked && link != RulesLink.unreadable;
+
+  /// Whether the server can do all that [content] says.
+  bool does(RuleContent content) =>
+      [...content.conditions, ...content.actions].every((t) => !unsupported.contains(t.kind));
+
   @override
-  List<Object?> get props => [link, unsupported];
+  List<Object?> get props => [link, foreign, unsupported];
 }

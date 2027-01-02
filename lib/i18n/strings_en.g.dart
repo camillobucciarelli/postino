@@ -1056,6 +1056,54 @@ class _Translations$regole$en extends Translations$regole$it {
 	@override String failedGone({required Object webmail}) => 'This rule was changed or deleted in ${webmail}. Go back to the list and open it again.';
 	@override String get failedScopeOutlook => 'Microsoft\'s permission for rules is missing. Go back to the list and choose “Allow”.';
 	@override String get failedAdmin => 'Your organization requires an administrator to approve the rules. Ask the administrator to approve Postino, then try again.';
+	@override String get introSieve => 'Your mail server runs them: they work with your devices off too.';
+	@override String get noteSieve => 'Your mail server runs it: it works with your devices off too.';
+	@override String get folderSieve => 'In this account a label is a folder and already moves the message: choose either the label or “Archive”.';
+	@override String get offlineBodySieve => 'This is the latest list. Changing rules needs the network.';
+	@override String get offlineEmptyBodySieve => 'Reading and changing rules needs the network.';
+	@override String get failedAuthSieve => 'The mail server no longer accepts the sign-in: reconnect the account.';
+	@override String get failedUnsureSieve => 'The server did not answer: the rule may already be active. When the network is back, check the list.';
+	@override String get failedGoneSieve => 'This rule was changed or deleted on the server. Go back to the list and open it again.';
+	@override String failedOtherSieve({required Object reason}) => 'The server did not accept the request. Reason: ${reason}';
+	@override String get failedConfirm => 'The server runs Postino\'s rules only after you confirm. Save the rule again and confirm.';
+	@override String get elsewhereTitle => 'Made elsewhere';
+	@override String get elsewhereRule => 'Other rules on the server';
+	@override String get elsewhereBody => 'Written with another program, such as the webmail. Postino does not interpret, change or delete them.';
+	@override String get unsupportedCondition => 'The mail server does not support this condition.';
+	@override String get unsupportedAction => 'The mail server does not support this action.';
+	@override String get errorUnsupportedCondition => 'The mail server does not support a condition you chose: remove it.';
+	@override String get errorUnsupportedAction => 'The mail server does not support an action you chose: remove it.';
+	@override String get confirmTitle => 'Change the active script on the server?';
+	@override String get confirmBody => 'A script that is not Postino\'s is already active on the server. Postino only adds the call (include) to its own script “postino”, where the rules are: the rest of the text does not change. Postino\'s rules act before the rules already there.';
+	@override String get confirmSave => 'Add and save';
+	@override String get confirmActivate => 'Add the call';
+	@override String get restartTitle => 'Turn Postino\'s rules back on?';
+	@override String get restartBody => 'No script is active on the server. With this rule, Postino\'s other rules start again too.';
+	@override String get restartSave => 'Turn on and save';
+	@override String get offTitle => 'Postino\'s rules are not active';
+	@override String get offBodyElsewhere => 'The server runs another script, which does not call Postino\'s: new messages do not follow your rules.';
+	@override String get offBody => 'No script is active on the server: new messages do not follow your rules.';
+	@override String get offAction => 'Turn back on';
+	@override String get activating => 'Turning the rules back on';
+	@override String get activateFailedTitle => 'Rules not turned back on';
+	@override String get blockedTitle => 'You can\'t create rules in this account';
+	@override String get blockedBody => 'The server runs a script that is not Postino\'s and that cannot call its rules. To use them, turn that script off in the program that wrote it, such as the webmail.';
+	@override String get unreadableTitle => 'Postino\'s script was changed elsewhere';
+	@override String get unreadableBody => 'Postino can no longer read it and does not overwrite it: you can\'t create or edit rules from here. To start over, delete the script “postino” in the program that changed it, such as the webmail.';
+	@override String get serverFailedTitle => 'Rules not available';
+	@override String get serverMissing => 'No service for rules (ManageSieve) answers on this server: some providers do not offer it. If your provider gives you a server and port, you can enter them.';
+	@override String get serverNotEncrypted => 'The service for rules offers no encrypted connection, so Postino does not send it the password. If your provider names another server, you can enter it.';
+	@override String get serverUntrusted => 'The certificate of the service for rules is not valid for this server, so Postino does not send it the password. Ask your provider for the right server name and enter it.';
+	@override String get serverReferred => 'The service for rules points to another server, and Postino does not send it the password by itself. Ask your provider which server to use and enter it.';
+	@override String get serverLogin => 'The service for rules does not accept the sign-in, even though the mail works. Ask your provider whether rules are active for your mailbox.';
+	@override String get serverTitle => 'Rules server';
+	@override String serverAutomatic({required Object port}) => 'The mail server, port ${port}';
+	@override String serverByHand({required Object host, required Object port}) => '${host}, port ${port}';
+	@override String get serverRow => 'Server and port';
+	@override String get serverEnter => 'Enter the server';
+	@override String serverHelp({required Object port}) => 'Postino looks for the service for rules (ManageSieve) on the mail server, port ${port}. If your provider names another one, enter it here: it will receive the account\'s password, always over an encrypted connection. It applies to this device only.';
+	@override String get serverReset => 'Use the mail server';
+	@override String get serverSave => 'Save server';
 	@override late final _Translations$regole$trait$en trait = _Translations$regole$trait$en._(_root);
 }
 
@@ -1139,6 +1187,7 @@ class _Translations$smistamento$rule$en extends Translations$smistamento$rule$it
 	@override String get createdLate => 'Rule created: it works for new messages, no conversation was moved.';
 	@override String failedLate({required Object reason}) => 'Rule not saved. ${reason}';
 	@override String staysTitle({required Object webmail}) => 'The rule stays on ${webmail}';
+	@override String get staysTitleSieve => 'The rule stays on the server';
 	@override String get staysBody => 'The conversations are back to sort. You find the rule in the account\'s Settings.';
 	@override String get dismiss => 'Close';
 	@override String count({required num n, required Object progress}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -1393,6 +1442,7 @@ extension on TranslationsEn {
 			'smistamento.rule.createdLate' => 'Rule created: it works for new messages, no conversation was moved.',
 			'smistamento.rule.failedLate' => ({required Object reason}) => 'Rule not saved. ${reason}',
 			'smistamento.rule.staysTitle' => ({required Object webmail}) => 'The rule stays on ${webmail}',
+			'smistamento.rule.staysTitleSieve' => 'The rule stays on the server',
 			'smistamento.rule.staysBody' => 'The conversations are back to sort. You find the rule in the account\'s Settings.',
 			'smistamento.rule.dismiss' => 'Close',
 			'smistamento.rule.count' => ({required num n, required Object progress}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${progress} · ${n} rule created', other: '${progress} · ${n} rules created', ), 
@@ -1767,9 +1817,9 @@ extension on TranslationsEn {
 			'conflitti.values.archive' => 'archived',
 			'conflitti.values.trash' => 'in the Trash',
 			'conflitti.values.labeled' => ({required Object name}) => 'labelled ${name}',
-			'conflitti.values.unlabeled' => ({required Object name}) => 'not labelled ${name}',
 			_ => null,
 		} ?? switch (path) {
+			'conflitti.values.unlabeled' => ({required Object name}) => 'not labelled ${name}',
 			'conflitti.values.snoozed' => 'snoozed',
 			'azioni.archive' => 'Archive',
 			'azioni.delete' => 'Delete',
@@ -1972,6 +2022,54 @@ extension on TranslationsEn {
 			'regole.failedGone' => ({required Object webmail}) => 'This rule was changed or deleted in ${webmail}. Go back to the list and open it again.',
 			'regole.failedScopeOutlook' => 'Microsoft\'s permission for rules is missing. Go back to the list and choose “Allow”.',
 			'regole.failedAdmin' => 'Your organization requires an administrator to approve the rules. Ask the administrator to approve Postino, then try again.',
+			'regole.introSieve' => 'Your mail server runs them: they work with your devices off too.',
+			'regole.noteSieve' => 'Your mail server runs it: it works with your devices off too.',
+			'regole.folderSieve' => 'In this account a label is a folder and already moves the message: choose either the label or “Archive”.',
+			'regole.offlineBodySieve' => 'This is the latest list. Changing rules needs the network.',
+			'regole.offlineEmptyBodySieve' => 'Reading and changing rules needs the network.',
+			'regole.failedAuthSieve' => 'The mail server no longer accepts the sign-in: reconnect the account.',
+			'regole.failedUnsureSieve' => 'The server did not answer: the rule may already be active. When the network is back, check the list.',
+			'regole.failedGoneSieve' => 'This rule was changed or deleted on the server. Go back to the list and open it again.',
+			'regole.failedOtherSieve' => ({required Object reason}) => 'The server did not accept the request. Reason: ${reason}',
+			'regole.failedConfirm' => 'The server runs Postino\'s rules only after you confirm. Save the rule again and confirm.',
+			'regole.elsewhereTitle' => 'Made elsewhere',
+			'regole.elsewhereRule' => 'Other rules on the server',
+			'regole.elsewhereBody' => 'Written with another program, such as the webmail. Postino does not interpret, change or delete them.',
+			'regole.unsupportedCondition' => 'The mail server does not support this condition.',
+			'regole.unsupportedAction' => 'The mail server does not support this action.',
+			'regole.errorUnsupportedCondition' => 'The mail server does not support a condition you chose: remove it.',
+			'regole.errorUnsupportedAction' => 'The mail server does not support an action you chose: remove it.',
+			'regole.confirmTitle' => 'Change the active script on the server?',
+			'regole.confirmBody' => 'A script that is not Postino\'s is already active on the server. Postino only adds the call (include) to its own script “postino”, where the rules are: the rest of the text does not change. Postino\'s rules act before the rules already there.',
+			'regole.confirmSave' => 'Add and save',
+			'regole.confirmActivate' => 'Add the call',
+			'regole.restartTitle' => 'Turn Postino\'s rules back on?',
+			'regole.restartBody' => 'No script is active on the server. With this rule, Postino\'s other rules start again too.',
+			'regole.restartSave' => 'Turn on and save',
+			'regole.offTitle' => 'Postino\'s rules are not active',
+			'regole.offBodyElsewhere' => 'The server runs another script, which does not call Postino\'s: new messages do not follow your rules.',
+			'regole.offBody' => 'No script is active on the server: new messages do not follow your rules.',
+			'regole.offAction' => 'Turn back on',
+			'regole.activating' => 'Turning the rules back on',
+			'regole.activateFailedTitle' => 'Rules not turned back on',
+			'regole.blockedTitle' => 'You can\'t create rules in this account',
+			'regole.blockedBody' => 'The server runs a script that is not Postino\'s and that cannot call its rules. To use them, turn that script off in the program that wrote it, such as the webmail.',
+			'regole.unreadableTitle' => 'Postino\'s script was changed elsewhere',
+			'regole.unreadableBody' => 'Postino can no longer read it and does not overwrite it: you can\'t create or edit rules from here. To start over, delete the script “postino” in the program that changed it, such as the webmail.',
+			'regole.serverFailedTitle' => 'Rules not available',
+			'regole.serverMissing' => 'No service for rules (ManageSieve) answers on this server: some providers do not offer it. If your provider gives you a server and port, you can enter them.',
+			'regole.serverNotEncrypted' => 'The service for rules offers no encrypted connection, so Postino does not send it the password. If your provider names another server, you can enter it.',
+			'regole.serverUntrusted' => 'The certificate of the service for rules is not valid for this server, so Postino does not send it the password. Ask your provider for the right server name and enter it.',
+			'regole.serverReferred' => 'The service for rules points to another server, and Postino does not send it the password by itself. Ask your provider which server to use and enter it.',
+			'regole.serverLogin' => 'The service for rules does not accept the sign-in, even though the mail works. Ask your provider whether rules are active for your mailbox.',
+			'regole.serverTitle' => 'Rules server',
+			'regole.serverAutomatic' => ({required Object port}) => 'The mail server, port ${port}',
+			'regole.serverByHand' => ({required Object host, required Object port}) => '${host}, port ${port}',
+			'regole.serverRow' => 'Server and port',
+			'regole.serverEnter' => 'Enter the server',
+			'regole.serverHelp' => ({required Object port}) => 'Postino looks for the service for rules (ManageSieve) on the mail server, port ${port}. If your provider names another one, enter it here: it will receive the account\'s password, always over an encrypted connection. It applies to this device only.',
+			'regole.serverReset' => 'Use the mail server',
+			'regole.serverSave' => 'Save server',
 			'regole.trait.from' => ({required Object value}) => 'from: ${value}',
 			'regole.trait.to' => ({required Object value}) => 'to: ${value}',
 			'regole.trait.subject' => ({required Object value}) => 'subject contains “${value}”',

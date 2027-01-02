@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/domain/rules/rule_content.dart';
+import '../../../core/domain/rules/rule_trait.dart';
 import '../../../design_system/design_system.dart';
 import '../../../i18n/strings.g.dart';
 import 'rule_form_errors.dart';
@@ -12,12 +13,16 @@ class const RuleConditionsSection({
   required final TextEditingController to,
   required final TextEditingController subject,
   required final RuleContent choices,
+
+  /// What the Provider cannot tell: shown, switched off and explained; chosen already, it can only be taken away.
+  required final Set<RuleTraitKind> unsupported,
   required final RuleFormErrors errors,
   required final ValueChanged<RuleContent> onChanged,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t.regole;
+    final noAttachment = unsupported.contains(RuleTraitKind.hasAttachment);
     return PostinoSettingsSection(
       title: t.when,
       children: [
@@ -59,8 +64,11 @@ class const RuleConditionsSection({
         PostinoSwitchRow(
           key: const ValueKey('rule-attachment'),
           title: t.hasAttachment,
+          description: noAttachment ? t.unsupportedCondition : null,
           value: choices.hasAttachment,
-          onChanged: (v) => onChanged(choices.copyWith(hasAttachment: v)),
+          onChanged: noAttachment && !choices.hasAttachment
+              ? null
+              : (v) => onChanged(choices.copyWith(hasAttachment: v)),
         ),
         if (errors.conditions case final e?) RuleSectionError(message: e),
       ],

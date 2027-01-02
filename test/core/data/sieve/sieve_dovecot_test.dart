@@ -17,10 +17,12 @@ import 'package:postino/core/domain/result.dart';
 import 'package:postino/core/domain/rules/mail_rule.dart';
 import 'package:postino/core/domain/rules/rule_content.dart';
 import 'package:postino/core/domain/rules/rule_trait.dart';
+import 'package:postino/core/domain/rules/rules_server.dart';
 import 'package:postino/core/domain/rules/rules_status.dart';
 
 import '../../../support/dovecot_server.dart';
 import '../../../support/fake_platform.dart';
+import '../../../support/rules_status_of.dart';
 
 const _label = 'Lavoro/Città & «qui»';
 const _pdf = '''
@@ -64,7 +66,7 @@ void main() {
         'imap:$user',
         user,
         keychain,
-        server: (host: DovecotServer.host, port: server.sievePort),
+        server: () async => RulesServer(host: DovecotServer.host, port: server.sievePort),
         onBadCertificate: (_) => true,
       ),
     );
@@ -102,7 +104,7 @@ void main() {
   final work = RuleContent(from: 'acme.com', labelId: folderLabelId(_label));
 
   test('a server with everything: nothing to confirm, nothing missing', () async {
-    expect(ok(await rules.status()), const RulesStatus(link: RulesLink.on));
+    expect(ok(await statusOf(rules)), const RulesStatus(link: RulesLink.on));
     expect(ok(await rules.list()), isEmpty);
   });
 
@@ -259,13 +261,13 @@ void main() {
     Future<String> active() => sieve((c) async => utf8.decode(await c.getScript('webmail')));
 
     test('a Regola waits for the confirmation and writes nothing; then both act, in spite of their stop', () async {
-      expect(ok(await rules.status()).link, RulesLink.confirm);
+      expect(ok(await statusOf(rules)).link, RulesLink.confirm);
       expect(ok(await rules.list()).single.editable, isFalse);
       expect((await rules.create(work) as Err).failure, isA<RulesConfirmFailure>());
       expect(await active(), theirs);
       expect(await sieve((c) => c.listScripts()), [(name: 'webmail', active: true)]);
 
-      ok(await rules.activate());
+      ok(await rules.activate(foreign: true));
       expect(await active(), added);
       final made = ok(await rules.create(work));
       expect(await active(), added);
@@ -280,7 +282,7 @@ void main() {
     });
 
     test('the star reaches what stays in the posta in arrivo and what their script files', () async {
-      ok(await rules.activate());
+      ok(await rules.activate(foreign: true));
       ok(await rules.create(RuleContent(from: 'acme.com', star: true)));
       await deliver('uno');
       await deliver('lista');
@@ -289,17 +291,17 @@ void main() {
     });
 
     test('the call taken away from outside: said, and put back only when asked', () async {
-      ok(await rules.activate());
+      ok(await rules.activate(foreign: true));
       ok(await rules.create(work));
       await sieve((c) => c.putScript('webmail', utf8.encode(theirs)));
 
-      expect(ok(await rules.status()).link, RulesLink.off);
+      expect(ok(await statusOf(rules)).link, RulesLink.off);
       expect((await rules.create(RuleContent(subject: 'x', star: true)) as Err).failure, isA<RulesConfirmFailure>());
       await deliver('prima');
       expect(await folder('INBOX'), ['prima']);
 
-      ok(await rules.activate());
-      expect(ok(await rules.status()).link, RulesLink.on);
+      ok(await rules.activate(foreign: true));
+      expect(ok(await statusOf(rules)).link, RulesLink.on);
       await deliver('dopo');
       expect(await folder(_label), ['dopo']);
     });
@@ -312,13 +314,13 @@ void main() {
       await c.putScript('postino', utf8.encode(text));
       return text;
     });
-    expect(ok(await rules.status()).link, RulesLink.unreadable);
+    expect(ok(await statusOf(rules)).link, RulesLink.unreadable);
     expect(ok(await rules.list()).single.id, SieveRules.foreignId);
     for (final r in [
       await rules.create(RuleContent(subject: 'x', star: true)),
       await rules.update(made.id, work),
       await rules.delete(made.id),
-      await rules.activate(),
+      await rules.activate(foreign: true),
     ]) {
       expect(r, isA<Err<Object?>>());
     }
@@ -423,7 +425,12 @@ void main() {
 
   test('a wrong password and no certificate', () async {
     final strict = SieveRules(
-      SieveConnection('imap:$user', user, keychain, server: (host: DovecotServer.host, port: server.sievePort)),
+      SieveConnection(
+        'imap:$user',
+        user,
+        keychain,
+        server: () async => RulesServer(host: DovecotServer.host, port: server.sievePort),
+      ),
     );
     final untrusted = (await strict.list() as Err).failure;
     expect((untrusted as RulesServerFailure).problem, RulesServerProblem.untrusted);
@@ -440,12 +447,12 @@ void main() {
         'imap:$user',
         user,
         keychain,
-        server: (host: DovecotServer.host, port: poor.sievePort),
+        server: () async => RulesServer(host: DovecotServer.host, port: poor.sievePort),
         onBadCertificate: (_) => true,
       ),
     );
     expect(
-      ok(await here.status()),
+      ok(await statusOf(here)),
       const RulesStatus(
         link: RulesLink.on,
         unsupported: {RuleTraitKind.hasAttachment, RuleTraitKind.star, RuleTraitKind.markRead},

@@ -1,7 +1,7 @@
 ---
 status: Accettato
 date: 2026-10-27
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Regole sul Provider, non sul dispositivo
@@ -24,7 +24,22 @@ Outlook invece modifica una regola sul posto: conserva la posizione e «Interrom
 
 **Posta già arrivata.** Il Provider applica una Regola solo alla posta nuova. A richiesta, e una volta sola, Postino applica le Azioni ai messaggi che sono nella posta in arrivo, dopo una conferma con il loro numero esatto. Non è una Regola locale: nulla resta attivo sul dispositivo.
 
-Una Regola creata dalla Sessione di smistamento (#447) vale subito solo per le schede ancora da smistare, con il loro numero esatto prima di «Crea». Lì non si chiede al Provider di applicarla: Postino fa su quelle Conversazioni le sue Azioni, che passano dalla coda (ADR 0008) e si annullano in un solo passo. Annulla non cancella la Regola, e un messaggio lo dice. Se il foglio si chiude mentre salva, la Regola conta ma nessuna scheda si muove, e un messaggio dice com'è andata. L'Oggetto si confronta come fa il Provider: parole intere e di seguito su Gmail, testo contenuto su Outlook.
+Una Regola creata dalla Sessione di smistamento (#447) vale subito solo per le schede ancora da smistare, con il loro numero esatto prima di «Crea». Lì non si chiede al Provider di applicarla: Postino fa su quelle Conversazioni le sue Azioni, che passano dalla coda (ADR 0008) e si annullano in un solo passo. Annulla non cancella la Regola, e un messaggio lo dice. Se il foglio si chiude mentre salva, la Regola conta ma nessuna scheda si muove, e un messaggio dice com'è andata. L'Oggetto si confronta come fa il Provider: parole intere e di seguito su Gmail, testo contenuto su Outlook e con Sieve.
+
+**Sieve (#446).** Su un Account IMAP le Regole stanno tutte in uno script, `postino`, scritto con ManageSieve (RFC 5804) da un client nostro.
+
+- *Connessione.* Postino prova il server IMAP, porta 4190, con le credenziali della posta. La password parte solo dopo STARTTLS e con un certificato valido: nessuna impostazione permette altro, e un rinvio a un altro server (`REFERRAL`) non si segue. Password, script e testi del server non finiscono nei log né nelle Segnalazioni di un problema.
+- *Server a mano.* Se il servizio è altrove, server e porta si scrivono nella pagina Regole. Restano nel database cifrato di questo dispositivo e si cancellano con l'Account. Non stanno con le credenziali, che viaggiano tra i dispositivi (ADR 0019): un altro dispositivo li chiede di nuovo.
+- *Chi non ha il servizio* non ha Regole, e la pagina dice perché: servizio assente, non cifrato, certificato non valido, rinvio, accesso rifiutato. iCloud non lo offre, quindi lì la voce Regole non c'è.
+- *Script altrui.* Il server ne esegue uno solo. Se è di un altro programma, la prima Regola chiede conferma; poi Postino vi aggiunge solo `include :personal :optional "postino";`, con il suo `require` se manca, dopo i `require` e prima degli altri comandi, perché uno `stop` altrui non lo salti. Il resto del testo resta identico. Annullando non si scrive nulla. Senza uno script attivo Postino attiva il suo.
+- *Il richiamo resta* anche quando si eliminano tutte le Regole, e se la creazione fallisce dopo la conferma: senza lo script, o con uno vuoto, non fa nulla.
+- *Richiamo sparito.* Se un altro programma riscrive o cambia lo script attivo, la pagina dice che le Regole non sono attive e offre «Riattiva». Mai da sola, e con la stessa conferma se lo script attivo è altrui.
+- *Regole fatte altrove.* Una sola riga in sola lettura: Postino non le interpreta. Uno script `postino` cambiato da altri non si sovrascrive mai.
+- *Scritture insieme.* Postino rilegge gli script prima di ogni scrittura, ma il protocollo non ha scritture condizionali: resta una finestra breve in cui due modifiche insieme si sovrascrivono.
+- *Estensioni.* Ha allegato chiede `mime` e `foreverypart`; Stella e Segna come letto `imap4flags`; Etichetta, Archivia ed Elimina `fileinto`; il richiamo `include`. Ciò che il server non ha si vede disattivato, con il motivo.
+- *Etichetta e Archivia* si escludono come su Outlook: l'Etichetta è una cartella. La Stella la mette il server. Due Regole che spostano lo stesso messaggio in cartelle diverse ne lasciano una copia in ciascuna.
+- *Maiuscole.* Sieve considera uguali maiuscole e minuscole solo per le lettere ASCII: «città» non trova «CITTÀ». Postino confronta allo stesso modo la posta già arrivata e le schede della Sessione di smistamento.
+- *Sessione di smistamento.* Propone una Regola solo se il server la sa eseguire; lo chiede alla prima occasione, una volta per avvio.
 
 **Offline.** Il dispositivo tiene l'ultimo elenco letto nel database cifrato, fuori dalle Impostazioni sincronizzate, e lo mostra in sola lettura. Nessuna scrittura va in coda: una Regola salvata in ritardo si scontrerebbe con le modifiche fatte altrove. La copia si cancella con l'Account.
 

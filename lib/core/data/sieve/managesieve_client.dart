@@ -14,9 +14,6 @@ typedef SieveScriptName = ({String name, bool active});
 /// A small ManageSieve client (RFC 5804): one connection, one command at a time. It exists only once encrypted
 /// (`open`), so the password cannot go out in clear. Throws only [ManageSieveException]; never logs.
 class ManageSieveClient._(final ManageSieveWire _wire, final Duration _timeout) {
-  /// The port of the service (IANA).
-  static const defaultPort = 4190;
-
   /// The longest string sent quoted, in bytes (RFC 5804 4, `quoted`).
   static const _quotedLimit = 1024;
 

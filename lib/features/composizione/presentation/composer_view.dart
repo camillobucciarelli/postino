@@ -23,6 +23,7 @@ import '../../../i18n/strings.g.dart';
 import '../domain/draft_html.dart';
 import 'composer_attachments.dart';
 import 'composer_handle.dart';
+import 'composer_in_panel.dart';
 import 'recipient_field.dart';
 
 /// Writing a Bozza (#35): the Account it leaves from, A, Cc, Ccn, Oggetto and the rich editor. Opens the
@@ -55,13 +56,17 @@ class const ComposerView({
   State<ComposerView> createState() => _ComposerViewState();
 }
 
-class _ComposerViewState() extends State<ComposerView> with AccountsSignal, ComposerAttachments<ComposerView> {
+class _ComposerViewState()
+    extends State<ComposerView>
+    with AccountsSignal, ComposerAttachments<ComposerView>, ComposerInPanel<ComposerView> {
   final _sync = GetIt.I<MailSync>();
-  final _to = TextEditingController();
+  @override
+  final to = TextEditingController();
   final _cc = TextEditingController();
   final _bcc = TextEditingController();
   final _subject = TextEditingController();
-  final _editorFocus = FocusNode(debugLabel: 'Editor');
+  @override
+  final editorFocus = FocusNode(debugLabel: 'Editor');
   final _subs = <StreamSubscription<Object?>>[];
 
   /// Null until the Bozza is opened; [_failed] when it could not be.
@@ -87,51 +92,8 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
   @override
   void initState() {
     super.initState();
-    if (widget.handle case final handle?) {
-      handle
-        ..settle = _settle
-        ..focus = _focusStart
-        ..sender = (() => _from)
-        ..tellUnsaved = () => showError(context.t.composizione.draftNotSaved);
-      _subject.addListener(() => handle.subject.value = _subject.text);
-    }
+    plugIn(_subject);
     unawaited(_open());
-  }
-
-  /// In a panel: what becomes of the Bozza if another message takes its place now. Waits for the files being copied and
-  /// for the last save; one that failed is tried once more.
-  Future<DraftLeft> _settle() async {
-    if (sending) return DraftLeft.sending;
-    // A copy that broke off is not a Bozza that cannot be saved: the last save tells.
-    await copying.onError<Object>((_, _) {});
-    // Without a message its Account was removed, and the Bozza with it.
-    if (!mounted || !_saved || _message() == null) return DraftLeft.nothing;
-    try {
-      if (!await _lastSave()) return DraftLeft.nothing;
-    } on Object {
-      if (!mounted) return DraftLeft.failed;
-      try {
-        await save();
-        if (!await _lastSave()) return DraftLeft.nothing;
-      } on Object {
-        return DraftLeft.failed;
-      }
-    }
-    return sending ? DraftLeft.sending : DraftLeft.kept;
-  }
-
-  /// The end of the last save, those started meanwhile included; false: nothing is kept (the Account was removed).
-  Future<bool> _lastSave() async {
-    while (true) {
-      final last = _saving;
-      final kept = await last;
-      if (identical(last, _saving)) return kept;
-    }
-  }
-
-  /// In a panel: the focus where writing goes on. A, if it is empty (a forward), takes it by itself as it is built.
-  void _focusStart() {
-    if (_controller != null && _to.text.trim().isNotEmpty) _editorFocus.requestFocus();
   }
 
   /// Every edit saves the Bozza; a save that fails is logged, and the next edit tries again.
@@ -145,7 +107,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     var ops = htmlToDelta('');
     switch (r) {
       case Ok(:final value):
-        _to.text = value.to.join(', ');
+        to.text = value.to.join(', ');
         _cc.text = value.cc.join(', ');
         _bcc.text = value.bcc.join(', ');
         _subject.text = value.subject;
@@ -170,12 +132,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     );
     _subs.add(controller.changes.listen((_) => _edited()));
     setState(() => _controller = controller);
-    if (widget.handle != null && _saved) {
-      // The form is built in this frame. Not if the focus went elsewhere, or to a control of the panel, meanwhile.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && FocusScope.of(context).hasPrimaryFocus) _focusStart();
-      });
-    }
+    if (_saved) focusReopened();
   }
 
   /// The message as written, or null before the Bozza is open (or its Account gone).
@@ -187,7 +144,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     return OutgoingMessage(
       messageId: widget.messageId,
       from: address,
-      to: addresses(_to.text),
+      to: addresses(to.text),
       cc: addresses(_cc.text),
       bcc: addresses(_bcc.text),
       subject: _subject.text,
@@ -200,8 +157,18 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     );
   }
 
+  @override
+  ComposerHandle? get handle => widget.handle;
+  @override
+  String get sender => _from;
+  @override
+  bool get ready => _controller != null;
+  @override
+  bool get hasDraft => _saved && _message() != null;
+
   /// The last save, which may still run when the composition closes.
-  Future<bool> _saving = Future.value(true);
+  @override
+  Future<bool> lastSave = Future.value(true);
 
   @override
   Future<void> save() async {
@@ -210,13 +177,13 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     // While the engine prepares the message the queued snapshot is fixed: an edit now would be lost with the Bozza.
     if (c == null || m == null || sending) return;
     if (_sendError != null) setState(() => _sendError = null);
-    final fields = [_to.text, _cc.text, _bcc.text, _subject.text];
+    final fields = [to.text, _cc.text, _bcc.text, _subject.text];
     // Nothing written yet: no Bozza. Once saved, emptying it is an edit like any other.
     if (!_saved && fields.every((s) => s.trim().isEmpty) && c.document.isEmpty() && attachments.isEmpty) {
       return;
     }
     if (!_saved) setState(() => _saved = true);
-    await (_saving = _sync.saveDraft(_from, m));
+    await (lastSave = _sync.saveDraft(_from, m));
   }
 
   // Set while the engine prepares the message: a second Invia would queue it twice.
@@ -274,13 +241,13 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
     widget.handle?.detach();
     // Leaving the composition, whichever way (Chiudi, Esc, indietro, another view): the Bozza syncs now.
     unawaited(_sync.flushDrafts(_from));
-    unawaited(closeAttachments(_saving));
+    unawaited(closeAttachments(lastSave));
     for (final s in _subs) {
       unawaited(s.cancel());
     }
     _controller?.dispose();
-    _editorFocus.dispose();
-    for (final c in [_to, _cc, _bcc, _subject]) {
+    editorFocus.dispose();
+    for (final c in [to, _cc, _bcc, _subject]) {
       c.dispose();
     }
     super.dispose();
@@ -358,11 +325,11 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
                         onSelected: (id) => setState(() => _from = id),
                       ),
                       fields: [
-                        for (final (label, c) in [(t.to, _to), (t.cc, _cc), (t.bcc, _bcc)])
+                        for (final (label, c) in [(t.to, to), (t.cc, _cc), (t.bcc, _bcc)])
                           RecipientField(
                             label: label,
                             controller: c,
-                            autofocus: c == _to && (!_saved || widget.handle != null && _to.text.trim().isEmpty),
+                            autofocus: c == to && (!_saved || widget.handle != null && to.text.trim().isEmpty),
                             onChanged: (_) => _edited(),
                           ),
                         PostinoComposerField(label: t.subject, controller: _subject, onChanged: (_) => _edited()),
@@ -371,7 +338,7 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
                       attachments: attachments.isEmpty ? null : _attachments(context),
                       editor: PostinoRichEditor(
                         controller: controller,
-                        focusNode: _editorFocus,
+                        focusNode: editorFocus,
                         label: t.editor,
                         placeholder: t.body,
                         onEscape: widget.handle == null ? null : widget.onClose,

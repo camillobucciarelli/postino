@@ -244,6 +244,62 @@ void main() {
       openInPanel();
     });
 
+    onMac('a dialog of a page goes with its page, as when a notification opens another', (tester) async {
+      await start(tester);
+      openSearch();
+      await settle(tester);
+      final page = tester.element(find.byType(SearchScreen));
+      var answered = false;
+      unawaited(
+        showPostinoDialog<bool>(
+          page,
+          title: 'Della Ricerca',
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => unawaited(showPostinoDialog<bool>(context, title: 'Sopra', child: const SizedBox())),
+              child: const Text('Apri'),
+            ),
+          ),
+        ).then((_) => answered = true),
+      );
+      await settle(tester);
+      await tapOn(tester, find.text('Apri'));
+      expect(find.text('Sopra').hitTestable(), findsOneWidget);
+      openConversation('a1', 't');
+      await settle(tester);
+      expect(find.text('Sopra'), findsNothing);
+      expect(find.text('Della Ricerca'), findsNothing);
+      expect(answered, isTrue);
+      expect(find.byType(ConversationView).hitTestable(), findsOneWidget);
+    });
+
+    onMac('a dialog that closes twice does not take the app away', (tester) async {
+      await start(tester);
+      await write(tester, 'Saluti');
+      late BuildContext dialog;
+      unawaited(
+        showPostinoDialog<void>(
+          tester.element(find.byType(MessageList)),
+          title: 'Dialogo',
+          child: Builder(
+            builder: (context) {
+              dialog = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await settle(tester);
+      Navigator.of(dialog).pop();
+      Navigator.of(dialog).pop();
+      await settle(tester);
+      expect(find.text('Dialogo'), findsNothing);
+      expect(row('m1'), findsOneWidget);
+      openInPanel();
+      await tapOn(tester, row('m1'));
+      expect(find.byType(ConversationView), findsOneWidget);
+    });
+
     onMac('the Accounts of Da and the link of the editor open over it; their Esc leaves it open', (tester) async {
       await start(tester);
       await tapOn(tester, find.text('Scrivi'));

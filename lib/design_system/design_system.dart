@@ -14,6 +14,7 @@ export 'atoms/postino_format_button.dart';
 export 'atoms/postino_icon.dart';
 export 'atoms/postino_icon_button.dart';
 export 'atoms/postino_label_chip.dart';
+export 'atoms/postino_page_bound.dart';
 export 'atoms/postino_panel_scope.dart';
 export 'atoms/postino_panel_surface.dart';
 export 'atoms/postino_progress_bar.dart';

@@ -6,6 +6,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 
 import '../atoms/postino_button.dart';
 import '../atoms/postino_format_button.dart';
+import '../atoms/postino_page_bound.dart';
 import '../tokens/postino_icons.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
@@ -102,7 +103,11 @@ class _PostinoRichEditorState() extends State<PostinoRichEditor> {
   Future<void> _link() async {
     final c = widget.controller;
     final selection = c.selection;
-    final url = await showDialog<String>(context: context, builder: (context) => _LinkDialog(widget.labels));
+    final page = PostinoPageBound.pageOf(context);
+    final url = await showDialog<String>(
+      context: context,
+      builder: (context) => PostinoPageBound(page: page, child: _LinkDialog(widget.labels)),
+    );
     if (url == null || url.isEmpty) return;
     // ponytail: with nothing selected the URL itself becomes the link text.
     if (selection.isCollapsed) {

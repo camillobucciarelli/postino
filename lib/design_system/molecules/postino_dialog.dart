@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../atoms/postino_page_bound.dart';
 import '../atoms/postino_panel_scope.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
@@ -17,7 +18,10 @@ Future<T?> showPostinoDialog<T>(
   T? cancelValue,
   bool edgeToEdge = false,
 }) async {
-  final body = _DialogBody(title: title, edgeToEdge: edgeToEdge, child: child);
+  final body = PostinoPageBound(
+    page: PostinoPageBound.pageOf(context),
+    child: _DialogBody(title: title, edgeToEdge: edgeToEdge, child: child),
+  );
   // The nearest Navigator, so a test can open it in a pane; with a panel over the pages, the one over both.
   final root = PostinoPanelScope.floats(context);
   final result = MediaQuery.sizeOf(context).width < PostinoSize.breakpointMedium

@@ -144,7 +144,7 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
     // The heroes of the app stay those between its pages.
     child: HeroControllerScope.none(
       child: Navigator(
-        onGenerateRoute: (settings) => PageRouteBuilder<void>(
+        onGenerateRoute: (settings) => _AppRoute(
           settings: settings,
           pageBuilder: (context, _, _) => Builder(builder: _layout),
         ),
@@ -213,6 +213,14 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
       ),
     );
   }
+}
+
+/// The pages and the panel: never popped. A dialog that closes twice would take the whole app away with it.
+class _AppRoute({required super.settings, required super.pageBuilder}) extends PageRouteBuilder<void> {
+  // super completes the pop: here there is none.
+  // ignore: must_call_super
+  @override
+  bool didPop(void result) => false;
 }
 
 /// Carries a rebuild of the host across its Navigator, which builds the page once.

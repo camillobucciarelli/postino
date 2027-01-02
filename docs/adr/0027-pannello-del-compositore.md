@@ -31,5 +31,6 @@ Navigator esterno (radice) ── dialoghi, foglio delle Regole, menu: coprono t
 
 - Su desktop `Navigator.of(context, rootNavigator: true)` e l'overlay radice sono quelli sopra il pannello. Un dialogo, un menu o un selettore del design system li usa da solo (`PostinoPanelScope`); una route aperta dall'app sopra una pagina resta sotto il pannello.
 - `ModalRoute.isCurrent` di una pagina non vede un dialogo aperto nel Navigator esterno: chi lo chiede usa `PostinoPanelScope.inFront`.
+- Un dialogo nel Navigator esterno non se ne va da solo con la pagina che l'ha aperto, come faceva nello stesso Navigator: lo lega `PostinoPageBound`. La route esterna non si chiude mai, nemmeno se un dialogo chiude due volte.
 - Il Navigator delle pagine tiene Tab al suo interno: il passaggio tra pagine e pannello è in `PostinoPanelTraversal` (ADR 0014).
 - Con la finestra vera, `openComposer` avrà un terzo esito e il pannello potrà restare come scelta o sparire.

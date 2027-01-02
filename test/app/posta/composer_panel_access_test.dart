@@ -4,14 +4,21 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderSliverList;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:postino/app/posta/posta_routes.dart';
+import 'package:postino/core/domain/mail_sync.dart';
+import 'package:postino/core/domain/message.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/posta/presentation/conversation_view.dart';
 import 'package:postino/features/posta/presentation/message_list.dart';
 import 'package:postino/features/posta/presentation/search_screen.dart';
+import 'package:postino/main.dart';
+import 'package:routefly/routefly.dart';
 
+import '../../support/fake_mail_provider.dart';
 import '../../support/open_draft.dart';
 import '../../support/panel_steps.dart';
 
@@ -292,6 +299,46 @@ void main() {
       );
       expect(last.bottom, lessThanOrEqualTo(top));
       expect(tester.getRect(_fab).bottom, lessThanOrEqualTo(top));
+    });
+
+    /// Scrolls the list around [inside] to its end, and says where its last child ends.
+    Future<double> endOf(WidgetTester tester, Finder inside) async {
+      final list = find.descendant(of: inside, matching: find.byType(ListView)).first;
+      final scrollable = find.descendant(of: list, matching: find.byType(Scrollable)).first;
+      // By its edge: the middle may be under something.
+      await tester.dragFrom(tester.getTopLeft(list) + const Offset(30, 150), const Offset(0, -6000));
+      await settle(tester);
+      await settle(tester);
+      final position = tester.state<ScrollableState>(scrollable).position;
+      expect(position.maxScrollExtent, greaterThan(0));
+      expect(position.pixels, position.maxScrollExtent);
+      final sliver = tester.renderObject<RenderSliverList>(
+        find.descendant(of: list, matching: find.byType(SliverList), skipOffstage: false),
+      );
+      return sliver.lastChild!.localToGlobal(sliver.lastChild!.size.bottomLeft(Offset.zero)).dy;
+    }
+
+    onMac('with the bar, the end of a Conversazione scrolls over it', (tester) async {
+      await start(tester, size: smallest);
+      gmail
+        ..bodies['z1'] = MessageBody([for (var i = 0; i < 80; i++) 'Riga $i'].join('\n'), BodyKind.testo)
+        ..deliver(msg('z1', conversationId: 'z', subject: 'Lungo', date: DateTime.utc(2026, 10, 3), isRead: true));
+      unawaited(GetIt.I<MailSync>().syncAll());
+      await settle(tester);
+      await write(tester, 'Saluti');
+      await tapOn(tester, command('Riduci'));
+      await tapOn(tester, row('z1'));
+      expect(await endOf(tester, find.byType(ConversationView)), lessThanOrEqualTo(tester.getRect(bar).top));
+    });
+
+    onMac('with the bar, the end of the Impostazioni scrolls over it', (tester) async {
+      await start(tester, size: smallest);
+      await write(tester, 'Saluti');
+      await tapOn(tester, command('Riduci'));
+      unawaited(Routefly.push<void>(routePaths.impostazioni.path));
+      await settle(tester);
+      await settle(tester);
+      expect(await endOf(tester, find.byType(PostinoSettingsPage)), lessThanOrEqualTo(tester.getRect(bar).top));
     });
 
     onMac('a dialog of the app covers it', (tester) async {

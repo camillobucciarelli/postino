@@ -320,6 +320,27 @@ void main() {
       expect(find.byType(PostinoSnackbar), findsNothing);
     });
 
+    onMac('the very same Bozza, moved to another Account with Da, just comes forward from that Account too', (
+      tester,
+    ) async {
+      await start(tester);
+      await tapOn(tester, find.text('Scrivi'));
+      await tapOn(tester, find.byType(PostinoSenderPicker));
+      await tapOn(tester, find.widgetWithText(MenuItemButton, 'b1@example.com'));
+      await tester.enterText(field('Oggetto'), 'Da b');
+      await settle(tester);
+      final draft = openInPanel();
+      expect((draft.accountId, draft.sender), ('a1', 'b1'));
+      final state = tester.state(editor);
+      await tapOn(tester, command('Riduci'));
+      openDraft('b1', draft.messageId);
+      await settle(tester);
+      expect(openInPanel(), same(draft));
+      expect(tester.state(editor), same(state));
+      expect(surface, findsOneWidget);
+      expect(find.byType(PostinoSnackbar), findsNothing);
+    });
+
     onMac('over the Bozza of an Account removed meanwhile opens, and does not say it is saved', (tester) async {
       await start(tester);
       await write(tester, 'Saluti');

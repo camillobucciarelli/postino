@@ -17,7 +17,8 @@ class const _Host() extends StatefulWidget {
 }
 
 class _HostState() extends State<_Host> {
-  final focus = FocusScopeNode(traversalEdgeBehavior: TraversalEdgeBehavior.parentScope);
+  final focus = FocusScopeNode();
+  final pagesFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
   final pages = GlobalKey<NavigatorState>();
   final text = TextEditingController();
   PostinoPanelSize? size;
@@ -30,6 +31,7 @@ class _HostState() extends State<_Host> {
   Widget build(BuildContext context) => PostinoPanelLayout(
     label: 'Composizione',
     focusNode: focus,
+    pagesFocusNode: pagesFocus,
     size: size ?? PostinoPanelSize.normal,
     onClose: () => closed++,
     panel: size == null

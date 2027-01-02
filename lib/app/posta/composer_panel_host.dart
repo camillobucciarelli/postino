@@ -22,11 +22,7 @@ class const ComposerPanelHost({super.key, required final Widget child}) extends 
 
 class _ComposerPanelHostState() extends State<ComposerPanelHost> {
   final _panel = GetIt.I<ComposerPanel>();
-  final _focus = FocusScopeNode(
-    debugLabel: 'Composizione',
-    // Tab goes on to the pages, and back: the panel is not modal.
-    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
-  );
+  final _focus = FocusScopeNode(debugLabel: 'Composizione');
   final _pages = FocusNode(debugLabel: 'Pagine', canRequestFocus: false, skipTraversal: true);
   final _restore = FocusNode(debugLabel: 'Ripristina');
 
@@ -169,7 +165,8 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
       onClose: _panel.close,
       panel: draft == null ? null : _composer(draft),
       bar: draft == null ? null : _bar(draft),
-      child: Focus(focusNode: _pages, child: widget.child),
+      pagesFocusNode: _pages,
+      child: widget.child,
     );
   }
 

@@ -103,7 +103,8 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
   Future<DraftLeft> _settle() async {
     if (sending) return DraftLeft.sending;
     await copying;
-    if (!mounted || _controller == null || !_saved) return DraftLeft.nothing;
+    // Without a message its Account was removed, and the Bozza with it.
+    if (!mounted || !_saved || _message() == null) return DraftLeft.nothing;
     try {
       if (!await _lastSave()) return DraftLeft.nothing;
     } on Object {

@@ -8,6 +8,7 @@ import '../atoms/postino_selectable.dart';
 import '../molecules/postino_panel_bar.dart';
 import '../tokens/postino_theme.dart';
 import 'postino_panel_geometry.dart';
+import 'postino_panel_traversal.dart';
 import 'postino_snackbar_host.dart';
 
 export 'postino_panel_geometry.dart';
@@ -33,6 +34,9 @@ class const PostinoPanelLayout({
 
   /// Il fuoco del pannello e della sua barra.
   required final FocusScopeNode focusNode,
+
+  /// Il fuoco sopra tutte le pagine: non lo prende, le raccoglie.
+  required final FocusNode pagesFocusNode,
 
   /// Contenuto del pannello; nullo se non è aperto.
   final Widget? panel,
@@ -64,20 +68,20 @@ class _PostinoPanelLayoutState() extends State<PostinoPanelLayout> {
       );
       final open = widget.panel != null;
       final covers = open && geometry.covers;
-      return FocusTraversalGroup(
-        policy: OrderedTraversalPolicy(),
+      return PostinoPanelTraversal(
+        pages: widget.pagesFocusNode,
+        panel: widget.focusNode,
+        enabled: open && !covers,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            FocusTraversalOrder(order: const NumericFocusOrder(0), child: _pages(context, open ? geometry : null)),
+            _pages(context, open ? geometry : null),
             if (open)
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(1),
-                // The snackbars of the app show here only while the pages, which show them, are hidden.
-                child: covers
-                    ? PostinoSnackbarHost(child: _floating(context, geometry))
-                    : ScaffoldMessenger(child: _floating(context, geometry)),
-              ),
+              // The snackbars of the app show here only while the pages, which show them, are hidden.
+              if (covers)
+                PostinoSnackbarHost(child: _floating(context, geometry))
+              else
+                ScaffoldMessenger(child: _floating(context, geometry)),
           ],
         ),
       );
@@ -104,7 +108,7 @@ class _PostinoPanelLayoutState() extends State<PostinoPanelLayout> {
             child: PostinoPanelScope(
               bottom: g?.bottom ?? 0,
               covered: !(ModalRoute.isCurrentOf(context) ?? true),
-              child: widget.child,
+              child: Focus(focusNode: widget.pagesFocusNode, child: widget.child),
             ),
           ),
         ),

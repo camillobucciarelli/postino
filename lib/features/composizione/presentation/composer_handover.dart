@@ -6,8 +6,8 @@ import '../../../i18n/strings.g.dart';
 import 'composer_handle.dart';
 
 /// A composition that another message may take the place of (desktop, #425), in the panel or over the Sessione di
-/// smistamento: it plugs itself in its [handle], whose caller asks it, before that, what becomes of the Bozza; the panel
-/// also for the focus. Without a [handle] it does nothing.
+/// smistamento: it plugs itself in its [handle], whose caller asks it, before that, what becomes of the Bozza; the
+/// panel also for the focus. Without a [handle] it does nothing.
 mixin ComposerHandover<T extends StatefulWidget> on State<T> {
   /// The link to who may give its place to another message; null: nobody does (iOS and Android).
   ComposerHandle? get handle;
@@ -55,8 +55,8 @@ mixin ComposerHandover<T extends StatefulWidget> on State<T> {
     subject.addListener(() => handle.subject.value = subject.text);
   }
 
-  /// In the panel, a Bozza taken up again is open: the focus goes where writing goes on, once the form is built in this frame. Not if
-  /// it went elsewhere, or to a control of the panel, meanwhile.
+  /// In the panel, a Bozza taken up again is open: the focus goes where writing goes on, once the form is built in this
+  /// frame. Not if it went elsewhere, or to a control of the panel, meanwhile.
   void focusReopened() {
     if (!inPanel) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -69,8 +69,8 @@ mixin ComposerHandover<T extends StatefulWidget> on State<T> {
     if (ready && to.text.trim().isNotEmpty) editorFocus.requestFocus();
   }
 
-  /// What becomes of the Bozza if another message takes its place now. Waits for the files being copied and for the last
-  /// save; one that failed is tried once more.
+  /// What becomes of the Bozza if another message takes its place now. Waits for the files being copied and for the
+  /// last save; one that failed is tried once more.
   Future<DraftLeft> _settle() async {
     if (sending) return DraftLeft.sending;
     // A copy that broke off is not a Bozza that cannot be saved: the last save tells.

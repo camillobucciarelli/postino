@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-/// Above the pages a PostinoPanelLayout floats its panel over. The pages keep their own Navigator, under the panel: what
-/// must show over both (a dialog, a popover, a menu) goes to the outer one, asking [floats].
+/// Above the pages a PostinoPanelLayout floats its panel over. The pages keep their own Navigator, under the panel:
+/// what must show over both (a dialog, a popover, a menu) goes to the outer one, asking [floats].
 class const PostinoPanelScope({
   super.key,
 

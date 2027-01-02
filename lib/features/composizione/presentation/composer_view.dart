@@ -26,14 +26,13 @@ import 'composer_handle.dart';
 import 'composer_handover.dart';
 import 'recipient_field.dart';
 
-/// Writing a Bozza (#35): the Account it leaves from, A, Cc, Ccn, Oggetto and the rich editor. Opens the
-/// Bozza [messageId] (ours or another client's), or starts an empty one with that Message-ID; every edit
-/// saves it through [MailSync.saveDraft], leaving it (any way) syncs it at once. Invia (#36, Cmd/Ctrl+Enter too)
-/// queues it through [MailSync.send] and calls [onQueued]: the caller closes the composer and shows Annulla invio.
-/// Allega file (#416, Cmd/Ctrl+Shift+A too) adds files from the device, within the Provider's limit; every attachment,
-/// forwarded or added, can be removed.
-/// Routing is the caller's ([onClose], [onQueued]). On desktop (#425) the caller follows it through [handle]; [inPanel], it
-/// behaves as one and has the panel's commands in the bar ([panelActions]).
+/// Writing a Bozza (#35): the Account it leaves from, A, Cc, Ccn, Oggetto and the rich editor. Opens the Bozza
+/// [messageId] (ours or another client's), or starts an empty one with that Message-ID; every edit saves it through
+/// [MailSync.saveDraft], leaving it (any way) syncs it at once. Invia (#36, Cmd/Ctrl+Enter too) queues it through
+/// [MailSync.send] and calls [onQueued]: the caller closes the composer and shows Annulla invio. Allega file (#416,
+/// Cmd/Ctrl+Shift+A too) adds files from the device, within the Provider's limit; every attachment, forwarded or added,
+/// can be removed. Routing is the caller's ([onClose], [onQueued]). On desktop (#425) the caller follows it through
+/// [handle]; [inPanel], it behaves as one and has the panel's commands in the bar ([panelActions]).
 class const ComposerView({
   super.key,
   required final String accountId,

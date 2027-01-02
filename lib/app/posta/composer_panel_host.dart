@@ -13,8 +13,8 @@ import 'focus_behind_panel.dart';
 import 'posta_views.dart';
 
 /// Draws the [ComposerPanel] over the app's pages ([child], with their own Navigator), on desktop: it is above them, so
-/// the Bozza stays open whatever page comes. The Navigator it adds is the root one: the dialogs and the popovers, of the
-/// pages and of the composer, open there and cover both.
+/// the Bozza stays open whatever page comes. The Navigator it adds is the root one: the dialogs and the popovers, of
+/// the pages and of the composer, open there and cover both.
 class const ComposerPanelHost({super.key, required final Widget child}) extends StatefulWidget {
   @override
   State<ComposerPanelHost> createState() => _ComposerPanelHostState();

@@ -8,8 +8,9 @@ import '../atoms/postino_selectable.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
-/// Undo snackbar: a message, a countdown and one action (none when there is nothing to take back); the content of a Material SnackBar.
-/// The action sits in the content (not in SnackBar.action), so the component owns its styling and focus.
+/// Undo snackbar: a message, a countdown and one action (none when there is nothing to take back); the content of a
+/// Material SnackBar. The action sits in the content (not in SnackBar.action), so the component owns its styling and
+/// focus.
 class const PostinoSnackbar({
   super.key,
 

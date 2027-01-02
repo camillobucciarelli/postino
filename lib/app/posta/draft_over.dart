@@ -12,11 +12,11 @@ import '../../features/posta/presentation/conversation_view.dart';
 import '../../i18n/strings.g.dart';
 import 'posta_views.dart';
 
-/// Opens the composer of a Bozza as a page over the current one (the search, a Sezione) instead of replacing it
-/// (#422): Invia pops back to the page it started from, with its Conversazione still open and the focus in it.
-/// Annulla invio opens it again with [reopen]. [from]: the Conversazione it was started from. `sent` completes when the
-/// composer is gone: true after Invia; `close` closes it, as Chiudi does, whatever is over it. [handle]: on desktop, its
-/// link to the panel.
+/// Opens the composer of a Bozza as a page over the current one (the search, a Sezione) instead of replacing it (#422):
+/// Invia pops back to the page it started from, with its Conversazione still open and the focus in it. Annulla invio
+/// opens it again with [reopen]. [from]: the Conversazione it was started from. `sent` completes when the composer is
+/// gone: true after Invia; `close` closes it, as Chiudi does, whatever is over it. [handle]: on desktop, its link to
+/// the panel.
 ({Future<bool> sent, VoidCallback close}) openDraftOver(
   BuildContext context,
   String accountId,

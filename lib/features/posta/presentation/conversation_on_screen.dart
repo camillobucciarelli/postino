@@ -7,8 +7,9 @@ import '../../../design_system/design_system.dart' show PostinoPanelScope;
 
 /// Tells [OpenConversation] while the Conversazione is really on screen (#39), so its new messages are not notified:
 /// open, the app in front, and no full page pushed over it (Impostazioni). In the tray, in the background, behind
-/// another app, under another page or under a panel that hides the pages (#425) its new messages are notified. A pageless route over it does not hide it: a
-/// dialog or a menu, and «Vedi originale», which shows a message of this same Conversazione.
+/// another app, under another page or under a panel that hides the pages (#425) its new messages are notified. A
+/// pageless route over it does not hide it: a dialog or a menu, and «Vedi originale», which shows a message of this
+/// same Conversazione.
 mixin ConversationOnScreen<T extends StatefulWidget> on State<T> {
   /// The Conversazione this State shows.
   ConversationKey get conversationKey;

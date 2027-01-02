@@ -14,13 +14,13 @@ import 'postino_snackbar_host.dart';
 
 export 'postino_panel_geometry.dart';
 
-/// The pages ([child]) and a [panel] floating over them, not modal: there is no barrier and the pages stay in use.
-/// It sits in the bottom right corner, [PostinoPanelSize.reduced] to its [bar], or [PostinoPanelSize.enlarged] over the
-/// whole window; below 900 it fills it. The [panel] keeps its State (the text being written) across them all: reduced, it
-/// is still there, out of sight, of the focus and of the screen reader. While it hides the pages these are out of reach
-/// in the same way, and the snackbars show over it; otherwise they show beside or above it.
-/// Tab goes to the panel after the pages. Esc with the focus in it calls [onClose].
-/// The caller puts this in a Navigator of its own, above the one of the pages, so that the dialogs cover both.
+/// The pages ([child]) and a [panel] floating over them, not modal: there is no barrier and the pages stay in use. It
+/// sits in the bottom right corner, [PostinoPanelSize.reduced] to its [bar], or [PostinoPanelSize.enlarged] over the
+/// whole window; below 900 it fills it. The [panel] keeps its State (the text being written) across them all: reduced,
+/// it is still there, out of sight, of the focus and of the screen reader. While it hides the pages these are out of
+/// reach in the same way, and the snackbars show over it; otherwise they show beside or above it. Tab goes to the panel
+/// after the pages. Esc with the focus in it calls [onClose]. The caller puts this in a Navigator of its own, above the
+/// one of the pages, so that the dialogs cover both.
 class const PostinoPanelLayout({
   super.key,
 

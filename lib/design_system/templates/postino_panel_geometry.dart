@@ -16,8 +16,8 @@ enum PostinoPanelSize() {
   enlarged,
 }
 
-/// Where a panel of [size] sits in [window]. Below `breakpoint-list-detail` (900) it takes the whole window, unless it is
-/// reduced to its bar, [barHeight] high.
+/// Where a panel of [size] sits in [window]. Below `breakpoint-list-detail` (900) it takes the whole window, unless it
+/// is reduced to its bar, [barHeight] high.
 class const PostinoPanelGeometry({
   /// La finestra.
   required final Size window,

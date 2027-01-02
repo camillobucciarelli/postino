@@ -6,8 +6,8 @@ import 'package:injectable/injectable.dart';
 import '../../design_system/design_system.dart' show PostinoPanelSize;
 import '../../features/composizione/presentation/composer_handle.dart';
 
-/// The Bozza open in the panel, or over the Sessione di smistamento: the Account and Message-ID it was opened with, and the Conversazione it was started
-/// [from] (null for a new message).
+/// The Bozza open in the panel, or over the Sessione di smistamento: the Account and Message-ID it was opened with, and
+/// the Conversazione it was started [from] (null for a new message).
 class PanelDraft(final String accountId, final String messageId, {final String? from}) {
   /// The link to its composer.
   final handle = ComposerHandle();
@@ -36,8 +36,8 @@ class ComposerPanel() extends ChangeNotifier {
   /// Whether the panel hides the pages now: the host, which draws it, knows the window.
   bool Function()? hidesPages;
 
-  /// The Bozza open as a page over the Sessione di smistamento, the other place a message is written in, and what closes
-  /// its page; null for none.
+  /// The Bozza open as a page over the Sessione di smistamento, the other place a message is written in, and what
+  /// closes its page; null for none.
   ({PanelDraft draft, VoidCallback close})? _page;
 
   /// Another message took the place of this one, which is saved in the Bozze: the host says so. With Riapri if
@@ -56,8 +56,9 @@ class ComposerPanel() extends ChangeNotifier {
   /// Grows each time the panel must take the focus.
   int get focusRequests => _focusRequests;
 
-  /// Opens a Bozza in the place of the one there, in the panel or over the Sessione di smistamento, whose last version is
-  /// saved first; the very same one just comes forward. When that cannot be saved it stays, saying why, and false: the other is not opened.
+  /// Opens a Bozza in the place of the one there, in the panel or over the Sessione di smistamento, whose last version
+  /// is saved first; the very same one just comes forward. When that cannot be saved it stays, saying why, and false:
+  /// the other is not opened.
   Future<bool> open(String accountId, String messageId, {String? from}) => _inTurn(() async {
     if (_draft case final open? when open.matches(accountId, messageId)) {
       restore();
@@ -74,8 +75,8 @@ class ComposerPanel() extends ChangeNotifier {
     return true;
   });
 
-  /// As [open], for a Bozza that opens as a page over the Sessione di smistamento: [show] opens it and gives what closes
-  /// it, or null when it could not. The caller says when it is gone ([pageGone]).
+  /// As [open], for a Bozza that opens as a page over the Sessione di smistamento: [show] opens it and gives what
+  /// closes it, or null when it could not. The caller says when it is gone ([pageGone]).
   Future<bool> openPage(
     String accountId,
     String messageId, {

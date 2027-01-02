@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
-/// The sheet of a panel floating over the pages: `composer-bg`, `radius-lg`, a hairline and the shadow of what sits over
-/// the content. Not [raised] (the panel takes the whole window) it is flat and square.
+/// The sheet of a panel floating over the pages: `composer-bg`, `radius-lg`, a hairline and the shadow of what sits
+/// over the content. Not [raised] (the panel takes the whole window) it is flat and square.
 class const PostinoPanelSurface({
   super.key,
 

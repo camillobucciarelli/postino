@@ -11,6 +11,7 @@ import 'package:get_it/get_it.dart';
 import 'package:postino/app/posta/posta_routes.dart';
 import 'package:postino/app/route_paths.dart';
 import 'package:postino/core/domain/accounts_repository.dart';
+import 'package:postino/core/domain/platform_services.dart' show PickedFile;
 import 'package:postino/core/domain/result.dart';
 import 'package:postino/design_system/design_system.dart';
 import 'package:postino/features/posta/domain/inbox_sections.dart';
@@ -41,6 +42,16 @@ Future<void> _attach(WidgetTester tester, String name) async {
   ];
   await tapOn(tester, find.byTooltip('Allega file'));
 }
+
+/// A file whose copy waits for [gate].
+PickedFile _slow(String name, Completer<void> gate) => (
+  name: name,
+  size: 3,
+  read: () async {
+    await gate.future;
+    return Uint8List(3);
+  },
+);
 
 void main() {
   group('the message stays', () {
@@ -140,16 +151,7 @@ void main() {
       await start(tester);
       await write(tester, 'Saluti');
       final gate = Completer<void>();
-      h.picker.next = [
-        (
-          name: 'lento.bin',
-          size: 3,
-          read: () async {
-            await gate.future;
-            return Uint8List(3);
-          },
-        ),
-      ];
+      h.picker.next = [_slow('lento.bin', gate)];
       await tapOn(tester, find.byTooltip('Allega file'));
       await tapOn(tester, command('Riduci'));
       gate.complete();
@@ -260,6 +262,40 @@ void main() {
       await tapOn(tester, find.text('Scrivi'));
       expect(notice(_saved), findsOneWidget);
       expect(await draftSubjects(tester), ['Saluti e baci']);
+    });
+
+    onMac('opens after a file whose save failed, once the Bozza can be saved; the file is in it', (tester) async {
+      await start(tester);
+      final sync = await holdSync();
+      final first = await write(tester, 'Saluti');
+      sync.refused = true;
+      await _attach(tester, 'nota.txt');
+      expect(tester.takeException(), isStateError);
+      await tapOn(tester, find.text('Scrivi'));
+      expect(openInPanel().messageId, first, reason: 'still not saved');
+      expect(find.text('Bozza non salvata: non chiudere, o il testo si perde'), findsOneWidget);
+
+      sync.refused = false;
+      await tapOn(tester, find.text('Scrivi'));
+      expect(openInPanel().messageId, isNot(first));
+      await tapOn(tester, snackbarAction('Riapri'));
+      expect(openInPanel().messageId, first);
+      expect(find.text('nota.txt'), findsOneWidget);
+    });
+
+    onMac('waits for a file of the first still being copied: it is in its Bozza', (tester) async {
+      await start(tester);
+      final first = await write(tester, 'Saluti');
+      final gate = Completer<void>();
+      h.picker.next = [_slow('lento.bin', gate)];
+      await tapOn(tester, find.byTooltip('Allega file'));
+      await tapOn(tester, find.text('Scrivi'));
+      expect(openInPanel().messageId, first, reason: 'the copy is not over');
+      gate.complete();
+      await settle(tester);
+      expect(openInPanel().messageId, isNot(first));
+      await tapOn(tester, snackbarAction('Riapri'));
+      expect(find.text('lento.bin'), findsOneWidget);
     });
 
     onMac('over an empty one gives no notice and saves nothing', (tester) async {

@@ -102,7 +102,8 @@ class _ComposerViewState() extends State<ComposerView> with AccountsSignal, Comp
   /// for the last save; one that failed is tried once more.
   Future<DraftLeft> _settle() async {
     if (sending) return DraftLeft.sending;
-    await copying;
+    // A copy that broke off is not a Bozza that cannot be saved: the last save tells.
+    await copying.onError<Object>((_, _) {});
     // Without a message its Account was removed, and the Bozza with it.
     if (!mounted || !_saved || _message() == null) return DraftLeft.nothing;
     try {

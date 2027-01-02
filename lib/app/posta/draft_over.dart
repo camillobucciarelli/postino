@@ -9,14 +9,19 @@ import '../../core/domain/platform_services.dart' show Clock;
 import '../../design_system/design_system.dart';
 import '../../features/posta/presentation/conversation_view.dart';
 import '../../i18n/strings.g.dart';
-import 'posta_routes.dart' show openDraft;
 import 'posta_views.dart';
 
 /// Opens the composer of a Bozza as a page over the current one (the search, a Sezione) instead of replacing it
 /// (#422): Invia pops back to the page it started from, with its Conversazione still open and the focus in it.
-/// Annulla invio reopens it the same way, or in the Posta when that page is gone. [from]: the Conversazione it was
-/// started from. Completes when the composer is gone: true after Invia.
-Future<bool> openDraftOver(BuildContext context, String accountId, String messageId, {String? from}) async {
+/// Annulla invio opens it again with [reopen]. [from]: the Conversazione it was started from. `sent` completes when the
+/// composer is gone: true after Invia; `close` closes it, as Chiudi does, whatever is over it.
+({Future<bool> sent, VoidCallback close}) openDraftOver(
+  BuildContext context,
+  String accountId,
+  String messageId, {
+  required Future<void> Function(String accountId, String messageId) reopen,
+  String? from,
+}) {
   final navigator = Navigator.of(context);
   late final Route<bool> route;
   route = PageRouteBuilder<bool>(
@@ -47,15 +52,8 @@ Future<bool> openDraftOver(BuildContext context, String accountId, String messag
                   showQueued(
                     navigator.context,
                     until,
-                    onUndo: () => unawaited(
-                      reopenAsDraft(
-                        accountId,
-                        messageId,
-                        open: (a, id) => context.mounted
-                            ? unawaited(openDraftOver(context, a, id, from: from))
-                            : openDraft(a, id, from: from),
-                      ),
-                    ),
+                    onUndo: () =>
+                        unawaited(reopenAsDraft(accountId, messageId, open: (a, id) => unawaited(reopen(a, id)))),
                   );
                 },
               ),
@@ -65,7 +63,12 @@ Future<bool> openDraftOver(BuildContext context, String accountId, String messag
       ),
     ),
   );
-  return await navigator.push(route) ?? false;
+  return (
+    sent: navigator.push(route).then((sent) => sent ?? false),
+    close: () {
+      if (route.isActive) navigator.removeRoute(route, false);
+    },
+  );
 }
 
 /// After Invia the focus goes back into the Conversazione of [page] the reply started from (ADR 0014), not to what

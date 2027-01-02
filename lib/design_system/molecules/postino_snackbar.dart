@@ -8,7 +8,7 @@ import '../atoms/postino_selectable.dart';
 import '../tokens/postino_theme.dart';
 import '../tokens/postino_tokens.dart';
 
-/// Undo snackbar: a message, a countdown and one action; the content of a Material SnackBar.
+/// Undo snackbar: a message, a countdown and one action (none when there is nothing to take back); the content of a Material SnackBar.
 /// The action sits in the content (not in SnackBar.action), so the component owns its styling and focus.
 class const PostinoSnackbar({
   super.key,
@@ -16,11 +16,11 @@ class const PostinoSnackbar({
   /// Cosa è appena successo («Messaggio archiviato»).
   required final String message,
 
-  /// Nome dell'azione (Annulla).
-  required final String actionLabel,
+  /// Nome dell'azione (Annulla); nullo senza azione.
+  final String? actionLabel,
 
-  /// Chiamata all'azione.
-  required final VoidCallback onAction,
+  /// Chiamata all'azione; nulla senza azione.
+  final VoidCallback? onAction,
 
   /// When the action stops being available; the countdown shows the whole seconds left to it. Null: no countdown,
   /// the snackbar stays [lingers] (a failure to report, with its action to retry).
@@ -59,13 +59,9 @@ class const PostinoSnackbar({
   }
 
   /// Like [show], but it waits for the one on screen and for any [show]n meanwhile, which go first (a failure never
-  /// takes away an Annulla still in its window, nor delays a later one); the waiting ones show in order.
-  static void queue(
-    BuildContext context, {
-    required String message,
-    required String actionLabel,
-    required VoidCallback onAction,
-  }) {
+  /// takes away an Annulla still in its window, nor delays a later one); the waiting ones show in order. Without an
+  /// action it only says what happened.
+  static void queue(BuildContext context, {required String message, String? actionLabel, VoidCallback? onAction}) {
     final messenger = ScaffoldMessenger.of(context);
     (_waiting[messenger] ??= []).add(() => _present(messenger, message, actionLabel, onAction, null, DateTime.now));
     _next(messenger);
@@ -85,8 +81,8 @@ class const PostinoSnackbar({
   static ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _present(
     ScaffoldMessengerState messenger,
     String message,
-    String actionLabel,
-    VoidCallback onAction,
+    String? actionLabel,
+    VoidCallback? onAction,
     DateTime? until,
     DateTime Function() now,
   ) {
@@ -100,10 +96,12 @@ class const PostinoSnackbar({
           actionLabel: actionLabel,
           until: until,
           now: now,
-          onAction: () {
-            onAction();
-            messenger.hideCurrentSnackBar();
-          },
+          onAction: onAction == null
+              ? null
+              : () {
+                  onAction();
+                  messenger.hideCurrentSnackBar();
+                },
         ),
       ),
     );
@@ -166,15 +164,19 @@ class _PostinoSnackbarState() extends State<PostinoSnackbar> {
             ),
           ),
           // The design's snackbar action: a ghost button in snackbar-action (as the Banner restyles its ghost).
-          TextButtonTheme(
-            data: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: c.snackbarAction)),
-            child: PostinoButton(
-              label: widget.actionLabel,
-              onPressed: widget.onAction,
-              variant: PostinoButtonVariant.ghost,
-              size: PostinoButtonSize.sm,
-            ),
-          ),
+          if ((widget.actionLabel, widget.onAction) case (final label?, final onAction?))
+            TextButtonTheme(
+              data: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: c.snackbarAction)),
+              child: PostinoButton(
+                label: label,
+                onPressed: onAction,
+                variant: PostinoButtonVariant.ghost,
+                size: PostinoButtonSize.sm,
+              ),
+            )
+          else
+            // As high as with the button.
+            const SizedBox(height: PostinoSize.touchTargetAndroid),
         ],
       ),
     );

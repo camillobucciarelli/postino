@@ -24,7 +24,21 @@ Future<bool> openComposer(
   }
   // One composer at a time: the page opens in the place of the panel.
   if (panel.hosted && !await panel.makeRoom()) return false;
-  if (page != null && page.mounted) return openDraftOver(page, accountId, messageId, from: from);
+  if (page != null && page.mounted) {
+    final (:sent, :close) = openDraftOver(
+      page,
+      accountId,
+      messageId,
+      from: from,
+      reopen: (a, id) => openComposer(page, a, id, from: from, inSession: inSession),
+    );
+    panel.closePage = close;
+    try {
+      return await sent;
+    } finally {
+      if (panel.closePage == close) panel.closePage = null;
+    }
+  }
   openDraftInPosta(accountId, messageId, from: from);
   return false;
 }

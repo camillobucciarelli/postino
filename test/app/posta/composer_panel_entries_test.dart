@@ -161,7 +161,7 @@ void main() {
     await write(tester, 'Saluti');
     openTriage();
     await settle(tester);
-    expect(openInPanel(), isNotNull, reason: 'it outlives the page');
+    expect(panel.draft, isNotNull, reason: 'it outlives the page');
     await tapOn(tester, find.byKey(const ValueKey('triage-reply')));
     expect(panel.draft, isNull);
     expect(surface, findsNothing);

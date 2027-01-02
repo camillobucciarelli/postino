@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:get_it/get_it.dart';
 import 'package:routefly/routefly.dart';
 
 import '../../features/posta/domain/inbox_sections.dart';
 import '../../main.dart' show routePaths;
 import '../route_paths.dart';
+import 'composer_panel.dart';
 import 'open_composer.dart';
 
 /// What a `/posta` URI shows: the list, and the Conversazione or the Bozza open beside it.
@@ -82,5 +84,9 @@ void openSection(InboxSection section, {String? accountId}) =>
     unawaited(Routefly.push<void>(routePaths.sezione, arguments: (section, accountId)));
 
 /// «Smista» (#442): a Sessione di smistamento on what is da leggere of [accountId] or of the Posta unificata; back pops
-/// to the view. The scope goes as the route's argument, as for the search.
-void openTriage({String? accountId}) => unawaited(Routefly.push<void>(routePaths.smistamento, arguments: accountId));
+/// to the view. The scope goes as the route's argument, as for the search. The panel of the compositore (#425) leaves
+/// its commands free.
+void openTriage({String? accountId}) {
+  GetIt.I<ComposerPanel>().stepAside();
+  unawaited(Routefly.push<void>(routePaths.smistamento, arguments: accountId));
+}

@@ -33,8 +33,16 @@ class ComposerPanel() extends ChangeNotifier {
   /// A host draws the panel.
   bool hosted = false;
 
-  /// Another message took the place of this one, which is saved in the Bozze: the host says so, with Riapri.
-  void Function(PanelDraft draft, String accountId)? onReplaced;
+  /// Whether the panel hides the pages now: the host, which draws it, knows the window.
+  bool Function()? hidesPages;
+
+  /// Closes the composer open as a page over the Sessione di smistamento; null for none. It is the other place a
+  /// message is written in: one that opens in the panel closes it, and its Bozza is saved as by Chiudi.
+  VoidCallback? closePage;
+
+  /// Another message took the place of this one, which is saved in the Bozze: the host says so. With Riapri if
+  /// [canReopen]: not when the other is over the Sessione di smistamento, or there would be two.
+  void Function(PanelDraft draft, String accountId, {required bool canReopen})? onReplaced;
 
   /// The send of a Bozza no longer in the panel failed: the host says so, with Riapri.
   void Function(PanelDraft draft, String accountId)? onSendFailed;
@@ -56,6 +64,7 @@ class ComposerPanel() extends ChangeNotifier {
       return true;
     }
     if (!await _replace()) return false;
+    closePage?.call();
     final draft = PanelDraft(accountId, messageId, from: from);
     draft.handle
       ..onProblem = (() => _onProblem(draft))
@@ -68,7 +77,7 @@ class ComposerPanel() extends ChangeNotifier {
   });
 
   /// Closes the Bozza there for another that opens elsewhere (over the Sessione di smistamento), as [open] does.
-  Future<bool> makeRoom() => _inTurn(_replace);
+  Future<bool> makeRoom() => _inTurn(() => _replace(canReopen: false));
 
   /// One at a time: two messages started together would both find the same Bozza to replace.
   Future<bool> _inTurn(Future<bool> Function() step) {
@@ -77,7 +86,7 @@ class ComposerPanel() extends ChangeNotifier {
     return done;
   }
 
-  Future<bool> _replace() async {
+  Future<bool> _replace({bool canReopen = true}) async {
     final old = _draft;
     if (old == null) return true;
     final left = await old.handle.settle?.call() ?? DraftLeft.nothing;
@@ -90,7 +99,7 @@ class ComposerPanel() extends ChangeNotifier {
     }
     final sender = old.sender;
     close();
-    if (left == DraftLeft.kept) onReplaced?.call(old, sender);
+    if (left == DraftLeft.kept) onReplaced?.call(old, sender, canReopen: canReopen);
     return true;
   }
 
@@ -118,6 +127,18 @@ class ComposerPanel() extends ChangeNotifier {
 
   /// Brings the panel forward: out of its bar, or as it is.
   void restore() => _resize(_size == PostinoPanelSize.reduced ? PostinoPanelSize.normal : _size);
+
+  /// To its bar, leaving the focus to the pages: the Sessione di smistamento opens, whose commands it would cover.
+  void stepAside() {
+    if (_draft == null || _size == PostinoPanelSize.reduced) return;
+    _size = PostinoPanelSize.reduced;
+    notifyListeners();
+  }
+
+  /// [stepAside] if it hides the pages: one opens from outside (a notification) and must be seen.
+  void uncoverPages() {
+    if (hidesPages?.call() ?? false) stepAside();
+  }
 
   void _resize(PostinoPanelSize size) {
     if (_draft == null) return;

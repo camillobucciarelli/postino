@@ -41,7 +41,8 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
     super.initState();
     _panel
       ..hosted = true
-      ..onReplaced = ((draft, accountId) => _offer(context.t.composizione.draftSaved, draft, accountId))
+      ..hidesPages = (() => PostinoPanelGeometry.hidesPages(MediaQuery.sizeOf(context), _panel.size))
+      ..onReplaced = _onReplaced
       ..onSendFailed = ((draft, accountId) => _offer(context.t.inviati.failed, draft, accountId))
       ..addListener(_onPanel);
     FocusManager.instance.addListener(_onFocus);
@@ -52,6 +53,7 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
     FocusManager.instance.removeListener(_onFocus);
     _panel
       ..hosted = false
+      ..hidesPages = null
       ..onReplaced = null
       ..onSendFailed = null
       ..removeListener(_onPanel);
@@ -85,7 +87,12 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
     }
     if (draft != old) _writing = null;
     if (draft != null && old == null && !_focus.hasFocus) _before = FocusManager.instance.primaryFocus;
-    if (draft != null && _panel.focusRequests != _focusRequests) _enter();
+    if (draft != null && _panel.focusRequests != _focusRequests) {
+      _enter();
+    } else if (draft != null && size == PostinoPanelSize.reduced && _focus.hasFocus) {
+      // Reduced for a page, not by the user: the keys are that page's.
+      _yieldFocus();
+    }
     _focusRequests = _panel.focusRequests;
     setState(() {
       _draft = draft;
@@ -111,8 +118,18 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
     focusBehindPanel(_pages, conversation: from == null ? null : (closed.accountId, from), before: _before);
   });
 
+  /// The focus goes from the panel to the page in front, unless that took it by itself as it opened.
+  void _yieldFocus() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _focus.hasFocus) focusBehindPanel(_pages, before: _before);
+  });
+
   void _announce(String message) =>
       unawaited(SemanticsService.sendAnnouncement(View.of(context), message, Directionality.of(context)));
+
+  void _onReplaced(PanelDraft draft, String accountId, {required bool canReopen}) {
+    final saved = context.t.composizione.draftSaved;
+    canReopen ? _offer(saved, draft, accountId) : PostinoSnackbar.queue(context, message: saved);
+  }
 
   /// Riapri, for a Bozza that left the panel without the user closing it. Queued: an Annulla on screen stays.
   void _offer(String message, PanelDraft draft, String accountId) {
@@ -172,7 +189,7 @@ class _ComposerPanelHostState() extends State<ComposerPanelHost> {
     final t = context.t.composizione.panel;
     final enlarged = _size == PostinoPanelSize.enlarged;
     // Below 900 it fills the window already.
-    final fills = MediaQuery.sizeOf(context).width < PostinoSize.breakpointListDetail;
+    final fills = PostinoPanelGeometry.fillsWindow(MediaQuery.sizeOf(context));
     return ComposerView(
       key: ObjectKey(draft),
       accountId: draft.accountId,

@@ -14,6 +14,7 @@ import 'package:injectable/injectable.dart';
 import 'package:routefly/routefly.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'app/posta/composer_panel.dart';
 import 'app/posta/composer_panel_host.dart';
 import 'app/posta/posta_routes.dart' show openConversation, openDraft;
 import 'app/posta/posta_views.dart' show reopenAsDraft;
@@ -358,9 +359,15 @@ class _PostinoAppState() extends State<PostinoApp> {
   /// to it. An Account's summary opens its inbox, from where Indietro goes to the Posta unificata too (#210).
   void _open(NotificationTarget target) => unawaited(switch (target) {
     ConversationTarget(:final conversation) => _openNotified(conversation),
-    AccountTarget(:final accountId) => Routefly.navigate(accountPath(accountId)),
+    AccountTarget(:final accountId) => _navigate(accountPath(accountId)),
     SentTarget() => _openFailed(target),
   });
+
+  /// To a page that must be seen: a panel of the compositore that would hide it leaves only its bar (#425).
+  Future<void> _navigate(String path) async {
+    getIt<ComposerPanel>().uncoverPages();
+    await Routefly.navigate(path);
+  }
 
   /// A send that failed (#422): its message reopens as a Bozza, as its row in Inviati does; when it is no longer
   /// there (sent or removed meanwhile, or an older notification without it), the Inviati of its Account.
@@ -376,7 +383,7 @@ class _PostinoAppState() extends State<PostinoApp> {
         )) {
       return;
     }
-    await Routefly.navigate(labelPath(accountId, sentLabelId));
+    await _navigate(labelPath(accountId, sentLabelId));
   }
 
   /// The notified Conversazione over the Posta unificata; one that only Spam shows (#413), over the Spam of its
@@ -384,7 +391,7 @@ class _PostinoAppState() extends State<PostinoApp> {
   Future<void> _openNotified(ConversationKey conversation) async {
     final (:accountId, :conversationId) = conversation;
     final spam = await getIt<InboxRepository>().onlyInSpam(accountId, conversationId);
-    await Routefly.navigate(spam ? labelPath(accountId, spamLabelId) : routePaths.posta.path);
+    await _navigate(spam ? labelPath(accountId, spamLabelId) : routePaths.posta.path);
     await WidgetsBinding.instance.endOfFrame;
     openConversation(accountId, conversationId);
   }

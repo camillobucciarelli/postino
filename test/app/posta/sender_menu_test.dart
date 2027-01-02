@@ -1,8 +1,8 @@
 // The menu of «Da» in the app: on iOS and Android it leaves the focus, and the keyboard, where they were; on desktop
 // it takes the focus, so the arrows and Esc are its own and not the panel's (#425).
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/design_system/design_system.dart';

@@ -122,8 +122,9 @@ class RulesService(
     }
     var mailFailed = false;
     if (messageIds.isNotEmpty) {
-      if (content.delete) await _sync.movingOnProvider(accountId, messageIds);
-      mailFailed = await backend.apply(content, messageIds) is Err;
+      Future<Result<void>> apply() => backend.apply(content, messageIds);
+      final applied = content.delete ? _sync.movingOnProvider(accountId, messageIds, apply) : apply();
+      mailFailed = await applied is Err;
       unawaited(_sync.syncAll());
     }
     return Ok(RuleSaved(oldKept: oldKept, mailFailed: mailFailed));

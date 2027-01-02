@@ -77,9 +77,9 @@ abstract interface class MailSync() {
   /// asked again. Already running for the Account, it is joined.
   Future<bool> emptyTrash(String accountId);
 
-  /// To call before [messageIds] are moved on the Provider outside the queue of the Azioni (una Regola on the mail already
-  /// there): an [emptyTrash] running leaves them alone.
-  Future<void> movingOnProvider(String accountId, Iterable<String> messageIds);
+  /// Runs [move], which moves [messageIds] on the Provider outside the queue of the Azioni (una Regola on the mail already
+  /// there): an [emptyTrash] running, or asked before it ends, leaves them alone.
+  Future<T> movingOnProvider<T>(String accountId, Iterable<String> messageIds, Future<T> Function() move);
 
   /// The Accounts whose Cestino is being emptied: now, then at every change. In memory only.
   Stream<Set<String>> watchEmptyingTrash();

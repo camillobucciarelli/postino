@@ -330,17 +330,18 @@ class SyncEngine(
     Duration? hold,
     bool replay = true,
   }) async {
+    // The moment of the tap: what follows may wait.
+    final now = _clock.now();
     // Applied here at once: a message no longer unread in the inbox loses its notification (#238).
     final touched = messageIds.toSet();
     if (_emptyingLeaves(accountId, touched, action) case final ready?) await ready;
     if (hold == null) {
-      await _store.act(accountId, messageIds, action, at: _clock.now());
+      await _store.act(accountId, messageIds, action, at: now);
       _cleanInQueue(accountId, touched);
       // One replay for all of them: with a rate limit each would wait out the transport's backoff again.
       if (!replay) return;
       return _replay.ifActive(accountId);
     }
-    final now = _clock.now();
     await _store.act(accountId, messageIds, action, at: now, heldUntil: now.add(hold));
     _cleanInQueue(accountId, touched);
     late final StreamSubscription<void> timer;
@@ -360,8 +361,8 @@ class SyncEngine(
       : null;
 
   @override
-  Future<void> movingOnProvider(String accountId, Iterable<String> messageIds) async =>
-      _emptier.acted(accountId, messageIds, forGood: false);
+  Future<T> movingOnProvider<T>(String accountId, Iterable<String> messageIds, Future<T> Function() move) =>
+      _emptier.moving(accountId, messageIds, move);
 
   /// In the Account's queue, after any sync running: its notifications and this cleanup never interleave.
   void _cleanInQueue(String accountId, Set<String> messageIds) =>
@@ -372,8 +373,10 @@ class SyncEngine(
 
   @override
   Future<bool> cancelAction(String accountId, Iterable<String> messageIds, MailAction action) async {
+    // The moment of the tap, as in [act].
+    final now = _clock.now();
     if (_emptyingLeaves(accountId, messageIds, action) case final ready?) await ready;
-    return _store.cancelHeld(accountId, messageIds, action, _clock.now());
+    return _store.cancelHeld(accountId, messageIds, action, now);
   }
 
   @override

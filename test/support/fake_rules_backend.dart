@@ -38,6 +38,9 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
   /// While set, the writes and the search for the mail wait for them.
   Future<void>? writeGate;
   Future<void>? matchingGate;
+
+  /// Runs while the Regola is being applied to the mail.
+  Future<void> Function()? onApply;
   int _next = 1;
 
   /// Whether the Account may read the list; asked at each reading (Outlook).
@@ -92,6 +95,7 @@ class FakeRulesBackend([List<MailRule> rules = const []]) implements RulesBacken
 
   @override
   Future<Result<void>> apply(RuleContent content, List<String> messageIds) async {
+    await onApply?.call();
     if (applyFailure case final f?) return Err(f);
     applied.addAll(messageIds);
     return const Ok(null);

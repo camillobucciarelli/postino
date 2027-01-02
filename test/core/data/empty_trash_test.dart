@@ -449,6 +449,57 @@ void main() {
     expect(await list(trashLabelId, 'b'), ['1']);
   });
 
+  test('an Annulla at the end of its window holds: the moment is that of the tap', () async {
+    await engine.act('a', ['i'], const Delete(), hold: _hold);
+    a.beforeTrash = Completer();
+    final emptied = engine.emptyTrash('a');
+    await pumpEventQueue();
+    // Converted only once the list is read: until then it is held.
+    h.clock.advance(_hold - const Duration(milliseconds: 50));
+    final cancelled = engine.cancelAction('a', ['i'], const Delete());
+    h.clock.advance(const Duration(milliseconds: 100));
+    expect(await cancelled, isTrue);
+    a.beforeTrash!.complete();
+    await emptied;
+    expect(a.has('i'), isTrue);
+    expect(await list(inboxLabelId), ['i']);
+  });
+
+  test('the Annulla window of an Azione starts at the tap too', () async {
+    a.beforeTrash = Completer();
+    final emptied = engine.emptyTrash('a');
+    await pumpEventQueue();
+    final until = h.clock.now().add(_hold);
+    final acted = engine.act('a', ['i'], const Delete(), hold: _hold);
+    h.clock.advance(const Duration(seconds: 1));
+    await acted;
+    expect((await queued()).single.heldUntil, until.millisecondsSinceEpoch);
+    a.beforeTrash!.complete();
+    await emptied;
+  });
+
+  test('a Message-ID that cannot be read: the Azione is done, nothing more is deleted', () async {
+    // An engine over it, which takes the sync over from that of the setUp.
+    await engine.stop();
+    await getIt.resetLazySingleton<SyncEngine>();
+    await getIt.unregister<MailStore>();
+    getIt.registerSingleton<MailStore>(_Unreadable(db));
+    engine = getIt<SyncEngine>();
+    a.onPurge = (n) async {
+      if (n == 2) await engine.act('a', ['i'], const Archive(), replay: false);
+    };
+    expect(await engine.emptyTrash('a'), isFalse);
+    expect(await list(inboxLabelId), isEmpty);
+    expect(
+      [
+        for (final id in ['1', '2', '3', '4', '5'])
+          if (a.has(id)) id,
+      ],
+      hasLength(3),
+      reason: 'the first batch only',
+    );
+  });
+
   group('interrupted', () {
     /// What was deleted is gone here, the rest is in the Cestino, and the next time finishes.
     Future<void> halfway({required int gone, Future<void> Function()? recover}) async {
@@ -612,4 +663,10 @@ void main() {
       expect(await engine.watchEmptyingTrash().first, isEmpty);
     });
   });
+}
+
+/// The Message-IDs cannot be read.
+class _Unreadable(super._db) extends MailStore {
+  @override
+  Future<String?> rfcMessageId(String accountId, String id) async => throw StateError('unreadable');
 }

@@ -170,24 +170,82 @@ void main() {
     expect(backend.log, ['create new1']);
   });
 
-  test('what a Regola puts in the Cestino while it is being emptied stays (#378)', () async {
-    mail
-      ..deliver(msg('old', labelIds: const [trashLabelId]), signal: false)
-      ..deliver(msg('m1'), signal: false);
-    final sync = getIt<MailSync>();
-    await sync.syncAll();
-    mail.beforeTrash = Completer();
-    final emptied = sync.emptyTrash('a1');
-    await pumpEventQueue();
-    expect(mail.trashCalls, 1);
-    await rules().save('a1', RuleContent(from: 'a@b.it', delete: true), messageIds: ['m1']);
-    expect(backend.applied, ['m1']);
-    mail
-      ..changeElsewhere('m1', placementAttribute, Placement.trash)
-      ..beforeTrash!.complete();
-    expect(await emptied, isFalse);
-    expect(mail.has('m1'), isTrue);
-    expect(mail.has('old'), isFalse);
+  group('Svuota Cestino and a Regola that deletes the mail already there (#378)', () {
+    final deletes = RuleContent(from: 'a@b.it', delete: true);
+    late MailSync sync;
+    late Completer<void> applying;
+
+    setUp(() async {
+      mail
+        ..deliver(msg('old', labelIds: const [trashLabelId]), signal: false)
+        ..deliver(msg('m1'), signal: false)
+        ..deliver(msg('m2'), signal: false);
+      sync = getIt<MailSync>();
+      await sync.syncAll();
+      mail.beforeTrash = Completer();
+      applying = Completer();
+      backend.onApply = () => applying.future;
+    });
+
+    Future<Future<bool> Function()> confirmed() async {
+      final emptied = sync.emptyTrash('a1');
+      await pumpEventQueue();
+      expect(mail.trashCalls, 1);
+      return () => emptied;
+    }
+
+    Future<void> moved(String id, Future<bool> Function() emptied) async {
+      mail
+        ..changeElsewhere(id, placementAttribute, Placement.trash)
+        ..beforeTrash!.complete();
+      expect(await emptied(), isFalse);
+      expect(mail.has(id), isTrue);
+      expect(mail.has('old'), isFalse);
+    }
+
+    test('applied after the confirm: what it moves stays', () async {
+      final emptied = await confirmed();
+      applying.complete();
+      await rules().save('a1', deletes, messageIds: ['m1']);
+      expect(backend.applied, ['m1']);
+      await moved('m1', emptied);
+    });
+
+    test('still being applied at the confirm: what it moves stays, also once it ended', () async {
+      final saved = rules().save('a1', deletes, messageIds: ['m1']);
+      await pumpEventQueue();
+      final emptied = await confirmed();
+      applying.complete();
+      await saved;
+      await moved('m1', emptied);
+    });
+
+    test('two at once: the end of one does not release the other', () async {
+      final first = rules().save('a1', deletes, messageIds: ['m1']);
+      await pumpEventQueue();
+      final other = Completer<void>();
+      backend.onApply = () => other.future;
+      final second = rules().save('a1', RuleContent(from: 'c@d.it', delete: true), messageIds: ['m1', 'm2']);
+      await pumpEventQueue();
+      applying.complete();
+      await first;
+      await moved('m1', await confirmed());
+      other.complete();
+      await second;
+    });
+
+    for (final throws in [false, true]) {
+      test('failed (throws: $throws), it holds nothing any more', () async {
+        applying.complete();
+        throws ? backend.onApply = (() async => throw StateError('no')) : backend.applyFailure = const OfflineFailure();
+        await rules().save('a1', deletes, messageIds: ['m1']);
+        mail
+          ..changeElsewhere('m1', placementAttribute, Placement.trash)
+          ..beforeTrash = null;
+        expect(await sync.emptyTrash('a1'), isTrue);
+        expect(mail.has('m1'), isFalse);
+      });
+    }
   });
 
   test('one that Postino cannot express is never changed nor deleted', () async {

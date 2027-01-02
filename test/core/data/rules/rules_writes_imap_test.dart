@@ -61,56 +61,67 @@ void main() {
     );
   });
 
-  group('a Regola written but not turned on', () {
+  group('the script of Postino cannot be turned on', () {
     for (final answer in ['NO "denied"\r\n', 'BYE "restarting"\r\n']) {
-      test('is not saved: $answer', () async {
-        ok(await rules().refresh(_id));
+      test('the Regola is neither saved nor left there for later: $answer', () async {
         server.answers['SETACTIVE'] = answer;
-        final needed = failure(await rules().save(_id, _star));
-        expect((needed as RulesConfirmFailure).foreign, isFalse);
-        // What is known here is true.
-        expect(ok(await rules().status(_id)).link, RulesLink.off);
-        expect(await kept(), hasLength(1));
+        expect(failure(await rules().save(_id, _star)), isNot(isA<RulesConfirmFailure>()));
+        expect(await onServer(), isEmpty);
 
+        // The user changes their mind: only what they save now runs.
         server.answers.clear();
-        ok(await rules().save(_id, _star, confirmed: needed));
+        ok(await rules().save(_id, _read));
         expect(server.active, 'postino');
         expect(ok(await rules().status(_id)).link, RulesLink.on);
-        expect(await kept(), hasLength(1));
-        expect(await onServer(), hasLength(1));
+        expect((await onServer()).single.content, _read);
       });
     }
+  });
 
-    test('because another script came: asks for that one', () async {
-      server.answers['SETACTIVE'] = 'NO "denied"\r\n';
+  group('a Regola written, whose answer got lost,', () {
+    /// The write of the Regola, after the one that turns the script on, gets no answer; [meanwhile] happens then.
+    void losing([void Function()? meanwhile]) {
+      var puts = 0;
       server.before = (name) {
-        if (name != 'SETACTIVE') return;
-        server.scripts['mio'] = utf8.encode('keep;');
-        server.active = 'mio';
+        if (name == 'PUTSCRIPT' && ++puts == 2) {
+          server.lost['PUTSCRIPT'] = 'BYE "restarting"\r\n';
+          meanwhile?.call();
+        }
       };
-      expect((failure(await rules().save(_id, _star)) as RulesConfirmFailure).foreign, isTrue);
-    });
+    }
 
-    test('by a script that cannot call it: the reason stays', () async {
-      server.extensions = 'fileinto imap4flags';
-      server.answers['SETACTIVE'] = 'NO "denied"\r\n';
-      server.before = (name) {
-        if (name != 'SETACTIVE') return;
-        server.scripts['mio'] = utf8.encode('keep;');
-        server.active = 'mio';
-      };
-      expect(failure(await rules().save(_id, _star)), isA<RejectedFailure>());
-      expect(ok(await rules().status(_id)).link, RulesLink.blocked);
-    });
+    void another() {
+      server.scripts['mio'] = utf8.encode('keep;');
+      server.active = 'mio';
+    }
 
-    test('of which only the answer got lost is saved', () async {
-      server.answers['SETACTIVE'] = 'BYE "restarting"\r\n';
-      server.before = (name) {
-        if (name == 'SETACTIVE') server.active = 'postino';
-      };
+    test('is saved', () async {
+      losing();
       ok(await rules().save(_id, _star));
       expect(await kept(), hasLength(1));
       expect(ok(await rules().status(_id)).link, RulesLink.on);
+    });
+
+    test('is not if another script came: asks for that one, then there is one', () async {
+      losing(another);
+      final needed = failure(await rules().save(_id, _star));
+      expect((needed as RulesConfirmFailure).foreign, isTrue);
+      // What is known here is true.
+      expect(ok(await rules().status(_id)).link, RulesLink.off);
+      expect((await kept()).where((r) => r.editable), hasLength(1));
+
+      server.before = null;
+      server.lost.clear();
+      ok(await rules().save(_id, _star, confirmed: needed));
+      expect(ok(await rules().status(_id)).link, RulesLink.on);
+      expect((await onServer()).where((r) => r.editable).single.content, _star);
+    });
+
+    test('is not if a script came that cannot call it: nothing to confirm', () async {
+      server.extensions = 'fileinto imap4flags';
+      losing(another);
+      expect(failure(await rules().save(_id, _star)), isNot(isA<RulesConfirmFailure>()));
+      expect(ok(await rules().status(_id)).link, RulesLink.blocked);
     });
   });
 

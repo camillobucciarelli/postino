@@ -74,13 +74,13 @@ void main() {
     expect(server.active, 'postino');
     ok(await rules.create(RuleContent(subject: 'x', markRead: true)));
     expect(ok(await rules.list()).first, first);
-    expect(writes(), ['PUTSCRIPT', 'SETACTIVE', 'PUTSCRIPT']);
+    expect(writes(), ['PUTSCRIPT', 'SETACTIVE', 'PUTSCRIPT', 'PUTSCRIPT']);
   });
 
   test('a double writes nothing', () async {
     final first = ok(await rules.create(star));
     expect(ok(await rules.create(RuleContent(from: 'ACME.com', star: true))), first);
-    expect(writes(), ['PUTSCRIPT', 'SETACTIVE']);
+    expect(writes(), ['PUTSCRIPT', 'SETACTIVE', 'PUTSCRIPT']);
   });
 
   test('the folder is the one of the Etichetta, or the Cestino by its role', () async {

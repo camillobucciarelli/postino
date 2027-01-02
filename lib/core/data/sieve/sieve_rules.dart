@@ -79,9 +79,13 @@ class SieveRules(final SieveConnection _connection) implements RulesByScript {
     // A double, as after a creation whose answer got lost: the one there is enough.
     final same = rules.where((r) => r.content == wanted).firstOrNull;
     if (same != null) return MailRule.of(same.id, same.content);
+    // On before there is a Regola in it: one that the user saw fail, and gave up, never starts later with the next one.
+    if (now.active == null) {
+      await _write(c, rules);
+      await c.setActive(SieveInclude.script);
+    }
     final id = _newId();
     await _write(c, [...rules, (id: id, content: wanted, folder: folder)]);
-    if (now.active == null) await c.setActive(SieveInclude.script);
     return MailRule.of(id, wanted);
   });
 

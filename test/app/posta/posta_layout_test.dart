@@ -2,10 +2,8 @@
 // child route opens its Conversazione beside it. Where the focus, Indietro, Invia and a refused send go from there.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:postino/app/posta/posta_routes.dart' show openConversation;
 import 'package:postino/core/domain/result.dart';
@@ -18,6 +16,7 @@ import 'package:routefly/routefly.dart';
 import '../../support/fake_mail_provider.dart';
 import '../../support/harness.dart';
 import '../../support/open_draft.dart';
+import '../../support/panel_steps.dart' show onPlatform;
 import '../../support/system_back.dart';
 
 late Harness h;
@@ -78,22 +77,6 @@ Future<void> _forward(WidgetTester tester) async {
   await _settle(tester);
 }
 
-/// flutter_quill reads the platform once: macOS, as the app in QA. A composer left open is closed: its Bozza is
-/// flushed before the tree and the database go.
-void _on(TargetPlatform platform, String name, Future<void> Function(WidgetTester) body) =>
-    testWidgets(name, (tester) async {
-      debugDefaultTargetPlatformOverride = platform;
-      try {
-        await body(tester);
-        if (_composer.evaluate().isNotEmpty) {
-          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          await _settle(tester);
-        }
-      } finally {
-        debugDefaultTargetPlatformOverride = null;
-      }
-    });
-
 void main() {
   testWidgets('/posta shows the list alone; opening a row opens its Conversazione beside it', (tester) async {
     await _start(tester);
@@ -131,7 +114,7 @@ void main() {
     void openDraft() => inPanel ? openInPanel() : expect(_path[2], 'bozza');
 
     group('Invia on ${platform.name}', () {
-      _on(platform, 'goes back to the Conversazione it answers, which takes the focus', (tester) async {
+      onPlatform(platform, 'goes back to the Conversazione it answers, which takes the focus', (tester) async {
         await _start(tester);
         await _forward(tester);
         openDraft();
@@ -142,7 +125,7 @@ void main() {
         expect(find.text("In attesa d'invio"), findsOneWidget);
       });
 
-      _on(platform, 'still preparing when another Conversazione is opened: that one stays open', (tester) async {
+      onPlatform(platform, 'still preparing when another Conversazione is opened: that one stays open', (tester) async {
         await _start(tester);
         await _forward(tester);
         gmail.holdAttachment = Completer<void>();
@@ -155,7 +138,7 @@ void main() {
         expect(_path, ['posta', 'a1', 'conversazione', 'o']);
       });
 
-      _on(platform, 'still preparing when another Bozza is opened: that one stays open', (tester) async {
+      onPlatform(platform, 'still preparing when another Bozza is opened: that one stays open', (tester) async {
         await _start(tester);
         await _forward(tester);
         gmail.holdAttachment = Completer<void>();
@@ -174,7 +157,7 @@ void main() {
         expect(_composer, findsOneWidget);
       });
 
-      _on(platform, 'refused for good: a Snackbar says so, and Riprova reopens the Bozza', (tester) async {
+      onPlatform(platform, 'refused for good: a Snackbar says so, and Riprova reopens the Bozza', (tester) async {
         await _start(tester);
         gmail.sendFailure = const RejectedFailure('no');
         await _forward(tester);
